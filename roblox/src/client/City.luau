@@ -16,6 +16,7 @@ local Decor = require(script.Parent:WaitForChild("Decor"))
 local Pets = require(script.Parent:WaitForChild("Pets"))
 local Heli = require(script.Parent:WaitForChild("Heli"))
 local Siren = require(script.Parent:WaitForChild("Siren"))
+local Activity = require(script.Parent:WaitForChild("Activity"))
 
 local City = {}
 local C = 8 -- studs por célula da grade
@@ -437,6 +438,7 @@ function City.update(s)
 	Pets.update(root, s)
 	Heli.update(root, s)
 	Siren.update(root, s, Scene.AVE_Z)
+	Activity.update(root, s)
 	-- bandeiras da base nas cores da nação escolhida
 	if s.nation ~= natShown then
 		natShown = s.nation

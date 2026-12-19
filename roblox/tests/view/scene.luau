@@ -309,6 +309,30 @@ do
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(246, 20, 88), Vector3.new(198, 3, 60))
 	dump("desfile")
 end
+-- a base trabalhando: ambulância e padioleiros, bobina de Tesla, pelotão correndo e tanque na pista
+do
+	local City = require(scripts["Client/City"])
+	local t0 = G.now()
+	for _, id in { "hospital", "lab", "tankfactory", "barracks" } do
+		s.b[id] = s.b[id] or { lvl = 0, acc = 0 }
+		s.b[id].lvl = math.max(s.b[id].lvl, 8)
+	end
+	local keep = { s.healQ, s.researchQ, s.training.inf, s.training.tnk }
+	s.healQ = s.healQ or { start = t0, ["end"] = t0 + 600, label = "Tratando feridos", troops = { inf1 = 10 } }
+	s.researchQ = s.researchQ or { start = t0, ["end"] = t0 + 600, label = "Pesquisa", id = "x" }
+	s.training.inf = s.training.inf or { start = t0, ["end"] = t0 + 600, label = "Treino", n = 10, tier = 1 }
+	s.training.tnk = s.training.tnk or { start = t0, ["end"] = t0 + 600, label = "Treino", n = 10, tier = 1 }
+	push()
+	City.update(s)
+	frames(60)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(140, 34, 168), Vector3.new(100, 2, 112))
+	dump("base_trabalhando")
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(134, 16, 104), Vector3.new(116, 5, 82))
+	dump("bobina_tesla")
+	s.healQ, s.researchQ, s.training.inf, s.training.tnk = keep[1], keep[2], keep[3], keep[4]
+	push()
+	City.update(s)
+end
 -- alerta de ataque: sirenes nas torres e soldados na muralha
 do
 	local City = require(scripts["Client/City"])
