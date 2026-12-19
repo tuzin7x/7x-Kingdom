@@ -502,6 +502,9 @@ function Methods:GetPivot()
 	if p.PrimaryPart then
 		return p.PrimaryPart.CFrame
 	end
+	if p.WorldPivot then
+		return p.WorldPivot
+	end
 	local parts = partsOf(self)
 	if #parts == 0 then
 		return CFrame.new()

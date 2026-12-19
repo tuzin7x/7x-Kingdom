@@ -9,6 +9,7 @@ local G = require(Shared:WaitForChild("Game"))
 local B = require(script.Parent:WaitForChild("Build3D"))
 local Scene = require(script.Parent:WaitForChild("CityScene"))
 local Anim = require(script.Parent:WaitForChild("Anim"))
+local Figure = require(script.Parent:WaitForChild("Figure"))
 
 local City = {}
 local C = 8 -- studs por célula da grade
@@ -291,7 +292,51 @@ local function updateBubble(s, sl, v: SlotView)
 	end
 end
 
+-- estátua do melhor comandante na praça do QG (troca quando surge um melhor)
+local statue: { key: string, model: Model? } = { key = "" }
+local function bestHero(s): string?
+	local best, score = nil, -1
+	for _, hd in s.heroes or {} do
+		local h = Data.heroById(hd.id)
+		if h then
+			local sc = h.rarity * 1000 + (hd.stars or 0) * 100 + (hd.lvl or 1)
+			if sc > score then
+				best, score = hd.id, sc
+			end
+		end
+	end
+	return best
+end
+local function updateStatue(s)
+	local id = bestHero(s)
+	local key = id or ""
+	if key == statue.key then
+		return
+	end
+	statue.key = key
+	if statue.model then
+		statue.model:Destroy()
+		statue.model = nil
+	end
+	if not id then
+		return
+	end
+	local m = Instance.new("Model")
+	m.Name = "Estatua"
+	local x, z = 69.8, 69.8
+	B.box(m, 4.4, 0.5, 4.4, x, 0.7, z, "#8f8a7c", Enum.Material.Concrete)
+	B.box(m, 3.8, 1.1, 3.8, x, 1.2, z, "#b9b2a2", Enum.Material.Marble)
+	local ok, fig = pcall(Figure.build, m, id)
+	if ok and fig then
+		-- de frente para a avenida e a câmera
+		fig:PivotTo(CFrame.new(x, 2.3, z) * CFrame.Angles(0, math.rad(-135), 0))
+	end
+	m.Parent = root
+	statue.model = m
+end
+
 function City.update(s)
+	updateStatue(s)
 	local castle = G.castle(s)
 	for _, sl in Data.SLOTS do
 		local v = views[sl.id]
