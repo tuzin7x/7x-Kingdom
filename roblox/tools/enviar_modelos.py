@@ -22,6 +22,13 @@ PASSO A PASSO (no computador):
 
 Rodar de novo é seguro: modelos que já têm ID não são enviados de novo
 (use --atualizar para mandar uma versão nova de todos).
+
+BANDEIRAS OFICIAIS (imagens PNG exatas, em assets/bandeiras):
+        python3 tools/enviar_modelos.py --usuario SEU_ID --bandeiras
+  Envia cada PNG como imagem ("Image") e grava os IDs em src/shared/ImageIds.luau
+  (bandeira_br, bandeira_us...). Com o ID, o jogo mostra a imagem oficial; sem ele,
+  continua com o desenho vetorial feito por código. Imagens não podem ser atualizadas
+  no Roblox: para trocar uma, apague a linha dela em tools/ids_imagens.json e rode de novo.
 """
 import argparse
 import getpass
@@ -38,6 +45,9 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.dirname(AQUI)
 IDS_JSON = os.path.join(AQUI, "ids_modelos.json")
 IDS_LUAU = os.path.join(RAIZ, "src", "shared", "ModelIds.luau")
+IMG_JSON = os.path.join(AQUI, "ids_imagens.json")
+IMG_LUAU = os.path.join(RAIZ, "src", "shared", "ImageIds.luau")
+BANDEIRAS = os.path.join(RAIZ, "assets", "bandeiras")
 API = os.environ.get("ROBLOX_API", "https://apis.roblox.com")
 
 
@@ -61,13 +71,13 @@ def pedir(metodo, url, chave, corpo=None, tipo=None):
         raise SystemExit("Erro %d em %s:\n%s" % (e.code, url, texto))
 
 
-def multipart(pedido, arquivo):
+def multipart(pedido, arquivo, conteudo="model/fbx"):
     limite = "----7xKingdom" + uuid.uuid4().hex
     partes = []
     partes.append(("--%s\r\nContent-Disposition: form-data; name=\"request\"\r\nContent-Type: application/json; charset=utf-8\r\n\r\n" % limite).encode("utf-8"))
     partes.append(json.dumps(pedido, ensure_ascii=False).encode("utf-8"))
     nome = os.path.basename(arquivo)
-    partes.append(("\r\n--%s\r\nContent-Disposition: form-data; name=\"fileContent\"; filename=\"%s\"\r\nContent-Type: model/fbx\r\n\r\n" % (limite, nome)).encode("utf-8"))
+    partes.append(("\r\n--%s\r\nContent-Disposition: form-data; name=\"fileContent\"; filename=\"%s\"\r\nContent-Type: %s\r\n\r\n" % (limite, nome, conteudo)).encode("utf-8"))
     with open(arquivo, "rb") as f:
         partes.append(f.read())
     partes.append(("\r\n--%s--\r\n" % limite).encode("utf-8"))
@@ -91,29 +101,39 @@ def esperar(operacao, chave):
     return int(resp["assetId"]), mod
 
 
-def gravar(ids):
-    with open(IDS_JSON, "w", encoding="utf-8") as f:
+def gravar(ids, imagens=False):
+    with open(IMG_JSON if imagens else IDS_JSON, "w", encoding="utf-8") as f:
         json.dump(ids, f, ensure_ascii=False, indent=1, sort_keys=True)
-    linhas = ["-- 7x Kingdom — IDs dos modelos 3D enviados ao Roblox (gerado por tools/enviar_modelos.py; não edite à mão).",
-              "-- nome do modelo → ID do asset. Sem ID, o jogo usa as peças montadas por código.",
-              "return {"]
+    if imagens:
+        linhas = ["-- 7x Kingdom — IDs das imagens enviadas ao Roblox (gerado por tools/enviar_modelos.py --bandeiras; não edite à mão).",
+                  "-- bandeira_<nação> → ID da imagem oficial. Sem ID, o jogo desenha a bandeira por código (client/Flag.luau).",
+                  "return {"]
+    else:
+        linhas = ["-- 7x Kingdom — IDs dos modelos 3D enviados ao Roblox (gerado por tools/enviar_modelos.py; não edite à mão).",
+                  "-- nome do modelo → ID do asset. Sem ID, o jogo usa as peças montadas por código.",
+                  "return {"]
     for nome in sorted(ids):
         linhas.append("\t%s = %d," % (nome, ids[nome]))
     linhas.append("}")
-    with open(IDS_LUAU, "w", encoding="utf-8") as f:
+    with open(IMG_LUAU if imagens else IDS_LUAU, "w", encoding="utf-8") as f:
         f.write("\n".join(linhas) + "\n")
 
 
 def main():
     ap = argparse.ArgumentParser(description="Envia os .fbx do Blender para o Roblox e grava os IDs.")
-    ap.add_argument("pasta", help="pasta com os .fbx (ex.: tools/blender/saida)")
+    ap.add_argument("pasta", nargs="?", help="pasta com os .fbx (ex.: tools/blender/saida)")
     dono = ap.add_mutually_exclusive_group(required=True)
     dono.add_argument("--usuario", type=int, help="seu ID de usuário no Roblox")
     dono.add_argument("--grupo", type=int, help="ID do grupo dono do jogo")
     ap.add_argument("--teste", action="store_true", help="só mostra o que seria enviado")
     ap.add_argument("--atualizar", action="store_true", help="manda versão nova até dos que já têm ID")
+    ap.add_argument("--bandeiras", action="store_true", help="envia as bandeiras oficiais (PNG de assets/bandeiras) como imagens")
     a = ap.parse_args()
 
+    if a.bandeiras:
+        return enviar_bandeiras(a)
+    if not a.pasta:
+        ap.error("diga a pasta com os .fbx (ou use --bandeiras)")
     arquivos = sorted(glob.glob(os.path.join(a.pasta, "*.fbx")))
     if not arquivos:
         raise SystemExit("Nenhum .fbx em " + a.pasta + ". Gere com tools/blender/modelos.py primeiro.")
@@ -151,6 +171,38 @@ def main():
     if not a.teste:
         gravar(ids)
         print("Pronto: %d modelos em src/shared/ModelIds.luau" % len(ids))
+
+
+def enviar_bandeiras(a):
+    pasta = a.pasta or BANDEIRAS
+    arquivos = sorted(glob.glob(os.path.join(pasta, "*.png")))
+    if not arquivos:
+        raise SystemExit("Nenhum .png em " + pasta + ". Gere com: node tools/bandeiras_png.js 1024")
+    ids = {}
+    if os.path.exists(IMG_JSON):
+        ids = json.load(open(IMG_JSON, encoding="utf-8"))
+    criador = {"userId": str(a.usuario)} if a.usuario else {"groupId": str(a.grupo)}
+    chave = None if a.teste else (os.environ.get("ROBLOX_API_KEY") or getpass.getpass("Chave de API (não aparece): ").strip())
+    for arq in arquivos:
+        nid = re.sub(r"[^a-z0-9_]", "_", os.path.splitext(os.path.basename(arq))[0].lower())
+        nome = "bandeira_" + nid
+        if nome in ids:
+            print("já tem", nome, ids[nome], "(imagens não podem ser atualizadas: apague a linha em tools/ids_imagens.json para mandar de novo)")
+            continue
+        if a.teste:
+            print("enviaria", nome, "(%d KB)" % (os.path.getsize(arq) // 1024))
+            continue
+        pedido = {"assetType": "Image", "displayName": "7xKingdom_" + nome, "description": "Bandeira oficial (" + nid + ") do jogo 7x Kingdom",
+                  "creationContext": {"creator": criador}}
+        corpo, tipo = multipart(pedido, arq, "image/png")
+        op = pedir("POST", API + "/assets/v1/assets", chave, corpo, tipo)
+        aid, mod = esperar(op, chave)
+        ids[nome] = aid
+        gravar(ids, True)
+        print("ok", nome, aid, "(moderação: %s)" % (mod or "?"))
+    if not a.teste:
+        gravar(ids, True)
+        print("Pronto: %d imagens em src/shared/ImageIds.luau" % len(ids))
 
 
 if __name__ == "__main__":

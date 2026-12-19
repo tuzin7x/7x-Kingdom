@@ -110,9 +110,20 @@ nação (`br`, `us`, `su`, `uk` ou `fr`), com bandeiras ao vento, moinho, relóg
 fumaça, e renderiza um vídeo MP4 (precisa do ffmpeg). Com `--quadro`, sai só uma imagem. O arquivo `.blend`
 gravado junto abre no Blender para ajustar à mão.
 
+## Bandeiras oficiais
+
+As bandeiras das 5 nações seguem o desenho oficial, a partir de SVGs em domínio público guardados em
+`assets/bandeiras/svg/`. `node tools/bandeiras_png.js 1024` gera os PNGs em `assets/bandeiras/`, usando o
+Chromium do Playwright.
+
+- **No jogo:** `src/client/Flag.luau` desenha cada bandeira por código, na proporção certa. Isso vale nos
+  ícones da interface e nos panos 3D, que mostram os dois lados, com o verso espelhado como no tecido real.
+- **Com as imagens exatas:** `python3 tools/enviar_modelos.py --usuario SEU_ID --bandeiras` envia os PNGs como
+  imagens. Os IDs vão para `src/shared/ImageIds.luau` e, a partir daí, o jogo usa as imagens no lugar do desenho.
+
 ## Antes de publicar
 
-- **Confira as regras do Roblox sobre figuras históricas reais.** Leia os Community Standards e responda ao **questionário de maturidade** (Experience Guidelines) no Creator Hub. A experiência usa líderes políticos e militares reais e temas da 2ª Guerra e da Guerra Fria. As descrições são neutras e factuais e não há símbolos de regimes. Mesmo assim, verifique se a classificação e o conteúdo estão de acordo antes de lançar.
+- **Confira as regras do Roblox sobre figuras históricas reais.** Leia os Community Standards e responda ao **questionário de maturidade** (Experience Guidelines) no Creator Hub. A experiência usa líderes políticos e militares reais e temas da 2ª Guerra e da Guerra Fria. As descrições são neutras e factuais. As bandeiras são as oficiais de cada país, e a da União Soviética leva a foice e o martelo. Mesmo assim, verifique se a classificação e o conteúdo estão de acordo antes de lançar.
 - Preencha os IDs dos Developer Products, como explicado acima.
 - Ícone, miniaturas e descrição da página do jogo: já estão prontos em `docs/loja/` (ícone 512×512, 5 miniaturas 1920×1080 e o texto em português e inglês em `docs/loja/descricao.md`).
 - Teste com 2 ou 3 jogadores no Studio (Test → Clients and Servers) para ver o salvamento e a troca de servidor.
