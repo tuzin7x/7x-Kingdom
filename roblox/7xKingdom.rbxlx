@@ -35488,7 +35488,14 @@ function K.button(parent: Instance?, text: string, style: string?, onClick: (() 
 	}, parent)
 	K.corner(b, 8)
 	K.pad(b, 12, 4)
-	K.stroke(b, Color3.new(0, 0, 0), 1, 0.6)
+	K.stroke(b, Color3.new(0, 0, 0), 1.5, 0.45)
+	-- volume: degradê claro em cima e escuro embaixo (multiplica a cor, então trocar a cor depois continua funcionando)
+	K.new("UIGradient", { Name = "Volume", Rotation = 90, Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(235, 235, 235)), ColorSequenceKeypoint.new(1, Color3.fromRGB(178, 178, 178)),
+	}) }, b)
+	if st.fg ~= K.C.ink then
+		b.TextStrokeTransparency = 0.75
+	end
 	for k, v in props or {} do
 		(b :: any)[k] = v
 	end
