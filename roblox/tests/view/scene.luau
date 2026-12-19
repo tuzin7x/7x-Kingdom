@@ -347,6 +347,13 @@ frames(3)
 local hp = World.tilePos(hx, hy)
 workspace.CurrentCamera.CFrame = CFrame.lookAt(hp + Vector3.new(10, 55, 60), hp + Vector3.new(4, 0, 6))
 dump("march")
+-- o mascote trotando ao lado da coluna
+do
+	local mx, my = G.marchPos(s, s.marches[#s.marches - 1], G.now())
+	local mp = World.tilePos(mx, my)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(mp + Vector3.new(6, 9, 16), mp + Vector3.new(-2, 1, 0))
+	dump("marcha_mascote")
+end
 -- vilarejos: um libertado (bandeira) e o avião de reconhecimento a caminho de outro
 do
 	s.b.hq.lvl = math.max(s.b.hq.lvl, G.Data.VIL_HQ)

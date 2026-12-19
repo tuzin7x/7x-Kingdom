@@ -8,6 +8,7 @@ local U = require(Shared:WaitForChild("Util"))
 local G = require(Shared:WaitForChild("Game"))
 local B = require(script.Parent:WaitForChild("Build3D"))
 local Units = require(script.Parent:WaitForChild("Units"))
+local Pets = require(script.Parent:WaitForChild("Pets"))
 local Anim = require(script.Parent:WaitForChild("Anim"))
 local TweenService = game:GetService("TweenService")
 
@@ -846,7 +847,7 @@ end
 type MView = { model: Model, line: Part, kind: string, phase: string? }
 local mviews: { [number]: MView } = {}
 -- coluna em marcha: mostra a mistura real de tropas (infantaria, artilharia, tanques)
-local function marchModel(enemy: boolean, troops: { [string]: number }?): Model
+local function marchModel(enemy: boolean, troops: { [string]: number }?, mascot: string?): Model
 	local m = Instance.new("Model")
 	local cnt = { inf = 0, art = 0, tnk = 0 }
 	local total = 0
@@ -895,6 +896,17 @@ local function marchModel(enemy: boolean, troops: { [string]: number }?): Model
 	local flag = B.part(m, Vector3.new(0.15, 1.6, 2.4), CFrame.new(1, 4.5, 0), enemy and "#c8322b" or "#e9b949", Enum.Material.Fabric)
 	flag.Name = "Flag"
 	B.part(m, Vector3.new(0.12, 4.6, 0.12), CFrame.new(1, 2.6, 1.2), "#3a3326", Enum.Material.Wood).CastShadow = false
+	-- o mascote em campanha vai trotando ao lado da coluna, na frente
+	if mascot and mascot ~= "" then
+		local rig = Pets.build(m, mascot)
+		if rig then
+			local base = CFrame.new(1.2, 0, 3.4) * CFrame.Angles(0, -math.pi / 2, 0)
+			if rig.model.PrimaryPart then
+				rig.model.PrimaryPart.CFrame = base
+			end
+			Pets.pose(rig, base, 0.35, 1, 0.25, 0)
+		end
+	end
 	m.WorldPivot = CFrame.new()
 	m.Parent = marchFolder
 	return m
@@ -948,7 +960,7 @@ RunService.RenderStepped:Connect(function()
 			local line = B.part(marchFolder, Vector3.new(0.5, 0.2, 1), CFrame.new(), m.type == "gather" and "#7fd6ff" or "#e9b949", Enum.Material.Neon)
 			line.CastShadow = false
 			line.Transparency = 0.25
-			v = { model = marchModel(false, m.troops), line = line, kind = "m" }
+			v = { model = marchModel(false, m.troops, s.masc and s.masc.active), line = line, kind = "m" }
 			mviews[m.id] = v
 		end
 		local x, y = G.marchPos(s, m, now)
