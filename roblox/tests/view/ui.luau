@@ -238,6 +238,24 @@ local screens = {
 		push()
 		Panels.open("quests", "Missões", require(scripts["Client/UI/Missions"]).questsPanel, "news")
 	end },
+	{ "operacoes", function()
+		s.b.hq.lvl = math.max(s.b.hq.lvl, 6)
+		local offers = G.opsOffers(s)
+		for _, id in { "patton", "zhukov", "rommel" } do
+			if not G.heroData(s, id) and G.Data.heroById(id) then
+				local h = table.clone(s.heroes[1])
+				h.id, h.lvl, h.stars = id, 30, 3
+				table.insert(s.heroes, h)
+			end
+		end
+		s.ops.day = G.dayNum()
+		s.ops.used = { [offers[2].id] = true }
+		s.ops.run = {
+			{ id = offers[2].id, hero = s.heroes[1].id, start = G.now() - 4000, done = G.now() + 6800, chance = 0.62 },
+		}
+		push()
+		Panels.open("ops", "Operações Especiais", Panels.opsPanel)
+	end },
 	{ "mascotes", function()
 		s.masc = { own = { stubby = 6, smoky = 2, wojtek = 4 }, active = "wojtek", day = 0 }
 		push()

@@ -102,6 +102,7 @@ local City = require(script.Parent:WaitForChild("City"))
 local World = require(script.Parent:WaitForChild("World"))
 local Range = require(script.Parent:WaitForChild("Range"))
 local Pets = require(script.Parent:WaitForChild("Pets"))
+local Heli = require(script.Parent:WaitForChild("Heli"))
 Weather.groundRoots = { City.root, World.root }
 local UI = script.Parent:WaitForChild("UI")
 local K = require(UI:WaitForChild("Kit"))
@@ -279,6 +280,9 @@ Panels.hooks.focusMascot = function()
 			Pets.cheer()
 		end)
 	end
+end
+Hud.handlers.ops = function()
+	Panels.open("ops", "Operações Especiais", Panels.opsPanel)
 end
 Hud.handlers.hist = function()
 	Panels.open("hist", "Data Histórica", Panels.histPanel)
@@ -463,6 +467,8 @@ Cam.onTap = function(part, pos)
 		Hud.handlers.arena()
 	elseif t == "museum" then
 		Hud.handlers.museum()
+	elseif t == "ops" then
+		Hud.handlers.ops()
 	elseif t == "mascot" then
 		Hud.handlers.mascots()
 		Pets.cheer()
@@ -565,6 +571,20 @@ Net.on(function(s, events)
 				task.delay(0.3, function()
 					Pets.cheer()
 				end)
+			end
+			if e.fx and e.fx.t == "op" and e.fx.go == "out" then
+				-- fecha o painel e mostra o helicóptero decolando do heliponto
+				Panels.close()
+				if Cam.view ~= "city" then
+					setView("city")
+				end
+				City.update(s)
+				local pad = Heli.PAD
+				Cam.cinema(function(tt: number)
+					local p = Heli.pos()
+					local eye = pad + Vector3.new(26 + tt * 2, 12 + tt * 2.4, 30 - tt)
+					return CFrame.lookAt(eye, p + Vector3.new(0, 2, 0))
+				end, 6.5)
 			end
 			if e.fx and e.fx.t == "convoy" then
 				-- fecha o painel e mostra o navio saindo do porto

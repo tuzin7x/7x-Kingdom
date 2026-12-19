@@ -117,6 +117,8 @@ local histIcon: TextLabel? = nil
 local histDot: Frame? = nil
 local vilBtn: GuiObject? = nil
 local petBtn: GuiObject? = nil
+local opsBtn: GuiObject? = nil
+local opsDot: GuiObject? = nil
 local petDot: GuiObject? = nil
 local vilDot: Frame? = nil
 local sideToggleDot: Frame? = nil
@@ -287,6 +289,13 @@ function H.init()
 	petBtn, petDot = pb2, pd2
 	pb2.Visible = false
 	K.tag("side:mascots", pb2)
+	-- Operações Especiais (a partir do QG 4)
+	local ob2, _, _, od2 = sideButton(side, "🚁", "Operações", "#3a4a5a", function()
+		fire("ops")
+	end)
+	opsBtn, opsDot = ob2, od2
+	ob2.Visible = false
+	K.tag("side:ops", ob2)
 	-- evento de fim de ano (só aparece de 15/12 a 6/1)
 	local xb, _, _, xd = sideButton(side, "🎄", "Natal", "#2f6a34", function()
 		fire("xmas")
@@ -816,6 +825,10 @@ function H.update(s)
 	if petBtn and petDot and s.masc then
 		petBtn.Visible = G.castle(s) >= Data.MASCOT_HQ
 		petDot.Visible = G.mascotReady(s) > 0
+	end
+	if opsBtn and opsDot and s.ops then
+		opsBtn.Visible = G.castle(s) >= Data.OPS_HQ
+		opsDot.Visible = G.opsReady(s) > 0
 	end
 	local hday = G.histToday()
 	if histBtn and histIcon and histDot then

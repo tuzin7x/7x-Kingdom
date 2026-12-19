@@ -112,6 +112,7 @@ As faixas de preço seguem as dos jogos do gênero: US$ 0,99 ≈ 80 R$, 4,99 ≈
 | Defesa da Base 3D | Quando a ofensiva de uma nação rival chega, a coluna inimiga (tanques, infantaria e lança-foguetes tingidos de cinza, com flâmulas vermelhas) avança pela avenida até o portão e troca tiros com as torres da muralha, com traçantes e explosões. Se a defesa vence, a muralha destrói a coluna; se perde, os sobreviventes invadem pelo portão e a base pega fogo: chamas e fumaça preta nos telhados, -20% de produção até tocar em "🚒 Apagar fogo" (ou 20 min passarem). O resultado só aparece no fim da animação |
 | Desfile Militar | Tribuna de Honra 3D na saída do portão (toldo listrado, autoridades, púlpito, bandeiras). Uma vez por dia (QG 4+, 100 tropas), porta-bandeiras, banda com tambores, as melhores tropas de cada tipo e uma esquadrilha em formação desfilam pela avenida, com público de bandeirinha nas calçadas e confete. Dá moral alto por 2 h (+5% ataque, +10% treino) e ouro; cada dia é inspirado num desfile real com data (Paris 1919, Londres 1919, Libertação de Paris 1944, volta da FEB 1945, Moscou 1945, Berlim 1945, Nova York 1946, Londres 1946, Apollo 11 em 1969). Conquista "Mestre de Cerimônias" |
 | Comboios do Atlântico | Porto 3D na margem do lago (cais sobre estacas, guindaste de pórtico, armazém de tijolos, farol listrado) com três navios Liberty. A partir do QG 5, cada navio zarpa por uma rota (Atlântico Norte 1 h, Comboio do Ártico 4 h, Atlântico Sul Recife → Gibraltar 8 h), sai navegando pelo lago e volta carregado de caixas. O risco de ataque de U-boat (perde metade da carga) aparece em cada rota e é sorteado no servidor; a escolta naval paga em petróleo corta o risco pela metade. História da Batalha do Atlântico e da entrada do Brasil na guerra |
+| Operações Especiais | Botão 🚁 no HUD (QG 4+): três missões históricas por dia, uma de cada dificuldade (★ 1 h, ★★ 3 h, ★★★ 8 h), sorteadas de 13 operações reais — Dínamo, Mincemeat, patrulhas da FEB, Batalhão Suez, Ponte Pegasus, Jaywick, Cabanatuan, Túnel de Berlim, Ivy Bells, Gunnerside, Frankton, Pointe du Hoc e Chariot. Mande um comandante parado (ele fica ocupado e não marcha); a chance de sucesso aparece antes de enviar (dificuldade + raridade + estrelas + nível, de 30% a 95%) e é a mesma usada no sorteio da volta. Sucesso dá ouro e Diamantes (e 25% de chance de relíquia nas ★★★); na falha, a equipe volta com um quarto do ouro. Um helicóptero 3D fica no heliponto da base: quando a equipe parte, o rotor acelera, ele decola com a câmera acompanhando e some no horizonte; quando a missão termina, volta e pousa |
 | Mascotes de Guerra | Botão 🐕 no HUD (QG 3+): 7 animais de verdade das guerras, montados em 3D com pernas que andam, rabo que abana e cabeça que olha em volta — Sargento Stubby (cão da 1ª Guerra, com a capinha de medalhas), Chips, a yorkshire Smoky, o gato Simon do HMS Amethyst, a égua Sargento Reckless da Coreia com as caixas de munição, o urso Wojtek de Monte Cassino e Laika, da Sputnik 2. Cada um dá um bônus (vida, defesa, construção, produção, coleta, ataque, treino) de +0,5% por nível até o 10, subindo com ração (comida). Stubby, Chips e Reckless saem pelo nível do QG, Smoky, Simon e Wojtek por Diamantes e Laika depois do primeiro lançamento da Corrida Espacial. O mascote em campanha passeia pela praça do QG, para nos cantos e pula com corações quando é adotado, alimentado ou tocado; brincar com ele uma vez por dia dá ouro e Diamantes |
 | Vilarejos do mapa-múndi | 12 vilarejos reais das duas guerras (Sainte-Mère-Église, Bastogne, Passchendaele, Vimy, Prokhorovka, Montese da FEB e outros) em lugares fixos do mapa, calculados igual no cliente e no servidor. Cada um tem casinhas, igreja com torre, poço e plantação. A partir do QG 4, um avião de reconhecimento (pago em petróleo) voa até o vilarejo, dá uma volta por cima e o liberta: a bandeira sobe com fogos, a patrulha traz suprimentos (chances mostradas, sorteio no servidor) e o vilarejo passa a mandar tributo diário de ouro e comida. Um fato histórico de cada vilarejo no painel |
 | Campo de Tiro de Artilharia | Minijogo diário (aba 🎯 Tiro das Missões, a partir do QG 2): 3 tiros por dia contra alvos a 60–200 m, com vento a favor ou contra. O jogador acerta o ângulo e a carga do obuseiro; o servidor calcula o arco (física de projétil com vento), a distância do erro e os pontos (até 3 m: 3 pts, até 8 m: 2, até 16 m: 1). Corte de câmera para uma pista 3D própria: clarão no cano, projétil com rastro de fumaça, explosão, cratera e o relatório do observador ("curto 4,6 m"). Ouro por ponto e diamantes por um dia perfeito; todo alvo tem um tiro na mosca possível (testado) |
@@ -158,6 +159,7 @@ default.project.json         projeto do Rojo (com iluminação, atmosfera, bloom
 src/shared/Data.luau          dados: edifícios, tropas, comandantes, pesquisas, itens, campanha, fortes, missões, eventos, história
 src/shared/Game.luau          regras puras (sem API do Roblox): estado, economia, combate, marchas, IA, eventos, compras
 src/shared/Mascots.luau       regras dos Mascotes de Guerra (num arquivo próprio: o verificador de tipos tem limite por módulo)
+src/shared/Ops.luau           regras das Operações Especiais
 src/shared/Products.luau      catálogo de Developer Products e conteúdo de cada oferta
 src/shared/Util.luau          formatação e números aleatórios com semente
 src/server/Main.server.luau   sessões, ações (validadas e com limite de frequência), ProcessReceipt, laço de 1 s
@@ -173,6 +175,7 @@ src/client/CityScene.luau     cenário fixo da base (muralha, avenidas, campos, 
 src/client/CityBuild.luau     modelos de cada edifício por estágio
 src/client/City.luau          base 3D: terrenos, obras, bolhas e efeitos
 src/client/World.luau         mapa-múndi 3D, marchas, batalhas e explosões
+src/client/Heli.luau          helicóptero do heliponto (decola e pousa com as Operações Especiais)
 src/client/Pets.luau          mascotes 3D (cão, gato, cavalo, urso) com pernas, rabo e cabeça animados
 src/client/Range.luau         Campo de Tiro de Artilharia (pista, obuseiro, alvo e trajetória)
 src/client/Sfx.luau           sons e música
@@ -190,7 +193,7 @@ Com o [Luau](https://github.com/luau-lang/luau/releases) instalado:
 
 ```bash
 cd roblox
-luau tests/run.luau          # 835 testes da lógica do jogo
+luau tests/run.luau          # 869 testes da lógica do jogo
 tests/smoke/run.sh           # interface: abre todos os painéis e clica em todos os botões num Roblox simulado
 ```
 

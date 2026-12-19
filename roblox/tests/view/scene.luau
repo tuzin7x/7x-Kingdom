@@ -91,6 +91,14 @@ local cc = Vector3.new(69.8, 0, 69.8)
 local camSave = workspace.CurrentCamera.CFrame
 workspace.CurrentCamera.CFrame = CFrame.lookAt(cc + Vector3.new(-22, 16, -22), cc + Vector3.new(4, 4, 4))
 dump("praca")
+-- helicóptero das Operações Especiais pousado no heliponto
+do
+	local Heli = require(scripts["Client/Heli"])
+	frames(3)
+	local hp = Heli.PAD
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(hp + Vector3.new(-14, 9, -12), hp + Vector3.new(0, 2, 0))
+	dump("heliponto")
+end
 -- Mascotes de Guerra: o mascote em campanha passeando pela praça e a fila com todos
 do
 	local Pets = require(scripts["Client/Pets"])

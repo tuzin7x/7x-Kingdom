@@ -221,6 +221,7 @@ function G.migrate(s)
 	s.range = s.range or { day = 0, shots = {} }
 	s.morse = s.morse or { day = 0, n = 0 }
 	s.masc = s.masc or { own = {}, active = "", day = 0 }
+	s.ops = s.ops or { day = 0, used = {}, run = {}, n = 0 }
 	s.airdrop = s.airdrop or { last = G.now(), seq = 0, n = 0, list = {} }
 	s.wheel = s.wheel or { day = -1, free = false, paid = 0 }
 	s.pass = s.pass or { season = -1, xp = 0, prem = false, free = {}, paid = {} }
@@ -760,7 +761,7 @@ function G.heroBusy(s, id: string): boolean
 			return true
 		end
 	end
-	return false
+	return G.opsBusy ~= nil and G.opsBusy(s, id)
 end
 
 -- Bônus total do comandante numa chave (ex.: "atk_inf", "gather", "march", "leader"):
@@ -5249,5 +5250,7 @@ end
 -- sistemas em módulos separados (o verificador de tipos tem limite por arquivo)
 local Mascots = if script then require(script.Parent.Mascots) else require("./Mascots")
 Mascots(G)
+local Ops = if script then require(script.Parent.Ops) else require("./Ops")
+Ops(G)
 
 return G

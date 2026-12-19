@@ -1503,6 +1503,77 @@ do
 	end
 	G.now = realNow
 end
+-- Operações Especiais
+do
+	local realNow = G.now
+	local t = 9000000
+	G.now = function()
+		return t
+	end
+	local st = G.newState("Comando", 1943)
+	st.b.hq.lvl = 3
+	local offers = G.opsOffers(st)
+	ok(#offers == 3 and offers[1].d == 1 and offers[2].d == 2 and offers[3].d == 3, "três operações por dia, uma de cada dificuldade")
+	local same = G.opsOffers(st)
+	ok(same[1].id == offers[1].id and same[3].id == offers[3].id, "as mesmas o dia todo")
+	local hero = st.heroes[1].id
+	ok(G.act(st, "opStart", { id = offers[1].id, hero = hero }) ~= nil and G.opsReady(st) == 0, "fechadas antes do QG 4")
+	st.b.hq.lvl = 4
+	ok(G.opsReady(st) == 3, "três para fazer")
+	ok(G.act(st, "opStart", { id = "xx", hero = hero }) ~= nil, "operação inexistente")
+	local other
+	for _, o in Data.OPS do
+		if o.id ~= offers[1].id and o.id ~= offers[2].id and o.id ~= offers[3].id then
+			other = o
+		end
+	end
+	ok(G.act(st, "opStart", { id = other.id, hero = hero }) ~= nil, "só as do dia")
+	ok(G.act(st, "opStart", { id = offers[3].id, hero = "ninguem" }) ~= nil, "comandante inválido")
+	local c = G.opsChance(st, hero, offers[3])
+	ok(c >= Data.OPS_MIN and c <= Data.OPS_MAX, "chance dentro dos limites")
+	ok(G.opsChance(st, hero, offers[1]) > c, "operação fácil tem mais chance")
+	st._ev = {}
+	local e1, r1 = G.act(st, "opStart", { id = offers[3].id, hero = hero })
+	ok(e1 == nil and math.abs(r1.chance - c) < 1e-9 and G.heroBusy(st, hero), "parte e o comandante fica ocupado")
+	ok(st._ev[1] and st._ev[1].fx and st._ev[1].fx.t == "op", "helicóptero decola")
+	ok(G.act(st, "opStart", { id = offers[2].id, hero = hero }) ~= nil, "comandante ocupado não vai em outra")
+	ok(G.act(st, "opStart", { id = offers[3].id, hero = hero }) ~= nil, "a mesma operação não repete")
+	ok(G.act(st, "opClaim", { id = offers[3].id }) ~= nil, "ainda não voltou")
+	t += Data.OPS_HOURS[3] * 3600
+	ok(G.opsDone(st) == 1 and G.opsReady(st) >= 1, "voltou: pronta para resgatar")
+	local found = false
+	for _, it in G.awayList(st) do
+		if it.go == "ops" then
+			found = true
+		end
+	end
+	ok(found, "aparece no relatório de volta ao jogo")
+	st.res.gems, st.res.gold = 0, 0
+	local e2, r2 = G.act(st, "opClaim", { id = offers[3].id })
+	ok(e2 == nil and type(r2.ok) == "boolean" and r2.rew.gold > 0 and not G.heroBusy(st, hero), "resgata e o comandante fica livre")
+	if r2.ok then
+		ok(r2.rew.gems == Data.OPS_GEMS[3] and st.stats.ops == 1, "sucesso dá Diamantes")
+	else
+		ok(r2.rew.gems == nil and (st.stats.ops or 0) == 0, "falha dá só um pouco de ouro")
+	end
+	ok(G.act(st, "opClaim", { id = offers[3].id }) ~= nil, "não resgata duas vezes")
+	-- sorteio respeita a chance guardada
+	local wins = 0
+	for _ = 1, 400 do
+		table.insert(st.ops.run, { id = offers[1].id, hero = hero, start = t, done = t, chance = 0.7 })
+		local _, rr = G.act(st, "opClaim", { id = offers[1].id })
+		if rr.ok then
+			wins += 1
+		end
+	end
+	ok(wins > 220 and wins < 340, "sucesso perto de 70% (" .. wins .. "/400)")
+	t += 86400
+	ok(G.opsReady(st) == 3, "no dia seguinte, três novas")
+	for _, o in Data.OPS do
+		ok(o.text ~= "" and o.d >= 1 and o.d <= 3 and o.place ~= "", "operação " .. o.id .. " completa")
+	end
+	G.now = realNow
+end
 -- Telégrafo Morse
 do
 	local realNow = G.now

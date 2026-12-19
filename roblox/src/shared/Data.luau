@@ -920,6 +920,7 @@ D.ACHIEVEMENTS = {
 	{ id = "villages", name = "Libertador", text = "Vilarejos libertados: %s", stat = "villages", tiers = { 1, 4, 8, 12 }, gems = { 20, 60, 150, 400 } },
 	{ id = "bullseyes", name = "Olho de Artilheiro", text = "Tiros na mosca no Campo de Tiro: %s", stat = "bullseyes", tiers = { 1, 10, 40, 150 }, gems = { 20, 60, 150, 400 } },
 	{ id = "mascots", name = "Amigo dos Bichos", text = "Níveis de mascote conquistados: %s", stat = "mascotLv", tiers = { 5, 15, 30, 60 }, gems = { 20, 60, 150, 400 } },
+	{ id = "ops", name = "Comando Especial", text = "Operações Especiais cumpridas: %s", stat = "ops", tiers = { 1, 10, 50, 150 }, gems = { 20, 60, 150, 400 } },
 	{ id = "morse", name = "Telegrafista", text = "Mensagens transmitidas em Morse: %s", stat = "morse", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
 	{ id = "ciphers", name = "Criptoanalista", text = "Mensagens decifradas: %s", stat = "ciphers", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
 	{ id = "airdrops", name = "Ponte Aérea", text = "Caixas de suprimentos abertas: %s", stat = "airdrops", tiers = { 5, 30, 100, 500 }, gems = { 20, 50, 120, 300 } },
@@ -1013,6 +1014,7 @@ D.RELIC_SOURCES = {
 	{ id = "camp", name = "Vitória na Campanha", chance = 0.12 },
 	{ id = "arena", name = "Vitória na Arena", chance = 0.08 },
 	{ id = "mon", name = "Vitória contra inimigos no mapa", chance = 0.06 },
+	{ id = "ops", name = "Operação Especial difícil cumprida", chance = 0.25 },
 }
 D.RELIC_SOURCE_BY_ID = {}
 for _, r in D.RELIC_SOURCES do
@@ -1201,6 +1203,7 @@ D.UNLOCKS = {
 	{ hq = 3, ic = "🚂", name = "Trem Blindado", text = "O chefão do dia: todo o reino ataca o mesmo trem.", go = "boss" },
 	{ hq = 3, ic = "🐕", name = "Mascotes de Guerra", text = "O Sargento Stubby se alista: um cão de verdade da 1ª Guerra que dá bônus.", go = "mascots" },
 	{ hq = 4, ic = "🏘️", name = "Vilarejos", text = "Mande o avião de reconhecimento libertar vilarejos do mapa.", go = "villages" },
+	{ hq = 4, ic = "🚁", name = "Operações Especiais", text = "Mande comandantes parados em missões históricas de 1 a 8 horas.", go = "ops" },
 	{ hq = 4, ic = "🎖️", name = "Desfile Militar", text = "Uma vez por dia, suas melhores tropas desfilam na avenida.", go = "parade" },
 	{ hq = 5, ic = "⚓", name = "Comboios do Atlântico", text = "Três navios levam carga por rotas com risco de U-boat.", go = "convoy" },
 	{ hq = 6, ic = "⚔️", name = "PvP", text = "Ataque bases de jogadores reais no mapa-múndi.", go = "none" },
@@ -1237,6 +1240,40 @@ D.MASCOTS = {
 D.MASCOT_BY_ID = {}
 for _, m in D.MASCOTS do
 	D.MASCOT_BY_ID[m.id] = m
+end
+
+-- ---------- Operações Especiais: missões históricas com tempo (como as expedições do gênero) ----------
+-- 3 por dia (iguais para o jogador o dia todo). Um comandante parado vai; volta depois do tempo.
+-- A chance de sucesso aparece antes de enviar. d = dificuldade (1 a 3)
+D.OPS_HQ = 4
+D.OPS_PER_DAY = 3
+D.OPS_HOURS = { 1, 3, 8 }
+D.OPS_BASE = { 0.7, 0.5, 0.3 } -- chance base por dificuldade
+D.OPS_RAR = 0.08 -- + por raridade do comandante (0 a 3)
+D.OPS_STAR = 0.02 -- + por estrela
+D.OPS_LVL = 0.004 -- + por nível
+D.OPS_MIN, D.OPS_MAX = 0.3, 0.95
+D.OPS_GOLD = 300 -- × d² × nível do QG no sucesso (um quarto se falhar)
+D.OPS_GEMS = { 5, 20, 50 }
+D.OPS_TEXT = "Grupos pequenos e bem treinados fizeram algumas das ações mais ousadas do século 20: pontes tomadas de surpresa, fábricas sabotadas, portos atacados de caiaque e redes espionadas por túneis e submarinos."
+D.OPS = {
+	{ id = "dinamo", d = 1, y = "1940", place = "Dunquerque, França", name = "Operação Dínamo", text = "Destróieres, barcos de pesca e iates civis tiraram mais de 330 mil soldados aliados das praias cercadas de Dunquerque em nove dias." },
+	{ id = "mincemeat", d = 1, y = "1943", place = "Huelva, Espanha", name = "Operação Mincemeat", text = "Os britânicos deixaram no mar o corpo de um falso oficial com cartas forjadas, para fazer os alemães acreditarem que a invasão seria na Grécia, e não na Sicília." },
+	{ id = "patrulha", d = 1, y = "1944–1945", place = "Apeninos, Itália", name = "Patrulhas da FEB", text = "No inverno italiano, soldados da Força Expedicionária Brasileira faziam patrulhas noturnas na neve para descobrir as posições inimigas antes dos ataques." },
+	{ id = "suez", d = 1, y = "1957", place = "Faixa de Gaza", name = "Batalhão Suez", text = "Soldados brasileiros das forças de paz da ONU patrulhavam a fronteira entre Egito e Israel para manter o cessar-fogo." },
+	{ id = "pegasus", d = 2, y = "1944", place = "Normandia, França", name = "Ponte Pegasus", text = "Na madrugada do Dia D, planadores britânicos pousaram a poucos metros de uma ponte sobre o canal de Caen e a tomaram em cerca de dez minutos." },
+	{ id = "jaywick", d = 2, y = "1943", place = "Singapura", name = "Operação Jaywick", text = "Comandos australianos e britânicos atravessaram o porto em canoas, à noite, e colocaram minas magnéticas nos cascos dos navios." },
+	{ id = "cabanatuan", d = 2, y = "1945", place = "Luzon, Filipinas", name = "Resgate de Cabanatuan", text = "Rangers americanos e guerrilheiros filipinos atravessaram linhas inimigas e libertaram mais de 500 prisioneiros de guerra de um campo." },
+	{ id = "tunel", d = 2, y = "1955", place = "Berlim, Alemanha", name = "Túnel de Berlim", text = "Serviços secretos americanos e britânicos cavaram um túnel de quase 450 metros até as linhas telefônicas do lado soviético para ouvir as conversas." },
+	{ id = "ivybells", d = 2, y = "1971", place = "Mar de Okhotsk", name = "Operação Ivy Bells", text = "Um submarino americano instalou um aparelho de escuta num cabo de comunicação soviético no fundo do mar." },
+	{ id = "gunnerside", d = 3, y = "1943", place = "Telemark, Noruega", name = "Operação Gunnerside", text = "Comandos noruegueses desceram de esqui pelas montanhas no inverno e sabotaram a fábrica de água pesada de Vemork sem disparar um tiro." },
+	{ id = "frankton", d = 3, y = "1942", place = "Bordeaux, França", name = "Operação Frankton", text = "Comandos britânicos subiram mais de 100 km do estuário do Gironda em caiaques, de noite, e colocaram minas em navios ancorados no porto." },
+	{ id = "pointe", d = 3, y = "1944", place = "Normandia, França", name = "Pointe du Hoc", text = "No Dia D, Rangers americanos escalaram com cordas e escadas uma falésia de 30 metros sob fogo para chegar às posições de artilharia." },
+	{ id = "chariot", d = 3, y = "1942", place = "Saint-Nazaire, França", name = "Operação Chariot", text = "O velho destróier HMS Campbeltown, cheio de explosivos, foi lançado contra a maior doca seca da costa atlântica, que ficou fora de uso até o fim da guerra." },
+}
+D.OP_BY_ID = {}
+for _, o in D.OPS do
+	D.OP_BY_ID[o.id] = o
 end
 
 -- ---------- Trégua de Natal (evento de fim de ano: 15/12 a 6/1, horário UTC) ----------

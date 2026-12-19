@@ -222,7 +222,7 @@ end
 
 -- executa ação e redesenha
 -- ações cujo resgate abre a janela de recompensas
-local SHOW_REWARDS = { merchantBuy = true, newsRead = true, xmasGift = true, airdropOpen = true, cipherSolve = true, convoyClaim = true, histGift = true, villageTribute = true, morseSend = true, mascotPlay = true, bossClaim = true, bossGlobal = true, claimLogin = true, claimVipChest = true, claimGift = true, claimAch = true, claimMail = true, claimAllMail = true,
+local SHOW_REWARDS = { merchantBuy = true, newsRead = true, xmasGift = true, airdropOpen = true, cipherSolve = true, convoyClaim = true, histGift = true, villageTribute = true, morseSend = true, mascotPlay = true, opClaim = true, bossClaim = true, bossGlobal = true, claimLogin = true, claimVipChest = true, claimGift = true, claimAch = true, claimMail = true, claimAllMail = true,
 	claimDailyChest = true, claimEvent = true, claimCard = true, passClaim = true, arenaClaim = true, honorBuy = true }
 local function act(name: string, args: any?): (boolean, any)
 	local ok, res = Net.act(name, args)
@@ -1638,6 +1638,92 @@ function P.mascotPanel(c, s, st)
 			P.refresh()
 		end)
 	end
+end
+
+-- Operações Especiais: três missões históricas por dia, com a chance de sucesso à vista
+local function opsIdle(s, op)
+	local list = {}
+	for _, hd in s.heroes do
+		if not G.heroBusy(s, hd.id) then
+			table.insert(list, { id = hd.id, c = G.opsChance(s, hd.id, op) })
+		end
+	end
+	table.sort(list, function(a, b)
+		return a.c > b.c
+	end)
+	return list
+end
+local function opsStars(d: number): string
+	return string.rep("★", d) .. string.rep("☆", 3 - d)
+end
+function P.opsPanel(c, s, st)
+	if G.castle(s) < Data.OPS_HQ then
+		local lock = K.card(c, Color3.fromHex("#2e3326"))
+		K.label(lock, "🔒 As Operações Especiais abrem no QG " .. Data.OPS_HQ .. ".", 17, { Font = K.BOLD, TextColor3 = K.C.gold })
+		return
+	end
+	st.pick = st.pick or {}
+	K.label(c, Data.OPS_TEXT .. " Mande um comandante parado: quanto mais raro, mais estrelas e mais nível, maior a chance de sucesso.", 14, { TextColor3 = K.C.khaki })
+	-- equipes em campo
+	local now = G.now()
+	for _, r in s.ops.run do
+		local op = Data.OP_BY_ID[r.id]
+		local h = Data.heroById(r.hero)
+		if op then
+			local back = now >= r.done
+			local card = K.card(c, Color3.fromHex(back and "#3a3a22" or "#24303a"))
+			K.stroke(card, back and K.C.gold or K.C.blue, 1.5, 0.2)
+			K.label(card, string.format("%s <b>%s</b>  ·  %s  ·  chance de %s", back and "📻" or "🚁", op.name, h and h.name or "?", pct(r.chance or 0)), 15)
+			if back then
+				K.tag("btn:opClaim", K.button(card, "📋 Ler o relatório", "gold", function()
+					act("opClaim", { id = r.id })
+				end))
+			else
+				local tot = math.max(1, r.done - r.start)
+				K.bar(card, math.clamp((now - r.start) / tot, 0, 1), K.C.blue, 10)
+				K.label(card, "Volta em " .. U.fmtTime(r.done - now), 13, { TextColor3 = K.C.khaki })
+			end
+		end
+	end
+	-- missões do dia
+	for _, op in G.opsOffers(s) do
+		local used = G.opsUsed(s, op.id) or G.opsRun(s, op.id) ~= nil
+		local poster = K.card(c, Color3.fromHex(used and "#cfc8b4" or "#ece4cf"))
+		K.stroke(poster, Color3.fromHex("#5a4a2a"), 2.5, 0)
+		K.label(poster, string.format("<font color=\"#b8862a\">%s</font>  <b>%s</b>  ·  %s  ·  %s", opsStars(op.d), op.name, op.y, op.place), 17, { Font = Enum.Font.Merriweather, TextColor3 = Color3.fromHex("#2a2418") })
+		K.label(poster, op.text, 14, { Font = Enum.Font.Merriweather, TextColor3 = Color3.fromHex("#4a3e2a") })
+		local win, lose = G.opsRew(s, op, true), G.opsRew(s, op, false)
+		local extra = op.d == 3 and string.format("  ·  🏛️ %s de chance de relíquia", pct(Data.RELIC_SOURCE_BY_ID.ops.chance)) or ""
+		K.label(poster, string.format("⏱ %d h  ·  Sucesso: 💰 %s + 💎 %d%s  ·  Falha: 💰 %s", Data.OPS_HOURS[op.d], U.fmt(win.gold), win.gems, extra, U.fmt(lose.gold)), 13, { TextColor3 = Color3.fromHex("#6a5a3a") })
+		if used then
+			K.label(poster, G.opsRun(s, op.id) and "🚁 Equipe em campo" or "✔ Feita hoje · amanhã há novas operações", 14, { Font = K.BOLD, TextColor3 = Color3.fromHex("#5a6a3a") })
+		else
+			local idle = opsIdle(s, op)
+			if #idle == 0 then
+				K.label(poster, "Todos os comandantes estão ocupados.", 14, { Font = K.BOLD, TextColor3 = Color3.fromHex("#8a3b2e") })
+			else
+				local i = math.clamp(st.pick[op.id] or 1, 1, #idle)
+				local cur = idle[i]
+				local h = Data.heroById(cur.id)
+				local row = K.row(poster, 8)
+				local function step(d: number)
+					st.pick[op.id] = (i - 1 + d) % #idle + 1
+					P.refresh()
+				end
+				K.button(row, "◀", "ghost", function()
+					step(-1)
+				end)
+				K.label(row, string.format("<b>%s</b>  ·  chance de sucesso <b>%s</b>", h and h.name or cur.id, pct(cur.c)), 15, { TextColor3 = Color3.fromHex("#2a2418"), Size = UDim2.new(0, 440, 0, 0), TextXAlignment = Enum.TextXAlignment.Center })
+				K.button(row, "▶", "ghost", function()
+					step(1)
+				end)
+				K.tag("btn:opStart-" .. op.d, K.button(row, "🚁 Enviar", "gold", function()
+					act("opStart", { id = op.id, hero = cur.id })
+				end))
+			end
+		end
+	end
+	K.label(c, string.format("Chance = %s / %s / %s pela dificuldade + %s por raridade + %s por estrela + %s por nível (entre %s e %s). Na falha, a equipe volta com um quarto do ouro.", pct(Data.OPS_BASE[1]), pct(Data.OPS_BASE[2]), pct(Data.OPS_BASE[3]), pct(Data.OPS_RAR), pct(Data.OPS_STAR), pct(Data.OPS_LVL), pct(Data.OPS_MIN), pct(Data.OPS_MAX)), 12, { TextColor3 = K.C.dim })
 end
 
 -- Bem-vindo de volta: resumo do que ficou pronto enquanto o jogador estava fora

@@ -1009,6 +1009,7 @@ D.ACHIEVEMENTS = {
 	{ id = "villages", name = "Libertador", text = "Vilarejos libertados: %s", stat = "villages", tiers = { 1, 4, 8, 12 }, gems = { 20, 60, 150, 400 } },
 	{ id = "bullseyes", name = "Olho de Artilheiro", text = "Tiros na mosca no Campo de Tiro: %s", stat = "bullseyes", tiers = { 1, 10, 40, 150 }, gems = { 20, 60, 150, 400 } },
 	{ id = "mascots", name = "Amigo dos Bichos", text = "Níveis de mascote conquistados: %s", stat = "mascotLv", tiers = { 5, 15, 30, 60 }, gems = { 20, 60, 150, 400 } },
+	{ id = "ops", name = "Comando Especial", text = "Operações Especiais cumpridas: %s", stat = "ops", tiers = { 1, 10, 50, 150 }, gems = { 20, 60, 150, 400 } },
 	{ id = "morse", name = "Telegrafista", text = "Mensagens transmitidas em Morse: %s", stat = "morse", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
 	{ id = "ciphers", name = "Criptoanalista", text = "Mensagens decifradas: %s", stat = "ciphers", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
 	{ id = "airdrops", name = "Ponte Aérea", text = "Caixas de suprimentos abertas: %s", stat = "airdrops", tiers = { 5, 30, 100, 500 }, gems = { 20, 50, 120, 300 } },
@@ -1102,6 +1103,7 @@ D.RELIC_SOURCES = {
 	{ id = "camp", name = "Vitória na Campanha", chance = 0.12 },
 	{ id = "arena", name = "Vitória na Arena", chance = 0.08 },
 	{ id = "mon", name = "Vitória contra inimigos no mapa", chance = 0.06 },
+	{ id = "ops", name = "Operação Especial difícil cumprida", chance = 0.25 },
 }
 D.RELIC_SOURCE_BY_ID = {}
 for _, r in D.RELIC_SOURCES do
@@ -1290,6 +1292,7 @@ D.UNLOCKS = {
 	{ hq = 3, ic = "🚂", name = "Trem Blindado", text = "O chefão do dia: todo o reino ataca o mesmo trem.", go = "boss" },
 	{ hq = 3, ic = "🐕", name = "Mascotes de Guerra", text = "O Sargento Stubby se alista: um cão de verdade da 1ª Guerra que dá bônus.", go = "mascots" },
 	{ hq = 4, ic = "🏘️", name = "Vilarejos", text = "Mande o avião de reconhecimento libertar vilarejos do mapa.", go = "villages" },
+	{ hq = 4, ic = "🚁", name = "Operações Especiais", text = "Mande comandantes parados em missões históricas de 1 a 8 horas.", go = "ops" },
 	{ hq = 4, ic = "🎖️", name = "Desfile Militar", text = "Uma vez por dia, suas melhores tropas desfilam na avenida.", go = "parade" },
 	{ hq = 5, ic = "⚓", name = "Comboios do Atlântico", text = "Três navios levam carga por rotas com risco de U-boat.", go = "convoy" },
 	{ hq = 6, ic = "⚔️", name = "PvP", text = "Ataque bases de jogadores reais no mapa-múndi.", go = "none" },
@@ -1326,6 +1329,40 @@ D.MASCOTS = {
 D.MASCOT_BY_ID = {}
 for _, m in D.MASCOTS do
 	D.MASCOT_BY_ID[m.id] = m
+end
+
+-- ---------- Operações Especiais: missões históricas com tempo (como as expedições do gênero) ----------
+-- 3 por dia (iguais para o jogador o dia todo). Um comandante parado vai; volta depois do tempo.
+-- A chance de sucesso aparece antes de enviar. d = dificuldade (1 a 3)
+D.OPS_HQ = 4
+D.OPS_PER_DAY = 3
+D.OPS_HOURS = { 1, 3, 8 }
+D.OPS_BASE = { 0.7, 0.5, 0.3 } -- chance base por dificuldade
+D.OPS_RAR = 0.08 -- + por raridade do comandante (0 a 3)
+D.OPS_STAR = 0.02 -- + por estrela
+D.OPS_LVL = 0.004 -- + por nível
+D.OPS_MIN, D.OPS_MAX = 0.3, 0.95
+D.OPS_GOLD = 300 -- × d² × nível do QG no sucesso (um quarto se falhar)
+D.OPS_GEMS = { 5, 20, 50 }
+D.OPS_TEXT = "Grupos pequenos e bem treinados fizeram algumas das ações mais ousadas do século 20: pontes tomadas de surpresa, fábricas sabotadas, portos atacados de caiaque e redes espionadas por túneis e submarinos."
+D.OPS = {
+	{ id = "dinamo", d = 1, y = "1940", place = "Dunquerque, França", name = "Operação Dínamo", text = "Destróieres, barcos de pesca e iates civis tiraram mais de 330 mil soldados aliados das praias cercadas de Dunquerque em nove dias." },
+	{ id = "mincemeat", d = 1, y = "1943", place = "Huelva, Espanha", name = "Operação Mincemeat", text = "Os britânicos deixaram no mar o corpo de um falso oficial com cartas forjadas, para fazer os alemães acreditarem que a invasão seria na Grécia, e não na Sicília." },
+	{ id = "patrulha", d = 1, y = "1944–1945", place = "Apeninos, Itália", name = "Patrulhas da FEB", text = "No inverno italiano, soldados da Força Expedicionária Brasileira faziam patrulhas noturnas na neve para descobrir as posições inimigas antes dos ataques." },
+	{ id = "suez", d = 1, y = "1957", place = "Faixa de Gaza", name = "Batalhão Suez", text = "Soldados brasileiros das forças de paz da ONU patrulhavam a fronteira entre Egito e Israel para manter o cessar-fogo." },
+	{ id = "pegasus", d = 2, y = "1944", place = "Normandia, França", name = "Ponte Pegasus", text = "Na madrugada do Dia D, planadores britânicos pousaram a poucos metros de uma ponte sobre o canal de Caen e a tomaram em cerca de dez minutos." },
+	{ id = "jaywick", d = 2, y = "1943", place = "Singapura", name = "Operação Jaywick", text = "Comandos australianos e britânicos atravessaram o porto em canoas, à noite, e colocaram minas magnéticas nos cascos dos navios." },
+	{ id = "cabanatuan", d = 2, y = "1945", place = "Luzon, Filipinas", name = "Resgate de Cabanatuan", text = "Rangers americanos e guerrilheiros filipinos atravessaram linhas inimigas e libertaram mais de 500 prisioneiros de guerra de um campo." },
+	{ id = "tunel", d = 2, y = "1955", place = "Berlim, Alemanha", name = "Túnel de Berlim", text = "Serviços secretos americanos e britânicos cavaram um túnel de quase 450 metros até as linhas telefônicas do lado soviético para ouvir as conversas." },
+	{ id = "ivybells", d = 2, y = "1971", place = "Mar de Okhotsk", name = "Operação Ivy Bells", text = "Um submarino americano instalou um aparelho de escuta num cabo de comunicação soviético no fundo do mar." },
+	{ id = "gunnerside", d = 3, y = "1943", place = "Telemark, Noruega", name = "Operação Gunnerside", text = "Comandos noruegueses desceram de esqui pelas montanhas no inverno e sabotaram a fábrica de água pesada de Vemork sem disparar um tiro." },
+	{ id = "frankton", d = 3, y = "1942", place = "Bordeaux, França", name = "Operação Frankton", text = "Comandos britânicos subiram mais de 100 km do estuário do Gironda em caiaques, de noite, e colocaram minas em navios ancorados no porto." },
+	{ id = "pointe", d = 3, y = "1944", place = "Normandia, França", name = "Pointe du Hoc", text = "No Dia D, Rangers americanos escalaram com cordas e escadas uma falésia de 30 metros sob fogo para chegar às posições de artilharia." },
+	{ id = "chariot", d = 3, y = "1942", place = "Saint-Nazaire, França", name = "Operação Chariot", text = "O velho destróier HMS Campbeltown, cheio de explosivos, foi lançado contra a maior doca seca da costa atlântica, que ficou fora de uso até o fim da guerra." },
+}
+D.OP_BY_ID = {}
+for _, o in D.OPS do
+	D.OP_BY_ID[o.id] = o
 end
 
 -- ---------- Trégua de Natal (evento de fim de ano: 15/12 a 6/1, horário UTC) ----------
@@ -1714,6 +1751,7 @@ function G.migrate(s)
 	s.range = s.range or { day = 0, shots = {} }
 	s.morse = s.morse or { day = 0, n = 0 }
 	s.masc = s.masc or { own = {}, active = "", day = 0 }
+	s.ops = s.ops or { day = 0, used = {}, run = {}, n = 0 }
 	s.airdrop = s.airdrop or { last = G.now(), seq = 0, n = 0, list = {} }
 	s.wheel = s.wheel or { day = -1, free = false, paid = 0 }
 	s.pass = s.pass or { season = -1, xp = 0, prem = false, free = {}, paid = {} }
@@ -2253,7 +2291,7 @@ function G.heroBusy(s, id: string): boolean
 			return true
 		end
 	end
-	return false
+	return G.opsBusy ~= nil and G.opsBusy(s, id)
 end
 
 -- Bônus total do comandante numa chave (ex.: "atk_inf", "gather", "march", "leader"):
@@ -6742,6 +6780,8 @@ end
 -- sistemas em módulos separados (o verificador de tipos tem limite por arquivo)
 local Mascots = if script then require(script.Parent.Mascots) else require("./Mascots")
 Mascots(G)
+local Ops = if script then require(script.Parent.Ops) else require("./Ops")
+Ops(G)
 
 return G
 ]]></string>
@@ -6884,6 +6924,184 @@ end
       </Item>
       <Item class="ModuleScript" referent="11">
         <Properties>
+          <string name="Name">Ops</string>
+          <string name="Source"><![CDATA[-- 7x Kingdom — Operações Especiais (lógica pura, chamada pelo Game: registra as funções e as ações)
+-- Três missões históricas por dia; um comandante parado vai e volta depois do tempo.
+-- A chance de sucesso é calculada ao enviar (é a que aparece na tela) e sorteada só na volta.
+local Data = if script then require(script.Parent.Data) else require("./Data")
+local U = if script then require(script.Parent.Util) else require("./Util")
+
+return function(G: any)
+	local A = G.actions
+	local emit = G.emit
+
+	local function today(s)
+		local d = G.dayNum()
+		if s.ops.day ~= d then
+			s.ops.day = d
+			s.ops.used = {}
+		end
+	end
+	-- as 3 operações do dia: uma de cada dificuldade (iguais no cliente e no servidor)
+	function G.opsOffers(s, day: number?)
+		local d = day or G.dayNum()
+		local r = U.rng(d * 6151 + ((s.uid or 0) % 99991) * 17 + 3)
+		local out = {}
+		for diff = 1, 3 do
+			local pool = {}
+			for _, o in Data.OPS do
+				if o.d == diff then
+					table.insert(pool, o)
+				end
+			end
+			table.insert(out, pool[math.floor(r() * #pool) + 1])
+		end
+		return out
+	end
+	function G.opsChance(s, heroId: string, op): number
+		local hd = G.heroData(s, heroId)
+		local h = Data.heroById(heroId)
+		if not hd or not h then
+			return 0
+		end
+		local c = Data.OPS_BASE[op.d] + Data.OPS_RAR * (h.rarity or 0) + Data.OPS_STAR * (hd.stars or 0) + Data.OPS_LVL * (hd.lvl or 1)
+		return math.clamp(c, Data.OPS_MIN, Data.OPS_MAX)
+	end
+	function G.opsRew(s, op, ok: boolean)
+		local gold = Data.OPS_GOLD * op.d * op.d * math.max(1, G.castle(s))
+		if not ok then
+			return { gold = math.floor(gold / 4) }
+		end
+		return { gold = gold, gems = Data.OPS_GEMS[op.d] }
+	end
+	function G.opsBusy(s, heroId: string): boolean
+		for _, r in (s.ops and s.ops.run or {}) do
+			if r.hero == heroId then
+				return true
+			end
+		end
+		return false
+	end
+	function G.opsRun(s, id: string)
+		for i, r in s.ops.run do
+			if r.id == id then
+				return r, i
+			end
+		end
+		return nil, nil
+	end
+	function G.opsUsed(s, id: string): boolean
+		return s.ops.day == G.dayNum() and s.ops.used[id] == true
+	end
+	-- missões que voltaram (para resgatar)
+	function G.opsDone(s): number
+		local n, t = 0, G.now()
+		for _, r in s.ops.run do
+			if t >= r.done then
+				n += 1
+			end
+		end
+		return n
+	end
+	-- bolinha no botão: missões de volta ou missões do dia ainda não feitas
+	function G.opsReady(s): number
+		if G.castle(s) < Data.OPS_HQ then
+			return 0
+		end
+		local n = G.opsDone(s)
+		for _, o in G.opsOffers(s) do
+			if not G.opsUsed(s, o.id) and not G.opsRun(s, o.id) then
+				n += 1
+			end
+		end
+		return n
+	end
+
+	A.opStart = function(s, a)
+		if G.castle(s) < Data.OPS_HQ then
+			return "As Operações Especiais abrem no QG nível " .. Data.OPS_HQ
+		end
+		today(s)
+		local op = Data.OP_BY_ID[a and a.id]
+		local offered = false
+		for _, o in G.opsOffers(s) do
+			if op and o.id == op.id then
+				offered = true
+			end
+		end
+		if not op or not offered then
+			return "Essa operação não está disponível hoje"
+		end
+		if s.ops.used[op.id] or G.opsRun(s, op.id) then
+			return "Essa operação já foi feita hoje"
+		end
+		local hero = a.hero
+		if type(hero) ~= "string" or not G.heroData(s, hero) then
+			return "Escolha um comandante"
+		end
+		if G.heroBusy(s, hero) then
+			return "Esse comandante está ocupado"
+		end
+		local now = G.now()
+		local chance = G.opsChance(s, hero, op)
+		s.ops.used[op.id] = true
+		table.insert(s.ops.run, { id = op.id, hero = hero, start = now, done = now + Data.OPS_HOURS[op.d] * 3600, chance = chance })
+		local h = Data.heroById(hero)
+		emit(s, "🚁 " .. (h and h.name or "O comandante") .. " partiu para a " .. op.name .. " (" .. Data.OPS_HOURS[op.d] .. " h)", "info", nil, { t = "op", go = "out" })
+		return nil, { chance = chance }
+	end
+	A.opClaim = function(s, a)
+		local r, i = G.opsRun(s, a and a.id)
+		if not r or not i then
+			return "Operação não encontrada"
+		end
+		if G.now() < r.done then
+			return "A equipe ainda não voltou"
+		end
+		local op = Data.OP_BY_ID[r.id]
+		table.remove(s.ops.run, i)
+		if not op then
+			return nil, { ok = false, rew = {} }
+		end
+		local ok = math.random() < (tonumber(r.chance) or 0)
+		local rew = G.opsRew(s, op, ok)
+		G.give(s, rew)
+		local rel = nil
+		if ok then
+			s.ops.n += 1
+			s.stats.ops = (s.stats.ops or 0) + 1
+			emit(s, "🎖️ " .. op.name .. ": missão cumprida!", "good", nil, { t = "op", go = "back" })
+			if op.d == 3 then
+				rel = G.relicRoll(s, "ops")
+				if rel then
+					G.relicNote(s, rel)
+				end
+			end
+		else
+			emit(s, "📻 " .. op.name .. ": a missão falhou, mas a equipe voltou em segurança", "info", nil, { t = "op", go = "back" })
+		end
+		return nil, { ok = ok, rew = rew, rel = rel }
+	end
+
+	-- relatório de volta ao jogo: operações que voltaram
+	local baseAway = G.awayList
+	G.awayList = function(s)
+		local out = baseAway(s)
+		local n = G.opsDone(s)
+		if n > 0 then
+			table.insert(out, { ic = "🚁", text = n .. " Operação(ões) Especial(is) de volta", go = "ops" })
+		end
+		if G.mascotReady and G.castle(s) >= Data.MASCOT_HQ and s.masc.active ~= "" and s.masc.day ~= G.dayNum() then
+			table.insert(out, { ic = "🦴", text = "Seu mascote quer brincar", go = "mascots" })
+		end
+		return out
+	end
+end
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="12">
+        <Properties>
           <string name="Name">Products</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — catálogo de compras com Robux (Developer Products)
 --
@@ -7017,7 +7235,7 @@ return P
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="12">
+      <Item class="ModuleScript" referent="13">
         <Properties>
           <string name="Name">Util</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — utilidades compartilhadas (formatação, tabelas, RNG com semente)
@@ -7123,15 +7341,15 @@ return U
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="13">
+  <Item class="ServerScriptService" referent="14">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="14">
+    <Item class="Folder" referent="15">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="ModuleScript" referent="15">
+      <Item class="ModuleScript" referent="16">
         <Properties>
           <string name="Name">Alliance</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — alianças de jogadores (valem em todos os servidores)
@@ -8145,7 +8363,7 @@ return A
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="16">
+      <Item class="ModuleScript" referent="17">
         <Properties>
           <string name="Name">Kingdom</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — reino compartilhado entre todos os servidores:
@@ -8655,7 +8873,7 @@ return Kingdom
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="17">
+      <Item class="Script" referent="18">
         <Properties>
           <string name="Name">Main</string>
           <token name="RunContext">0</token>
@@ -9067,7 +9285,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="18">
+      <Item class="ModuleScript" referent="19">
         <Properties>
           <string name="Name">Store</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — salvar e carregar o progresso no DataStore, com trava de sessão
@@ -9169,29 +9387,29 @@ return Store
       </Item>
     </Item>
   </Item>
-  <Item class="StarterGui" referent="19">
+  <Item class="StarterGui" referent="20">
     <Properties>
       <string name="Name">StarterGui</string>
       <bool name="ResetPlayerGuiOnSpawn">false</bool>
       <token name="ScreenOrientation">2</token>
     </Properties>
   </Item>
-  <Item class="StarterPlayer" referent="20">
+  <Item class="StarterPlayer" referent="21">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <float name="CameraMaxZoomDistance">400</float>
       <token name="DevComputerMovementMode">3</token>
       <token name="DevTouchMovementMode">5</token>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="21">
+    <Item class="StarterPlayerScripts" referent="22">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="22">
+      <Item class="Folder" referent="23">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="23">
+        <Item class="ModuleScript" referent="24">
           <Properties>
             <string name="Name">Anim</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — animações das peças 3D (bandeiras, radares, bombas de petróleo, guindastes, veículos)
@@ -9361,7 +9579,7 @@ return Anim
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="24">
+        <Item class="ModuleScript" referent="25">
           <Properties>
             <string name="Name">Build3D</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — peças 3D reutilizáveis (caixas, cilindros, telhados, tanques, soldados, bandeiras)
@@ -9673,7 +9891,7 @@ return B
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="25">
+        <Item class="ModuleScript" referent="26">
           <Properties>
             <string name="Name">Cam</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — câmera de estratégia (vista de cima): arrastar, pinça/roda para zoom, toque para selecionar
@@ -9930,7 +10148,7 @@ return Cam
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="26">
+        <Item class="ModuleScript" referent="27">
           <Properties>
             <string name="Name">City</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — base 3D do jogador (montada no cliente a partir do estado)
@@ -9949,6 +10167,7 @@ local Figure = require(script.Parent:WaitForChild("Figure"))
 local Units = require(script.Parent:WaitForChild("Units"))
 local Decor = require(script.Parent:WaitForChild("Decor"))
 local Pets = require(script.Parent:WaitForChild("Pets"))
+local Heli = require(script.Parent:WaitForChild("Heli"))
 
 local City = {}
 local C = 8 -- studs por célula da grade
@@ -10332,6 +10551,7 @@ function City.update(s)
 	updateStatue(s)
 	updateDecor(s)
 	Pets.update(root, s)
+	Heli.update(root, s)
 	-- bandeiras da base nas cores da nação escolhida
 	if s.nation ~= natShown then
 		natShown = s.nation
@@ -11828,7 +12048,7 @@ return City
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="27">
+        <Item class="ModuleScript" referent="28">
           <Properties>
             <string name="Name">CityBuild</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — modelos 3D dos edifícios da base.
@@ -12470,7 +12690,7 @@ return BUILD
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="28">
+        <Item class="ModuleScript" referent="29">
           <Properties>
             <string name="Name">CityScene</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — cenário fixo da base: muralha com torres e portão, avenidas, praça do QG,
@@ -13412,7 +13632,7 @@ return Scene
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="29">
+        <Item class="ModuleScript" referent="30">
           <Properties>
             <string name="Name">Decor</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — modelos 3D das decorações da base (cada uma cabe num quadrado de ~7 studs)
@@ -13587,7 +13807,7 @@ return Decor
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="30">
+        <Item class="ModuleScript" referent="31">
           <Properties>
             <string name="Name">Figure</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — estátua 3D de um comandante (a partir do mesmo "look" dos retratos)
@@ -13761,7 +13981,194 @@ return Figure
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="31">
+        <Item class="ModuleScript" referent="32">
+          <Properties>
+            <string name="Name">Heli</string>
+            <string name="Source"><![CDATA[-- 7x Kingdom — helicóptero das Operações Especiais no heliponto da base.
+-- Fica pousado enquanto não há missão em andamento; quando uma equipe parte, o rotor acelera,
+-- ele sobe, inclina o nariz e some no horizonte. Quando a missão termina, volta e pousa.
+local RunService = game:GetService("RunService")
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local G = require(Shared:WaitForChild("Game"))
+local B = require(script.Parent:WaitForChild("Build3D"))
+
+local Heli = {}
+local M = Enum.Material
+local PAD = Vector3.new(78, 0.92, 158)
+Heli.PAD = PAD
+local OUT = Vector3.new(-160, 46, 40) -- para onde ele voa (a oeste, longe da base)
+local OLIVE, DARK = "#66764a", "#3a4230"
+
+type Piece = { p: BasePart, off: CFrame, kind: string }
+local pieces: { Piece } = {}
+local model: Model? = nil
+local holder: Instance? = nil
+local HUB = CFrame.new(0, 3.35, -0.2)
+local TAIL = CFrame.new(0.32, 2.75, 6.7)
+
+local function add(size: Vector3, off: CFrame, color: string, mat: Enum.Material?, kind: string?, shape: Enum.PartType?)
+	local m = model :: Model
+	local p = B.part(m, size, off, color, mat or M.Metal, shape)
+	table.insert(pieces, { p = p, off = off, kind = kind or "body" })
+	return p
+end
+
+local function build(parent: Instance)
+	pieces = {}
+	local m = Instance.new("Model")
+	m.Name = "Helicoptero"
+	model = m
+	B.root(m)
+	-- cabine, nariz envidraçado e porta lateral aberta
+	add(Vector3.new(2.4, 2.1, 3.8), CFrame.new(0, 1.75, 0), OLIVE)
+	add(Vector3.new(2.2, 1.5, 1.3), CFrame.new(0, 1.55, -2.5), OLIVE)
+	add(Vector3.new(2.0, 1.0, 1.0), CFrame.new(0, 2.05, -2.55) * CFrame.Angles(math.rad(-20), 0, 0), "#2c3e4e", M.Glass)
+	add(Vector3.new(0.1, 1.4, 1.6), CFrame.new(-1.22, 1.7, 0.2), "#1e2418", M.SmoothPlastic)
+	add(Vector3.new(0.1, 1.4, 1.6), CFrame.new(1.22, 1.7, 0.2), "#1e2418", M.SmoothPlastic)
+	-- estrela branca de identificação
+	add(Vector3.new(0.06, 0.6, 0.6), CFrame.new(-1.24, 2.0, 1.35) * CFrame.Angles(math.rad(45), 0, 0), "#e8e8e0", M.SmoothPlastic)
+	-- motor e mastro do rotor
+	add(Vector3.new(1.4, 0.7, 2.2), CFrame.new(0, 3.05, 0.4), DARK)
+	add(Vector3.new(0.3, 0.5, 0.3), CFrame.new(0, 3.35, -0.2), "#1a1a1a")
+	-- cauda
+	add(Vector3.new(0.7, 0.7, 5.2), CFrame.new(0, 2.35, 4.3), OLIVE)
+	add(Vector3.new(0.2, 1.5, 1.0), CFrame.new(0, 2.9, 6.6) * CFrame.Angles(math.rad(-15), 0, 0), OLIVE)
+	add(Vector3.new(1.8, 0.12, 0.6), CFrame.new(0, 2.35, 5.6), OLIVE)
+	-- esquis
+	for _, sx in { -1, 1 } do
+		add(Vector3.new(4.8, 0.18, 0.18), CFrame.new(sx * 1.25, 0.12, -0.2) * CFrame.Angles(0, math.pi / 2, 0), DARK, M.Metal, "body", Enum.PartType.Cylinder)
+		for _, z in { -1.2, 1.0 } do
+			add(Vector3.new(0.12, 0.7, 0.12), CFrame.new(sx * 1.15, 0.5, z) * CFrame.Angles(0, 0, sx * 0.3), DARK)
+		end
+	end
+	-- rotor principal (duas pás) e rotor de cauda
+	for _, a in { 0, math.pi / 2 } do
+		local p = add(Vector3.new(0.45, 0.06, 10.5), HUB * CFrame.Angles(0, a, 0) * CFrame.new(0, 0.3, 0), "#1a1a1a", M.Metal, "rotor")
+		p.CastShadow = true
+	end
+	for _, a in { 0, math.pi / 2 } do
+		add(Vector3.new(0.06, 1.7, 0.2), TAIL * CFrame.Angles(a, 0, 0), "#1a1a1a", M.Metal, "tail")
+	end
+	m:SetAttribute("Tap", "ops")
+	for _, pc in pieces do
+		pc.p:SetAttribute("Tap", "ops")
+	end
+	m.Parent = parent
+end
+
+-- anim: "pad" (pousado), "up" (decolando), "away" (fora), "down" (pousando)
+local mode = "pad"
+local t0 = 0
+local spin = 0
+local function place(base: CFrame, rotorSpeed: number, dt: number)
+	spin += rotorSpeed * dt
+	for _, pc in pieces do
+		local cf
+		if pc.kind == "rotor" then
+			cf = HUB * CFrame.Angles(0, spin, 0) * HUB:Inverse() * pc.off
+		elseif pc.kind == "tail" then
+			cf = TAIL * CFrame.Angles(spin * 1.6, 0, 0) * TAIL:Inverse() * pc.off
+		else
+			cf = pc.off
+		end
+		pc.p.CFrame = base * cf
+	end
+end
+local FACE = CFrame.Angles(0, math.rad(-60), 0) -- nariz virado para oeste, para onde vai voar
+local function smooth(x: number): number
+	x = math.clamp(x, 0, 1)
+	return x * x * (3 - 2 * x)
+end
+-- posição no voo: k = 0 (no chão) até 1 (no horizonte)
+local function flight(k: number): CFrame
+	local rise = smooth(k / 0.35) * 14
+	local go = smooth((k - 0.3) / 0.7)
+	local p = PAD:Lerp(OUT, go) + Vector3.new(0, rise * (1 - go), 0)
+	local dir = (OUT - PAD) * Vector3.new(1, 0, 1)
+	local yaw = CFrame.lookAt(Vector3.zero, dir.Unit)
+	local face = CFrame.new(p) * FACE:Lerp(yaw, smooth((k - 0.2) / 0.3))
+	return face * CFrame.Angles(math.rad(-14) * go * (1 - go) * 4, 0, 0)
+end
+local UP_T, DOWN_T = 7, 7
+
+function Heli.away(s): boolean
+	local t = G.now()
+	for _, r in (s.ops and s.ops.run or {}) do
+		if t < (r.done or 0) then
+			return true
+		end
+	end
+	return false
+end
+function Heli.update(root: Instance, s)
+	holder = root
+	if not model then
+		build(root)
+		mode = Heli.away(s) and "away" or "pad"
+		if model then
+			model.Parent = mode == "pad" and root or nil
+		end
+		return
+	end
+	local want = Heli.away(s)
+	if want and mode == "pad" then
+		mode, t0 = "up", os.clock()
+	elseif not want and mode == "away" then
+		mode, t0 = "down", os.clock()
+		if model then
+			model.Parent = root
+		end
+	end
+end
+function Heli.flying(): boolean
+	return mode == "up" or mode == "down"
+end
+function Heli.pos(): Vector3
+	local m = model
+	return m and m.PrimaryPart and m.PrimaryPart.Position or PAD
+end
+
+function Heli.step(dt: number)
+	local m = model
+	if not m or not m.Parent or not holder or not m:IsDescendantOf(workspace) then
+		return
+	end
+	local root = m.PrimaryPart :: BasePart
+	if mode == "pad" then
+		local base = CFrame.new(PAD) * FACE
+		root.CFrame = base
+		place(base, 0.6, dt)
+	elseif mode == "up" then
+		local e = os.clock() - t0
+		-- 1,5 s acelerando o rotor no chão, depois sobe e vai embora
+		local k = math.max(0, e - 1.5) / (UP_T - 1.5)
+		local base = flight(k)
+		root.CFrame = base
+		place(base, 4 + math.min(e, 1.5) * 16, dt)
+		if e >= UP_T then
+			mode = "away"
+			m.Parent = nil
+		end
+	elseif mode == "down" then
+		local e = os.clock() - t0
+		local k = 1 - math.min(1, e / (DOWN_T - 1.2))
+		local base = flight(k)
+		root.CFrame = base
+		place(base, e < DOWN_T - 1.2 and 28 or math.max(2, 28 - (e - DOWN_T + 1.2) * 20), dt)
+		if e >= DOWN_T then
+			mode = "pad"
+		end
+	end
+end
+RunService.Heartbeat:Connect(function(dt: number?)
+	Heli.step(math.min(dt or 1 / 60, 0.1))
+end)
+
+return Heli
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="LocalScript" referent="33">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — cliente: liga câmera, base 3D, mapa, HUD, painéis, loja e tutorial.
@@ -13868,6 +14275,7 @@ local City = require(script.Parent:WaitForChild("City"))
 local World = require(script.Parent:WaitForChild("World"))
 local Range = require(script.Parent:WaitForChild("Range"))
 local Pets = require(script.Parent:WaitForChild("Pets"))
+local Heli = require(script.Parent:WaitForChild("Heli"))
 Weather.groundRoots = { City.root, World.root }
 local UI = script.Parent:WaitForChild("UI")
 local K = require(UI:WaitForChild("Kit"))
@@ -14045,6 +14453,9 @@ Panels.hooks.focusMascot = function()
 			Pets.cheer()
 		end)
 	end
+end
+Hud.handlers.ops = function()
+	Panels.open("ops", "Operações Especiais", Panels.opsPanel)
 end
 Hud.handlers.hist = function()
 	Panels.open("hist", "Data Histórica", Panels.histPanel)
@@ -14229,6 +14640,8 @@ Cam.onTap = function(part, pos)
 		Hud.handlers.arena()
 	elseif t == "museum" then
 		Hud.handlers.museum()
+	elseif t == "ops" then
+		Hud.handlers.ops()
 	elseif t == "mascot" then
 		Hud.handlers.mascots()
 		Pets.cheer()
@@ -14331,6 +14744,20 @@ Net.on(function(s, events)
 				task.delay(0.3, function()
 					Pets.cheer()
 				end)
+			end
+			if e.fx and e.fx.t == "op" and e.fx.go == "out" then
+				-- fecha o painel e mostra o helicóptero decolando do heliponto
+				Panels.close()
+				if Cam.view ~= "city" then
+					setView("city")
+				end
+				City.update(s)
+				local pad = Heli.PAD
+				Cam.cinema(function(tt: number)
+					local p = Heli.pos()
+					local eye = pad + Vector3.new(26 + tt * 2, 12 + tt * 2.4, 30 - tt)
+					return CFrame.lookAt(eye, p + Vector3.new(0, 2, 0))
+				end, 6.5)
 			end
 			if e.fx and e.fx.t == "convoy" then
 				-- fecha o painel e mostra o navio saindo do porto
@@ -14506,7 +14933,7 @@ end)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="32">
+        <Item class="ModuleScript" referent="34">
           <Properties>
             <string name="Name">Net</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — rede do cliente: recebe o estado do servidor e pede ações.
@@ -14640,7 +15067,7 @@ return Net
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="33">
+        <Item class="ModuleScript" referent="35">
           <Properties>
             <string name="Name">Pets</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Mascotes de Guerra em 3D: cão, gato, cavalo e urso montados com peças,
@@ -14946,7 +15373,7 @@ return Pets
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="34">
+        <Item class="ModuleScript" referent="36">
           <Properties>
             <string name="Name">Range</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Campo de Tiro de Artilharia em 3D (cenário próprio, longe da base)
@@ -15193,7 +15620,7 @@ return Range
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="35">
+        <Item class="ModuleScript" referent="37">
           <Properties>
             <string name="Name">Sfx</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — efeitos sonoros e música
@@ -15237,7 +15664,7 @@ local ON_ACT = {
 	claimQuest = "reward", claimDaily = "reward", claimDailyChest = "reward", claimAch = "fanfare", claimEvent = "fanfare",
 	claimMail = "reward", claimAllMail = "reward", claimGift = "reward", claimLogin = "reward", claimVipChest = "reward",
 	speedItem = "good", speedGems = "good", freeFinish = "good", heroXp = "good", starUp = "fanfare", talent = "good", equip = "build", recall = "march",
-	askHelp = "tab", joinAlliance = "fanfare", quiz = "tab", newsRead = "coin", parade = "fanfare", xmasGift = "fanfare", spaceLaunch = "fanfare", airdropOpen = "coin", extinguish = "good", cipherSolve = "fanfare", convoySend = "march", convoyClaim = "coin", histGift = "fanfare", villageScout = "march", villageTribute = "coin", rangeFire = "tab", morseSend = "fanfare", mascotAdopt = "fanfare", mascotFeed = "build", mascotSet = "tab", mascotPlay = "coin", relicUp = "build", bossClaim = "coin", bossGlobal = "fanfare", wheel = "coin", passClaim = "coin", promote = "good", decorBuy = "fanfare", merchantBuy = "coin", merchantRefresh = "tab", arenaBuy = "coin", nationSet = "fanfare", skinBuy = "fanfare", skinWear = "tab", gearUp = "build", honorBuy = "coin", arenaRefresh = "tab", arenaClaim = "fanfare", decorPlace = "build", passBuyLevel = "good", claimCard = "coin",
+	askHelp = "tab", joinAlliance = "fanfare", quiz = "tab", newsRead = "coin", parade = "fanfare", xmasGift = "fanfare", spaceLaunch = "fanfare", airdropOpen = "coin", extinguish = "good", cipherSolve = "fanfare", convoySend = "march", convoyClaim = "coin", histGift = "fanfare", villageScout = "march", villageTribute = "coin", rangeFire = "tab", morseSend = "fanfare", mascotAdopt = "fanfare", mascotFeed = "build", mascotSet = "tab", mascotPlay = "coin", opStart = "march", opClaim = "fanfare", relicUp = "build", bossClaim = "coin", bossGlobal = "fanfare", wheel = "coin", passClaim = "coin", promote = "good", decorBuy = "fanfare", merchantBuy = "coin", merchantRefresh = "tab", arenaBuy = "coin", nationSet = "fanfare", skinBuy = "fanfare", skinWear = "tab", gearUp = "build", honorBuy = "coin", arenaRefresh = "tab", arenaClaim = "fanfare", decorPlace = "build", passBuyLevel = "good", claimCard = "coin",
 }
 
 local folder = Instance.new("SoundGroup")
@@ -15357,7 +15784,7 @@ return Sfx
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="36">
+        <Item class="ModuleScript" referent="38">
           <Properties>
             <string name="Name">Sky</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — ciclo de dia e noite suave (só visual, no cliente)
@@ -15475,11 +15902,11 @@ return Sky
 ]]></string>
           </Properties>
         </Item>
-        <Item class="Folder" referent="37">
+        <Item class="Folder" referent="39">
           <Properties>
             <string name="Name">UI</string>
           </Properties>
-          <Item class="ModuleScript" referent="38">
+          <Item class="ModuleScript" referent="40">
             <Properties>
               <string name="Name">Ally</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — painel da aliança de jogadores: geral, membros, ajuda, chat e ataque em grupo
@@ -16046,7 +16473,7 @@ return A
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="39">
+          <Item class="ModuleScript" referent="41">
             <Properties>
               <string name="Name">Guide</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — tutorial: seta que mostra onde tocar para cumprir cada missão inicial
@@ -16266,7 +16693,7 @@ return Guide
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="40">
+          <Item class="ModuleScript" referent="42">
             <Properties>
               <string name="Name">Hud</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — HUD: perfil, recursos, filas, missão, atalhos (Loja, Ofertas, VIP, Campanha, Login), menu e avisos
@@ -16388,6 +16815,8 @@ local histIcon: TextLabel? = nil
 local histDot: Frame? = nil
 local vilBtn: GuiObject? = nil
 local petBtn: GuiObject? = nil
+local opsBtn: GuiObject? = nil
+local opsDot: GuiObject? = nil
 local petDot: GuiObject? = nil
 local vilDot: Frame? = nil
 local sideToggleDot: Frame? = nil
@@ -16558,6 +16987,13 @@ function H.init()
 	petBtn, petDot = pb2, pd2
 	pb2.Visible = false
 	K.tag("side:mascots", pb2)
+	-- Operações Especiais (a partir do QG 4)
+	local ob2, _, _, od2 = sideButton(side, "🚁", "Operações", "#3a4a5a", function()
+		fire("ops")
+	end)
+	opsBtn, opsDot = ob2, od2
+	ob2.Visible = false
+	K.tag("side:ops", ob2)
 	-- evento de fim de ano (só aparece de 15/12 a 6/1)
 	local xb, _, _, xd = sideButton(side, "🎄", "Natal", "#2f6a34", function()
 		fire("xmas")
@@ -17088,6 +17524,10 @@ function H.update(s)
 		petBtn.Visible = G.castle(s) >= Data.MASCOT_HQ
 		petDot.Visible = G.mascotReady(s) > 0
 	end
+	if opsBtn and opsDot and s.ops then
+		opsBtn.Visible = G.castle(s) >= Data.OPS_HQ
+		opsDot.Visible = G.opsReady(s) > 0
+	end
 	local hday = G.histToday()
 	if histBtn and histIcon and histDot then
 		histBtn.Visible = hday ~= nil
@@ -17246,7 +17686,7 @@ return H
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="41">
+          <Item class="ModuleScript" referent="43">
             <Properties>
               <string name="Name">Kit</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — kit de interface (cores, fontes e componentes reutilizáveis)
@@ -17627,7 +18067,7 @@ return K
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="42">
+          <Item class="ModuleScript" referent="44">
             <Properties>
               <string name="Name">Missions</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — missões (principal, diárias, conquistas), correio e ranking
@@ -18544,7 +18984,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="43">
+          <Item class="ModuleScript" referent="45">
             <Properties>
               <string name="Name">Panels</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — painéis (janela central com rolagem) de todas as telas do jogo
@@ -18771,7 +19211,7 @@ end
 
 -- executa ação e redesenha
 -- ações cujo resgate abre a janela de recompensas
-local SHOW_REWARDS = { merchantBuy = true, newsRead = true, xmasGift = true, airdropOpen = true, cipherSolve = true, convoyClaim = true, histGift = true, villageTribute = true, morseSend = true, mascotPlay = true, bossClaim = true, bossGlobal = true, claimLogin = true, claimVipChest = true, claimGift = true, claimAch = true, claimMail = true, claimAllMail = true,
+local SHOW_REWARDS = { merchantBuy = true, newsRead = true, xmasGift = true, airdropOpen = true, cipherSolve = true, convoyClaim = true, histGift = true, villageTribute = true, morseSend = true, mascotPlay = true, opClaim = true, bossClaim = true, bossGlobal = true, claimLogin = true, claimVipChest = true, claimGift = true, claimAch = true, claimMail = true, claimAllMail = true,
 	claimDailyChest = true, claimEvent = true, claimCard = true, passClaim = true, arenaClaim = true, honorBuy = true }
 local function act(name: string, args: any?): (boolean, any)
 	local ok, res = Net.act(name, args)
@@ -20187,6 +20627,92 @@ function P.mascotPanel(c, s, st)
 			P.refresh()
 		end)
 	end
+end
+
+-- Operações Especiais: três missões históricas por dia, com a chance de sucesso à vista
+local function opsIdle(s, op)
+	local list = {}
+	for _, hd in s.heroes do
+		if not G.heroBusy(s, hd.id) then
+			table.insert(list, { id = hd.id, c = G.opsChance(s, hd.id, op) })
+		end
+	end
+	table.sort(list, function(a, b)
+		return a.c > b.c
+	end)
+	return list
+end
+local function opsStars(d: number): string
+	return string.rep("★", d) .. string.rep("☆", 3 - d)
+end
+function P.opsPanel(c, s, st)
+	if G.castle(s) < Data.OPS_HQ then
+		local lock = K.card(c, Color3.fromHex("#2e3326"))
+		K.label(lock, "🔒 As Operações Especiais abrem no QG " .. Data.OPS_HQ .. ".", 17, { Font = K.BOLD, TextColor3 = K.C.gold })
+		return
+	end
+	st.pick = st.pick or {}
+	K.label(c, Data.OPS_TEXT .. " Mande um comandante parado: quanto mais raro, mais estrelas e mais nível, maior a chance de sucesso.", 14, { TextColor3 = K.C.khaki })
+	-- equipes em campo
+	local now = G.now()
+	for _, r in s.ops.run do
+		local op = Data.OP_BY_ID[r.id]
+		local h = Data.heroById(r.hero)
+		if op then
+			local back = now >= r.done
+			local card = K.card(c, Color3.fromHex(back and "#3a3a22" or "#24303a"))
+			K.stroke(card, back and K.C.gold or K.C.blue, 1.5, 0.2)
+			K.label(card, string.format("%s <b>%s</b>  ·  %s  ·  chance de %s", back and "📻" or "🚁", op.name, h and h.name or "?", pct(r.chance or 0)), 15)
+			if back then
+				K.tag("btn:opClaim", K.button(card, "📋 Ler o relatório", "gold", function()
+					act("opClaim", { id = r.id })
+				end))
+			else
+				local tot = math.max(1, r.done - r.start)
+				K.bar(card, math.clamp((now - r.start) / tot, 0, 1), K.C.blue, 10)
+				K.label(card, "Volta em " .. U.fmtTime(r.done - now), 13, { TextColor3 = K.C.khaki })
+			end
+		end
+	end
+	-- missões do dia
+	for _, op in G.opsOffers(s) do
+		local used = G.opsUsed(s, op.id) or G.opsRun(s, op.id) ~= nil
+		local poster = K.card(c, Color3.fromHex(used and "#cfc8b4" or "#ece4cf"))
+		K.stroke(poster, Color3.fromHex("#5a4a2a"), 2.5, 0)
+		K.label(poster, string.format("<font color=\"#b8862a\">%s</font>  <b>%s</b>  ·  %s  ·  %s", opsStars(op.d), op.name, op.y, op.place), 17, { Font = Enum.Font.Merriweather, TextColor3 = Color3.fromHex("#2a2418") })
+		K.label(poster, op.text, 14, { Font = Enum.Font.Merriweather, TextColor3 = Color3.fromHex("#4a3e2a") })
+		local win, lose = G.opsRew(s, op, true), G.opsRew(s, op, false)
+		local extra = op.d == 3 and string.format("  ·  🏛️ %s de chance de relíquia", pct(Data.RELIC_SOURCE_BY_ID.ops.chance)) or ""
+		K.label(poster, string.format("⏱ %d h  ·  Sucesso: 💰 %s + 💎 %d%s  ·  Falha: 💰 %s", Data.OPS_HOURS[op.d], U.fmt(win.gold), win.gems, extra, U.fmt(lose.gold)), 13, { TextColor3 = Color3.fromHex("#6a5a3a") })
+		if used then
+			K.label(poster, G.opsRun(s, op.id) and "🚁 Equipe em campo" or "✔ Feita hoje · amanhã há novas operações", 14, { Font = K.BOLD, TextColor3 = Color3.fromHex("#5a6a3a") })
+		else
+			local idle = opsIdle(s, op)
+			if #idle == 0 then
+				K.label(poster, "Todos os comandantes estão ocupados.", 14, { Font = K.BOLD, TextColor3 = Color3.fromHex("#8a3b2e") })
+			else
+				local i = math.clamp(st.pick[op.id] or 1, 1, #idle)
+				local cur = idle[i]
+				local h = Data.heroById(cur.id)
+				local row = K.row(poster, 8)
+				local function step(d: number)
+					st.pick[op.id] = (i - 1 + d) % #idle + 1
+					P.refresh()
+				end
+				K.button(row, "◀", "ghost", function()
+					step(-1)
+				end)
+				K.label(row, string.format("<b>%s</b>  ·  chance de sucesso <b>%s</b>", h and h.name or cur.id, pct(cur.c)), 15, { TextColor3 = Color3.fromHex("#2a2418"), Size = UDim2.new(0, 440, 0, 0), TextXAlignment = Enum.TextXAlignment.Center })
+				K.button(row, "▶", "ghost", function()
+					step(1)
+				end)
+				K.tag("btn:opStart-" .. op.d, K.button(row, "🚁 Enviar", "gold", function()
+					act("opStart", { id = op.id, hero = cur.id })
+				end))
+			end
+		end
+	end
+	K.label(c, string.format("Chance = %s / %s / %s pela dificuldade + %s por raridade + %s por estrela + %s por nível (entre %s e %s). Na falha, a equipe volta com um quarto do ouro.", pct(Data.OPS_BASE[1]), pct(Data.OPS_BASE[2]), pct(Data.OPS_BASE[3]), pct(Data.OPS_RAR), pct(Data.OPS_STAR), pct(Data.OPS_LVL), pct(Data.OPS_MIN), pct(Data.OPS_MAX)), 12, { TextColor3 = K.C.dim })
 end
 
 -- Bem-vindo de volta: resumo do que ficou pronto enquanto o jogador estava fora
@@ -22322,7 +22848,7 @@ return P
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="44">
+          <Item class="ModuleScript" referent="46">
             <Properties>
               <string name="Name">Portrait</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — retratos estilizados dos comandantes, feitos só com Frames
@@ -22474,7 +23000,7 @@ return P
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="45">
+          <Item class="ModuleScript" referent="47">
             <Properties>
               <string name="Name">Shop</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Loja (Robux): Diamantes, Ofertas do QG, VIP 0–15 e Campanha do Deserto (Lawrence)
@@ -22964,7 +23490,7 @@ return S
             </Properties>
           </Item>
         </Item>
-        <Item class="ModuleScript" referent="46">
+        <Item class="ModuleScript" referent="48">
           <Properties>
             <string name="Name">Units</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — modelos 3D das tropas por tipo e nível (frente para +X, apoiados em y = 0)
@@ -23088,7 +23614,7 @@ return Units
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="47">
+        <Item class="ModuleScript" referent="49">
           <Properties>
             <string name="Name">Weather</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — clima (só visual, no cliente): céu limpo, nublado, chuva com relâmpagos ou neve.
@@ -23346,7 +23872,7 @@ return Weather
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="48">
+        <Item class="ModuleScript" referent="50">
           <Properties>
             <string name="Name">World</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — mapa-múndi 3D (Capital Central, 4 Fortes, nações rivais, recursos, inimigos e marchas)
@@ -24440,7 +24966,7 @@ return World
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="49">
+  <Item class="Workspace" referent="51">
     <Properties>
       <string name="Name">Workspace</string>
       <float name="Gravity">196.2</float>
