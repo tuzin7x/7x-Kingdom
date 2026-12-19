@@ -12548,6 +12548,44 @@ local function harbor(root: Instance)
 		end)
 	end
 	B.flag(m, h.X - 26, 0.3, h.Z + 16, 8, "#1f3a5a")
+	-- estivadores levando caixas do armazém até o cais
+	for i = 0, 2 do
+		local w = B.soldier(m, CFrame.new(), ({ "#3d5a80", "#5a4a3a", "#3d5a80" })[i + 1])
+		B.part(w, Vector3.new(1, 0.8, 0.9), CFrame.new(0, 2.95, 0), "#8a6a3a", M.WoodPlanks) -- caixa na cabeça
+		local zz = h.Z - 1.6 + i * 1.6
+		Anim.path(w, { Vector3.new(h.X - 11, 0, zz), Vector3.new(h.X + 30, 0, zz), Vector3.new(h.X + 30, 0, zz + 0.8), Vector3.new(h.X - 11, 0, zz + 0.8) }, 3.2 + i * 0.3, 1.1, i * 9)
+	end
+	-- gaivotas brancas circulando sobre o lago
+	for g = 0, 5 do
+		local gx, gz, r, y = 292 + (g % 2) * 8, -72 - (g % 3) * 6, 26 + g * 5, 16 + (g % 3) * 4
+		local body = B.part(m, Vector3.new(0.4, 0.35, 1.1), CFrame.new(gx, y, gz), "#f2f2ee", M.SmoothPlastic)
+		body.CastShadow = false
+		body.CanCollide = false
+		local dir = g % 2 == 0 and 1 or -1
+		local sp = 0.35 + g * 0.04
+		local function at(now: number): CFrame
+			local a = now * sp * dir + g * 1.3
+			local p = Vector3.new(gx + math.cos(a) * r, y + math.sin(now * 0.7 + g) * 1.5, gz + math.sin(a) * r)
+			local tangent = Vector3.new(-math.sin(a) * dir, 0, math.cos(a) * dir)
+			return CFrame.lookAt(p, p + tangent) * CFrame.Angles(0, 0, -dir * 0.25)
+		end
+		Anim.add(body, at)
+		for _, sg in { -1, 1 } do
+			local wing = B.part(m, Vector3.new(1.5, 0.08, 0.55), CFrame.new(gx, y, gz), "#e4e4de", M.SmoothPlastic)
+			wing.CastShadow = false
+			wing.CanCollide = false
+			Anim.add(wing, function(now: number)
+				local flap = math.sin(now * 7 + g) * 0.45
+				return at(now) * CFrame.new(sg * 0.2, 0.1, 0) * CFrame.Angles(0, 0, sg * (0.2 + flap)) * CFrame.new(sg * 0.7, 0, 0)
+			end)
+		end
+		local tip = B.part(m, Vector3.new(0.12, 0.12, 0.25), CFrame.new(gx, y, gz), "#e9b949", M.SmoothPlastic)
+		tip.CastShadow = false
+		tip.CanCollide = false
+		Anim.add(tip, function(now: number)
+			return at(now) * CFrame.new(0, 0, -0.65)
+		end)
+	end
 	B.lamp(m, h.X + 2, h.Z + 5)
 	B.lamp(m, h.X + 30, h.Z - 5)
 	m.Parent = root
