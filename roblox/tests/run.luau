@@ -1994,6 +1994,53 @@ do
 	ok(err == nil and #st.bonds.list == 0 and st.stats.bondsCashed == 4, "resgatar todos de uma vez")
 	G.now = realNow
 end
+-- Crônica da Guerra
+do
+	local D = 86400
+	local g = G.chronNew(1000)
+	ok(g.stage == 1 and g.season == 1 and G.chronKey(g) == "1:mob", "crônica começa na Mobilização Geral")
+	G.chronAdd(g, "built", 50, 2000)
+	ok(g.prog == 0, "contador de outra etapa não conta")
+	G.chronAdd(g, "trained", 40000, 2000)
+	ok(g.prog == 40000 and g.stage == 1, "soma tropas treinadas na etapa")
+	G.chronAdd(g, "trained", 70000, 3000)
+	ok(g.stage == 2 and g.prog == 0 and g.done[1].ok and g.done[1].key == "1:mob" and g.start == 3000, "meta batida: etapa concluída e a próxima começa")
+	ok(not G.chronAdvance(g, 3000 + D), "prazo ainda não acabou")
+	ok(G.chronAdvance(g, 3000 + Data.CHRON_DAYS * D) and g.stage == 3 and g.done[2].ok == false, "prazo esgotado: etapa não concluída")
+	-- pula várias etapas de uma vez (servidores parados) e vira a temporada
+	G.chronAdvance(g, 3000 + Data.CHRON_DAYS * D * 7)
+	ok(g.season == 2 and g.stage == 1, "depois da última etapa começa a temporada 2")
+	ok(Data.chronTarget(1, 2) == math.floor(Data.CHRON[1].target * 1.5), "temporada 2 com metas maiores")
+	ok(G.chronKey(g) == "2:mob", "chave da etapa inclui a temporada")
+	-- contribuição e resgate do jogador
+	local st = G.newState("Cronista", 1943)
+	local base = {}
+	G.chronDelta(st, base)
+	st.stats.trained = (st.stats.trained or 0) + 500
+	local d = G.chronDelta(st, base)
+	ok(d.trained == 500 and G.chronDelta(st, base).trained == nil, "diferença dos contadores desde a última olhada")
+	G.chronMine(st, g, "trained", 500)
+	G.chronMine(st, g, "built", 9)
+	ok(st.chronMy.key == "2:mob" and st.chronMy.n == 500, "contribuição pessoal da etapa")
+	st._chron = g
+	st.b.hq.lvl = 1
+	ok(#G.chronClaimable(st) == 0 and G.act(st, "chronClaim", { key = "all" }) ~= nil, "crônica fechada no QG 1")
+	st.b.hq.lvl = 3
+	ok(#G.chronClaimable(st) == 1, "uma etapa vencida para resgatar")
+	local gems0 = st.gems
+	local err, res = G.act(st, "chronClaim", { key = "1:mob" })
+	ok(err == nil and st.gems == gems0 + Data.CHRON[1].rew.gems and res.rew.gems == Data.CHRON[1].rew.gems, "resgata o prêmio da etapa")
+	ok(G.act(st, "chronClaim", { key = "1:mob" }) ~= nil, "não resgata duas vezes")
+	ok(G.act(st, "chronClaim", { key = g.done[2].key }) ~= nil, "etapa não concluída não dá prêmio")
+	local hub = nil
+	for _, a in G.activities(st) do
+		if a.id == "chron" then
+			hub = a
+		end
+	end
+	ok(hub and hub.open and not hub.ready, "Central de Atividades mostra a Crônica")
+	ok(G.saveCopy(st)._chron == nil, "registro global não vai para o save do jogador")
+end
 -- Telégrafo Morse
 do
 	local realNow = G.now

@@ -8,6 +8,11 @@ local Data = require(scripts["Shared/Data"])
 local Products = require(scripts["Shared/Products"])
 
 s = G.newState("Teste")
+-- registro da Crônica da Guerra (o servidor de verdade lê do DataStore)
+s._chron = G.chronNew(os.time() - 86400)
+s._chron.prog = 64000
+G.chronAdd(s._chron, "trained", 50000, os.time())
+s._chron.prog = 120
 local remotes = RS:WaitForChild("Remotes")
 local StateRE = remotes:WaitForChild("State")
 local warnings = {}

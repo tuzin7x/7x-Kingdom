@@ -837,6 +837,41 @@ local screens = {
 			end
 		end
 	end },
+	{ "cronica", function()
+		local G = require(scripts["Shared/Game"])
+		local now = G.now()
+		s.b.hq.lvl = 10
+		local g = G.chronNew(now - 7 * 86400)
+		g.prog = 100000
+		G.chronAdvance(g, now - 6 * 86400)
+		G.chronAdvance(g, now - 6 * 86400 + 3 * 86400)
+		g.prog = 377
+		g.start = now - 30 * 3600
+		s._chron = g
+		s.chronMy = { key = G.chronKey(g), n = 42 }
+		push()
+		Panels.open("chron", "Crônica da Guerra", require(scripts["Client/UI/Chron"]).panel)
+	end },
+	{ "cronica_premios", function()
+		local G = require(scripts["Shared/Game"])
+		local now = G.now()
+		s.b.hq.lvl = 10
+		local g = G.chronNew(now - 7 * 86400)
+		g.prog = 100000
+		G.chronAdvance(g, now - 6 * 86400)
+		G.chronAdvance(g, now - 6 * 86400 + 3 * 86400)
+		g.prog = 377
+		g.start = now - 30 * 3600
+		s._chron = g
+		s.chronMy = { key = G.chronKey(g), n = 42 }
+		push()
+		Panels.open("chron", "Crônica da Guerra", require(scripts["Client/UI/Chron"]).panel)
+		for _, d in Hud.root:GetDescendants() do
+			if rawget(d, "_c") == "ScrollingFrame" and d.Parent and d.Parent.Name == "Sheet" then
+				d.CanvasPosition = Vector2.new(0, 260)
+			end
+		end
+	end },
 	{ "novos_recursos", function()
 		s.b.hq.lvl = 2
 		push()

@@ -88,6 +88,7 @@ As faixas de preço seguem as dos jogos do gênero: US$ 0,99 ≈ 80 R$, 4,99 ≈
 | Mapa-múndi vivo | Bosques com árvores de vários tons, plantações de trigo e feno com fardos e cercas vivas em volta dos vilarejos, sítios isolados com casa e celeiro, moinhos de vento com as pás girando, carcaças de tanques queimados (algumas ainda fumegando), casas em ruínas, arame farpado diante dos Fortes e três aviões de patrulha dando voltas sobre o continente |
 | Comandante da Guarnição | Nas Fortificações (ou na tela de qualquer comandante, botão "🛡️ Defender a base") você escolhe quem defende a base contra as nações rivais e contra ataques de outros jogadores. O escolhido usa os bônus e a habilidade dele e ganha XP a cada ataque repelido (60 × nível do QG); se estiver fora numa marcha, defende o comandante livre mais forte. Sem escolha, fica no automático |
 | Títulos de Guerra | No Banco Nacional (QG 5+) ou na Central de Atividades: aplique Ouro em títulos de 1 dia (+5%), 3 dias (+18%) ou 7 dias (+50%), com +3% nos juros por nível VIP. Até 3 títulos ao mesmo tempo e limite de 2.000 × nível do QG aplicados. Cofre 3D com as barras de ouro crescendo, cartaz de época e um fato histórico real sobre os títulos de guerra (EUA, Brasil, Reino Unido, Canadá) |
+| Crônica da Guerra | Metas coletivas de **todos os jogadores de todos os servidores** (como o Monumento do Rise of Kingdoms), na Central de Atividades a partir do QG 2: 8 etapas por temporada (Mobilização Geral, Esforço de Guerra, Limpeza do Front, Ofensiva de Verão, Torneio das Nações, Assalto aos Fortes, Produção Total, Rumo à Vitória), cada uma com até 3 dias. O progresso soma tropas treinadas, edifícios melhorados, inimigos derrotados, fases da Campanha, vitórias na Arena ou Fortes capturados, conforme a etapa. Meta batida = prêmio para todos; a tela mostra a linha do tempo, o progresso global, a sua contribuição e os prêmios liberados. A cada temporada as metas crescem 50%. O registro global fica num DataStore e cada servidor grava a soma dos seus jogadores a cada minuto (UpdateAsync, sem perder o que os outros gravaram) |
 | Espionagem | Batedores (jipe com antena) revelam tropas, comandante e recursos de um alvo por 15 min. Custa ouro, no máximo 2 ao mesmo tempo; o jogador espionado recebe aviso. Sem espionar, o alvo mostra "?" |
 | Território | Capturar um Forte ou a Capital dá um bônus de território por 2 h, além de Diamantes e uma peça de equipamento |
 | Transferência de Base | Toque num lugar vazio do mapa-múndi: abre um radar 15 × 15 com o terreno e tudo o que há por perto (Fortes, nações rivais, jogadores, inimigos, recursos) e mostra o espaço que a base ocupa. Dá para levar a base inteira para lá: a primeira vez é grátis com QG abaixo de 6, depois usa o item Transferência de Base (loja) ou 1.000 diamantes. Precisa de terreno firme 5 × 5 livre e de todas as marchas em casa; o servidor confere tudo |
@@ -173,6 +174,7 @@ src/shared/Hub.luau           lista da Central de Atividades (status e bolinha d
 src/shared/Atw.luau           Muralha do Atlântico (torre de 40 casamatas)
 src/shared/Guard.luau         Comandante da Guarnição (quem defende a base)
 src/shared/Bonds.luau         Títulos de Guerra (Ouro aplicado com juros)
+src/shared/Chron.luau         Crônica da Guerra (regras das metas de todos os servidores)
 src/shared/AllyGift.luau      Presentes da Aliança (compra de um membro → caixa para todos)
 src/shared/Herald.luau        avisos do Estado-Maior para o Chat do Reino (lendário, QG 10/15/20/25, Corrida Espacial, Forte tomado)
 src/shared/Mines.luau         Sapadores: campo minado conferido no servidor (as minas ficam em s._mines, fora do que vai ao cliente)
@@ -183,6 +185,7 @@ src/server/Main.server.luau   sessões, ações (validadas e com limite de frequ
 src/server/Store.luau         DataStore com trava de sessão e novas tentativas
 src/server/Kingdom.luau       reino compartilhado: cartões dos jogadores, ranking, PvP, ranking do evento
 src/server/Alliance.luau      alianças: membros, chat, ajuda, ataque em grupo, Fortes
+src/server/Chronicle.luau     Crônica da Guerra: registro global no DataStore, somado por todos os servidores
 src/client/Main.client.luau   liga tudo no cliente
 src/client/Net.luau           recebe o estado e pede ações ao servidor
 src/client/Cam.luau           câmera de estratégia (arrastar, pinça, roda, toque)
@@ -211,7 +214,7 @@ Com o [Luau](https://github.com/luau-lang/luau/releases) instalado:
 
 ```bash
 cd roblox
-luau tests/run.luau          # 1006 testes da lógica do jogo
+luau tests/run.luau          # 1026 testes da lógica do jogo
 tests/smoke/run.sh           # interface: abre todos os painéis e clica em todos os botões num Roblox simulado
 ```
 

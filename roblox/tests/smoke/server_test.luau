@@ -153,6 +153,69 @@ A.fortTaken("fortN", "ACO", {}, "Ana")
 local ann = fired[#fired]
 ok(#fired - before == 3 and ann.data.sys and string.find(ann.data.text, "tomou o Forte Norte") ~= nil, "Forte tomado vira aviso do reino")
 
+-- Crônica da Guerra: registro global num DataStore falso, somado por vários servidores
+local store = {}
+local storeFail = false
+local function deep(v)
+	if type(v) ~= "table" then
+		return v
+	end
+	local o = {}
+	for k, x in v do
+		o[k] = deep(x)
+	end
+	return o
+end
+game:GetService("DataStoreService").GetDataStore = function(_, _name)
+	-- como o Roblox: cada leitura/gravação devolve uma cópia (o valor vai serializado)
+	return {
+		GetAsync = function(_, key)
+			return deep(store[key])
+		end,
+		UpdateAsync = function(_, key, fn)
+			if storeFail then
+				error("DataStore fora do ar")
+			end
+			store[key] = deep(fn(deep(store[key])))
+			return deep(store[key])
+		end,
+	}
+end
+local cnow = 5e8
+store.global = G.chronNew(cnow - 3600)
+store.global.prog = 30000 -- outro servidor já contribuiu
+local Chron = require(scripts["Server/Chronicle"])
+Chron.clock = function()
+	return cnow
+end
+Chron.init()
+ok(Chron.view().prog == 30000, "Crônica lê o progresso gravado por outros servidores")
+local cs = G.newState("Cronista", 1944)
+cs.b.hq.lvl = 4
+local base = {}
+Chron.track(cs, base)
+ok(Chron.view().prog == 30000 and cs._chron == Chron.view(), "primeira olhada só marca a base")
+cs.stats.trained = (cs.stats.trained or 0) + 80000
+Chron.track(cs, base)
+ok(Chron.view().stage == 2 and Chron.view().done[1].ok, "meta batida neste servidor fecha a etapa")
+ok(cs.chronMy and cs.chronMy.key == "1:mob" and cs.chronMy.n == 80000, "contribuição pessoal registrada")
+ok(store.global.prog == 30000, "ainda não gravou (espera o minuto)")
+Chron.flush()
+ok(store.global.stage == 2 and store.global.done[1].ok and store.global.prog == 0, "gravou: a etapa fechou para todos os servidores")
+store.global.prog = 50 -- outro servidor somou 50 melhorias enquanto isso
+Chron.add("built", 10)
+Chron.flush()
+ok(store.global.prog == 60 and Chron.view().prog == 60, "UpdateAsync soma sem apagar o que os outros gravaram")
+storeFail = true
+Chron.add("built", 5)
+Chron.flush()
+ok(store.global.prog == 60, "DataStore fora do ar: nada gravado")
+storeFail = false
+Chron.flush()
+ok(store.global.prog == 65, "contribuição guardada e gravada na tentativa seguinte")
+local e1, r1 = G.act(cs, "chronClaim", { key = "all" })
+ok(e1 == nil and r1.rew.gems == Data.CHRON[1].rew.gems, "jogador resgata o prêmio da etapa vencida")
+
 print(oks .. " ok, " .. fails .. " falhas (servidor)")
 if fails > 0 then
 	error("falhas no teste do servidor")

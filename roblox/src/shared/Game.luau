@@ -2447,7 +2447,7 @@ end
 function G.saveCopy(s)
 	local out = {}
 	for k, v in s do
-		if k ~= "_ev" and k ~= "_out" and k ~= "_rid" and k ~= "rank" and k ~= "kforts" then
+		if k ~= "_ev" and k ~= "_out" and k ~= "_rid" and k ~= "rank" and k ~= "kforts" and k ~= "_chron" then
 			out[k] = v
 		end
 	end
@@ -5269,5 +5269,7 @@ local Guard = if script then require(script.Parent.Guard) else require("./Guard"
 Guard(G)
 local Bonds = if script then require(script.Parent.Bonds) else require("./Bonds")
 Bonds(G)
+local Chron = if script then require(script.Parent.Chron) else require("./Chron")
+Chron(G)
 
 return G

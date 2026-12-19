@@ -13,6 +13,8 @@ local Products = require(Shared:WaitForChild("Products"))
 local Store = require(script.Parent:WaitForChild("Store"))
 local Kingdom = require(script.Parent:WaitForChild("Kingdom"))
 local Alliance = require(script.Parent:WaitForChild("Alliance"))
+local Chronicle = require(script.Parent:WaitForChild("Chronicle"))
+task.spawn(Chronicle.init)
 
 G.now = function()
 	return workspace:GetServerTimeNow()
@@ -39,7 +41,7 @@ AllyRE.Parent = remotes
 remotes.Parent = ReplicatedStorage
 
 -- ---------- Sessões ----------
-type Session = { s: any, dirty: boolean, lastSave: number, sentWorld: number, sentWorldAt: number, calls: number, callsAt: number, ready: boolean, lastSync: number, uid: number, sentBox: string? }
+type Session = { s: any, dirty: boolean, lastSave: number, sentWorld: number, sentWorldAt: number, calls: number, callsAt: number, ready: boolean, lastSync: number, uid: number, sentBox: string?, chronBase: { [string]: number } }
 local sessions: { [Player]: Session } = {}
 
 local function sessionByUid(uid: number): (Player?, Session?)
@@ -134,7 +136,10 @@ local function onJoin(player: Player)
 	Kingdom.setLocal(player.UserId, G.card(s))
 	G.setRivals(s, Kingdom.rivalsFor(player.UserId))
 	G.setForts(s, Alliance.forts())
-	sessions[player] = { s = s, dirty = true, lastSave = os.clock(), sentWorld = -1, sentWorldAt = 0, calls = 0, callsAt = os.clock(), ready = true, lastSync = os.clock(), uid = player.UserId }
+	local chronBase = {}
+	G.chronDelta(s, chronBase)
+	s._chron = Chronicle.view()
+	sessions[player] = { s = s, dirty = true, lastSave = os.clock(), sentWorld = -1, sentWorldAt = 0, calls = 0, callsAt = os.clock(), ready = true, lastSync = os.clock(), uid = player.UserId, chronBase = chronBase }
 	if not Store.available then
 		G.emit(s, "Modo de teste: o progresso não está sendo salvo (DataStore desligado no Studio).", "bad")
 	end
@@ -146,6 +151,7 @@ local function onLeave(player: Player)
 	sessions[player] = nil
 	if sess and sess.ready then
 		G.tick(sess.s)
+		pcall(Chronicle.track, sess.s, sess.chronBase)
 		Store.save(player.UserId, sess.s, true)
 		Kingdom.publish(player.UserId, G.card(sess.s))
 		Kingdom.removeLocal(player.UserId)
@@ -161,6 +167,7 @@ end
 Players.PlayerRemoving:Connect(onLeave)
 game:BindToClose(function()
 	local threads = {}
+	table.insert(threads, task.spawn(Chronicle.flush))
 	for p, sess in sessions do
 		table.insert(threads, task.spawn(function()
 			G.tick(sess.s)
@@ -395,6 +402,7 @@ task.spawn(function()
 	while true do
 		task.wait(1)
 		Kingdom.step(G.weekNum(), G.arenaWeek(), G.dayNum())
+		Chronicle.step()
 		for player, sess in sessions do
 			if sess.ready then
 				local ok, err = pcall(G.tick, sess.s)
@@ -402,6 +410,7 @@ task.spawn(function()
 					warn("[7x] erro no tick: " .. tostring(err))
 				end
 				flushOut(sess)
+				pcall(Chronicle.track, sess.s, sess.chronBase)
 				if os.clock() - sess.lastSync > 30 then
 					sync(player, sess)
 				end

@@ -1518,4 +1518,36 @@ D.BOND_FACTS = {
 	"Cartazes, artistas de cinema e turnês pelo país eram usados para convencer as pessoas a comprar títulos.",
 }
 
+-- ---------- Crônica da Guerra: metas de todos os servidores juntos, em etapas de 3 dias ----------
+-- metric = contador de s.stats somado de todos os jogadores durante a etapa
+D.CHRON_HQ = 2
+D.CHRON_DAYS = 3
+D.CHRON = {
+	{ id = "mob", name = "Mobilização Geral", icon = "🪖", metric = "trained", target = 100000, verb = "tropas treinadas",
+		text = "Todos os exércitos chamam reservistas: treinem tropas!", rew = { gems = 100, food = 20000, steel = 20000, items = { sp60 = 2 } } },
+	{ id = "fab", name = "Esforço de Guerra", icon = "🏭", metric = "built", target = 300, verb = "melhorias de edifícios",
+		text = "Fábricas trabalham dia e noite: melhorem os edifícios das bases.", rew = { gems = 120, oil = 15000, items = { sp60 = 3 } } },
+	{ id = "front", name = "Limpeza do Front", icon = "🎯", metric = "kills", target = 500, verb = "inimigos derrotados no mapa",
+		text = "Bandos armados ameaçam as estradas: derrotem inimigos no mapa-múndi.", rew = { gems = 150, gold = 3000, items = { xp5 = 2 } } },
+	{ id = "camp", name = "Ofensiva de Verão", icon = "🗺️", metric = "camp", target = 250, verb = "fases da Campanha vencidas",
+		text = "O Estado-Maior lança a ofensiva: vençam fases da Campanha.", rew = { gems = 150, items = { sp60 = 3, xp5 = 2 } } },
+	{ id = "arena", name = "Torneio das Nações", icon = "🏟️", metric = "arenaWins", target = 300, verb = "vitórias na Arena",
+		text = "Os melhores comandantes se enfrentam: vençam lutas na Arena.", rew = { gems = 200, gold = 5000 } },
+	{ id = "forts", name = "Assalto aos Fortes", icon = "🏰", metric = "forts", target = 15, verb = "Fortes capturados",
+		text = "As alianças avançam sobre as fortificações: capturem Fortes.", rew = { gems = 250, items = { sp60 = 5 } } },
+	{ id = "prod", name = "Produção Total", icon = "⚙️", metric = "trained", target = 250000, verb = "tropas treinadas",
+		text = "A economia inteira vira economia de guerra: treinem ainda mais tropas.", rew = { gems = 250, food = 50000, steel = 50000, oil = 20000 } },
+	{ id = "vit", name = "Rumo à Vitória", icon = "🎖️", metric = "kills", target = 1000, verb = "inimigos derrotados no mapa",
+		text = "A última grande ofensiva da temporada: limpem o mapa!", rew = { gems = 400, gold = 8000, items = { sp60 = 5, xp5 = 3 } } },
+}
+D.CHRON_METRICS = { "trained", "built", "kills", "camp", "arenaWins", "forts" }
+D.CHRON_BY_ID = {}
+for i, c in D.CHRON do
+	c.n = i
+	D.CHRON_BY_ID[c.id] = c
+end
+function D.chronTarget(i: number, season: number): number
+	return math.floor(D.CHRON[i].target * (1 + 0.5 * (season - 1)))
+end
+
 return D

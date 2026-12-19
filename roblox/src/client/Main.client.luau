@@ -125,6 +125,7 @@ local Chat = require(UI:WaitForChild("Chat"))
 local Atw = require(UI:WaitForChild("Atw"))
 require(UI:WaitForChild("Guard"))
 local Bonds = require(UI:WaitForChild("Bonds"))
+local Chron = require(UI:WaitForChild("Chron"))
 
 -- ---------- tela de carregamento ----------
 
@@ -366,6 +367,9 @@ Hud.handlers.bonds = function()
 	Panels.open("bonds", "Títulos de Guerra", Bonds.panel)
 end
 Panels.hooks.bonds = Hud.handlers.bonds
+Hud.handlers.chron = function()
+	Panels.open("chron", "Crônica da Guerra", Chron.panel)
+end
 -- Chat do Reino: faixa no HUD com a última mensagem
 Hud.handlers.chat = function()
 	Panels.open("kchat", "Chat do Reino", Chat.panel)

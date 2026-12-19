@@ -7,6 +7,7 @@ shared = re.findall(r"'(Shared/[A-Za-z]+)': '(shared/[A-Za-z]+\.luau)'", open(os
 mods = dict(shared)
 mods['Server/Kingdom'] = 'server/Kingdom.luau'
 mods['Server/Alliance'] = 'server/Alliance.luau'
+mods['Server/Chronicle'] = 'server/Chronicle.luau'
 out = [open(os.path.join(here, 'mock.luau')).read()]
 out.append('''
 local RS = game:GetService("ReplicatedStorage")
