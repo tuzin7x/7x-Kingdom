@@ -12394,14 +12394,66 @@ end
 -- ---------- marchas (posição calculada a cada quadro) ----------
 type MView = { model: Model, line: Part, kind: string, phase: string? }
 local mviews: { [number]: MView } = {}
-local function marchModel(enemy: boolean): Model
-	local m = Instance.new("Model")
-	B.tank(m, CFrame.new(), enemy and "#8a2a24" or "#3d5a80", 1)
-	for i = 0, 2 do
-		B.soldier(m, CFrame.new(-3, 0, -1.5 + i * 1.5), enemy and "#6b2a24" or "#3d5a80")
+-- canhão rebocado (frente para +X)
+local function cannon(m: Instance, cf: CFrame, color: string)
+	B.part(m, Vector3.new(2.4, 0.35, 0.5), cf * CFrame.new(-0.9, 0.55, 0) * CFrame.Angles(0, 0, -0.18), "#3a3326", Enum.Material.Wood)
+	B.part(m, Vector3.new(1.1, 0.7, 1.3), cf * CFrame.new(0.3, 1, 0), color, Enum.Material.Metal)
+	B.cylH(m, 0.32, 2.6, cf * CFrame.new(1.5, 1.35, 0) * CFrame.Angles(0, 0, 0.25), "#2e3236", Enum.Material.Metal)
+	for _, z in { -0.85, 0.85 } do
+		B.cylH(m, 1.1, 0.25, cf * CFrame.new(0.2, 0.55, z) * CFrame.Angles(0, math.pi / 2, 0), "#2a2116", Enum.Material.Wood)
 	end
-	local flag = B.part(m, Vector3.new(0.15, 1.6, 2.4), CFrame.new(-1, 4.5, 0), enemy and "#c8322b" or "#e9b949", Enum.Material.Fabric)
+end
+-- coluna em marcha: mostra a mistura real de tropas (infantaria, artilharia, tanques)
+local function marchModel(enemy: boolean, troops: { [string]: number }?): Model
+	local m = Instance.new("Model")
+	local cnt = { inf = 0, art = 0, tnk = 0 }
+	local total = 0
+	for k, v in troops or {} do
+		local ty = string.sub(k, 1, 3)
+		if cnt[ty] then
+			cnt[ty] += v
+			total += v
+		end
+	end
+	if total <= 0 then
+		cnt, total = { inf = 1, art = 0, tnk = 1 }, 2
+	end
+	-- até 7 unidades na coluna, proporcional (pelo menos 1 do tipo principal)
+	local slots = math.clamp(math.floor(math.log10(total + 1) * 2.2), 3, 7)
+	local list = {}
+	for _, ty in { "tnk", "art", "inf" } do
+		local n = math.floor(slots * cnt[ty] / total + 0.5)
+		if cnt[ty] > 0 and n == 0 and cnt[ty] / total > 0.15 then
+			n = 1
+		end
+		for _ = 1, n do
+			table.insert(list, ty)
+		end
+	end
+	if #list == 0 then
+		table.insert(list, "inf")
+	end
+	local body = enemy and "#8a2a24" or "#3d5a80"
+	local uni = enemy and "#6b2a24" or "#3d5a80"
+	local x = 0
+	for i, ty in list do
+		local z = (i % 2 == 0) and 1.3 or -1.3
+		if ty == "tnk" then
+			B.tank(m, CFrame.new(x, 0, 0), body, 0.8)
+			x -= 4.6
+		elseif ty == "art" then
+			cannon(m, CFrame.new(x, 0, z * 0.5), body)
+			x -= 3.6
+		else
+			for j = 0, 1 do
+				B.soldier(m, CFrame.new(x - j * 1.2, 0, -0.8 + j * 1.6), uni)
+			end
+			x -= 2.6
+		end
+	end
+	local flag = B.part(m, Vector3.new(0.15, 1.6, 2.4), CFrame.new(1, 4.5, 0), enemy and "#c8322b" or "#e9b949", Enum.Material.Fabric)
 	flag.Name = "Flag"
+	B.part(m, Vector3.new(0.12, 4.6, 0.12), CFrame.new(1, 2.6, 1.2), "#3a3326", Enum.Material.Wood).CastShadow = false
 	m.WorldPivot = CFrame.new()
 	m.Parent = marchFolder
 	return m
@@ -12455,7 +12507,7 @@ RunService.RenderStepped:Connect(function()
 			local line = B.part(marchFolder, Vector3.new(0.5, 0.2, 1), CFrame.new(), m.type == "gather" and "#7fd6ff" or "#e9b949", Enum.Material.Neon)
 			line.CastShadow = false
 			line.Transparency = 0.25
-			v = { model = marchModel(false), line = line, kind = "m" }
+			v = { model = marchModel(false, m.troops), line = line, kind = "m" }
 			mviews[m.id] = v
 		end
 		local x, y = G.marchPos(s, m, now)
@@ -12508,7 +12560,7 @@ RunService.RenderStepped:Connect(function()
 		if not v then
 			local line = B.part(marchFolder, Vector3.new(0.5, 0.2, 1), CFrame.new(), "#c8322b", Enum.Material.Neon)
 			line.CastShadow = false
-			v = { model = marchModel(true), line = line, kind = "i" }
+			v = { model = marchModel(true, inc.troops), line = line, kind = "i" }
 			mviews[id] = v
 		end
 		local f = math.clamp((now - inc.start) / math.max(0.01, inc.arrive - inc.start), 0, 1)
