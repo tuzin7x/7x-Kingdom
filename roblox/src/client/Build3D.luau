@@ -149,6 +149,35 @@ function B.truck(parent: Instance, color: Color3 | string, cargo: string?): Mode
 	m.Parent = parent
 	return m
 end
+-- avião de patrulha de hélice (frente para -Z); pivô no centro da fuselagem
+function B.plane(parent: Instance, color: Color3 | string): Model
+	local m = Instance.new("Model")
+	m.Name = "Aviao"
+	B.root(m)
+	local col = if typeof(color) == "string" then Color3.fromHex(color) else color
+	local turn = CFrame.Angles(0, math.pi / 2, 0)
+	B.cylH(m, 1.8, 10, CFrame.new(0, 0, 0) * turn, col, Enum.Material.SmoothPlastic)
+	B.cylH(m, 2.1, 1.1, CFrame.new(0, 0, -5.1) * turn, "#2a2a2a", Enum.Material.Metal)
+	local prop = B.cylH(m, 3.6, 0.08, CFrame.new(0, 0, -5.75) * turn, "#9a9a9a", Enum.Material.SmoothPlastic)
+	prop.Transparency = 0.65
+	prop.CastShadow = false
+	B.box(m, 16, 0.35, 2.4, 0, -0.45, -1.2, col:Lerp(Color3.new(0, 0, 0), 0.08), Enum.Material.SmoothPlastic)
+	B.box(m, 1.1, 0.7, 1.9, 0, 1, -1.4, "#2a3440", Enum.Material.Glass)
+	B.box(m, 5, 0.25, 1.4, 0, 0.2, 4.6, col, Enum.Material.SmoothPlastic)
+	B.box(m, 0.25, 2, 1.6, 0, 1.1, 4.5, col, Enum.Material.SmoothPlastic)
+	for _, x in { -5.6, 5.6 } do
+		B.cyl(m, 1.7, 0.06, x, -0.24, -1.2, "#f3ecd6", Enum.Material.SmoothPlastic)
+		B.cyl(m, 1.0, 0.08, x, -0.2, -1.2, "#2f4f7a", Enum.Material.SmoothPlastic)
+	end
+	for _, p in m:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.CanCollide = false
+			p.CanQuery = false
+		end
+	end
+	m.Parent = parent
+	return m
+end
 -- poste de luz com lâmpada que acende de noite
 function B.lamp(m: Instance, x: number, z: number)
 	B.cyl(m, 0.35, 6, x, 0, z, "#3a3a36", Enum.Material.Metal)

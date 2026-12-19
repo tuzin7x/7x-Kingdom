@@ -91,6 +91,21 @@ local cc = Vector3.new(69.8, 0, 69.8)
 local camSave = workspace.CurrentCamera.CFrame
 workspace.CurrentCamera.CFrame = CFrame.lookAt(cc + Vector3.new(-22, 16, -22), cc + Vector3.new(4, 4, 4))
 dump("praca")
+-- aviões de patrulha sobre a base
+do
+	local plane = nil
+	for _, d in workspace:GetDescendants() do
+		if d.Name == "Aviao" then
+			plane = d
+			break
+		end
+	end
+	if plane then
+		local pp = plane:GetPivot().Position
+		workspace.CurrentCamera.CFrame = CFrame.lookAt(pp + Vector3.new(-26, 10, 22), pp + Vector3.new(4, -4, 0))
+		dump("avioes")
+	end
+end
 workspace.CurrentCamera.CFrame = camSave
 -- a base de noite e no pôr do sol (ciclo de dia e noite)
 local Sky = require(scripts["Client/Sky"])

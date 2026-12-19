@@ -6146,6 +6146,35 @@ function B.truck(parent: Instance, color: Color3 | string, cargo: string?): Mode
 	m.Parent = parent
 	return m
 end
+-- avião de patrulha de hélice (frente para -Z); pivô no centro da fuselagem
+function B.plane(parent: Instance, color: Color3 | string): Model
+	local m = Instance.new("Model")
+	m.Name = "Aviao"
+	B.root(m)
+	local col = if typeof(color) == "string" then Color3.fromHex(color) else color
+	local turn = CFrame.Angles(0, math.pi / 2, 0)
+	B.cylH(m, 1.8, 10, CFrame.new(0, 0, 0) * turn, col, Enum.Material.SmoothPlastic)
+	B.cylH(m, 2.1, 1.1, CFrame.new(0, 0, -5.1) * turn, "#2a2a2a", Enum.Material.Metal)
+	local prop = B.cylH(m, 3.6, 0.08, CFrame.new(0, 0, -5.75) * turn, "#9a9a9a", Enum.Material.SmoothPlastic)
+	prop.Transparency = 0.65
+	prop.CastShadow = false
+	B.box(m, 16, 0.35, 2.4, 0, -0.45, -1.2, col:Lerp(Color3.new(0, 0, 0), 0.08), Enum.Material.SmoothPlastic)
+	B.box(m, 1.1, 0.7, 1.9, 0, 1, -1.4, "#2a3440", Enum.Material.Glass)
+	B.box(m, 5, 0.25, 1.4, 0, 0.2, 4.6, col, Enum.Material.SmoothPlastic)
+	B.box(m, 0.25, 2, 1.6, 0, 1.1, 4.5, col, Enum.Material.SmoothPlastic)
+	for _, x in { -5.6, 5.6 } do
+		B.cyl(m, 1.7, 0.06, x, -0.24, -1.2, "#f3ecd6", Enum.Material.SmoothPlastic)
+		B.cyl(m, 1.0, 0.08, x, -0.2, -1.2, "#2f4f7a", Enum.Material.SmoothPlastic)
+	end
+	for _, p in m:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.CanCollide = false
+			p.CanQuery = false
+		end
+	end
+	m.Parent = parent
+	return m
+end
 -- poste de luz com lâmpada que acende de noite
 function B.lamp(m: Instance, x: number, z: number)
 	B.cyl(m, 0.35, 6, x, 0, z, "#3a3a36", Enum.Material.Metal)
@@ -7741,6 +7770,15 @@ local function life(m)
 		-- em fila: cada soldado 2,2 studs à frente do anterior
 		Anim.path(s, loop, 4.5, 0.45, i * 2.2)
 	end
+	-- dupla de aviões de patrulha circulando bem acima da base
+	local ring = {}
+	for k = 0, 23 do
+		local a = -k / 24 * math.pi * 2
+		table.insert(ring, Vector3.new(88 + math.cos(a) * 170, 0, 88 + math.sin(a) * 170))
+	end
+	local lap = 2 * math.pi * 170
+	Anim.path(B.plane(m, "#7a8a58"), ring, 34, 62, 0)
+	Anim.path(B.plane(m, "#6e7d50"), ring, 34, 66, lap * 0.04)
 end
 
 function Scene.build(root: Instance)
@@ -8619,9 +8657,22 @@ local Sky = {}
 Sky.PERIOD = 16 * 60 -- segundos por dia completo
 Sky.enabled = true
 
-local DAY = { amb = Color3.new(0.38, 0.38, 0.36), out = Color3.new(0.52, 0.52, 0.5), bright = 2.6, exp = 0.1 }
-local DUSK = { amb = Color3.fromRGB(110, 92, 80), out = Color3.fromRGB(150, 118, 96), bright = 2.2, exp = 0.15 }
-local NIGHT = { amb = Color3.fromRGB(70, 82, 112), out = Color3.fromRGB(92, 108, 150), bright = 0.9, exp = 0.35 }
+local DAY = { amb = Color3.new(0.38, 0.38, 0.36), out = Color3.new(0.52, 0.52, 0.5), bright = 2.6, exp = 0.1, atm = Color3.new(0.78, 0.8, 0.82), cloud = Color3.new(1, 1, 1) }
+local DUSK = { amb = Color3.fromRGB(110, 92, 80), out = Color3.fromRGB(150, 118, 96), bright = 2.2, exp = 0.15, atm = Color3.fromRGB(235, 176, 130), cloud = Color3.fromRGB(255, 196, 150) }
+local NIGHT = { amb = Color3.fromRGB(70, 82, 112), out = Color3.fromRGB(92, 108, 150), bright = 0.9, exp = 0.35, atm = Color3.fromRGB(70, 84, 120), cloud = Color3.fromRGB(80, 92, 128) }
+
+-- nuvens do Roblox (Terrain.Clouds): baratas e dão profundidade ao céu
+local clouds: Clouds? = nil
+pcall(function()
+	local terrain = workspace:FindFirstChildOfClass("Terrain")
+	if terrain then
+		local c = terrain:FindFirstChildOfClass("Clouds") or Instance.new("Clouds")
+		c.Cover = 0.58
+		c.Density = 0.55
+		c.Parent = terrain
+		clouds = c
+	end
+end)
 
 -- etapas: { fração do ciclo onde termina, hora no fim, estilo no fim }
 local STEPS = {
@@ -8641,6 +8692,8 @@ local function lerpStyle(a, b, k)
 		out = a.out:Lerp(b.out, k),
 		bright = a.bright + (b.bright - a.bright) * k,
 		exp = a.exp + (b.exp - a.exp) * k,
+		atm = a.atm:Lerp(b.atm, k),
+		cloud = a.cloud:Lerp(b.cloud, k),
 	}
 end
 
@@ -8670,6 +8723,13 @@ local function apply(h: number, st)
 	Lighting.OutdoorAmbient = st.out
 	Lighting.Brightness = st.bright
 	Lighting.ExposureCompensation = st.exp
+	local atm = Lighting:FindFirstChildOfClass("Atmosphere")
+	if atm then
+		atm.Color = st.atm
+	end
+	if clouds then
+		clouds.Color = st.cloud
+	end
 	B.setNight(h >= 18.6 or h < 5.6)
 end
 

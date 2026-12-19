@@ -8,9 +8,22 @@ local Sky = {}
 Sky.PERIOD = 16 * 60 -- segundos por dia completo
 Sky.enabled = true
 
-local DAY = { amb = Color3.new(0.38, 0.38, 0.36), out = Color3.new(0.52, 0.52, 0.5), bright = 2.6, exp = 0.1 }
-local DUSK = { amb = Color3.fromRGB(110, 92, 80), out = Color3.fromRGB(150, 118, 96), bright = 2.2, exp = 0.15 }
-local NIGHT = { amb = Color3.fromRGB(70, 82, 112), out = Color3.fromRGB(92, 108, 150), bright = 0.9, exp = 0.35 }
+local DAY = { amb = Color3.new(0.38, 0.38, 0.36), out = Color3.new(0.52, 0.52, 0.5), bright = 2.6, exp = 0.1, atm = Color3.new(0.78, 0.8, 0.82), cloud = Color3.new(1, 1, 1) }
+local DUSK = { amb = Color3.fromRGB(110, 92, 80), out = Color3.fromRGB(150, 118, 96), bright = 2.2, exp = 0.15, atm = Color3.fromRGB(235, 176, 130), cloud = Color3.fromRGB(255, 196, 150) }
+local NIGHT = { amb = Color3.fromRGB(70, 82, 112), out = Color3.fromRGB(92, 108, 150), bright = 0.9, exp = 0.35, atm = Color3.fromRGB(70, 84, 120), cloud = Color3.fromRGB(80, 92, 128) }
+
+-- nuvens do Roblox (Terrain.Clouds): baratas e dão profundidade ao céu
+local clouds: Clouds? = nil
+pcall(function()
+	local terrain = workspace:FindFirstChildOfClass("Terrain")
+	if terrain then
+		local c = terrain:FindFirstChildOfClass("Clouds") or Instance.new("Clouds")
+		c.Cover = 0.58
+		c.Density = 0.55
+		c.Parent = terrain
+		clouds = c
+	end
+end)
 
 -- etapas: { fração do ciclo onde termina, hora no fim, estilo no fim }
 local STEPS = {
@@ -30,6 +43,8 @@ local function lerpStyle(a, b, k)
 		out = a.out:Lerp(b.out, k),
 		bright = a.bright + (b.bright - a.bright) * k,
 		exp = a.exp + (b.exp - a.exp) * k,
+		atm = a.atm:Lerp(b.atm, k),
+		cloud = a.cloud:Lerp(b.cloud, k),
 	}
 end
 
@@ -59,6 +74,13 @@ local function apply(h: number, st)
 	Lighting.OutdoorAmbient = st.out
 	Lighting.Brightness = st.bright
 	Lighting.ExposureCompensation = st.exp
+	local atm = Lighting:FindFirstChildOfClass("Atmosphere")
+	if atm then
+		atm.Color = st.atm
+	end
+	if clouds then
+		clouds.Color = st.cloud
+	end
 	B.setNight(h >= 18.6 or h < 5.6)
 end
 

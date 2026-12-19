@@ -277,6 +277,15 @@ local function life(m)
 		-- em fila: cada soldado 2,2 studs à frente do anterior
 		Anim.path(s, loop, 4.5, 0.45, i * 2.2)
 	end
+	-- dupla de aviões de patrulha circulando bem acima da base
+	local ring = {}
+	for k = 0, 23 do
+		local a = -k / 24 * math.pi * 2
+		table.insert(ring, Vector3.new(88 + math.cos(a) * 170, 0, 88 + math.sin(a) * 170))
+	end
+	local lap = 2 * math.pi * 170
+	Anim.path(B.plane(m, "#7a8a58"), ring, 34, 62, 0)
+	Anim.path(B.plane(m, "#6e7d50"), ring, 34, 66, lap * 0.04)
 end
 
 function Scene.build(root: Instance)
