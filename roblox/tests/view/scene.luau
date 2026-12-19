@@ -439,6 +439,25 @@ do
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(mp + Vector3.new(6, 9, 16), mp + Vector3.new(-2, 1, 0))
 	dump("marcha_mascote")
 end
+-- formações: Cunha, Ouriço e Pinça lado a lado
+do
+	local t1 = G.now()
+	local n0 = #s.marches
+	for i, f in { "cunha", "ourico", "pinca" } do
+		table.insert(s.marches, { id = 9200 + i, troops = { inf2 = 30000, art2 = 20000, tnk2 = 25000 }, type = "attack", form = f, tx = hx + 22, ty = hy - 10 + i * 5, phase = "out", start = t1 - 5, arrive = t1 + 5, travel = 10, load = {}, wounded = {} })
+	end
+	push()
+	frames(3)
+	local fx, fy = G.marchPos(s, s.marches[n0 + 2], G.now())
+	local fp = World.tilePos(fx, fy)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(fp + Vector3.new(-30, 62, 36), fp + Vector3.new(0, 0, 0))
+	dump("formacoes")
+	for _ = 1, 3 do
+		table.remove(s.marches)
+	end
+	push()
+	frames(2)
+end
 -- vilarejos: um libertado (bandeira) e o avião de reconhecimento a caminho de outro
 do
 	s.b.hq.lvl = math.max(s.b.hq.lvl, G.Data.VIL_HQ)

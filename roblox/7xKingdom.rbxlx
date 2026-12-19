@@ -28996,7 +28996,7 @@ end
 type MView = { model: Model, line: Part, kind: string, phase: string? }
 local mviews: { [number]: MView } = {}
 -- coluna em marcha: mostra a mistura real de tropas (infantaria, artilharia, tanques)
-local function marchModel(enemy: boolean, troops: { [string]: number }?, mascot: string?): Model
+local function marchModel(enemy: boolean, troops: { [string]: number }?, mascot: string?, form: string?): Model
 	local m = Instance.new("Model")
 	local cnt = { inf = 0, art = 0, tnk = 0 }
 	local total = 0
@@ -29034,12 +29034,34 @@ local function marchModel(enemy: boolean, troops: { [string]: number }?, mascot:
 	end
 	local team = enemy and "#c8322b" or "#3d7ad0"
 	local x = 0
-	for _, ty in list do
-		local u = Units.build(m, ty, tier)
-		u:PivotTo(CFrame.new(x, 0, 0))
-		x -= ty == "tnk" and 5.4 or (ty == "art" and 4.6 or 3.4)
+	local zMax = 0
+	if form == "cunha" or form == "ourico" or form == "pinca" then
+		-- a coluna se arruma no formato da formação (a frente aponta para +X)
+		for i, ty in list do
+			local px, pz
+			if form == "cunha" then
+				local rank = math.floor(i / 2)
+				px, pz = -rank * 4.4, (i == 1 and 0 or (i % 2 == 0 and 1 or -1) * rank * 3.6)
+			elseif form == "ourico" then
+				local row = math.floor((i - 1) / 2)
+				px, pz = -row * 5, ((i - 1) % 2 == 0 and 1.9 or -1.9)
+			else
+				local k = math.floor((i - 1) / 2)
+				px, pz = -k * 4.6 + (k == 0 and 1.5 or 0), ((i - 1) % 2 == 0 and 1 or -1) * (k == 0 and 5.2 or 3.4)
+			end
+			local u = Units.build(m, ty, tier)
+			u:PivotTo(CFrame.new(px, 0, pz))
+			x = math.min(x, px - 4.6)
+			zMax = math.max(zMax, math.abs(pz))
+		end
+	else
+		for _, ty in list do
+			local u = Units.build(m, ty, tier)
+			u:PivotTo(CFrame.new(x, 0, 0))
+			x -= ty == "tnk" and 5.4 or (ty == "art" and 4.6 or 3.4)
+		end
 	end
-	local strip = B.part(m, Vector3.new(-x + 2, 0.12, 4.4), CFrame.new(x / 2 + 1, 0.06, 0), team, Enum.Material.SmoothPlastic)
+	local strip = B.part(m, Vector3.new(-x + 2, 0.12, 4.4 + zMax * 2), CFrame.new(x / 2 + 1, 0.06, 0), team, Enum.Material.SmoothPlastic)
 	strip.Transparency = 0.55
 	strip.CastShadow = false
 	local flag = B.part(m, Vector3.new(0.15, 1.6, 2.4), CFrame.new(1, 4.5, 0), enemy and "#c8322b" or "#e9b949", Enum.Material.Fabric)
@@ -29109,7 +29131,7 @@ RunService.RenderStepped:Connect(function()
 			local line = B.part(marchFolder, Vector3.new(0.5, 0.2, 1), CFrame.new(), m.type == "gather" and "#7fd6ff" or "#e9b949", Enum.Material.Neon)
 			line.CastShadow = false
 			line.Transparency = 0.25
-			v = { model = marchModel(false, m.troops, s.masc and s.masc.active), line = line, kind = "m" }
+			v = { model = marchModel(false, m.troops, s.masc and s.masc.active, m.form), line = line, kind = "m" }
 			mviews[m.id] = v
 		end
 		local x, y = G.marchPos(s, m, now)
