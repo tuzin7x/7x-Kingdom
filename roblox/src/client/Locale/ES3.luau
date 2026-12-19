@@ -62,6 +62,7 @@ local T: { [string]: string } = {
 	["Missões diárias com prêmio para pegar"] = "Misiones diarias con premio por reclamar",
 	["Mobilização Geral"] = "Movilización General",
 	["Modo de teste: o progresso não está sendo salvo (DataStore desligado no Studio)."] = "Modo de prueba: el progreso no se está guardando (DataStore desactivado en Studio).",
+	["Modo leve ligado: seu aparelho estava lento ({} quadros/s). Dá para mudar no Perfil → Configurações."] = "Modo ligero activado: tu dispositivo iba lento ({} fps). Puedes cambiarlo en Perfil → Ajustes.",
 	["Monte e melhore blindados históricos com Peças da linha de montagem: cada nível dá bônus a todo o exército."] = "Arma y mejora blindados históricos con Piezas de la línea de montaje: cada nivel da bonificación a todo el ejército.",
 	["Monte e melhore blindados históricos: cada nível dá bônus permanente a todo o exército."] = "Monta y mejora blindados históricos: cada nivel da un bono permanente a todo el ejército.",
 	["Monte este veículo primeiro"] = "Monta este vehículo primero",
@@ -896,7 +897,5 @@ local T: { [string]: string } = {
 	["Total: <b>{} 💎</b> · +{} pontos VIP"] = "Total: <b>{} 💎</b> · +{} puntos VIP",
 	["Transferência de Base"] = "Traslado de Base",
 	["Transmissão inválida"] = "Transmisión inválida",
-	["Transmita a palavra do dia em pontos e traços."] = "Transmite la palabra del día en puntos y rayas.",
-	["Tratado contra testes nucleares"] = "Tratado contra pruebas nucleares",
 }
 return T

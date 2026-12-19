@@ -1,6 +1,8 @@
 --!strict
 -- Dicionário português → espanhol (parte 4). Gerado a partir dos textos do jogo; veja Lang.luau.
 local T: { [string]: string } = {
+	["Transmita a palavra do dia em pontos e traços."] = "Transmite la palabra del día en puntos y rayas.",
+	["Tratado contra testes nucleares"] = "Tratado contra pruebas nucleares",
 	["Tratado de Paris de 1856"] = "Tratado de París de 1856",
 	["Tratado de Tordesilhas"] = "Tratado de Tordesillas",
 	["Tratado de Versalhes"] = "Tratado de Versalles",

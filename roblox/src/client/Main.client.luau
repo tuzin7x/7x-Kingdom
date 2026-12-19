@@ -144,6 +144,7 @@ local AirUI = require(UI:WaitForChild("Air"))
 require(UI:WaitForChild("Forms"))
 local TitlesUI = require(UI:WaitForChild("Titles"))
 local OverviewUI = require(UI:WaitForChild("Overview"))
+local Perf = require(script.Parent:WaitForChild("Perf"))
 local ReinfUI = require(UI:WaitForChild("Reinf"))
 local FlagsUI = require(UI:WaitForChild("Flags"))
 local TreasureUI = require(UI:WaitForChild("Treasure"))
@@ -755,6 +756,11 @@ Net.on(function(s, events)
 		end)
 		Anim.lite = not fx
 	end
+	-- primeira vez: se o aparelho estiver lento, liga o modo leve sozinho
+	Perf.start(s.settings.fx, function(f: number)
+		Net.act("setting", { key = "fx", value = false })
+		Hud.toast("Modo leve ligado: seu aparelho estava lento (" .. math.floor(f) .. " quadros/s). Dá para mudar no Perfil → Configurações.", "good")
+	end)
 	if #s.incoming > lastIncoming then
 		Sfx.play("alarm")
 	end

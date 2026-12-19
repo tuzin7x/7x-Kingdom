@@ -1,6 +1,8 @@
 --!strict
 -- Dicionário português → inglês (parte 4). Gerado a partir dos textos do jogo; veja Lang.luau.
 local T: { [string]: string } = {
+	["Treina artilharia. Nível 5 libera T2, nível 10 libera T3."] = "Trains artillery. Level 5 unlocks T2, level 10 unlocks T3.",
+	["Treina infantaria. Nível 5 libera T2 (2ª Guerra), nível 10 libera T3 (Guerra Fria)."] = "Trains infantry. Level 5 unlocks T2 (World War II), level 10 unlocks T3 (Cold War).",
 	["Treinados"] = "Trained",
 	["Treinar"] = "Train",
 	["Treinar "] = "Train ",

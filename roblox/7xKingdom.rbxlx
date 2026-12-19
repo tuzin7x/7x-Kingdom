@@ -23699,6 +23699,7 @@ local T: { [string]: string } = {
 	["Missões diárias com prêmio para pegar"] = "Daily Missions with rewards to claim",
 	["Mobilização Geral"] = "General Mobilization",
 	["Modo de teste: o progresso não está sendo salvo (DataStore desligado no Studio)."] = "Test mode: progress is not being saved (DataStore off in Studio).",
+	["Modo leve ligado: seu aparelho estava lento ({} quadros/s). Dá para mudar no Perfil → Configurações."] = "Light mode on: your device was running slow ({} fps). You can change it in Profile → Settings.",
 	["Monte e melhore blindados históricos com Peças da linha de montagem: cada nível dá bônus a todo o exército."] = "Build and upgrade historic tanks with assembly-line Parts: each level gives a bonus to your whole army.",
 	["Monte e melhore blindados históricos: cada nível dá bônus permanente a todo o exército."] = "Build and upgrade historic tanks: each level gives a permanent bonus to your whole army.",
 	["Monte este veículo primeiro"] = "Build this vehicle first",
@@ -24624,8 +24625,6 @@ local T: { [string]: string } = {
 	["Tratado de Tordesilhas"] = "Treaty of Tordesillas",
 	["Tratado de Utrecht"] = "Treaty of Utrecht",
 	["Tratado de Versalhes"] = "Treaty of Versailles",
-	["Treina artilharia. Nível 5 libera T2, nível 10 libera T3."] = "Trains artillery. Level 5 unlocks T2, level 10 unlocks T3.",
-	["Treina infantaria. Nível 5 libera T2 (2ª Guerra), nível 10 libera T3 (Guerra Fria)."] = "Trains infantry. Level 5 unlocks T2 (World War II), level 10 unlocks T3 (Cold War).",
 }
 return T
 ]]></string>
@@ -24637,6 +24636,8 @@ return T
               <string name="Source"><![CDATA[--!strict
 -- Dicionário português → inglês (parte 4). Gerado a partir dos textos do jogo; veja Lang.luau.
 local T: { [string]: string } = {
+	["Treina artilharia. Nível 5 libera T2, nível 10 libera T3."] = "Trains artillery. Level 5 unlocks T2, level 10 unlocks T3.",
+	["Treina infantaria. Nível 5 libera T2 (2ª Guerra), nível 10 libera T3 (Guerra Fria)."] = "Trains infantry. Level 5 unlocks T2 (World War II), level 10 unlocks T3 (Cold War).",
 	["Treinados"] = "Trained",
 	["Treinar"] = "Train",
 	["Treinar "] = "Train ",
@@ -27479,6 +27480,7 @@ local T: { [string]: string } = {
 	["Missões diárias com prêmio para pegar"] = "Misiones diarias con premio por reclamar",
 	["Mobilização Geral"] = "Movilización General",
 	["Modo de teste: o progresso não está sendo salvo (DataStore desligado no Studio)."] = "Modo de prueba: el progreso no se está guardando (DataStore desactivado en Studio).",
+	["Modo leve ligado: seu aparelho estava lento ({} quadros/s). Dá para mudar no Perfil → Configurações."] = "Modo ligero activado: tu dispositivo iba lento ({} fps). Puedes cambiarlo en Perfil → Ajustes.",
 	["Monte e melhore blindados históricos com Peças da linha de montagem: cada nível dá bônus a todo o exército."] = "Arma y mejora blindados históricos con Piezas de la línea de montaje: cada nivel da bonificación a todo el ejército.",
 	["Monte e melhore blindados históricos: cada nível dá bônus permanente a todo o exército."] = "Monta y mejora blindados históricos: cada nivel da un bono permanente a todo el ejército.",
 	["Monte este veículo primeiro"] = "Monta este vehículo primero",
@@ -28313,8 +28315,6 @@ local T: { [string]: string } = {
 	["Total: <b>{} 💎</b> · +{} pontos VIP"] = "Total: <b>{} 💎</b> · +{} puntos VIP",
 	["Transferência de Base"] = "Traslado de Base",
 	["Transmissão inválida"] = "Transmisión inválida",
-	["Transmita a palavra do dia em pontos e traços."] = "Transmite la palabra del día en puntos y rayas.",
-	["Tratado contra testes nucleares"] = "Tratado contra pruebas nucleares",
 }
 return T
 ]]></string>
@@ -28326,6 +28326,8 @@ return T
               <string name="Source"><![CDATA[--!strict
 -- Dicionário português → espanhol (parte 4). Gerado a partir dos textos do jogo; veja Lang.luau.
 local T: { [string]: string } = {
+	["Transmita a palavra do dia em pontos e traços."] = "Transmite la palabra del día en puntos y rayas.",
+	["Tratado contra testes nucleares"] = "Tratado contra pruebas nucleares",
 	["Tratado de Paris de 1856"] = "Tratado de París de 1856",
 	["Tratado de Tordesilhas"] = "Tratado de Tordesillas",
 	["Tratado de Versalhes"] = "Tratado de Versalles",
@@ -29310,6 +29312,7 @@ local AirUI = require(UI:WaitForChild("Air"))
 require(UI:WaitForChild("Forms"))
 local TitlesUI = require(UI:WaitForChild("Titles"))
 local OverviewUI = require(UI:WaitForChild("Overview"))
+local Perf = require(script.Parent:WaitForChild("Perf"))
 local ReinfUI = require(UI:WaitForChild("Reinf"))
 local FlagsUI = require(UI:WaitForChild("Flags"))
 local TreasureUI = require(UI:WaitForChild("Treasure"))
@@ -29921,6 +29924,11 @@ Net.on(function(s, events)
 		end)
 		Anim.lite = not fx
 	end
+	-- primeira vez: se o aparelho estiver lento, liga o modo leve sozinho
+	Perf.start(s.settings.fx, function(f: number)
+		Net.act("setting", { key = "fx", value = false })
+		Hud.toast("Modo leve ligado: seu aparelho estava lento (" .. math.floor(f) .. " quadros/s). Dá para mudar no Perfil → Configurações.", "good")
+	end)
 	if #s.incoming > lastIncoming then
 		Sfx.play("alarm")
 	end
@@ -30344,6 +30352,60 @@ return Net
         </Item>
         <Item class="ModuleScript" referent="87">
           <Properties>
+            <string name="Name">Perf</string>
+            <string name="Source"><![CDATA[-- 7x Kingdom — medidor de desempenho: na primeira vez, mede os quadros por segundo por alguns
+-- segundos. Se o aparelho estiver lento, liga o modo leve (sem sombras, animações mais econômicas)
+-- e avisa. Só roda enquanto a pessoa nunca mexeu na opção "Sombras" (settings.fx == nil).
+local RunService = game:GetService("RunService")
+
+local Perf = {}
+Perf.MIN_FPS = 28 -- abaixo disso, liga o modo leve
+Perf.WARMUP = 8 -- segundos para a cena carregar antes de medir
+Perf.SAMPLE = 12 -- segundos de medição
+
+local started = false
+
+-- media(lista de dt) → quadros por segundo
+function Perf.fps(dts: { number }): number
+	local sum = 0
+	for _, d in dts do
+		sum += d
+	end
+	if sum <= 0 then
+		return 60
+	end
+	return #dts / sum
+end
+
+-- começa a medição uma única vez; onSlow é chamada se a média ficar abaixo de MIN_FPS
+function Perf.start(fxSetting: boolean?, onSlow: (number) -> ())
+	if started or fxSetting ~= nil then
+		return
+	end
+	started = true
+	task.delay(Perf.WARMUP, function()
+		local dts: { number } = {}
+		local t0 = os.clock()
+		local conn
+		conn = RunService.RenderStepped:Connect(function(dt: number)
+			table.insert(dts, math.min(dt, 0.5))
+			if os.clock() - t0 >= Perf.SAMPLE then
+				conn:Disconnect()
+				local f = Perf.fps(dts)
+				if f < Perf.MIN_FPS then
+					onSlow(f)
+				end
+			end
+		end)
+	end)
+end
+
+return Perf
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="88">
+          <Properties>
             <string name="Name">Pets</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Mascotes de Guerra em 3D: cão, gato, cavalo e urso montados com peças,
 -- com pernas que andam, rabo que abana e cabeça que olha em volta. O mascote em campanha
@@ -30648,7 +30710,7 @@ return Pets
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="88">
+        <Item class="ModuleScript" referent="89">
           <Properties>
             <string name="Name">Range</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Campo de Tiro de Artilharia em 3D (cenário próprio, longe da base)
@@ -30895,7 +30957,7 @@ return Range
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="89">
+        <Item class="ModuleScript" referent="90">
           <Properties>
             <string name="Name">Sea</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Caça aos Submarinos em 3D (cenário próprio, longe da base): mar aberto com o quadriculado
@@ -31377,7 +31439,7 @@ return Sea
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="90">
+        <Item class="ModuleScript" referent="91">
           <Properties>
             <string name="Name">Sfx</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — efeitos sonoros e música
@@ -31541,7 +31603,7 @@ return Sfx
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="91">
+        <Item class="ModuleScript" referent="92">
           <Properties>
             <string name="Name">Siren</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — alerta na base: quando o radar vê uma ofensiva a caminho (IA ou outro comandante),
@@ -31620,7 +31682,7 @@ return Siren
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="92">
+        <Item class="ModuleScript" referent="93">
           <Properties>
             <string name="Name">Sky</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — ciclo de dia e noite suave (só visual, no cliente)
@@ -31738,11 +31800,11 @@ return Sky
 ]]></string>
           </Properties>
         </Item>
-        <Item class="Folder" referent="93">
+        <Item class="Folder" referent="94">
           <Properties>
             <string name="Name">UI</string>
           </Properties>
-          <Item class="ModuleScript" referent="94">
+          <Item class="ModuleScript" referent="95">
             <Properties>
               <string name="Name">Air</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Apoio Aéreo: botão de bombardeio na janela do acampamento inimigo e o atalho da
@@ -31792,7 +31854,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="95">
+          <Item class="ModuleScript" referent="96">
             <Properties>
               <string name="Name">Ally</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — painel da aliança de jogadores: geral, membros, ajuda, chat e ataque em grupo
@@ -32471,7 +32533,7 @@ return A
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="96">
+          <Item class="ModuleScript" referent="97">
             <Properties>
               <string name="Name">Antiair</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Defesa Antiaérea na interface: o painel (ondas de hoje, recorde, regras e prêmios), a
@@ -32618,7 +32680,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="97">
+          <Item class="ModuleScript" referent="98">
             <Properties>
               <string name="Name">Atw</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Muralha do Atlântico: painel da torre de 40 casamatas (a luta é resolvida no servidor)
@@ -32826,7 +32888,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="98">
+          <Item class="ModuleScript" referent="99">
             <Properties>
               <string name="Name">Bonds</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Títulos de Guerra: cofre 3D do Banco Nacional, cartaz de época, os três títulos
@@ -33018,7 +33080,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="99">
+          <Item class="ModuleScript" referent="100">
             <Properties>
               <string name="Name">Chat</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Chat do Reino: mensagens de todos os servidores e avisos do Estado-Maior.
@@ -33204,7 +33266,7 @@ return C
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="100">
+          <Item class="ModuleScript" referent="101">
             <Properties>
               <string name="Name">Chron</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Crônica da Guerra: linha do tempo das 8 etapas, etapa atual com o progresso de todos
@@ -33315,7 +33377,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="101">
+          <Item class="ModuleScript" referent="102">
             <Properties>
               <string name="Name">Codes</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Códigos de Resgate: um bilhete de racionamento para digitar o código e a lista dos já
@@ -33424,7 +33486,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="102">
+          <Item class="ModuleScript" referent="103">
             <Properties>
               <string name="Name">Featured</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Convocação Especial: faixa no topo do recrutamento com o comandante lendário da semana
@@ -33558,7 +33620,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="103">
+          <Item class="ModuleScript" referent="104">
             <Properties>
               <string name="Name">Flags</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Território da Aliança na interface: o cartão "🚩 Território" no painel de cada lugar
@@ -33709,7 +33771,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="104">
+          <Item class="ModuleScript" referent="105">
             <Properties>
               <string name="Name">Forge</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Forja de Campanha na interface: a grade dos 4 conjuntos × 4 encaixes com quantas peças
@@ -33849,7 +33911,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="105">
+          <Item class="ModuleScript" referent="106">
             <Properties>
               <string name="Name">Forms</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Formações de combate: escolha na marcha de ataque, com o bônus e a história de cada uma.
@@ -33887,7 +33949,7 @@ return {}
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="106">
+          <Item class="ModuleScript" referent="107">
             <Properties>
               <string name="Name">Guard</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Comandante da Guarnição: cartão nas Fortificações, botão na tela do comandante e
@@ -33993,7 +34055,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="107">
+          <Item class="ModuleScript" referent="108">
             <Properties>
               <string name="Name">Guide</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — tutorial: seta que mostra onde tocar para cumprir cada missão inicial
@@ -34213,7 +34275,7 @@ return Guide
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="108">
+          <Item class="ModuleScript" referent="109">
             <Properties>
               <string name="Name">Hud</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — HUD: perfil, recursos, filas, missão, atalhos (Loja, Ofertas, VIP, Campanha, Login), menu e avisos
@@ -35323,7 +35385,7 @@ return H
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="109">
+          <Item class="ModuleScript" referent="110">
             <Properties>
               <string name="Name">Kit</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — kit de interface (cores, fontes e componentes reutilizáveis)
@@ -35711,7 +35773,7 @@ return K
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="110">
+          <Item class="ModuleScript" referent="111">
             <Properties>
               <string name="Name">Missions</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — missões (principal, diárias, conquistas), correio e ranking
@@ -36808,7 +36870,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="111">
+          <Item class="ModuleScript" referent="112">
             <Properties>
               <string name="Name">Monument</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Monumento da Vitória na interface: o desenho do monumento subindo etapa por etapa
@@ -37059,7 +37121,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="112">
+          <Item class="ModuleScript" referent="113">
             <Properties>
               <string name="Name">NationWar</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Guerra das Nações na interface: o placar global da semana (barras nas cores de cada
@@ -37240,7 +37302,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="113">
+          <Item class="ModuleScript" referent="114">
             <Properties>
               <string name="Name">Overview</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Visão do Reino: mapa de pergaminho com a sua base, a Capital, os quatro Fortes,
@@ -37504,7 +37566,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="114">
+          <Item class="ModuleScript" referent="115">
             <Properties>
               <string name="Name">Panels</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — painéis (janela central com rolagem) de todas as telas do jogo
@@ -41621,7 +41683,7 @@ return P
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="115">
+          <Item class="ModuleScript" referent="116">
             <Properties>
               <string name="Name">Portrait</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — retratos estilizados dos comandantes, feitos só com Frames
@@ -41773,7 +41835,7 @@ return P
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="116">
+          <Item class="ModuleScript" referent="117">
             <Properties>
               <string name="Name">Reinf</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Reforços da Aliança: o quadro de guarnição (quem defende sua base e onde estão as
@@ -41921,7 +41983,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="117">
+          <Item class="ModuleScript" referent="118">
             <Properties>
               <string name="Name">SeaHunt</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Caça aos Submarinos na interface: o painel (caçadas de hoje, recorde, regras e prêmios),
@@ -42136,7 +42198,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="118">
+          <Item class="ModuleScript" referent="119">
             <Properties>
               <string name="Name">Shop</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Loja (Robux): Diamantes, Ofertas do QG, VIP 0–15 e Campanha do Deserto (Lawrence)
@@ -42698,7 +42760,7 @@ return S
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="119">
+          <Item class="ModuleScript" referent="120">
             <Properties>
               <string name="Name">Social</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Roblox social: os Emblemas no Perfil e o convite para amigos jogarem junto
@@ -42761,7 +42823,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="120">
+          <Item class="ModuleScript" referent="121">
             <Properties>
               <string name="Name">Titles</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Títulos do Reino: o Gabinete do Marechal. Mostra quem domina a Capital, os quatro
@@ -43025,7 +43087,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="121">
+          <Item class="ModuleScript" referent="122">
             <Properties>
               <string name="Name">Treasure</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Caça ao Tesouro na interface: o mapa velho com o X, o andamento da expedição dos
@@ -43251,7 +43313,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="122">
+          <Item class="ModuleScript" referent="123">
             <Properties>
               <string name="Name">Workshop</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Oficina de Blindados na interface: a linha de montagem (Peças prontas, coletar,
@@ -43504,7 +43566,7 @@ return M
             </Properties>
           </Item>
         </Item>
-        <Item class="ModuleScript" referent="123">
+        <Item class="ModuleScript" referent="124">
           <Properties>
             <string name="Name">Units</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — modelos 3D das tropas por tipo e nível (frente para +X, apoiados em y = 0)
@@ -43628,7 +43690,7 @@ return Units
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="124">
+        <Item class="ModuleScript" referent="125">
           <Properties>
             <string name="Name">Vehicles</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — blindados da Oficina em 3D (Jipe Willys MB, Mark V, T-34, M48 Patton).
@@ -43885,7 +43947,7 @@ return V
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="125">
+        <Item class="ModuleScript" referent="126">
           <Properties>
             <string name="Name">Weather</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — clima (só visual, no cliente): céu limpo, nublado, chuva com relâmpagos ou neve.
@@ -44143,7 +44205,7 @@ return Weather
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="126">
+        <Item class="ModuleScript" referent="127">
           <Properties>
             <string name="Name">World</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — mapa-múndi 3D (Capital Central, 4 Fortes, nações rivais, recursos, inimigos e marchas)
@@ -45837,7 +45899,7 @@ return World
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="127">
+        <Item class="ModuleScript" referent="128">
           <Properties>
             <string name="Name">WorldDecor</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — cenário vivo do mapa-múndi: bosques, plantações com fardos de feno, cercas vivas,
@@ -46240,7 +46302,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="128">
+        <Item class="ModuleScript" referent="129">
           <Properties>
             <string name="Name">WorldDig</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Caça ao Tesouro no mapa-múndi: o X vermelho do esconderijo com o facho de luz na cor
@@ -46508,7 +46570,7 @@ end
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="129">
+  <Item class="Workspace" referent="130">
     <Properties>
       <string name="Name">Workspace</string>
       <float name="Gravity">196.2</float>

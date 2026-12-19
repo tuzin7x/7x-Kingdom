@@ -72,6 +72,7 @@ local T: { [string]: string } = {
 	["Missões diárias com prêmio para pegar"] = "Daily Missions with rewards to claim",
 	["Mobilização Geral"] = "General Mobilization",
 	["Modo de teste: o progresso não está sendo salvo (DataStore desligado no Studio)."] = "Test mode: progress is not being saved (DataStore off in Studio).",
+	["Modo leve ligado: seu aparelho estava lento ({} quadros/s). Dá para mudar no Perfil → Configurações."] = "Light mode on: your device was running slow ({} fps). You can change it in Profile → Settings.",
 	["Monte e melhore blindados históricos com Peças da linha de montagem: cada nível dá bônus a todo o exército."] = "Build and upgrade historic tanks with assembly-line Parts: each level gives a bonus to your whole army.",
 	["Monte e melhore blindados históricos: cada nível dá bônus permanente a todo o exército."] = "Build and upgrade historic tanks: each level gives a permanent bonus to your whole army.",
 	["Monte este veículo primeiro"] = "Build this vehicle first",
@@ -997,7 +998,5 @@ local T: { [string]: string } = {
 	["Tratado de Tordesilhas"] = "Treaty of Tordesillas",
 	["Tratado de Utrecht"] = "Treaty of Utrecht",
 	["Tratado de Versalhes"] = "Treaty of Versailles",
-	["Treina artilharia. Nível 5 libera T2, nível 10 libera T3."] = "Trains artillery. Level 5 unlocks T2, level 10 unlocks T3.",
-	["Treina infantaria. Nível 5 libera T2 (2ª Guerra), nível 10 libera T3 (Guerra Fria)."] = "Trains infantry. Level 5 unlocks T2 (World War II), level 10 unlocks T3 (Cold War).",
 }
 return T
