@@ -255,6 +255,13 @@ local screens = {
 		push()
 		Panels.open("rank", "Ranking", require(scripts["Client/UI/Missions"]).rankPanel)
 	end },
+	{ "roleta", function() H.wheel() end },
+	{ "roleta_premio", function()
+		Panels.open("wheel", "Roleta de Suprimentos", require(scripts["Client/UI/Missions"]).wheelPanel)
+		Panels.cur.st.result = 5
+		Panels.cur.st.rot = -4 * 45
+		Panels.refresh()
+	end },
 	{ "evento", function() H.event() end },
 	{ "campanha", function() H.campaign() end },
 	{ "missoes", function() H.missions() end },

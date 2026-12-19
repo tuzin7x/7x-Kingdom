@@ -93,6 +93,7 @@ As faixas de preço seguem as dos jogos do gênero: US$ 0,99 ≈ 80 R$, 4,99 ≈
 | Combate | Simulação por rodadas no servidor, com vantagem de tipo, bônus do comandante, habilidade a cada 3 rodadas e recuo abaixo de 30% |
 | Nações rivais | 6 IAs que crescem e atacam a partir do QG 4, com aviso de 30 s |
 | Academia Militar | Quiz histórico diário: 5 perguntas por dia (as mesmas para todos) entre 48 sobre a 1ª Guerra, a 2ª Guerra e a Guerra Fria, com explicação depois de cada resposta. Ouro por acerto e bônus por acertar todas; conta como missão diária |
+| Roleta de Suprimentos | Roda animada com 8 prêmios (recursos, acelerações, manual, Diamantes e Ordem de Convocação): 1 giro grátis por dia e até 10 giros extras por 40 💎. As chances de cada prêmio aparecem na tela e o sorteio roda no servidor |
 | Economia | Construção, treino, hospital, pesquisa, acelerações, ajuda de aliança, itens, missões diárias, conquistas, login diário, correio e capítulos de história |
 | Sons | Efeitos embutidos do Roblox para cada ação, alarme de ataque e música configurável (veja abaixo). Opções de som e música no perfil |
 | Tutorial | Seta que mostra onde tocar nas 14 primeiras missões |

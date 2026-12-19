@@ -168,6 +168,7 @@ function G.migrate(s)
 	s.event = s.event or { wk = -1, pts = 0, got = {}, pw = 0 }
 	s.scouts = s.scouts or {}
 	s.quiz = s.quiz or { day = -1, i = 0, right = 0 }
+	s.wheel = s.wheel or { day = -1, free = false, paid = 0 }
 	s.intel = s.intel or {}
 	if not s.mail then
 		s.mail = {}
@@ -2968,6 +2969,72 @@ A.quiz = function(s, a)
 		end
 	end
 	return nil
+end
+
+-- ---------- Roleta de Suprimentos ----------
+local function wheelReset(s)
+	local d = G.dayNum()
+	if not s.wheel or s.wheel.day ~= d then
+		s.wheel = { day = d, free = false, paid = 0, last = s.wheel and s.wheel.last or nil }
+	end
+end
+function G.wheelState(s)
+	wheelReset(s)
+	return s.wheel
+end
+function G.wheelReady(s): number
+	wheelReset(s)
+	return s.wheel.free and 0 or 1
+end
+-- chance de cada fatia, em % (peso / soma dos pesos)
+function G.wheelOdds(): { number }
+	local total = 0
+	for _, w in Data.WHEEL do
+		total += w.w
+	end
+	local out = {}
+	for i, w in Data.WHEEL do
+		out[i] = w.w / total * 100
+	end
+	return out
+end
+function G.wheelPick(x: number): number
+	local total = 0
+	for _, w in Data.WHEEL do
+		total += w.w
+	end
+	local acc = 0
+	for i, w in Data.WHEEL do
+		acc += w.w / total
+		if x < acc then
+			return i
+		end
+	end
+	return #Data.WHEEL
+end
+A.wheel = function(s, a)
+	wheelReset(s)
+	local w = s.wheel
+	local paid = a.paid == true
+	if not paid and w.free then
+		return "O giro grátis de hoje já foi usado"
+	end
+	if paid then
+		if w.paid >= Data.WHEEL_PAID_MAX then
+			return "Limite de giros extras de hoje"
+		end
+		if s.gems < Data.WHEEL_COST then
+			return "Diamantes insuficientes"
+		end
+		s.gems -= Data.WHEEL_COST
+		w.paid += 1
+	else
+		w.free = true
+	end
+	local i = G.wheelPick(math.random())
+	w.last = i
+	G.give(s, Data.WHEEL[i].rew)
+	return nil, { i = i }
 end
 
 A.readReports = function(s)

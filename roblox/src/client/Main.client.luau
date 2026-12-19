@@ -201,6 +201,9 @@ end
 Hud.handlers.event = function()
 	Panels.open("event", "Evento da semana", Missions.eventPanel)
 end
+Hud.handlers.wheel = function()
+	Panels.open("wheel", "Roleta de Suprimentos", Missions.wheelPanel)
+end
 Hud.handlers.rank = function()
 	Panels.open("rank", "Ranking", Missions.rankPanel)
 end

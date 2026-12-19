@@ -524,6 +524,21 @@ D.DAILY = {
 	{ id = "scout", text = "Espione 1 alvo no mapa", n = 1, pts = 5 },
 	{ id = "quiz", text = "Responda o quiz da Academia Militar", n = 1, pts = 5 },
 }
+-- ---------- Roleta de Suprimentos (1 giro grátis por dia; giros extras custam Diamantes) ----------
+-- pesos somam 100: o peso é a chance em %, mostrada na tela
+D.WHEEL = {
+	{ label = "Ouro", rew = { gold = 1500 }, w = 22 },
+	{ label = "Comida", rew = { food = 8000 }, w = 18 },
+	{ label = "Aceleração", rew = { items = { sp15 = 2 } }, w = 16 },
+	{ label = "Aço", rew = { steel = 8000 }, w = 18 },
+	{ label = "Diamantes", rew = { gems = 60 }, w = 5 },
+	{ label = "Petróleo", rew = { oil = 4000 }, w = 12 },
+	{ label = "Manual", rew = { items = { xp5 = 1 } }, w = 8 },
+	{ label = "Convocação", rew = { items = { token = 1 } }, w = 1 },
+}
+D.WHEEL_COST = 40 -- Diamantes por giro extra
+D.WHEEL_PAID_MAX = 10 -- giros extras por dia
+
 -- ---------- Eventos semanais (um por semana, em rodízio; a semana vira na segunda 00:00 UTC) ----------
 -- pts: quanto vale cada ação. power = poder ganho; trainPow = tropas × nível; killLvl = nível do inimigo;
 -- gatherAmt = recursos trazidos do mapa; speedMin = minutos acelerados; o resto conta por vez.

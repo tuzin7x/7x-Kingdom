@@ -642,6 +642,62 @@ do
 	ok(act(s, "quiz", { pick = wrong }) == nil and s.res.gold == g0 and s.quiz.last.ok == false, "erro não dá ouro")
 end
 
+-- Roleta de Suprimentos
+do
+	local total = 0
+	for _, w in Data.WHEEL do
+		total += w.w
+		ok(w.w > 0 and type(w.rew) == "table" and w.label ~= nil, "fatia " .. w.label)
+		for k in w.rew.items or {} do
+			ok(Data.ITEMS[k] ~= nil, "item da roleta existe: " .. k)
+		end
+	end
+	ok(total == 100, "pesos da roleta somam 100 (a chance mostrada é o peso)")
+	local odds = G.wheelOdds()
+	local sum = 0
+	for _, o in odds do
+		sum += o
+	end
+	ok(math.abs(sum - 100) < 1e-6, "chances somam 100%")
+	ok(G.wheelPick(0) == 1 and G.wheelPick(0.999999) == #Data.WHEEL, "sorteio cobre as pontas")
+	-- frequência observada perto da chance anunciada
+	local hits = {}
+	local N = 20000
+	for k = 1, N do
+		local i = G.wheelPick((k - 0.5) / N)
+		hits[i] = (hits[i] or 0) + 1
+	end
+	local fair = true
+	for i, o in odds do
+		if math.abs((hits[i] or 0) / N * 100 - o) > 0.1 then
+			fair = false
+		end
+	end
+	ok(fair, "sorteio segue as chances anunciadas")
+	local s = G.newState("Roleta", 78)
+	s.gems = 100
+	ok(G.wheelReady(s) == 1, "giro grátis disponível")
+	local err, res = act(s, "wheel", {})
+	ok(err == nil and res and Data.WHEEL[res.i] ~= nil, "giro grátis")
+	ok(s.gems >= 100, "giro grátis não cobra")
+	ok(act(s, "wheel", {}) ~= nil, "só um giro grátis por dia")
+	ok(G.wheelReady(s) == 0, "sem aviso depois do giro grátis")
+	local g0 = s.gems
+	local e2, r2 = act(s, "wheel", { paid = true })
+	ok(e2 == nil and r2 ~= nil, "giro pago")
+	local gotGems = (Data.WHEEL[r2.i].rew.gems or 0)
+	ok(s.gems == g0 - Data.WHEEL_COST + gotGems, "giro pago custa " .. Data.WHEEL_COST .. " 💎")
+	s.gems = 10
+	ok(act(s, "wheel", { paid = true }) ~= nil, "sem Diamantes, sem giro")
+	s.gems = 99999
+	for _ = 2, Data.WHEEL_PAID_MAX do
+		act(s, "wheel", { paid = true })
+	end
+	ok(act(s, "wheel", { paid = true }) ~= nil, "limite de giros extras por dia")
+	adv(86400)
+	ok(G.wheelReady(s) == 1 and G.wheelState(s).paid == 0, "renova no dia seguinte")
+end
+
 -- todos os produtos válidos
 for _, p in P.list do
 	ok(p.robux > 0 and p.name ~= nil, "produto " .. p.key)

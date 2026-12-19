@@ -6,6 +6,9 @@ local U = require(Shared:WaitForChild("Util"))
 local G = require(Shared:WaitForChild("Game"))
 local K = require(script.Parent:WaitForChild("Kit"))
 local Panels = require(script.Parent:WaitForChild("Panels"))
+local Net = require(script.Parent.Parent:WaitForChild("Net"))
+local Sfx = require(script.Parent.Parent:WaitForChild("Sfx"))
+local RunService = game:GetService("RunService")
 
 local M = {}
 local act = Panels.act
@@ -425,6 +428,146 @@ function M.eventPanel(c, s, st, tab: string?)
 	K.h(c, "Como pontuar", 18)
 	for _, h in ev.how do
 		K.label(c, "• " .. h, 14)
+	end
+end
+
+-- ---------- Roleta de Suprimentos ----------
+-- o giro anda pelo relógio (st.spin), então o painel pode ser reconstruído no meio sem perder a animação
+local SPIN_T = 4.2
+local SLICE = 360 / #Data.WHEEL
+local wheelView: { disc: Frame?, st: any } = { disc = nil, st = nil }
+
+local function sliceInfo(w): (string, string)
+	for _, r in { "gems", "food", "steel", "oil", "gold" } do
+		if w.rew[r] then
+			return Data.RES_ICON[r], U.fmt(w.rew[r])
+		end
+	end
+	for k, n in w.rew.items or {} do
+		local it = Data.ITEMS[k]
+		return K.itemIcon(it), (n > 1 and ("×" .. n .. " ") or "") .. K.shortItem(it)
+	end
+	return "🎁", w.label
+end
+
+RunService.RenderStepped:Connect(function()
+	local disc, st = wheelView.disc, wheelView.st
+	if not disc or not disc.Parent or not st or not st.spin then
+		return
+	end
+	local sp = st.spin
+	local k = math.clamp((os.clock() - sp.t0) / SPIN_T, 0, 1)
+	local rot = sp.from + (sp.to - sp.from) * (1 - (1 - k) ^ 4)
+	disc.Rotation = rot
+	local tick = math.floor((rot + SLICE / 2) / SLICE)
+	if tick ~= sp.tick then
+		sp.tick = tick
+		Sfx.play("tab")
+	end
+	if k >= 1 then
+		st.rot = sp.to % 360
+		st.result = sp.i
+		st.spin = nil
+		Sfx.play("fanfare")
+		Panels.refresh()
+	end
+end)
+
+function M.wheelPanel(c, s, st)
+	wheelView.st = st
+	local w = G.wheelState(s)
+	local odds = G.wheelOdds()
+	local spinning = st.spin ~= nil
+	local row = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 300) })
+	-- roda: aro dourado, disco que gira com 8 pratos de prêmio, cubo fixo e ponteiro no alto
+	local holder = K.new("Frame", { Position = UDim2.fromOffset(6, 8), Size = UDim2.fromOffset(286, 286), BackgroundTransparency = 1 }, row)
+	local rim = K.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1) }, holder)
+	K.round(rim)
+	K.new("UIGradient", { Rotation = 45, Color = ColorSequence.new(Color3.fromHex("#ffe08a"), Color3.fromHex("#8a6a22")) }, rim)
+	K.stroke(rim, K.C.ink, 2, 0.2)
+	for k = 0, 15 do
+		local a = math.rad(k * 22.5)
+		local bulb = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, math.sin(a) * 134, 0.5, -math.cos(a) * 134), Size = UDim2.fromOffset(8, 8), BackgroundColor3 = k % 2 == 0 and Color3.fromHex("#fff6c8") or Color3.fromHex("#ffb347"), ZIndex = 2 }, holder)
+		K.round(bulb)
+	end
+	local disc = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(256, 256), BackgroundColor3 = Color3.new(1, 1, 1), Rotation = st.rot or 0, ZIndex = 2 }, holder)
+	K.round(disc)
+	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#3a4630"), Color3.fromHex("#1b2015")) }, disc)
+	wheelView.disc = disc
+	for i, wd in Data.WHEEL do
+		local div = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Rotation = (i - 1) * SLICE + SLICE / 2, ZIndex = 2 }, disc)
+		K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 4), Size = UDim2.new(0, 2, 0.5, -4), BackgroundColor3 = K.C.gold, BackgroundTransparency = 0.45, BorderSizePixel = 0, ZIndex = 2 }, div)
+		local arm = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Rotation = (i - 1) * SLICE, ZIndex = 3 }, disc)
+		local rare = odds[i] <= 5
+		local plate = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, -92), Size = UDim2.fromOffset(62, 62), BackgroundColor3 = rare and Color3.fromHex("#b8862e") or (i % 2 == 0 and Color3.fromHex("#3d5a80") or Color3.fromHex("#8a2a24")), ZIndex = 3 }, arm)
+		K.round(plate)
+		K.stroke(plate, rare and Color3.fromHex("#fff0b0") or K.C.gold, rare and 2.5 or 1.5, 0.1)
+		local ic, val = sliceInfo(wd)
+		K.new("TextLabel", { Position = UDim2.fromOffset(0, 4), Size = UDim2.new(1, 0, 0, 30), BackgroundTransparency = 1, Text = ic, TextSize = 24, ZIndex = 4 }, plate)
+		K.new("TextLabel", { Position = UDim2.fromOffset(6, 34), Size = UDim2.new(1, -12, 0, 20), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 11, TextColor3 = K.C.paper, TextScaled = true, Text = val, ZIndex = 4 }, plate)
+		if st.result == i and not spinning then
+			K.glow(plate)
+		end
+	end
+	local hub = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(62, 62), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 5 }, holder)
+	K.round(hub)
+	K.new("UIGradient", { Rotation = 45, Color = ColorSequence.new(Color3.fromHex("#ffe08a"), Color3.fromHex("#8a6a22")) }, hub)
+	K.stroke(hub, K.C.ink, 2, 0.3)
+	K.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "★", Font = K.BOLD, TextSize = 30, TextColor3 = K.C.ink, ZIndex = 6 }, hub)
+	K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, -16), Size = UDim2.fromOffset(44, 44), BackgroundTransparency = 1, Text = "▼", Font = K.BOLD, TextSize = 40, TextColor3 = K.C.red, TextStrokeColor3 = Color3.fromHex("#ffe08a"), TextStrokeTransparency = 0, ZIndex = 7 }, holder)
+
+	-- coluna da direita: estado, prêmio, botões e chances
+	local col = K.frame(row, { BackgroundTransparency = 1, Position = UDim2.fromOffset(312, 0), Size = UDim2.new(1, -312, 1, 0) })
+	K.list(col, 6)
+	K.label(col, "Roleta de Suprimentos", 24, { Font = K.HEAD, TextColor3 = K.C.gold })
+	if spinning then
+		K.label(col, "Girando…", 16, { TextColor3 = K.C.khaki })
+	elseif st.result then
+		local wd = Data.WHEEL[st.result]
+		local card = K.card(col, Color3.fromHex("#4a4022"))
+		K.stroke(card, K.C.gold, 1.5, 0.2)
+		K.label(card, "🎉 Você ganhou: <b>" .. wd.label .. "</b>", 16)
+		K.rewardTiles(card, wd.rew, 54)
+	else
+		K.label(col, w.free and ("O giro grátis volta em " .. U.fmtTime((G.dayNum() + 1) * 86400 - G.now()) .. ".") or "Você tem <b>1 giro grátis</b> hoje!", 15, { TextColor3 = w.free and K.C.khaki or Color3.fromHex("#7fd17a") })
+	end
+	local btns = K.row(col, 8)
+	local function spin(paid: boolean)
+		if st.spin then
+			return
+		end
+		local ok, res = Net.act("wheel", { paid = paid })
+		if ok and type(res) == "table" and Data.WHEEL[res.i] then
+			local from = st.rot or 0
+			local target = -(res.i - 1) * SLICE + (math.random() - 0.5) * SLICE * 0.5
+			st.spin = { i = res.i, from = from, to = from + 360 * 5 + ((target - from) % 360), t0 = os.clock(), tick = 0 }
+			st.result = nil
+		end
+		Panels.refresh()
+	end
+	local fb = K.tag("btn:wheel-free", K.button(btns, "🎡 Girar grátis", "green", function()
+		spin(false)
+	end))
+	if w.free or spinning then
+		K.disable(fb, spinning and "Girando…" or "Grátis amanhã")
+	else
+		K.glow(fb)
+	end
+	local pb = K.button(btns, "Girar · 💎 " .. Data.WHEEL_COST .. "  (" .. w.paid .. "/" .. Data.WHEEL_PAID_MAX .. ")", "gem", function()
+		spin(true)
+	end)
+	if spinning or w.paid >= Data.WHEEL_PAID_MAX or s.gems < Data.WHEEL_COST then
+		K.disable(pb, spinning and "Girando…" or (w.paid >= Data.WHEEL_PAID_MAX and "Limite de hoje" or "Faltam 💎"))
+	end
+	K.label(col, "<b>Chances de cada prêmio</b>", 13, { TextColor3 = K.C.khaki })
+	local og = K.frame(col, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
+	K.new("UIGridLayout", { CellSize = UDim2.new(0.5, -4, 0, 24), CellPadding = UDim2.fromOffset(8, 4), SortOrder = Enum.SortOrder.LayoutOrder }, og)
+	for i, wd in Data.WHEEL do
+		local ic, val = sliceInfo(wd)
+		local chip = K.new("TextLabel", { LayoutOrder = i, BackgroundColor3 = Color3.fromHex("#20261a"), Font = K.BODY, TextSize = 13, TextColor3 = K.C.paper, RichText = true, TextXAlignment = Enum.TextXAlignment.Left,
+			Text = ic .. " " .. val .. '  <font color="#e9b949"><b>' .. string.format("%g", math.floor(odds[i] * 10 + 0.5) / 10) .. "%</b></font>" }, og)
+		K.corner(chip, 6)
+		K.pad(chip, 8, 0)
 	end
 end
 

@@ -21,6 +21,7 @@ local queuesFrame, questBox, questTitle, questText, questPulse
 local offersBtn, offersTime, vipBtn, loginDot, repDot, navViewText, navViewIcon
 local missionDot, mailDot
 local eventIcon, eventTime, eventDot
+local wheelDot
 local toastsFrame, alertFrame, alertText, worldHud, coordsLabel
 local avatarId = ""
 
@@ -218,6 +219,11 @@ function H.init()
 	sideButton(side, "🏆", "Ranking", nil, function()
 		fire("rank")
 	end)
+	local wb, _, _, wd = sideButton(side, "🎡", "Roleta", "#6b4a8a", function()
+		fire("wheel")
+	end)
+	wheelDot = wd
+	K.tag("side:wheel", wb)
 	local eb, eic, etl, ed = sideButton(side, "📈", "Evento", "#2e4a6a", function()
 		fire("event")
 	end)
@@ -512,6 +518,7 @@ function H.update(s)
 	loginDot.Visible = s.login.gift == true
 	repDot.Visible = (s.unread or 0) > 0
 	missionDot.Visible = G.dailyReady(s) + G.achReady(s) + G.quizReady(s) > 0
+	wheelDot.Visible = G.wheelReady(s) > 0
 	mailDot.Visible = G.mailUnread(s) > 0
 	if s.event then
 		eventIcon.Text = G.event(s).icon
