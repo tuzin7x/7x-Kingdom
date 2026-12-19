@@ -109,6 +109,8 @@ local sideDots: { Frame } = {}
 local histBtn: GuiObject? = nil
 local histIcon: TextLabel? = nil
 local histDot: Frame? = nil
+local vilBtn: GuiObject? = nil
+local vilDot: Frame? = nil
 local sideToggleDot: Frame? = nil
 -- atalho lateral: ícone redondo com degradê e rótulo contornado embaixo (leve sobre a cidade)
 local function sideButton(parent: Instance, icon: string, text: string, color: string?, onClick: () -> ())
@@ -263,6 +265,13 @@ function H.init()
 	end)
 	bossDot = bd
 	K.tag("side:boss", bb)
+	-- vilarejos do mapa-múndi (a partir do QG 4)
+	local vb, _, _, vd = sideButton(side, "🏘️", "Vilas", "#4a6a3a", function()
+		fire("villages")
+	end)
+	vilBtn, vilDot = vb, vd
+	vb.Visible = false
+	K.tag("side:villages", vb)
 	-- evento de fim de ano (só aparece de 15/12 a 6/1)
 	local xb, _, _, xd = sideButton(side, "🎄", "Natal", "#2f6a34", function()
 		fire("xmas")
@@ -770,6 +779,10 @@ function H.update(s)
 	bossDot.Visible = s.boss ~= nil and G.castle(s) >= Data.BOSS_HQ and G.bossHitsLeft(s) > 0
 	xmasBtn.Visible = G.xmasOn()
 	xmasDot.Visible = G.xmasReady(s) > 0
+	if vilBtn and vilDot and s.vil then
+		vilBtn.Visible = G.castle(s) >= Data.VIL_HQ
+		vilDot.Visible = G.villageTributeReady(s) or (not s.vil.trip and G.villageCount(s) < #G.villageList(s) and (s.res.oil or 0) >= G.villageCost(s) and G.villageCount(s) == 0)
+	end
 	local hday = G.histToday()
 	if histBtn and histIcon and histDot then
 		histBtn.Visible = hday ~= nil

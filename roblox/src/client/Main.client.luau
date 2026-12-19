@@ -244,6 +244,20 @@ City.onDrop = function(id: number)
 		Panels.open("airdrop", "Ponte Aérea", Panels.airdropPanel, id)
 	end
 end
+Hud.handlers.villages = function()
+	Panels.open("villages", "Vilarejos", Panels.villageList)
+end
+Panels.hooks.focusVillage = function(id: number)
+	Panels.close()
+	if view ~= "world" then
+		setView("world")
+	end
+	local p = World.villagePos(id)
+	if p then
+		Cam.focus(p)
+		World.ping(p)
+	end
+end
 Hud.handlers.hist = function()
 	Panels.open("hist", "Data Histórica", Panels.histPanel)
 end
@@ -379,6 +393,8 @@ Cam.onTap = function(part, pos)
 		if id then
 			openObj(id)
 		end
+	elseif kind == "vil" and arg then
+		Panels.open("village", "Vilarejo", Panels.villagePanel, tonumber(arg))
 	elseif kind == "drop" and arg then
 		Panels.open("airdrop", "Ponte Aérea", Panels.airdropPanel, tonumber(arg))
 	elseif kind == "decor" and arg then
@@ -469,6 +485,14 @@ Net.on(function(s, events)
 				local p = World.tilePos(e.fx.x, e.fx.y)
 				Cam.focus(p)
 				World.ping(p)
+			end
+			if e.fx and e.fx.t == "village" then
+				-- bandeira sobe no vilarejo libertado, com fogos
+				World.update(s)
+				World.villageFx(e.fx.id)
+				if view == "world" and not Panels.isOpen() then
+					Cam.focus(World.tilePos(e.fx.x, e.fx.y))
+				end
 			end
 			if e.fx and e.fx.t == "convoy" then
 				-- fecha o painel e mostra o navio saindo do porto

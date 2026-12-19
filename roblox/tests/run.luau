@@ -467,6 +467,9 @@ do
 	ok(err == nil, "ataque ao Forte " .. tostring(err))
 	for _ = 1, 40 do
 		adv(1)
+		if a.marches[1] and a.marches[1].phase == "out" then
+			fortObj.troops = { inf1 = 5 } -- guarnição não se refaz no meio do teste
+		end
 		G.tick(a)
 	end
 	local ft
@@ -1262,6 +1265,84 @@ do
 		end
 	end
 	ok(math.abs(hits / N - 0.2) < 0.03, "ataques perto de 20% no Atlântico Norte (" .. hits / N .. ")")
+	G.now = realNow
+end
+-- Vilarejos do mapa-múndi
+do
+	local realNow = G.now
+	local t = 4000000
+	G.now = function()
+		return t
+	end
+	local st = G.newState("Libertador", 1944)
+	local all = G.villages(st.world.seed)
+	ok(#all == #Data.VILLAGES, "todos os vilarejos cabem no mapa (" .. #all .. ")")
+	local same = G.villages(st.world.seed)
+	ok(same == all, "posições guardadas por semente")
+	local okTiles = true
+	for i, v in all do
+		if not G.walkable(st.world.seed, v.x, v.y) or v.id ~= i then
+			okTiles = false
+		end
+		for j = i + 1, #all do
+			if math.abs(all[j].x - v.x) + math.abs(all[j].y - v.y) < 8 then
+				okTiles = false
+			end
+		end
+		for _, o in st.world.objs do
+			if math.abs(o.x - v.x) < 2 and math.abs(o.y - v.y) < 2 and o.k ~= "fort" then
+				okTiles = false
+			end
+		end
+	end
+	ok(okTiles, "vilarejos em terra firme, espaçados e sem objetos em cima")
+	local list = G.villageList(st)
+	local v = list[1]
+	st.b.hq.lvl = 3
+	ok(G.act(st, "villageScout", { id = v.id }) ~= nil, "vilarejos fechados antes do QG 4")
+	st.b.hq.lvl = 5
+	ok(G.act(st, "villageScout", { id = 0 }) ~= nil and G.act(st, "villageScout", { id = "x" }) ~= nil, "id inválido")
+	st.res.oil = 10
+	ok(G.act(st, "villageScout", { id = v.id }) ~= nil, "voo precisa de petróleo")
+	st.res.oil = 1e6
+	st._ev = {}
+	local err, res = G.act(st, "villageScout", { id = v.id })
+	ok(err == nil and res.travel == G.villageTravel(st, v) and st.vil.trip, "avião decola")
+	ok(1e6 - st.res.oil == Data.VIL_OIL * 5, "cobra petróleo pelo nível do QG")
+	ok(G.act(st, "villageScout", { id = list[2].id }) ~= nil, "um voo por vez")
+	ok(not G.villageFreed(st, v.id), "ainda não libertado")
+	ok(G.act(st, "villageTribute") ~= nil, "sem vilarejo, sem tributo")
+	t += res.travel
+	st._ev = {}
+	G.tick(st)
+	local fx
+	for _, e in st._ev do
+		if e.fx and e.fx.t == "village" then
+			fx = e.fx
+		end
+	end
+	ok(G.villageFreed(st, v.id) and st.stats.villages == 1 and G.villageCount(st) == 1, "chegou: vilarejo libertado")
+	ok(fx and fx.id == v.id, "libertação pede a animação da bandeira")
+	ok(st.vil.trip and G.act(st, "villageScout", { id = list[2].id }) ~= nil, "espera o avião voltar")
+	t += res.travel
+	G.tick(st)
+	ok(st.vil.trip == false, "avião voltou")
+	ok(G.act(st, "villageScout", { id = v.id }) ~= nil, "não liberta duas vezes")
+	ok(G.villageTributeReady(st), "tributo pronto")
+	local g0 = st.res.gold
+	local e2, r2 = G.act(st, "villageTribute")
+	ok(e2 == nil and r2.rew.gold == Data.VIL_TRIBUTE.gold * 5 and st.res.gold - g0 >= r2.rew.gold * 0.99, "tributo pelo nível do QG")
+	ok(G.act(st, "villageTribute") ~= nil and not G.villageTributeReady(st), "um tributo por dia")
+	t += 86400
+	ok(G.villageTributeReady(st), "tributo volta no dia seguinte")
+	-- vilarejo colado na base não aparece
+	st.world.home = { x = all[2].x + 1, y = all[2].y }
+	ok(G.villageById(st, all[2].id) == nil, "vilarejo encostado na base fica fora")
+	local tot = 0
+	for _, gl in Data.VIL_LOOT do
+		tot += gl.w
+	end
+	ok(tot == 100, "chances do saque somam 100%")
 	G.now = realNow
 end
 -- Sala de Criptografia

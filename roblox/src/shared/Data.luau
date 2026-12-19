@@ -917,6 +917,7 @@ D.ACHIEVEMENTS = {
 	{ id = "bossDmg", name = "Descarrilador", text = "Cause %s de dano no Trem Blindado", stat = "bossDmg", tiers = { 10000, 100000, 1000000, 10000000 }, gems = { 30, 80, 200, 500 } },
 	{ id = "parades", name = "Mestre de Cerimônias", text = "Desfiles militares feitos: %s", stat = "parades", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
 	{ id = "convoys", name = "Senhor dos Mares", text = "Comboios que voltaram ao porto: %s", stat = "convoys", tiers = { 3, 20, 80, 300 }, gems = { 20, 60, 150, 400 } },
+	{ id = "villages", name = "Libertador", text = "Vilarejos libertados: %s", stat = "villages", tiers = { 1, 4, 8, 12 }, gems = { 20, 60, 150, 400 } },
 	{ id = "ciphers", name = "Criptoanalista", text = "Mensagens decifradas: %s", stat = "ciphers", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
 	{ id = "airdrops", name = "Ponte Aérea", text = "Caixas de suprimentos abertas: %s", stat = "airdrops", tiers = { 5, 30, 100, 500 }, gems = { 20, 50, 120, 300 } },
 	{ id = "space", name = "Rumo às Estrelas", text = "Lançamentos espaciais feitos: %s", stat = "space", tiers = { 1, 3, 5, 7 }, gems = { 30, 80, 150, 300 } },
@@ -1112,6 +1113,38 @@ D.AIRDROP_LOOT = {
 	{ w = 15, label = "Aceleração 15 min", ic = "⏩", item = "sp15" },
 	{ w = 10, label = "10 Diamantes", ic = "💎", gems = 10 },
 	{ w = 2, label = "Chocolate do Halvorsen: 60 Diamantes", ic = "🍫", gems = 60 },
+}
+
+-- ---------- Vilarejos do mapa-múndi (reconhecimento aéreo e tributo diário) ----------
+D.VIL_HQ = 4
+D.VIL_MIN_DC = 22 -- distância mínima (em casas) do centro do mapa
+D.VIL_SEC_PER_TILE = 3 -- voo de reconhecimento: segundos por casa (ida)
+D.VIL_TRAVEL_MIN = 30
+D.VIL_TRAVEL_MAX = 300
+D.VIL_OIL = 60 -- petróleo por nível do QG para cada voo
+D.VIL_TRIBUTE = { gold = 300, food = 300 } -- por vilarejo libertado, por nível do QG, uma vez por dia
+D.VILLAGES = {
+	{ name = "Sainte-Mère-Église", country = "França", text = "Um dos primeiros vilarejos libertados na Normandia, na madrugada de 6 de junho de 1944, por paraquedistas americanos. Um deles, John Steele, ficou pendurado pelo paraquedas na torre da igreja." },
+	{ name = "Carentan", country = "França", text = "Ficava entre as praias de Utah e Omaha. Paraquedistas americanos tomaram a cidade em 12 de junho de 1944, ligando as duas cabeças de praia." },
+	{ name = "Arromanches", country = "França", text = "Ali os Aliados montaram o porto artificial Mulberry B em junho de 1944. Restos dos blocos de concreto ainda aparecem no mar." },
+	{ name = "Oosterbeek", country = "Holanda", text = "Na Operação Market Garden, em setembro de 1944, paraquedistas britânicos ficaram cercados ali por nove dias antes de recuar pelo rio Reno." },
+	{ name = "Foy", country = "Bélgica", text = "Vilarejo perto de Bastogne, disputado durante a Batalha das Ardenas, no inverno de 1944 para 1945." },
+	{ name = "Bastogne", country = "Bélgica", text = "Cercada em dezembro de 1944. Quando os alemães pediram a rendição, o general americano Anthony McAuliffe respondeu só \"Nuts!\" (\"Bobagem!\"). O cerco terminou em 26 de dezembro." },
+	{ name = "Passchendaele", country = "Bélgica", text = "Deu nome à Terceira Batalha de Ypres, em 1917, lutada em lama profunda. Tropas canadenses tomaram o vilarejo em novembro daquele ano." },
+	{ name = "Vimy", country = "França", text = "Em abril de 1917, as quatro divisões canadenses lutaram juntas pela primeira vez e tomaram a crista de Vimy." },
+	{ name = "Beaumont-Hamel", country = "França", text = "No primeiro dia da Batalha do Somme, 1º de julho de 1916, o Regimento da Terra Nova sofreu perdas enormes ali. Hoje o lugar é um parque memorial." },
+	{ name = "Fromelles", country = "França", text = "Primeira grande batalha de tropas australianas na frente ocidental, em julho de 1916." },
+	{ name = "Prokhorovka", country = "União Soviética", text = "Perto deste vilarejo, em 12 de julho de 1943, aconteceu um dos maiores combates de tanques da história, parte da Batalha de Kursk." },
+	{ name = "Montese", country = "Itália", text = "Em 14 de abril de 1945, a Força Expedicionária Brasileira tomou Montese, uma das batalhas mais duras da FEB na Itália." },
+}
+-- o que a patrulha encontra ao libertar um vilarejo (chances mostradas no painel)
+D.VIL_LOOT = {
+	{ w = 30, label = "Ouro", ic = "🪙", res = "gold", perHq = 1500 },
+	{ w = 25, label = "Comida", ic = "🌾", res = "food", perHq = 1500 },
+	{ w = 20, label = "Aço", ic = "🔩", res = "steel", perHq = 800 },
+	{ w = 15, label = "Aceleração 1 h", ic = "⏩", item = "sp60" },
+	{ w = 8, label = "30 Diamantes", ic = "💎", gems = 30 },
+	{ w = 2, label = "Tesouro escondido: 150 Diamantes", ic = "🏺", gems = 150 },
 }
 
 -- ---------- Trégua de Natal (evento de fim de ano: 15/12 a 6/1, horário UTC) ----------

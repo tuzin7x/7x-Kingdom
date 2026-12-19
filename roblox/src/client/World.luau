@@ -192,25 +192,31 @@ local function buildTerrain(seed: number)
 			craters += 1
 		end
 	end
-	-- vilarejos: casinhas com telhado e uma cerca de campo
-	local villages = 0
-	local ROOFS = { "#8a3b2a", "#6b4a3a", "#5a5a52" }
-	for _ = 1, 300 do
-		if villages >= 12 then
-			break
+	-- vilarejos (posições vindas do jogo: o servidor sabe onde ficam): casinhas, igreja e plantação
+	local ROOFS = { "#8a3b2a", "#6b4a3a", "#5a5a52", "#7a4a2a" }
+	for _, v in G.villages(seed) do
+		local p = World.tilePos(v.x, v.y)
+		for h = 0, 3 do
+			local hx, hz = p.X + (h - 1.5) * 5.2, p.Z + (h % 2) * 4.5 - 2
+			local rot = (h % 2) * math.pi / 2
+			B.box(m, 3.6, 2.6, 3, hx, 0, hz, h == 2 and "#e3d6b4" or "#d8c9a0", Enum.Material.Concrete, rot)
+			B.gable(m, 3.6, 3, hx, 2.6, hz, ROOFS[(h + v.id) % #ROOFS + 1], Enum.Material.Slate, rot)
+			B.box(m, 0.6, 1.6, 0.6, hx + 1, 3.4, hz, "#6b5a4a", Enum.Material.Brick)
 		end
-		local x, y = 4 + math.floor(rnd() * (N - 8)), 4 + math.floor(rnd() * (N - 8))
-		local dc = math.abs(x - N / 2) + math.abs(y - N / 2)
-		if dc > 22 and tileT(x, y) == 0 and tileT(x + 1, y) == 0 and tileT(x, y + 1) == 0 then
-			villages += 1
-			local p = O + Vector3.new((x + 0.5) * WT, 0, (y + 0.5) * WT)
-			for h = 0, 2 do
-				local hx, hz = p.X + (h - 1) * 5.5, p.Z + (h % 2) * 4
-				local rot = (h % 2) * math.pi / 2
-				B.box(m, 3.6, 2.6, 3, hx, 0, hz, "#d8c9a0", Enum.Material.Concrete, rot)
-				B.gable(m, 3.6, 3, hx, 2.6, hz, ROOFS[h + 1], Enum.Material.Slate, rot)
-			end
-			terrain:FillBlock(CFrame.new(p.X + 1, -2, p.Z + 10), Vector3.new(14, 4.3, 6), Enum.Material.LeafyGrass)
+		-- igreja com torre pontuda (marco de cada vilarejo europeu)
+		local cx, cz = p.X - 1, p.Z - 9
+		B.box(m, 4.2, 4, 6, cx, 0, cz, "#cfc4a6", Enum.Material.Concrete)
+		B.gable(m, 4.2, 6, cx, 4, cz, "#5a5a52", Enum.Material.Slate)
+		B.box(m, 2.4, 7, 2.4, cx, 0, cz - 3.6, "#cfc4a6", Enum.Material.Concrete)
+		for k, w in { 2.0, 1.5, 1.0, 0.55 } do
+			B.box(m, w, 1, w, cx, 6 + k, cz - 3.6, "#4a4a44", Enum.Material.Slate, math.pi / 4)
+		end
+		B.box(m, 0.15, 1.4, 0.15, cx, 11, cz - 3.6, "#2a2a2a", Enum.Material.Metal)
+		-- poço e plantação
+		B.cyl(m, 1.4, 1, p.X + 6, 0, p.Z - 7, "#8a8578", Enum.Material.Cobblestone)
+		terrain:FillBlock(CFrame.new(p.X + 1, -2, p.Z + 9), Vector3.new(16, 4.3, 6), Enum.Material.LeafyGrass)
+		for r = 0, 2 do
+			B.box(m, 14, 0.3, 0.8, p.X + 1, 0, p.Z + 7.5 + r * 1.6, "#d4b04a", Enum.Material.Grass)
 		end
 	end
 	-- nuvens passando (com sombra andando pelo chão); não bloqueiam toques
@@ -545,6 +551,53 @@ type View = { model: Model, label: BillboardGui?, text: TextLabel?, key: string 
 local views: { [number]: View } = {}
 local homeView: View? = nil
 
+-- vilarejos: bandeira (libertado) ou arame farpado (ainda por explorar), toque abre o painel
+local vviews: { [number]: View } = {}
+local function villageView(s, v): View
+	local m = Instance.new("Model")
+	m.Name = "Vilarejo" .. v.id
+	m:SetAttribute("Tap", "vil:" .. v.id)
+	local p = World.tilePos(v.x, v.y)
+	local hit = B.part(m, Vector3.new(WT * 2.6, 8, WT * 2.6), CFrame.new(p + Vector3.new(0, 4, -2)), "#ffffff")
+	hit.Transparency = 1
+	hit.CastShadow = false
+	local freed = G.villageFreed(s, v.id)
+	local fx, fz = p.X + 9, p.Z - 2
+	if freed then
+		B.cyl(m, 0.3, 10, fx, 0, fz, "#d9d4c4", M.Metal)
+		B.ball(m, 0.6, fx, 10.1, fz, "#e9b949", M.Metal)
+		local flag = B.part(m, Vector3.new(0.12, 2, 3.2), CFrame.new(), "#e9b949", M.Fabric)
+		flag.CastShadow = false
+		local stripe = B.part(m, Vector3.new(0.14, 0.5, 3.2), CFrame.new(), "#3d7ad0", M.Fabric)
+		stripe.CastShadow = false
+		Anim.add(flag, function(t: number)
+			return CFrame.new(fx, 8.8, fz + 1.7) * CFrame.Angles(0, math.sin(t * 2.4 + v.id) * 0.25, 0)
+		end)
+		Anim.add(stripe, function(t: number)
+			return CFrame.new(fx, 8.8, fz + 1.7) * CFrame.Angles(0, math.sin(t * 2.4 + v.id) * 0.25, 0)
+		end)
+		-- canteiro de flores na praça
+		for i = 0, 4 do
+			B.ball(m, 0.9, p.X - 5 + i * 1.3, 0.3, p.Z + 4, i % 2 == 0 and "#e05a5a" or "#f3ecd6", M.Grass)
+		end
+	else
+		-- cerca de arame farpado e placa de alerta
+		for i = 0, 3 do
+			local x = p.X - 9 + i * 6
+			B.box(m, 0.3, 1.8, 0.3, x, 0, p.Z + 13, "#5a4128", M.Wood)
+			if i < 3 then
+				B.box(m, 6, 0.12, 0.12, x + 3, 1.2, p.Z + 13, "#4a4a44", M.Metal)
+				B.box(m, 6, 0.12, 0.12, x + 3, 0.6, p.Z + 13, "#4a4a44", M.Metal)
+			end
+		end
+		B.cyl(m, 0.25, 4, fx, 0, fz, "#5a4128", M.Wood)
+		B.box(m, 0.2, 1.2, 2, fx, 3, fz, "#c9b27a", M.Wood)
+	end
+	m.Parent = objFolder
+	local b, l = label(hit, (freed and "🏳️ " or "🔭 ") .. v.name .. (freed and " · libertado" or " · explorar"), freed and "#e9b949" or "#cfd6c4", 15, 200)
+	return { model = m, label = b, text = l, key = tostring(freed) }
+end
+
 local function objKey(o): string
 	if o.k == "fort" then
 		return "fort|" .. tostring(o.owner) .. "|" .. o.lvl
@@ -655,6 +708,57 @@ function World.update(s)
 			destroyView(v)
 			views[id] = nil
 		end
+	end
+	-- vilarejos
+	if s.vil then
+		local vseen = {}
+		for _, v in G.villageList(s) do
+			vseen[v.id] = true
+			local cur = vviews[v.id]
+			local key = tostring(G.villageFreed(s, v.id))
+			if cur and cur.key ~= key then
+				destroyView(cur)
+				cur = nil
+			end
+			if not cur then
+				vviews[v.id] = villageView(s, v)
+			end
+		end
+		for id, v in vviews do
+			if not vseen[id] then
+				destroyView(v)
+				vviews[id] = nil
+			end
+		end
+	end
+end
+function World.villagePos(id: number): Vector3?
+	local s = World.state
+	if not s then
+		return nil
+	end
+	for _, v in G.villages(s.world.seed) do
+		if v.id == id then
+			return World.tilePos(v.x, v.y)
+		end
+	end
+	return nil
+end
+-- libertação: bandeira sobe com fogos de artifício
+function World.villageFx(id: number)
+	local p = World.villagePos(id)
+	if not p then
+		return
+	end
+	World.ping(p)
+	for i = 1, 14 do
+		local a = i / 14 * math.pi * 2
+		local spark = B.part(marchFolder, Vector3.new(0.8, 0.8, 0.8), CFrame.new(p + Vector3.new(0, 6, 0)), i % 3 == 0 and "#3d7ad0" or (i % 3 == 1 and "#e9b949" or "#f3ecd6"), M.Neon, Enum.PartType.Ball)
+		spark.CastShadow = false
+		TweenService:Create(spark, TweenInfo.new(1.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = p + Vector3.new(math.cos(a) * 12, 18 + (i % 4) * 3, math.sin(a) * 12), Transparency = 1 }):Play()
+		task.delay(1.5, function()
+			spark:Destroy()
+		end)
 	end
 end
 
@@ -837,6 +941,48 @@ RunService.RenderStepped:Connect(function()
 		end
 		v.phase = sc.phase
 	end
+	-- avião de reconhecimento rumo ao vilarejo (dá uma volta por cima dele ao chegar)
+	local tr = s.vil and s.vil.trip
+	if tr then
+		local id = 2e7 + tr.start
+		alive[id] = true
+		local v = mviews[id]
+		if not v then
+			local line = B.part(marchFolder, Vector3.new(0.5, 0.2, 1), CFrame.new(), "#e9b949", Enum.Material.Neon)
+			line.CastShadow = false
+			line.Transparency = 0.6
+			local pl = B.plane(marchFolder, "#7a8a5a")
+			v = { model = pl, line = line, kind = "v" }
+			mviews[id] = v
+		end
+		local target = World.tilePos(tr.x, tr.y)
+		local ALT = Vector3.new(0, 22, 0)
+		local p, dest
+		if now < tr.arrive then
+			p = home:Lerp(target, math.clamp((now - tr.start) / math.max(0.01, tr.arrive - tr.start), 0, 1))
+			dest = target
+		else
+			local f = math.clamp((now - tr.arrive) / math.max(0.01, tr.back - tr.arrive), 0, 1)
+			p = target:Lerp(home, f)
+			dest = home
+			-- volta curta em círculo logo depois de chegar
+			local loop = math.clamp((now - tr.arrive) / 4, 0, 1)
+			if loop < 1 then
+				local a = loop * math.pi * 2
+				local r = 10 * math.sin(loop * math.pi)
+				p += Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
+			end
+		end
+		local pos = p + ALT
+		local nxt = (dest - p).Magnitude > 0.5 and (dest + ALT) or (pos + Vector3.new(0, 0, -1))
+		v.model:PivotTo(CFrame.lookAt(pos, nxt) * CFrame.Angles(0, 0, math.sin(now * 1.5) * 0.12))
+		lineBetween(v.line, p, dest)
+		local phase = now < tr.arrive and "out" or "back"
+		if v.phase == "out" and phase == "back" then
+			World.ping(target)
+		end
+		v.phase = phase
+	end
 	for _, inc in s.incoming do
 		local id = -inc.id
 		alive[id] = true
@@ -871,6 +1017,11 @@ function World.setVisible(on: boolean)
 	end
 	if homeView and homeView.label then
 		homeView.label.Enabled = on
+	end
+	for _, v in vviews do
+		if v.label then
+			v.label.Enabled = on
+		end
 	end
 end
 function World.objPos(o): Vector3

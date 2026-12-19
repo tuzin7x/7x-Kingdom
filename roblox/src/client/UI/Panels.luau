@@ -221,7 +221,7 @@ end
 
 -- executa ação e redesenha
 -- ações cujo resgate abre a janela de recompensas
-local SHOW_REWARDS = { merchantBuy = true, newsRead = true, xmasGift = true, airdropOpen = true, cipherSolve = true, convoyClaim = true, histGift = true, bossClaim = true, bossGlobal = true, claimLogin = true, claimVipChest = true, claimGift = true, claimAch = true, claimMail = true, claimAllMail = true,
+local SHOW_REWARDS = { merchantBuy = true, newsRead = true, xmasGift = true, airdropOpen = true, cipherSolve = true, convoyClaim = true, histGift = true, villageTribute = true, bossClaim = true, bossGlobal = true, claimLogin = true, claimVipChest = true, claimGift = true, claimAch = true, claimMail = true, claimAllMail = true,
 	claimDailyChest = true, claimEvent = true, claimCard = true, passClaim = true, arenaClaim = true, honorBuy = true }
 local function act(name: string, args: any?): (boolean, any)
 	local ok, res = Net.act(name, args)
@@ -1372,6 +1372,133 @@ function P.airdropPanel(c, s, st, id: number?)
 		end
 		K.label(c, string.format("%s  %s  ·  <b>%s</b>", g.ic, what, pct(g.w / total)), 14, { TextColor3 = K.C.paper })
 	end
+end
+
+-- Vilarejos do mapa-múndi: um voo de reconhecimento liberta, e cada um paga tributo diário
+local function villageOdds(c, s)
+	K.label(c, "<b>O que a patrulha pode achar</b>  ·  chances ao libertar", 16, { Font = K.HEAD, TextColor3 = K.C.khaki })
+	local total = 0
+	for _, g in Data.VIL_LOOT do
+		total += g.w
+	end
+	local lv = G.castle(s)
+	for _, g in Data.VIL_LOOT do
+		local what = g.label
+		if g.perHq then
+			what = U.fmt(g.perHq * lv) .. " " .. g.label .. " (" .. U.fmt(g.perHq) .. " × QG)"
+		end
+		K.label(c, string.format("%s  %s  ·  <b>%s</b>", g.ic, what, pct(g.w / total)), 14, { TextColor3 = K.C.paper })
+	end
+end
+local function villageTrip(c, s)
+	local tr = s.vil and s.vil.trip
+	if not tr then
+		return
+	end
+	local v = G.villageById(s, tr.id)
+	local now = G.now()
+	local box = K.card(c, Color3.fromHex("#2e3a4a"))
+	K.stroke(box, Color3.fromHex("#7fd6ff"), 1.5, 0.3)
+	if now < tr.arrive then
+		K.label(box, "✈️ Avião rumo a " .. (v and v.name or "?") .. "  ·  chega em " .. U.fmtTime(tr.arrive - now), 15, { Font = K.BOLD, TextColor3 = Color3.fromHex("#bfe6ff") })
+	else
+		K.label(box, "✈️ Avião voltando para a base  ·  " .. U.fmtTime(tr.back - now), 15, { Font = K.BOLD, TextColor3 = Color3.fromHex("#bfe6ff") })
+	end
+end
+local function villageTributeCard(c, s)
+	local n = G.villageCount(s)
+	local box = K.card(c, Color3.fromHex("#2e3326"))
+	K.stroke(box, K.C.gold, 1.5, 0.3)
+	local rew = G.villageTribute(s)
+	local per = {}
+	for k, v in Data.VIL_TRIBUTE do
+		table.insert(per, U.fmt(v * G.castle(s)) .. " " .. Data.RES_NAME[k])
+	end
+	table.sort(per)
+	K.label(box, string.format("<b>🏳️ %d / %d vilarejos libertados</b>", n, #G.villageList(s)), 16)
+	K.label(box, "Cada vilarejo libertado manda por dia: " .. table.concat(per, " + ") .. " (cresce com o QG).", 13, { TextColor3 = K.C.khaki })
+	local ready = G.villageTributeReady(s)
+	local parts = {}
+	for k, v in rew do
+		if v > 0 then
+			table.insert(parts, U.fmt(v) .. " " .. Data.RES_NAME[k])
+		end
+	end
+	table.sort(parts)
+	local b = K.button(box, ready and ("Coletar tributo: " .. table.concat(parts, " + ")) or (n == 0 and "Liberte um vilarejo primeiro" or "Tributo de hoje já coletado"), "gold", function()
+		act("villageTribute", {})
+	end)
+	K.tag("btn:villageTribute", b)
+	if not ready then
+		K.disable(b, n == 0 and "Nenhum vilarejo" or "Volte amanhã")
+	end
+end
+function P.villageList(c, s, st)
+	if G.castle(s) < Data.VIL_HQ then
+		local lock = K.card(c, Color3.fromHex("#2e3326"))
+		K.label(lock, "🔒 Os vilarejos abrem no QG " .. Data.VIL_HQ .. ".", 17, { Font = K.BOLD, TextColor3 = K.C.gold })
+		return
+	end
+	K.label(c, "Vilarejos de verdade das duas guerras mundiais estão espalhados pelo mapa-múndi. Mande o avião de reconhecimento para libertar cada um: ele volta com suprimentos, e o vilarejo passa a mandar tributo todo dia.", 14, { TextColor3 = K.C.khaki })
+	villageTrip(c, s)
+	villageTributeCard(c, s)
+	for _, v in G.villageList(s) do
+		local info = Data.VILLAGES[v.id]
+		local freed = G.villageFreed(s, v.id)
+		local card = K.card(c, Color3.fromHex(freed and "#3a3a22" or "#2a2e26"))
+		K.stroke(card, freed and K.C.gold or K.C.khaki, 1, 0.5)
+		local row = K.row(card, 8)
+		K.label(row, string.format("%s <b>%s</b> · %s  ·  %s", freed and "🏳️" or "🔭", v.name, info.country, freed and "libertado" or ("voo de " .. U.fmtTime(G.villageTravel(s, v)))), 14, { TextColor3 = K.C.paper, Size = UDim2.new(1, -110, 0, 0) })
+		local b = K.button(row, "📍 Ver", "ghost", function()
+			if P.hooks.focusVillage then
+				P.hooks.focusVillage(v.id)
+			end
+		end)
+		K.tag("btn:villageGo" .. v.id, b)
+	end
+	villageOdds(c, s)
+end
+function P.villagePanel(c, s, st, id: number?)
+	local v = id and G.villageById(s, id)
+	if not v then
+		K.label(c, "Vilarejo não encontrado.", 15)
+		return
+	end
+	local info = Data.VILLAGES[v.id]
+	local freed = G.villageFreed(s, v.id)
+	local poster = K.card(c, Color3.fromHex("#ece4cf"))
+	K.stroke(poster, Color3.fromHex("#5a4a2a"), 3, 0)
+	K.label(poster, (freed and "🏳️  " or "🔭  ") .. v.name .. "  ·  " .. info.country, 17, { Font = K.BOLD, TextColor3 = Color3.fromHex("#5a4a2a") })
+	K.label(poster, info.text, 14, { Font = Enum.Font.Merriweather, TextColor3 = Color3.fromHex("#2a2e36") })
+	if G.castle(s) < Data.VIL_HQ then
+		local lock = K.card(c, Color3.fromHex("#2e3326"))
+		K.label(lock, "🔒 Os vilarejos abrem no QG " .. Data.VIL_HQ .. ".", 17, { Font = K.BOLD, TextColor3 = K.C.gold })
+		return
+	end
+	villageTrip(c, s)
+	if freed then
+		villageTributeCard(c, s)
+		return
+	end
+	local box = K.card(c, Color3.fromHex("#2e3326"))
+	K.stroke(box, K.C.gold, 1.5, 0.3)
+	local cost = G.villageCost(s)
+	local travel = G.villageTravel(s, v)
+	K.label(box, string.format("<b>✈️ Voo de reconhecimento</b>  ·  ida %s, volta %s  ·  🛢️ %s petróleo", U.fmtTime(travel), U.fmtTime(travel), U.fmt(cost)), 15)
+	K.label(box, "Quando o avião chega, o vilarejo é libertado na hora: a bandeira sobe e a patrulha traz suprimentos.", 13, { TextColor3 = K.C.khaki })
+	local b = K.button(box, "✈️  Enviar avião", "gold", function()
+		local ok = act("villageScout", { id = v.id })
+		if ok and P.hooks.focusVillage then
+			P.hooks.focusVillage(v.id)
+		end
+	end)
+	K.tag("btn:villageScout", b)
+	if s.vil.trip then
+		K.disable(b, "Avião em voo")
+	elseif (s.res.oil or 0) < cost then
+		K.disable(b, "Petróleo insuficiente")
+	end
+	villageOdds(c, s)
 end
 
 -- Comboios do Atlântico: três navios, três rotas, risco de U-boat mostrado

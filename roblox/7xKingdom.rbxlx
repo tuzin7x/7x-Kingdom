@@ -1006,6 +1006,7 @@ D.ACHIEVEMENTS = {
 	{ id = "bossDmg", name = "Descarrilador", text = "Cause %s de dano no Trem Blindado", stat = "bossDmg", tiers = { 10000, 100000, 1000000, 10000000 }, gems = { 30, 80, 200, 500 } },
 	{ id = "parades", name = "Mestre de Cerimônias", text = "Desfiles militares feitos: %s", stat = "parades", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
 	{ id = "convoys", name = "Senhor dos Mares", text = "Comboios que voltaram ao porto: %s", stat = "convoys", tiers = { 3, 20, 80, 300 }, gems = { 20, 60, 150, 400 } },
+	{ id = "villages", name = "Libertador", text = "Vilarejos libertados: %s", stat = "villages", tiers = { 1, 4, 8, 12 }, gems = { 20, 60, 150, 400 } },
 	{ id = "ciphers", name = "Criptoanalista", text = "Mensagens decifradas: %s", stat = "ciphers", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
 	{ id = "airdrops", name = "Ponte Aérea", text = "Caixas de suprimentos abertas: %s", stat = "airdrops", tiers = { 5, 30, 100, 500 }, gems = { 20, 50, 120, 300 } },
 	{ id = "space", name = "Rumo às Estrelas", text = "Lançamentos espaciais feitos: %s", stat = "space", tiers = { 1, 3, 5, 7 }, gems = { 30, 80, 150, 300 } },
@@ -1201,6 +1202,38 @@ D.AIRDROP_LOOT = {
 	{ w = 15, label = "Aceleração 15 min", ic = "⏩", item = "sp15" },
 	{ w = 10, label = "10 Diamantes", ic = "💎", gems = 10 },
 	{ w = 2, label = "Chocolate do Halvorsen: 60 Diamantes", ic = "🍫", gems = 60 },
+}
+
+-- ---------- Vilarejos do mapa-múndi (reconhecimento aéreo e tributo diário) ----------
+D.VIL_HQ = 4
+D.VIL_MIN_DC = 22 -- distância mínima (em casas) do centro do mapa
+D.VIL_SEC_PER_TILE = 3 -- voo de reconhecimento: segundos por casa (ida)
+D.VIL_TRAVEL_MIN = 30
+D.VIL_TRAVEL_MAX = 300
+D.VIL_OIL = 60 -- petróleo por nível do QG para cada voo
+D.VIL_TRIBUTE = { gold = 300, food = 300 } -- por vilarejo libertado, por nível do QG, uma vez por dia
+D.VILLAGES = {
+	{ name = "Sainte-Mère-Église", country = "França", text = "Um dos primeiros vilarejos libertados na Normandia, na madrugada de 6 de junho de 1944, por paraquedistas americanos. Um deles, John Steele, ficou pendurado pelo paraquedas na torre da igreja." },
+	{ name = "Carentan", country = "França", text = "Ficava entre as praias de Utah e Omaha. Paraquedistas americanos tomaram a cidade em 12 de junho de 1944, ligando as duas cabeças de praia." },
+	{ name = "Arromanches", country = "França", text = "Ali os Aliados montaram o porto artificial Mulberry B em junho de 1944. Restos dos blocos de concreto ainda aparecem no mar." },
+	{ name = "Oosterbeek", country = "Holanda", text = "Na Operação Market Garden, em setembro de 1944, paraquedistas britânicos ficaram cercados ali por nove dias antes de recuar pelo rio Reno." },
+	{ name = "Foy", country = "Bélgica", text = "Vilarejo perto de Bastogne, disputado durante a Batalha das Ardenas, no inverno de 1944 para 1945." },
+	{ name = "Bastogne", country = "Bélgica", text = "Cercada em dezembro de 1944. Quando os alemães pediram a rendição, o general americano Anthony McAuliffe respondeu só \"Nuts!\" (\"Bobagem!\"). O cerco terminou em 26 de dezembro." },
+	{ name = "Passchendaele", country = "Bélgica", text = "Deu nome à Terceira Batalha de Ypres, em 1917, lutada em lama profunda. Tropas canadenses tomaram o vilarejo em novembro daquele ano." },
+	{ name = "Vimy", country = "França", text = "Em abril de 1917, as quatro divisões canadenses lutaram juntas pela primeira vez e tomaram a crista de Vimy." },
+	{ name = "Beaumont-Hamel", country = "França", text = "No primeiro dia da Batalha do Somme, 1º de julho de 1916, o Regimento da Terra Nova sofreu perdas enormes ali. Hoje o lugar é um parque memorial." },
+	{ name = "Fromelles", country = "França", text = "Primeira grande batalha de tropas australianas na frente ocidental, em julho de 1916." },
+	{ name = "Prokhorovka", country = "União Soviética", text = "Perto deste vilarejo, em 12 de julho de 1943, aconteceu um dos maiores combates de tanques da história, parte da Batalha de Kursk." },
+	{ name = "Montese", country = "Itália", text = "Em 14 de abril de 1945, a Força Expedicionária Brasileira tomou Montese, uma das batalhas mais duras da FEB na Itália." },
+}
+-- o que a patrulha encontra ao libertar um vilarejo (chances mostradas no painel)
+D.VIL_LOOT = {
+	{ w = 30, label = "Ouro", ic = "🪙", res = "gold", perHq = 1500 },
+	{ w = 25, label = "Comida", ic = "🌾", res = "food", perHq = 1500 },
+	{ w = 20, label = "Aço", ic = "🔩", res = "steel", perHq = 800 },
+	{ w = 15, label = "Aceleração 1 h", ic = "⏩", item = "sp60" },
+	{ w = 8, label = "30 Diamantes", ic = "💎", gems = 30 },
+	{ w = 2, label = "Tesouro escondido: 150 Diamantes", ic = "🏺", gems = 150 },
 }
 
 -- ---------- Trégua de Natal (evento de fim de ano: 15/12 a 6/1, horário UTC) ----------
@@ -1466,6 +1499,45 @@ function G.walkable(seed: number, x: number, y: number): boolean
 	return t ~= 3 and t ~= 4
 end
 
+-- vilarejos do mapa-múndi: posições fixas pela semente (cliente e servidor calculam igual)
+local villageCache = {}
+function G.villages(seed: number)
+	if villageCache[seed] then
+		return villageCache[seed]
+	end
+	local N = Data.MAP
+	local grid = G.terrain(seed)
+	local function t(x, y)
+		local row = grid[y]
+		local c = row and row[x]
+		return c and c.t or 3
+	end
+	local r = U.rng(seed + 313)
+	local list = {}
+	for _ = 1, 600 do
+		if #list >= #Data.VILLAGES then
+			break
+		end
+		local x, y = 4 + math.floor(r() * (N - 8)), 4 + math.floor(r() * (N - 8))
+		local dc = math.abs(x - N / 2) + math.abs(y - N / 2)
+		local ok = dc > Data.VIL_MIN_DC and t(x, y) == 0 and t(x + 1, y) == 0 and t(x, y + 1) == 0
+		if ok then
+			for _, v in list do
+				if math.abs(v.x - x) + math.abs(v.y - y) < 8 then
+					ok = false
+					break
+				end
+			end
+		end
+		if ok then
+			local id = #list + 1
+			table.insert(list, { id = id, x = x, y = y, name = Data.VILLAGES[id].name })
+		end
+	end
+	villageCache[seed] = list
+	return list
+end
+
 -- ======================================================================
 -- Estado inicial e migração
 -- ======================================================================
@@ -1546,6 +1618,7 @@ function G.migrate(s)
 	s.cipher = s.cipher or { day = -1, n = 0 }
 	s.hist = s.hist or { day = -1, n = 0 }
 	s.convoy = s.convoy or { ships = { {}, {}, {} }, n = 0 }
+	s.vil = s.vil or { freed = {}, trip = false, day = 0, n = 0 }
 	s.airdrop = s.airdrop or { last = G.now(), seq = 0, n = 0, list = {} }
 	s.wheel = s.wheel or { day = -1, free = false, paid = 0 }
 	s.pass = s.pass or { season = -1, xp = 0, prem = false, free = {}, paid = {} }
@@ -2726,6 +2799,11 @@ local function occupied(s, x: number, y: number): boolean
 	local h = s.world.home
 	if math.abs(x - h.x) < 3 and math.abs(y - h.y) < 3 then
 		return true
+	end
+	for _, v in G.villages(s.world.seed) do
+		if math.abs(v.x - x) < 2 and math.abs(v.y - y) < 2 then
+			return true
+		end
 	end
 	for _, o in s.world.objs do
 		local r = (o.k == "ai" and 2) or (o.k == "fort" and (o.capital and 4 or 3)) or (o.k == "boss" and 3) or 1
@@ -4227,6 +4305,7 @@ function G.tick(s)
 	G.bossEnsure(s)
 	G.rallyExpire(s)
 	G.airdropTick(s)
+	G.villageTick(s)
 	eventPower(s)
 	-- produção (guarda até 30 min no edifício)
 	for _, sl in Data.SLOTS do
@@ -5716,6 +5795,151 @@ A.airdropOpen = function(s, a)
 	ad.n += #picks
 	s.stats.airdrops = (s.stats.airdrops or 0) + #picks
 	return nil, { rew = total, picks = picks }
+end
+
+-- ---------- Vilarejos do mapa-múndi ----------
+-- vilarejos que aparecem para este jogador (os colados na base ficam de fora)
+function G.villageList(s)
+	local out = {}
+	local h = s.world.home
+	for _, v in G.villages(s.world.seed) do
+		if math.abs(v.x - h.x) + math.abs(v.y - h.y) > 4 then
+			table.insert(out, v)
+		end
+	end
+	return out
+end
+function G.villageById(s, id: number)
+	for _, v in G.villageList(s) do
+		if v.id == id then
+			return v
+		end
+	end
+	return nil
+end
+function G.villageFreed(s, id: number): boolean
+	return s.vil.freed[tostring(id)] == true
+end
+function G.villageCount(s): number
+	local n = 0
+	for _, v in G.villageList(s) do
+		if G.villageFreed(s, v.id) then
+			n += 1
+		end
+	end
+	return n
+end
+function G.villageTravel(s, v): number
+	local h = s.world.home
+	local d = math.sqrt((v.x - h.x) ^ 2 + (v.y - h.y) ^ 2)
+	return math.clamp(math.floor(d * Data.VIL_SEC_PER_TILE), Data.VIL_TRAVEL_MIN, Data.VIL_TRAVEL_MAX)
+end
+function G.villageCost(s): number
+	return Data.VIL_OIL * G.castle(s)
+end
+function G.villageTribute(s)
+	local n, hq = G.villageCount(s), G.castle(s)
+	local rew = {}
+	for k, v in Data.VIL_TRIBUTE do
+		rew[k] = v * hq * n
+	end
+	return rew, n
+end
+function G.villageTributeReady(s): boolean
+	return G.castle(s) >= Data.VIL_HQ and s.vil.day ~= G.dayNum() and G.villageCount(s) > 0
+end
+local function villageRoll(s)
+	local total = 0
+	for _, g in Data.VIL_LOOT do
+		total += g.w
+	end
+	local x, pickI = math.random() * total, #Data.VIL_LOOT
+	for i, g in Data.VIL_LOOT do
+		x -= g.w
+		if x < 0 then
+			pickI = i
+			break
+		end
+	end
+	local g = Data.VIL_LOOT[pickI]
+	local rew: any = {}
+	if g.res then
+		rew[g.res] = g.perHq * G.castle(s)
+	elseif g.item then
+		rew.items = { [g.item] = 1 }
+	elseif g.gems then
+		rew.gems = g.gems
+	end
+	return rew, pickI
+end
+-- o avião chega: o vilarejo é libertado; quando volta, a viagem acaba
+function G.villageTick(s)
+	local tr = s.vil and s.vil.trip
+	if not tr then
+		return
+	end
+	local now = G.now()
+	if not tr.done and now >= tr.arrive then
+		tr.done = true
+		local v = G.villageById(s, tr.id)
+		if v and not G.villageFreed(s, v.id) then
+			s.vil.freed[tostring(v.id)] = true
+			s.vil.n += 1
+			s.stats.villages = (s.stats.villages or 0) + 1
+			local rew, i = villageRoll(s)
+			G.give(s, rew)
+			tr.pick = i
+			local g = Data.VIL_LOOT[i]
+			emit(s, "🏳️ " .. v.name .. " libertado! A patrulha achou: " .. g.ic .. " " .. g.label, "good", v.name .. " libertado!", { t = "village", id = v.id, x = v.x, y = v.y })
+		end
+	end
+	if now >= tr.back then
+		s.vil.trip = false
+	end
+end
+A.villageScout = function(s, a)
+	if G.castle(s) < Data.VIL_HQ then
+		return "Os vilarejos abrem no QG nível " .. Data.VIL_HQ
+	end
+	if not isInt(a.id, 1, 99) then
+		return "Vilarejo inválido"
+	end
+	local v = G.villageById(s, a.id)
+	if not v then
+		return "Vilarejo inválido"
+	end
+	if G.villageFreed(s, v.id) then
+		return v.name .. " já foi libertado"
+	end
+	if s.vil.trip then
+		return "O avião de reconhecimento ainda está em voo"
+	end
+	local cost = G.villageCost(s)
+	if (s.res.oil or 0) < cost then
+		return "Petróleo insuficiente (" .. U.fmt(cost) .. ")"
+	end
+	s.res.oil -= cost
+	local now = G.now()
+	local travel = G.villageTravel(s, v)
+	s.vil.trip = { id = v.id, x = v.x, y = v.y, start = now, arrive = now + travel, back = now + travel * 2 }
+	emit(s, "✈️ Avião de reconhecimento a caminho de " .. v.name .. " (" .. U.fmtTime(travel) .. ")", "info")
+	return nil, { travel = travel }
+end
+A.villageTribute = function(s, _a)
+	if G.castle(s) < Data.VIL_HQ then
+		return "Os vilarejos abrem no QG nível " .. Data.VIL_HQ
+	end
+	if G.villageCount(s) == 0 then
+		return "Liberte um vilarejo primeiro"
+	end
+	if s.vil.day == G.dayNum() then
+		return "O tributo de hoje já foi coletado"
+	end
+	local rew, n = G.villageTribute(s)
+	s.vil.day = G.dayNum()
+	G.give(s, rew)
+	emit(s, "🏳️ Tributo de " .. n .. " vilarejo(s) recebido", "good")
+	return nil, { rew = rew }
 end
 
 -- ---------- Trégua de Natal ----------
@@ -13298,6 +13522,20 @@ City.onDrop = function(id: number)
 		Panels.open("airdrop", "Ponte Aérea", Panels.airdropPanel, id)
 	end
 end
+Hud.handlers.villages = function()
+	Panels.open("villages", "Vilarejos", Panels.villageList)
+end
+Panels.hooks.focusVillage = function(id: number)
+	Panels.close()
+	if view ~= "world" then
+		setView("world")
+	end
+	local p = World.villagePos(id)
+	if p then
+		Cam.focus(p)
+		World.ping(p)
+	end
+end
 Hud.handlers.hist = function()
 	Panels.open("hist", "Data Histórica", Panels.histPanel)
 end
@@ -13433,6 +13671,8 @@ Cam.onTap = function(part, pos)
 		if id then
 			openObj(id)
 		end
+	elseif kind == "vil" and arg then
+		Panels.open("village", "Vilarejo", Panels.villagePanel, tonumber(arg))
 	elseif kind == "drop" and arg then
 		Panels.open("airdrop", "Ponte Aérea", Panels.airdropPanel, tonumber(arg))
 	elseif kind == "decor" and arg then
@@ -13523,6 +13763,14 @@ Net.on(function(s, events)
 				local p = World.tilePos(e.fx.x, e.fx.y)
 				Cam.focus(p)
 				World.ping(p)
+			end
+			if e.fx and e.fx.t == "village" then
+				-- bandeira sobe no vilarejo libertado, com fogos
+				World.update(s)
+				World.villageFx(e.fx.id)
+				if view == "world" and not Panels.isOpen() then
+					Cam.focus(World.tilePos(e.fx.x, e.fx.y))
+				end
 			end
 			if e.fx and e.fx.t == "convoy" then
 				-- fecha o painel e mostra o navio saindo do porto
@@ -13832,7 +14080,7 @@ local ON_ACT = {
 	claimQuest = "reward", claimDaily = "reward", claimDailyChest = "reward", claimAch = "fanfare", claimEvent = "fanfare",
 	claimMail = "reward", claimAllMail = "reward", claimGift = "reward", claimLogin = "reward", claimVipChest = "reward",
 	speedItem = "good", speedGems = "good", freeFinish = "good", heroXp = "good", starUp = "fanfare", talent = "good", equip = "build", recall = "march",
-	askHelp = "tab", joinAlliance = "fanfare", quiz = "tab", newsRead = "coin", parade = "fanfare", xmasGift = "fanfare", spaceLaunch = "fanfare", airdropOpen = "coin", extinguish = "good", cipherSolve = "fanfare", convoySend = "march", convoyClaim = "coin", histGift = "fanfare", relicUp = "build", bossClaim = "coin", bossGlobal = "fanfare", wheel = "coin", passClaim = "coin", promote = "good", decorBuy = "fanfare", merchantBuy = "coin", merchantRefresh = "tab", arenaBuy = "coin", nationSet = "fanfare", skinBuy = "fanfare", skinWear = "tab", gearUp = "build", honorBuy = "coin", arenaRefresh = "tab", arenaClaim = "fanfare", decorPlace = "build", passBuyLevel = "good", claimCard = "coin",
+	askHelp = "tab", joinAlliance = "fanfare", quiz = "tab", newsRead = "coin", parade = "fanfare", xmasGift = "fanfare", spaceLaunch = "fanfare", airdropOpen = "coin", extinguish = "good", cipherSolve = "fanfare", convoySend = "march", convoyClaim = "coin", histGift = "fanfare", villageScout = "march", villageTribute = "coin", relicUp = "build", bossClaim = "coin", bossGlobal = "fanfare", wheel = "coin", passClaim = "coin", promote = "good", decorBuy = "fanfare", merchantBuy = "coin", merchantRefresh = "tab", arenaBuy = "coin", nationSet = "fanfare", skinBuy = "fanfare", skinWear = "tab", gearUp = "build", honorBuy = "coin", arenaRefresh = "tab", arenaClaim = "fanfare", decorPlace = "build", passBuyLevel = "good", claimCard = "coin",
 }
 
 local folder = Instance.new("SoundGroup")
@@ -14975,6 +15223,8 @@ local sideDots: { Frame } = {}
 local histBtn: GuiObject? = nil
 local histIcon: TextLabel? = nil
 local histDot: Frame? = nil
+local vilBtn: GuiObject? = nil
+local vilDot: Frame? = nil
 local sideToggleDot: Frame? = nil
 -- atalho lateral: ícone redondo com degradê e rótulo contornado embaixo (leve sobre a cidade)
 local function sideButton(parent: Instance, icon: string, text: string, color: string?, onClick: () -> ())
@@ -15129,6 +15379,13 @@ function H.init()
 	end)
 	bossDot = bd
 	K.tag("side:boss", bb)
+	-- vilarejos do mapa-múndi (a partir do QG 4)
+	local vb, _, _, vd = sideButton(side, "🏘️", "Vilas", "#4a6a3a", function()
+		fire("villages")
+	end)
+	vilBtn, vilDot = vb, vd
+	vb.Visible = false
+	K.tag("side:villages", vb)
 	-- evento de fim de ano (só aparece de 15/12 a 6/1)
 	local xb, _, _, xd = sideButton(side, "🎄", "Natal", "#2f6a34", function()
 		fire("xmas")
@@ -15636,6 +15893,10 @@ function H.update(s)
 	bossDot.Visible = s.boss ~= nil and G.castle(s) >= Data.BOSS_HQ and G.bossHitsLeft(s) > 0
 	xmasBtn.Visible = G.xmasOn()
 	xmasDot.Visible = G.xmasReady(s) > 0
+	if vilBtn and vilDot and s.vil then
+		vilBtn.Visible = G.castle(s) >= Data.VIL_HQ
+		vilDot.Visible = G.villageTributeReady(s) or (not s.vil.trip and G.villageCount(s) < #G.villageList(s) and (s.res.oil or 0) >= G.villageCost(s) and G.villageCount(s) == 0)
+	end
 	local hday = G.histToday()
 	if histBtn and histIcon and histDot then
 		histBtn.Visible = hday ~= nil
@@ -17012,7 +17273,7 @@ end
 
 -- executa ação e redesenha
 -- ações cujo resgate abre a janela de recompensas
-local SHOW_REWARDS = { merchantBuy = true, newsRead = true, xmasGift = true, airdropOpen = true, cipherSolve = true, convoyClaim = true, histGift = true, bossClaim = true, bossGlobal = true, claimLogin = true, claimVipChest = true, claimGift = true, claimAch = true, claimMail = true, claimAllMail = true,
+local SHOW_REWARDS = { merchantBuy = true, newsRead = true, xmasGift = true, airdropOpen = true, cipherSolve = true, convoyClaim = true, histGift = true, villageTribute = true, bossClaim = true, bossGlobal = true, claimLogin = true, claimVipChest = true, claimGift = true, claimAch = true, claimMail = true, claimAllMail = true,
 	claimDailyChest = true, claimEvent = true, claimCard = true, passClaim = true, arenaClaim = true, honorBuy = true }
 local function act(name: string, args: any?): (boolean, any)
 	local ok, res = Net.act(name, args)
@@ -18163,6 +18424,133 @@ function P.airdropPanel(c, s, st, id: number?)
 		end
 		K.label(c, string.format("%s  %s  ·  <b>%s</b>", g.ic, what, pct(g.w / total)), 14, { TextColor3 = K.C.paper })
 	end
+end
+
+-- Vilarejos do mapa-múndi: um voo de reconhecimento liberta, e cada um paga tributo diário
+local function villageOdds(c, s)
+	K.label(c, "<b>O que a patrulha pode achar</b>  ·  chances ao libertar", 16, { Font = K.HEAD, TextColor3 = K.C.khaki })
+	local total = 0
+	for _, g in Data.VIL_LOOT do
+		total += g.w
+	end
+	local lv = G.castle(s)
+	for _, g in Data.VIL_LOOT do
+		local what = g.label
+		if g.perHq then
+			what = U.fmt(g.perHq * lv) .. " " .. g.label .. " (" .. U.fmt(g.perHq) .. " × QG)"
+		end
+		K.label(c, string.format("%s  %s  ·  <b>%s</b>", g.ic, what, pct(g.w / total)), 14, { TextColor3 = K.C.paper })
+	end
+end
+local function villageTrip(c, s)
+	local tr = s.vil and s.vil.trip
+	if not tr then
+		return
+	end
+	local v = G.villageById(s, tr.id)
+	local now = G.now()
+	local box = K.card(c, Color3.fromHex("#2e3a4a"))
+	K.stroke(box, Color3.fromHex("#7fd6ff"), 1.5, 0.3)
+	if now < tr.arrive then
+		K.label(box, "✈️ Avião rumo a " .. (v and v.name or "?") .. "  ·  chega em " .. U.fmtTime(tr.arrive - now), 15, { Font = K.BOLD, TextColor3 = Color3.fromHex("#bfe6ff") })
+	else
+		K.label(box, "✈️ Avião voltando para a base  ·  " .. U.fmtTime(tr.back - now), 15, { Font = K.BOLD, TextColor3 = Color3.fromHex("#bfe6ff") })
+	end
+end
+local function villageTributeCard(c, s)
+	local n = G.villageCount(s)
+	local box = K.card(c, Color3.fromHex("#2e3326"))
+	K.stroke(box, K.C.gold, 1.5, 0.3)
+	local rew = G.villageTribute(s)
+	local per = {}
+	for k, v in Data.VIL_TRIBUTE do
+		table.insert(per, U.fmt(v * G.castle(s)) .. " " .. Data.RES_NAME[k])
+	end
+	table.sort(per)
+	K.label(box, string.format("<b>🏳️ %d / %d vilarejos libertados</b>", n, #G.villageList(s)), 16)
+	K.label(box, "Cada vilarejo libertado manda por dia: " .. table.concat(per, " + ") .. " (cresce com o QG).", 13, { TextColor3 = K.C.khaki })
+	local ready = G.villageTributeReady(s)
+	local parts = {}
+	for k, v in rew do
+		if v > 0 then
+			table.insert(parts, U.fmt(v) .. " " .. Data.RES_NAME[k])
+		end
+	end
+	table.sort(parts)
+	local b = K.button(box, ready and ("Coletar tributo: " .. table.concat(parts, " + ")) or (n == 0 and "Liberte um vilarejo primeiro" or "Tributo de hoje já coletado"), "gold", function()
+		act("villageTribute", {})
+	end)
+	K.tag("btn:villageTribute", b)
+	if not ready then
+		K.disable(b, n == 0 and "Nenhum vilarejo" or "Volte amanhã")
+	end
+end
+function P.villageList(c, s, st)
+	if G.castle(s) < Data.VIL_HQ then
+		local lock = K.card(c, Color3.fromHex("#2e3326"))
+		K.label(lock, "🔒 Os vilarejos abrem no QG " .. Data.VIL_HQ .. ".", 17, { Font = K.BOLD, TextColor3 = K.C.gold })
+		return
+	end
+	K.label(c, "Vilarejos de verdade das duas guerras mundiais estão espalhados pelo mapa-múndi. Mande o avião de reconhecimento para libertar cada um: ele volta com suprimentos, e o vilarejo passa a mandar tributo todo dia.", 14, { TextColor3 = K.C.khaki })
+	villageTrip(c, s)
+	villageTributeCard(c, s)
+	for _, v in G.villageList(s) do
+		local info = Data.VILLAGES[v.id]
+		local freed = G.villageFreed(s, v.id)
+		local card = K.card(c, Color3.fromHex(freed and "#3a3a22" or "#2a2e26"))
+		K.stroke(card, freed and K.C.gold or K.C.khaki, 1, 0.5)
+		local row = K.row(card, 8)
+		K.label(row, string.format("%s <b>%s</b> · %s  ·  %s", freed and "🏳️" or "🔭", v.name, info.country, freed and "libertado" or ("voo de " .. U.fmtTime(G.villageTravel(s, v)))), 14, { TextColor3 = K.C.paper, Size = UDim2.new(1, -110, 0, 0) })
+		local b = K.button(row, "📍 Ver", "ghost", function()
+			if P.hooks.focusVillage then
+				P.hooks.focusVillage(v.id)
+			end
+		end)
+		K.tag("btn:villageGo" .. v.id, b)
+	end
+	villageOdds(c, s)
+end
+function P.villagePanel(c, s, st, id: number?)
+	local v = id and G.villageById(s, id)
+	if not v then
+		K.label(c, "Vilarejo não encontrado.", 15)
+		return
+	end
+	local info = Data.VILLAGES[v.id]
+	local freed = G.villageFreed(s, v.id)
+	local poster = K.card(c, Color3.fromHex("#ece4cf"))
+	K.stroke(poster, Color3.fromHex("#5a4a2a"), 3, 0)
+	K.label(poster, (freed and "🏳️  " or "🔭  ") .. v.name .. "  ·  " .. info.country, 17, { Font = K.BOLD, TextColor3 = Color3.fromHex("#5a4a2a") })
+	K.label(poster, info.text, 14, { Font = Enum.Font.Merriweather, TextColor3 = Color3.fromHex("#2a2e36") })
+	if G.castle(s) < Data.VIL_HQ then
+		local lock = K.card(c, Color3.fromHex("#2e3326"))
+		K.label(lock, "🔒 Os vilarejos abrem no QG " .. Data.VIL_HQ .. ".", 17, { Font = K.BOLD, TextColor3 = K.C.gold })
+		return
+	end
+	villageTrip(c, s)
+	if freed then
+		villageTributeCard(c, s)
+		return
+	end
+	local box = K.card(c, Color3.fromHex("#2e3326"))
+	K.stroke(box, K.C.gold, 1.5, 0.3)
+	local cost = G.villageCost(s)
+	local travel = G.villageTravel(s, v)
+	K.label(box, string.format("<b>✈️ Voo de reconhecimento</b>  ·  ida %s, volta %s  ·  🛢️ %s petróleo", U.fmtTime(travel), U.fmtTime(travel), U.fmt(cost)), 15)
+	K.label(box, "Quando o avião chega, o vilarejo é libertado na hora: a bandeira sobe e a patrulha traz suprimentos.", 13, { TextColor3 = K.C.khaki })
+	local b = K.button(box, "✈️  Enviar avião", "gold", function()
+		local ok = act("villageScout", { id = v.id })
+		if ok and P.hooks.focusVillage then
+			P.hooks.focusVillage(v.id)
+		end
+	end)
+	K.tag("btn:villageScout", b)
+	if s.vil.trip then
+		K.disable(b, "Avião em voo")
+	elseif (s.res.oil or 0) < cost then
+		K.disable(b, "Petróleo insuficiente")
+	end
+	villageOdds(c, s)
 end
 
 -- Comboios do Atlântico: três navios, três rotas, risco de U-boat mostrado
@@ -21385,25 +21773,31 @@ local function buildTerrain(seed: number)
 			craters += 1
 		end
 	end
-	-- vilarejos: casinhas com telhado e uma cerca de campo
-	local villages = 0
-	local ROOFS = { "#8a3b2a", "#6b4a3a", "#5a5a52" }
-	for _ = 1, 300 do
-		if villages >= 12 then
-			break
+	-- vilarejos (posições vindas do jogo: o servidor sabe onde ficam): casinhas, igreja e plantação
+	local ROOFS = { "#8a3b2a", "#6b4a3a", "#5a5a52", "#7a4a2a" }
+	for _, v in G.villages(seed) do
+		local p = World.tilePos(v.x, v.y)
+		for h = 0, 3 do
+			local hx, hz = p.X + (h - 1.5) * 5.2, p.Z + (h % 2) * 4.5 - 2
+			local rot = (h % 2) * math.pi / 2
+			B.box(m, 3.6, 2.6, 3, hx, 0, hz, h == 2 and "#e3d6b4" or "#d8c9a0", Enum.Material.Concrete, rot)
+			B.gable(m, 3.6, 3, hx, 2.6, hz, ROOFS[(h + v.id) % #ROOFS + 1], Enum.Material.Slate, rot)
+			B.box(m, 0.6, 1.6, 0.6, hx + 1, 3.4, hz, "#6b5a4a", Enum.Material.Brick)
 		end
-		local x, y = 4 + math.floor(rnd() * (N - 8)), 4 + math.floor(rnd() * (N - 8))
-		local dc = math.abs(x - N / 2) + math.abs(y - N / 2)
-		if dc > 22 and tileT(x, y) == 0 and tileT(x + 1, y) == 0 and tileT(x, y + 1) == 0 then
-			villages += 1
-			local p = O + Vector3.new((x + 0.5) * WT, 0, (y + 0.5) * WT)
-			for h = 0, 2 do
-				local hx, hz = p.X + (h - 1) * 5.5, p.Z + (h % 2) * 4
-				local rot = (h % 2) * math.pi / 2
-				B.box(m, 3.6, 2.6, 3, hx, 0, hz, "#d8c9a0", Enum.Material.Concrete, rot)
-				B.gable(m, 3.6, 3, hx, 2.6, hz, ROOFS[h + 1], Enum.Material.Slate, rot)
-			end
-			terrain:FillBlock(CFrame.new(p.X + 1, -2, p.Z + 10), Vector3.new(14, 4.3, 6), Enum.Material.LeafyGrass)
+		-- igreja com torre pontuda (marco de cada vilarejo europeu)
+		local cx, cz = p.X - 1, p.Z - 9
+		B.box(m, 4.2, 4, 6, cx, 0, cz, "#cfc4a6", Enum.Material.Concrete)
+		B.gable(m, 4.2, 6, cx, 4, cz, "#5a5a52", Enum.Material.Slate)
+		B.box(m, 2.4, 7, 2.4, cx, 0, cz - 3.6, "#cfc4a6", Enum.Material.Concrete)
+		for k, w in { 2.0, 1.5, 1.0, 0.55 } do
+			B.box(m, w, 1, w, cx, 6 + k, cz - 3.6, "#4a4a44", Enum.Material.Slate, math.pi / 4)
+		end
+		B.box(m, 0.15, 1.4, 0.15, cx, 11, cz - 3.6, "#2a2a2a", Enum.Material.Metal)
+		-- poço e plantação
+		B.cyl(m, 1.4, 1, p.X + 6, 0, p.Z - 7, "#8a8578", Enum.Material.Cobblestone)
+		terrain:FillBlock(CFrame.new(p.X + 1, -2, p.Z + 9), Vector3.new(16, 4.3, 6), Enum.Material.LeafyGrass)
+		for r = 0, 2 do
+			B.box(m, 14, 0.3, 0.8, p.X + 1, 0, p.Z + 7.5 + r * 1.6, "#d4b04a", Enum.Material.Grass)
 		end
 	end
 	-- nuvens passando (com sombra andando pelo chão); não bloqueiam toques
@@ -21738,6 +22132,53 @@ type View = { model: Model, label: BillboardGui?, text: TextLabel?, key: string 
 local views: { [number]: View } = {}
 local homeView: View? = nil
 
+-- vilarejos: bandeira (libertado) ou arame farpado (ainda por explorar), toque abre o painel
+local vviews: { [number]: View } = {}
+local function villageView(s, v): View
+	local m = Instance.new("Model")
+	m.Name = "Vilarejo" .. v.id
+	m:SetAttribute("Tap", "vil:" .. v.id)
+	local p = World.tilePos(v.x, v.y)
+	local hit = B.part(m, Vector3.new(WT * 2.6, 8, WT * 2.6), CFrame.new(p + Vector3.new(0, 4, -2)), "#ffffff")
+	hit.Transparency = 1
+	hit.CastShadow = false
+	local freed = G.villageFreed(s, v.id)
+	local fx, fz = p.X + 9, p.Z - 2
+	if freed then
+		B.cyl(m, 0.3, 10, fx, 0, fz, "#d9d4c4", M.Metal)
+		B.ball(m, 0.6, fx, 10.1, fz, "#e9b949", M.Metal)
+		local flag = B.part(m, Vector3.new(0.12, 2, 3.2), CFrame.new(), "#e9b949", M.Fabric)
+		flag.CastShadow = false
+		local stripe = B.part(m, Vector3.new(0.14, 0.5, 3.2), CFrame.new(), "#3d7ad0", M.Fabric)
+		stripe.CastShadow = false
+		Anim.add(flag, function(t: number)
+			return CFrame.new(fx, 8.8, fz + 1.7) * CFrame.Angles(0, math.sin(t * 2.4 + v.id) * 0.25, 0)
+		end)
+		Anim.add(stripe, function(t: number)
+			return CFrame.new(fx, 8.8, fz + 1.7) * CFrame.Angles(0, math.sin(t * 2.4 + v.id) * 0.25, 0)
+		end)
+		-- canteiro de flores na praça
+		for i = 0, 4 do
+			B.ball(m, 0.9, p.X - 5 + i * 1.3, 0.3, p.Z + 4, i % 2 == 0 and "#e05a5a" or "#f3ecd6", M.Grass)
+		end
+	else
+		-- cerca de arame farpado e placa de alerta
+		for i = 0, 3 do
+			local x = p.X - 9 + i * 6
+			B.box(m, 0.3, 1.8, 0.3, x, 0, p.Z + 13, "#5a4128", M.Wood)
+			if i < 3 then
+				B.box(m, 6, 0.12, 0.12, x + 3, 1.2, p.Z + 13, "#4a4a44", M.Metal)
+				B.box(m, 6, 0.12, 0.12, x + 3, 0.6, p.Z + 13, "#4a4a44", M.Metal)
+			end
+		end
+		B.cyl(m, 0.25, 4, fx, 0, fz, "#5a4128", M.Wood)
+		B.box(m, 0.2, 1.2, 2, fx, 3, fz, "#c9b27a", M.Wood)
+	end
+	m.Parent = objFolder
+	local b, l = label(hit, (freed and "🏳️ " or "🔭 ") .. v.name .. (freed and " · libertado" or " · explorar"), freed and "#e9b949" or "#cfd6c4", 15, 200)
+	return { model = m, label = b, text = l, key = tostring(freed) }
+end
+
 local function objKey(o): string
 	if o.k == "fort" then
 		return "fort|" .. tostring(o.owner) .. "|" .. o.lvl
@@ -21848,6 +22289,57 @@ function World.update(s)
 			destroyView(v)
 			views[id] = nil
 		end
+	end
+	-- vilarejos
+	if s.vil then
+		local vseen = {}
+		for _, v in G.villageList(s) do
+			vseen[v.id] = true
+			local cur = vviews[v.id]
+			local key = tostring(G.villageFreed(s, v.id))
+			if cur and cur.key ~= key then
+				destroyView(cur)
+				cur = nil
+			end
+			if not cur then
+				vviews[v.id] = villageView(s, v)
+			end
+		end
+		for id, v in vviews do
+			if not vseen[id] then
+				destroyView(v)
+				vviews[id] = nil
+			end
+		end
+	end
+end
+function World.villagePos(id: number): Vector3?
+	local s = World.state
+	if not s then
+		return nil
+	end
+	for _, v in G.villages(s.world.seed) do
+		if v.id == id then
+			return World.tilePos(v.x, v.y)
+		end
+	end
+	return nil
+end
+-- libertação: bandeira sobe com fogos de artifício
+function World.villageFx(id: number)
+	local p = World.villagePos(id)
+	if not p then
+		return
+	end
+	World.ping(p)
+	for i = 1, 14 do
+		local a = i / 14 * math.pi * 2
+		local spark = B.part(marchFolder, Vector3.new(0.8, 0.8, 0.8), CFrame.new(p + Vector3.new(0, 6, 0)), i % 3 == 0 and "#3d7ad0" or (i % 3 == 1 and "#e9b949" or "#f3ecd6"), M.Neon, Enum.PartType.Ball)
+		spark.CastShadow = false
+		TweenService:Create(spark, TweenInfo.new(1.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = p + Vector3.new(math.cos(a) * 12, 18 + (i % 4) * 3, math.sin(a) * 12), Transparency = 1 }):Play()
+		task.delay(1.5, function()
+			spark:Destroy()
+		end)
 	end
 end
 
@@ -22030,6 +22522,48 @@ RunService.RenderStepped:Connect(function()
 		end
 		v.phase = sc.phase
 	end
+	-- avião de reconhecimento rumo ao vilarejo (dá uma volta por cima dele ao chegar)
+	local tr = s.vil and s.vil.trip
+	if tr then
+		local id = 2e7 + tr.start
+		alive[id] = true
+		local v = mviews[id]
+		if not v then
+			local line = B.part(marchFolder, Vector3.new(0.5, 0.2, 1), CFrame.new(), "#e9b949", Enum.Material.Neon)
+			line.CastShadow = false
+			line.Transparency = 0.6
+			local pl = B.plane(marchFolder, "#7a8a5a")
+			v = { model = pl, line = line, kind = "v" }
+			mviews[id] = v
+		end
+		local target = World.tilePos(tr.x, tr.y)
+		local ALT = Vector3.new(0, 22, 0)
+		local p, dest
+		if now < tr.arrive then
+			p = home:Lerp(target, math.clamp((now - tr.start) / math.max(0.01, tr.arrive - tr.start), 0, 1))
+			dest = target
+		else
+			local f = math.clamp((now - tr.arrive) / math.max(0.01, tr.back - tr.arrive), 0, 1)
+			p = target:Lerp(home, f)
+			dest = home
+			-- volta curta em círculo logo depois de chegar
+			local loop = math.clamp((now - tr.arrive) / 4, 0, 1)
+			if loop < 1 then
+				local a = loop * math.pi * 2
+				local r = 10 * math.sin(loop * math.pi)
+				p += Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
+			end
+		end
+		local pos = p + ALT
+		local nxt = (dest - p).Magnitude > 0.5 and (dest + ALT) or (pos + Vector3.new(0, 0, -1))
+		v.model:PivotTo(CFrame.lookAt(pos, nxt) * CFrame.Angles(0, 0, math.sin(now * 1.5) * 0.12))
+		lineBetween(v.line, p, dest)
+		local phase = now < tr.arrive and "out" or "back"
+		if v.phase == "out" and phase == "back" then
+			World.ping(target)
+		end
+		v.phase = phase
+	end
 	for _, inc in s.incoming do
 		local id = -inc.id
 		alive[id] = true
@@ -22064,6 +22598,11 @@ function World.setVisible(on: boolean)
 	end
 	if homeView and homeView.label then
 		homeView.label.Enabled = on
+	end
+	for _, v in vviews do
+		if v.label then
+			v.label.Enabled = on
+		end
 	end
 end
 function World.objPos(o): Vector3

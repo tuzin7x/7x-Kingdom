@@ -610,6 +610,30 @@ local screens = {
 		push()
 		Panels.open("convoy", "Porto dos Comboios", Panels.convoyPanel)
 	end },
+	{ "vilarejos", function()
+		s.b.hq.lvl = 8
+		local G = require(scripts["Shared/Game"])
+		local list = G.villageList(s)
+		s.vil.freed[tostring(list[1].id)] = true
+		s.vil.freed[tostring(list[3].id)] = true
+		s.vil.trip = { id = list[2].id, x = list[2].x, y = list[2].y, start = G.now() - 30, arrive = G.now() + 45, back = G.now() + 120 }
+		push()
+		Panels.open("villages", "Vilarejos", Panels.villageList)
+	end },
+	{ "vilarejo", function()
+		s.b.hq.lvl = 8
+		s.res.oil = 50000
+		local G = require(scripts["Shared/Game"])
+		local list = G.villageList(s)
+		local v
+		for _, x in list do
+			if x.name == "Montese" then
+				v = x
+			end
+		end
+		push()
+		Panels.open("village", "Vilarejo", Panels.villagePanel, (v or list[1]).id)
+	end },
 	{ "data_historica", function()
 		local G = require(scripts["Shared/Game"])
 		local t = os.time({ year = 2027, month = 2, day = 21, hour = 12 })

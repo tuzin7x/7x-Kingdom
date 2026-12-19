@@ -303,6 +303,26 @@ frames(3)
 local hp = World.tilePos(hx, hy)
 workspace.CurrentCamera.CFrame = CFrame.lookAt(hp + Vector3.new(10, 55, 60), hp + Vector3.new(4, 0, 6))
 dump("march")
+-- vilarejos: um libertado (bandeira) e o avião de reconhecimento a caminho de outro
+do
+	s.b.hq.lvl = math.max(s.b.hq.lvl, G.Data.VIL_HQ)
+	local list = G.villageList(s)
+	local va, vb = list[1], list[2]
+	s.vil.freed[tostring(va.id)] = true
+	local tn = G.now()
+	s.vil.trip = { id = vb.id, x = vb.x, y = vb.y, start = tn - 20, arrive = tn + 20, back = tn + 60 }
+	push()
+	frames(3)
+	local vp = World.tilePos(va.x, va.y)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(vp + Vector3.new(-26, 30, 44), vp + Vector3.new(2, 2, -2))
+	dump("vilarejo")
+	local wp = World.tilePos(vb.x, vb.y)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(wp + Vector3.new(-22, 26, 40), wp + Vector3.new(0, 2, -2))
+	dump("vilarejo_ocupado")
+	local mid = hp:Lerp(wp, 0.5) + Vector3.new(0, 22, 0)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(mid + Vector3.new(-16, -8, 22), mid + Vector3.new(0, 2, 0))
+	dump("reconhecimento")
+end
 -- estátuas de todos os comandantes (galeria longe do mapa)
 local Figure = require(scripts["Client/Figure"])
 local gal = Instance.new("Folder")

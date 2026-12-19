@@ -98,6 +98,45 @@ function G.walkable(seed: number, x: number, y: number): boolean
 	return t ~= 3 and t ~= 4
 end
 
+-- vilarejos do mapa-múndi: posições fixas pela semente (cliente e servidor calculam igual)
+local villageCache = {}
+function G.villages(seed: number)
+	if villageCache[seed] then
+		return villageCache[seed]
+	end
+	local N = Data.MAP
+	local grid = G.terrain(seed)
+	local function t(x, y)
+		local row = grid[y]
+		local c = row and row[x]
+		return c and c.t or 3
+	end
+	local r = U.rng(seed + 313)
+	local list = {}
+	for _ = 1, 600 do
+		if #list >= #Data.VILLAGES then
+			break
+		end
+		local x, y = 4 + math.floor(r() * (N - 8)), 4 + math.floor(r() * (N - 8))
+		local dc = math.abs(x - N / 2) + math.abs(y - N / 2)
+		local ok = dc > Data.VIL_MIN_DC and t(x, y) == 0 and t(x + 1, y) == 0 and t(x, y + 1) == 0
+		if ok then
+			for _, v in list do
+				if math.abs(v.x - x) + math.abs(v.y - y) < 8 then
+					ok = false
+					break
+				end
+			end
+		end
+		if ok then
+			local id = #list + 1
+			table.insert(list, { id = id, x = x, y = y, name = Data.VILLAGES[id].name })
+		end
+	end
+	villageCache[seed] = list
+	return list
+end
+
 -- ======================================================================
 -- Estado inicial e migração
 -- ======================================================================
@@ -178,6 +217,7 @@ function G.migrate(s)
 	s.cipher = s.cipher or { day = -1, n = 0 }
 	s.hist = s.hist or { day = -1, n = 0 }
 	s.convoy = s.convoy or { ships = { {}, {}, {} }, n = 0 }
+	s.vil = s.vil or { freed = {}, trip = false, day = 0, n = 0 }
 	s.airdrop = s.airdrop or { last = G.now(), seq = 0, n = 0, list = {} }
 	s.wheel = s.wheel or { day = -1, free = false, paid = 0 }
 	s.pass = s.pass or { season = -1, xp = 0, prem = false, free = {}, paid = {} }
@@ -1358,6 +1398,11 @@ local function occupied(s, x: number, y: number): boolean
 	local h = s.world.home
 	if math.abs(x - h.x) < 3 and math.abs(y - h.y) < 3 then
 		return true
+	end
+	for _, v in G.villages(s.world.seed) do
+		if math.abs(v.x - x) < 2 and math.abs(v.y - y) < 2 then
+			return true
+		end
 	end
 	for _, o in s.world.objs do
 		local r = (o.k == "ai" and 2) or (o.k == "fort" and (o.capital and 4 or 3)) or (o.k == "boss" and 3) or 1
@@ -2859,6 +2904,7 @@ function G.tick(s)
 	G.bossEnsure(s)
 	G.rallyExpire(s)
 	G.airdropTick(s)
+	G.villageTick(s)
 	eventPower(s)
 	-- produção (guarda até 30 min no edifício)
 	for _, sl in Data.SLOTS do
@@ -4348,6 +4394,151 @@ A.airdropOpen = function(s, a)
 	ad.n += #picks
 	s.stats.airdrops = (s.stats.airdrops or 0) + #picks
 	return nil, { rew = total, picks = picks }
+end
+
+-- ---------- Vilarejos do mapa-múndi ----------
+-- vilarejos que aparecem para este jogador (os colados na base ficam de fora)
+function G.villageList(s)
+	local out = {}
+	local h = s.world.home
+	for _, v in G.villages(s.world.seed) do
+		if math.abs(v.x - h.x) + math.abs(v.y - h.y) > 4 then
+			table.insert(out, v)
+		end
+	end
+	return out
+end
+function G.villageById(s, id: number)
+	for _, v in G.villageList(s) do
+		if v.id == id then
+			return v
+		end
+	end
+	return nil
+end
+function G.villageFreed(s, id: number): boolean
+	return s.vil.freed[tostring(id)] == true
+end
+function G.villageCount(s): number
+	local n = 0
+	for _, v in G.villageList(s) do
+		if G.villageFreed(s, v.id) then
+			n += 1
+		end
+	end
+	return n
+end
+function G.villageTravel(s, v): number
+	local h = s.world.home
+	local d = math.sqrt((v.x - h.x) ^ 2 + (v.y - h.y) ^ 2)
+	return math.clamp(math.floor(d * Data.VIL_SEC_PER_TILE), Data.VIL_TRAVEL_MIN, Data.VIL_TRAVEL_MAX)
+end
+function G.villageCost(s): number
+	return Data.VIL_OIL * G.castle(s)
+end
+function G.villageTribute(s)
+	local n, hq = G.villageCount(s), G.castle(s)
+	local rew = {}
+	for k, v in Data.VIL_TRIBUTE do
+		rew[k] = v * hq * n
+	end
+	return rew, n
+end
+function G.villageTributeReady(s): boolean
+	return G.castle(s) >= Data.VIL_HQ and s.vil.day ~= G.dayNum() and G.villageCount(s) > 0
+end
+local function villageRoll(s)
+	local total = 0
+	for _, g in Data.VIL_LOOT do
+		total += g.w
+	end
+	local x, pickI = math.random() * total, #Data.VIL_LOOT
+	for i, g in Data.VIL_LOOT do
+		x -= g.w
+		if x < 0 then
+			pickI = i
+			break
+		end
+	end
+	local g = Data.VIL_LOOT[pickI]
+	local rew: any = {}
+	if g.res then
+		rew[g.res] = g.perHq * G.castle(s)
+	elseif g.item then
+		rew.items = { [g.item] = 1 }
+	elseif g.gems then
+		rew.gems = g.gems
+	end
+	return rew, pickI
+end
+-- o avião chega: o vilarejo é libertado; quando volta, a viagem acaba
+function G.villageTick(s)
+	local tr = s.vil and s.vil.trip
+	if not tr then
+		return
+	end
+	local now = G.now()
+	if not tr.done and now >= tr.arrive then
+		tr.done = true
+		local v = G.villageById(s, tr.id)
+		if v and not G.villageFreed(s, v.id) then
+			s.vil.freed[tostring(v.id)] = true
+			s.vil.n += 1
+			s.stats.villages = (s.stats.villages or 0) + 1
+			local rew, i = villageRoll(s)
+			G.give(s, rew)
+			tr.pick = i
+			local g = Data.VIL_LOOT[i]
+			emit(s, "🏳️ " .. v.name .. " libertado! A patrulha achou: " .. g.ic .. " " .. g.label, "good", v.name .. " libertado!", { t = "village", id = v.id, x = v.x, y = v.y })
+		end
+	end
+	if now >= tr.back then
+		s.vil.trip = false
+	end
+end
+A.villageScout = function(s, a)
+	if G.castle(s) < Data.VIL_HQ then
+		return "Os vilarejos abrem no QG nível " .. Data.VIL_HQ
+	end
+	if not isInt(a.id, 1, 99) then
+		return "Vilarejo inválido"
+	end
+	local v = G.villageById(s, a.id)
+	if not v then
+		return "Vilarejo inválido"
+	end
+	if G.villageFreed(s, v.id) then
+		return v.name .. " já foi libertado"
+	end
+	if s.vil.trip then
+		return "O avião de reconhecimento ainda está em voo"
+	end
+	local cost = G.villageCost(s)
+	if (s.res.oil or 0) < cost then
+		return "Petróleo insuficiente (" .. U.fmt(cost) .. ")"
+	end
+	s.res.oil -= cost
+	local now = G.now()
+	local travel = G.villageTravel(s, v)
+	s.vil.trip = { id = v.id, x = v.x, y = v.y, start = now, arrive = now + travel, back = now + travel * 2 }
+	emit(s, "✈️ Avião de reconhecimento a caminho de " .. v.name .. " (" .. U.fmtTime(travel) .. ")", "info")
+	return nil, { travel = travel }
+end
+A.villageTribute = function(s, _a)
+	if G.castle(s) < Data.VIL_HQ then
+		return "Os vilarejos abrem no QG nível " .. Data.VIL_HQ
+	end
+	if G.villageCount(s) == 0 then
+		return "Liberte um vilarejo primeiro"
+	end
+	if s.vil.day == G.dayNum() then
+		return "O tributo de hoje já foi coletado"
+	end
+	local rew, n = G.villageTribute(s)
+	s.vil.day = G.dayNum()
+	G.give(s, rew)
+	emit(s, "🏳️ Tributo de " .. n .. " vilarejo(s) recebido", "good")
+	return nil, { rew = rew }
 end
 
 -- ---------- Trégua de Natal ----------
