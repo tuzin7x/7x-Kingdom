@@ -19,19 +19,6 @@ local function frames(n)
 	end
 end
 
--- conta intermediária, para as telas terem conteúdo
-local level = tonumber(SCENE_LEVEL) or 9
-for _, sl in Data.SLOTS do
-	if (sl.hq or 1) <= level + 2 then
-		s.b[sl.id] = s.b[sl.id] or { lvl = 0, acc = 0, at = G.now() }
-		s.b[sl.id].lvl = math.max(s.b[sl.id].lvl or 0, math.min(level, 25))
-	end
-end
-s.troops.inf1, s.troops.tnk1, s.troops.art1 = 3000, 800, 600
-s.gems = 2480
-G.act(s, "build", { slot = "farm2" })
-push()
-frames(6)
 
 local function esc(str: string): string
 	return (str:gsub('[%c"\\]', function(c)
@@ -136,13 +123,27 @@ local function dump(name: string)
 	frames(2)
 	local list = {}
 	for _, sg in gui:GetChildren() do
-		if rawget(sg, "_c") == "ScreenGui" and sg.Enabled ~= false and (name == "hud_base" or sg.Name ~= "Guia7x") then
+		if rawget(sg, "_c") == "ScreenGui" and sg.Enabled ~= false and (name == "hud_base" or sg.Name ~= "Guia7x") and ((name == "carregando") == (sg.Name == "Carregando")) then
 			table.insert(list, node(sg))
 		end
 	end
 	print("@@UI@@" .. name .. '@@{"w":' .. VW .. ',"h":' .. VH .. ',"guis":[' .. table.concat(list, ",") .. "]}")
 end
 
+dump("carregando")
+-- conta intermediária, para as telas terem conteúdo
+local level = tonumber(SCENE_LEVEL) or 9
+for _, sl in Data.SLOTS do
+	if (sl.hq or 1) <= level + 2 then
+		s.b[sl.id] = s.b[sl.id] or { lvl = 0, acc = 0, at = G.now() }
+		s.b[sl.id].lvl = math.max(s.b[sl.id].lvl or 0, math.min(level, 25))
+	end
+end
+s.troops.inf1, s.troops.tnk1, s.troops.art1 = 3000, 800, 600
+s.gems = 2480
+G.act(s, "build", { slot = "farm2" })
+push()
+frames(6)
 local H = Hud.handlers
 -- tela limpa: sem história, avisos nem faixas
 local function clean(banners: boolean)
