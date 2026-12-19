@@ -140,6 +140,11 @@ do
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(cs[1][1] - 14, 10, cs[1][2] - 14), Vector3.new(cs[1][1], 3, cs[1][2]))
 	dump("decor_c")
 end
+-- estádio da Arena (fora da muralha, a leste)
+workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(246, 70, 40), Vector3.new(246, 0, 128))
+dump("estadio")
+workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(300, 34, 90), Vector3.new(246, 4, 128))
+dump("estadio_perto")
 -- tropas recém-treinadas saindo dos prédios pelas avenidas
 do
 	local City = require(scripts["Client/City"])

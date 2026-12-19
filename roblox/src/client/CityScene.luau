@@ -253,7 +253,8 @@ local function countryside(m)
 		local onRoad = math.abs(z - Scene.AVE_Z) < 12 and x > 150
 		local inLake = (Vector3.new(x, 0, z) - Vector3.new(290, 0, -70)).Magnitude < 70
 		local onRail = z > Scene.RAIL_Z[1] - 8 and z < Scene.RAIL_Z[2] + 8
-		if not onRoad and not inLake and not onRail then
+		local onArena = math.abs(x - 246) < 64 and z > Scene.AVE_Z + 4 and z < 186
+		if not onRoad and not inLake and not onRail and not onArena then
 			B.tree(m, x, z, 6 + r() * 7, r() < 0.45)
 		end
 	end
@@ -431,6 +432,117 @@ local function railway(m)
 	train(m)
 end
 
+-- estádio da Arena de Guerra, fora da muralha a leste (toque abre a Arena)
+Scene.ARENA = Vector3.new(246, 0, 128)
+local function stadium(root: Instance)
+	local m = Instance.new("Model")
+	m.Name = "Arena"
+	m:SetAttribute("Tap", "arena")
+	local c = Scene.ARENA
+	local RX, RZ = 30, 20 -- raios do campo (elipse)
+	-- acesso a partir da avenida
+	road(m, c.X, (Scene.AVE_Z + 3 + c.Z - RZ - 10) / 2, 6, c.Z - RZ - 10 - Scene.AVE_Z - 3, false)
+	-- praça de entrada
+	B.part(m, Vector3.new(30, 0.5, 10), CFrame.new(c.X, 0.45, c.Z - RZ - 13), "#bfb8a6", M.Pavement)
+	-- campo: gramado com faixas, pista de terra em volta e linhas brancas
+	B.part(m, Vector3.new(RX * 2 + 10, 0.4, RZ * 2 + 10), CFrame.new(c.X, 0.2, c.Z), "#a5653d", M.Ground)
+	B.part(m, Vector3.new(0.5, RX * 2 - 2, RZ * 2 - 2), CFrame.new(c.X, 0.5, c.Z) * CFrame.Angles(0, 0, math.pi / 2), "#5e8f3a", M.Grass, Enum.PartType.Cylinder)
+	for i = -3, 3 do
+		local p = B.part(m, Vector3.new(4.2, 0.52, RZ * 1.4), CFrame.new(c.X + i * 8.4, 0.5, c.Z), i % 2 == 0 and "#6a9a40" or "#5e8f3a", M.Grass)
+		p.CastShadow = false
+	end
+	for _, z in { -1, 1 } do
+		local p = B.part(m, Vector3.new(RX * 1.5, 0.56, 0.4), CFrame.new(c.X, 0.52, c.Z + z * RZ * 0.7), "#f2efe6", M.SmoothPlastic)
+		p.CastShadow = false
+	end
+	local ml = B.part(m, Vector3.new(0.4, 0.56, RZ * 1.4), CFrame.new(c.X, 0.52, c.Z), "#f2efe6", M.SmoothPlastic)
+	ml.CastShadow = false
+	-- arquibancadas: 3 degraus em anel, com a torcida em cubos coloridos
+	local r = U.rng(4242)
+	local crowd = { "#c8322b", "#3d5a80", "#e9b949", "#f2efe6", "#56603e", "#7a3b5a", "#d98c3a" }
+	local N = 28
+	for i = 0, N - 1 do
+		local a0 = i / N * math.pi * 2
+		local a1 = (i + 1) / N * math.pi * 2
+		local am = (a0 + a1) / 2
+		local front = math.abs(math.sin(am)) > 0.92 and math.sin(am) < 0 -- abertura da entrada (lado da avenida)
+		if not front then
+			for t = 0, 2 do
+				local rx, rz = RX + 7 + t * 4.2, RZ + 7 + t * 4.2
+				local p0 = Vector3.new(c.X + math.cos(a0) * rx, 0, c.Z + math.sin(a0) * rz)
+				local p1 = Vector3.new(c.X + math.cos(a1) * rx, 0, c.Z + math.sin(a1) * rz)
+				local mid = (p0 + p1) / 2
+				local len = (p1 - p0).Magnitude + 0.6
+				local h = 2.2 + t * 2.4
+				local cf = CFrame.lookAt(mid, p1)
+				B.part(m, Vector3.new(4.4, h, len), cf + Vector3.new(0, h / 2, 0), t % 2 == 0 and "#b9b3a3" or "#a8a292", M.Concrete)
+				-- torcida (alguns lugares vazios)
+				for k = 0, math.floor(len / 1.6) - 1 do
+					if r() < 0.72 then
+						local q = B.part(m, Vector3.new(0.9, 1.1, 0.9), cf * CFrame.new(0, h + 0.55, -len / 2 + 0.8 + k * 1.6), crowd[1 + math.floor(r() * #crowd)], M.SmoothPlastic)
+						q.CastShadow = false
+					end
+				end
+			end
+			-- parede externa com faixa colorida
+			local rx, rz = RX + 19.5, RZ + 19.5
+			local p0 = Vector3.new(c.X + math.cos(a0) * rx, 0, c.Z + math.sin(a0) * rz)
+			local p1 = Vector3.new(c.X + math.cos(a1) * rx, 0, c.Z + math.sin(a1) * rz)
+			local cf = CFrame.lookAt((p0 + p1) / 2, p1)
+			local len = (p1 - p0).Magnitude + 0.6
+			B.part(m, Vector3.new(1.4, 10, len), cf + Vector3.new(0, 5, 0), "#8f8a7c", M.Concrete)
+			local band = B.part(m, Vector3.new(1.5, 1.2, len), cf + Vector3.new(0, 8.6, 0), i % 2 == 0 and "#7a3b5a" or "#e9b949", M.SmoothPlastic)
+			band.CastShadow = false
+			if i % 4 == 0 then
+				B.flag(m, (p0.X + p1.X) / 2, 10, (p0.Z + p1.Z) / 2, 6, i % 8 == 0 and "#c8322b" or "#3d5a80")
+			end
+		end
+	end
+	-- portal da entrada com o nome
+	local gz = c.Z - RZ - 18
+	for _, x in { -7, 7 } do
+		B.box(m, 3, 13, 3, c.X + x, 0, gz, "#8a857a", M.Concrete)
+		B.box(m, 3.6, 0.8, 3.6, c.X + x, 13, gz, "#6f6b62", M.Concrete)
+	end
+	B.box(m, 18, 3, 2.4, c.X, 10, gz, "#7a3b5a", M.Concrete)
+	local sign = B.box(m, 12, 1.6, 0.3, c.X, 10.7, gz - 1.3, "#e9b949", M.Neon)
+	sign.CastShadow = false
+	B.lit(sign)
+	-- holofotes nos 4 cantos (luz e facho à noite)
+	for _, q in { { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } } do
+		local x, z = c.X + q[1] * (RX + 16), c.Z + q[2] * (RZ + 16)
+		B.box(m, 1, 22, 1, x, 0, z, "#4a4a48", M.Metal)
+		B.box(m, 5, 2.6, 1, x, 22, z, "#2e2e2c", M.Metal, math.atan2(q[2], -q[1]) + math.pi / 2)
+		local lamp = B.box(m, 4.4, 2, 0.4, x - q[1] * 0.4, 22.3, z - q[2] * 0.4, "#fff4cc", M.Neon, math.atan2(q[2], -q[1]) + math.pi / 2)
+		lamp.CastShadow = false
+		B.lit(lamp)
+		local beamLen = 30
+		local from = Vector3.new(x, 22, z)
+		local to = Vector3.new(c.X, 0.5, c.Z)
+		local dir = (to - from).Unit
+		local beam = B.part(m, Vector3.new(6, 6, beamLen), CFrame.lookAt(from + dir * beamLen / 2, to), "#fff4cc", M.Neon)
+		beam.CastShadow = false
+		B.nightOnly(beam, 0.88)
+	end
+	-- placar
+	local sx, sz = c.X, c.Z + RZ + 22
+	for _, x in { -6, 6 } do
+		B.box(m, 1, 12, 1, sx + x, 0, sz, "#4a4a48", M.Metal)
+	end
+	B.box(m, 16, 7, 1.2, sx, 10, sz, "#1d2117", M.Metal)
+	local scr = B.box(m, 14.4, 5.4, 0.2, sx, 10.8, sz - 0.7, "#2e6f8f", M.Neon)
+	scr.CastShadow = false
+	B.lit(scr)
+	-- dois blindados em exibição no campo, um de frente para o outro
+	B.tank(m, CFrame.new(c.X - 12, 0.6, c.Z), "#56603e", 1.6)
+	B.tank(m, CFrame.new(c.X + 12, 0.6, c.Z) * CFrame.Angles(0, math.pi, 0), "#7a3b2e", 1.6)
+	-- tribuna de honra
+	B.box(m, 14, 1, 5, c.X, 7.6, c.Z + RZ + 9, "#7a3b5a", M.Fabric)
+	B.box(m, 15, 0.5, 6, c.X, 12, c.Z + RZ + 9, "#e9b949", M.Metal)
+	m.Parent = root
+	return m
+end
+
 function Scene.build(root: Instance)
 	local m = Instance.new("Model")
 	m.Name = "Cenario"
@@ -442,6 +554,7 @@ function Scene.build(root: Instance)
 	railway(m)
 	life(m)
 	m.Parent = root
+	stadium(root)
 	return m
 end
 

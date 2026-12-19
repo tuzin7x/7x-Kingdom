@@ -293,11 +293,18 @@ Cam.onTap = function(part)
 		end
 	elseif kind == "decor" and arg then
 		Panels.open("decor", "Decorações da base", Panels.decorPanel, tonumber(arg))
+	elseif t == "arena" then
+		Hud.handlers.arena()
 	elseif t == "home" then
 		setView("city")
 	end
 end
 City.onSlot = openSlot
+City.onArena = function()
+	if not Panels.isOpen() then
+		Hud.handlers.arena()
+	end
+end
 City.onCollect = function(id: string)
 	task.spawn(Net.act, "collect", { slot = id })
 end
