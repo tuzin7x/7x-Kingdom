@@ -15925,6 +15925,67 @@ function P.reveal(heroId: string, dup: boolean?, medals: number?)
 end
 
 -- ======================================================================
+-- Linha do Tempo: os fatos do Jornal do Front em ordem, de 1914 a 1991
+-- ======================================================================
+local ERA_HEX = { "#8a6d3b", "#56603e", "#3d5a80" }
+function P.timelinePanel(c, s, st)
+	st.era = st.era or 0
+	st.open = st.open or {}
+	-- volta ao museu e filtro por era
+	local tabs = K.row(c, 6)
+	K.button(tabs, "← Museu", "ghost", function()
+		P.open("museum", "Museu de Guerra", P.museumPanel)
+	end)
+	for e = 0, 3 do
+		local name = e == 0 and "Todas" or Data.NEWS_ERA[e]
+		K.button(tabs, name, st.era == e and "gold" or "ghost", function()
+			st.era = e
+			P.refresh()
+		end)
+	end
+	local list = {}
+	for i, h in Data.HISTORY do
+		if st.era == 0 or h.era == st.era then
+			table.insert(list, i)
+		end
+	end
+	table.sort(list, function(a, b)
+		local x, y = Data.HISTORY[a], Data.HISTORY[b]
+		if x.y ~= y.y then
+			return x.y < y.y
+		end
+		if x.m ~= y.m then
+			return x.m < y.m
+		end
+		return x.d < y.d
+	end)
+	K.label(c, string.format("%d fatos · toque num fato para ler", #list), 13, { TextColor3 = K.C.dim })
+	local lastYear = nil
+	for _, i in list do
+		local h = Data.HISTORY[i]
+		local hex = ERA_HEX[h.era] or "#56603e"
+		local col = Color3.fromHex(hex)
+		-- marco do ano
+		if h.y ~= lastYear then
+			lastYear = h.y
+			K.label(c, string.format('<font color="%s">━━━━</font>  %d  <font color="%s">━━━━</font>', hex, h.y, hex), 20, { Font = K.HEAD, TextColor3 = K.C.gold })
+		end
+		local open = st.open[i] == true
+		local card = K.button(c, "", "ghost", function()
+			st.open[i] = not open
+			P.refresh()
+		end, { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = open and Color3.fromHex("#efe5c8") or Color3.fromHex("#2e3326") })
+		K.stroke(card, col, 2, open and 0 or 0.35)
+		K.list(card, 4)
+		local ink = open and Color3.fromHex("#2a2418") or K.C.paper
+		K.label(card, string.format('<font color="%s">●</font>  %s  <b>%02d/%02d/%d</b>  ·  %s', hex, h.ic, h.d, h.m, h.y, h.t), 15, { TextColor3 = ink })
+		if open then
+			K.label(card, h.x, 14, { TextColor3 = Color3.fromHex("#4a3e2a"), Font = Enum.Font.Merriweather })
+		end
+	end
+end
+
+-- ======================================================================
 -- Trégua de Natal: história de 1914, caixa diária com chances e dias de trégua
 -- ======================================================================
 function P.xmasPanel(c, s, st)
@@ -17631,6 +17692,9 @@ function P.museumPanel(c, s, st)
 		end
 	end
 	K.label(head, #parts > 0 and ("Bônus do museu: " .. table.concat(parts, " · ")) or "Encontre relíquias em batalhas para ganhar bônus permanentes.", 13, { TextColor3 = K.C.khaki })
+	K.tag("btn:timeline", K.button(head, "📜 Linha do Tempo 1914–1991", "ghost", function()
+		P.open("timeline", "Linha do Tempo", P.timelinePanel)
+	end))
 	-- relíquia escolhida: história completa
 	local sel = st.sel and Data.RELIC_BY_ID[st.sel]
 	if sel then
