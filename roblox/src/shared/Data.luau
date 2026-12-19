@@ -524,6 +524,47 @@ D.DAILY = {
 	{ id = "scout", text = "Espione 1 alvo no mapa", n = 1, pts = 5 },
 	{ id = "quiz", text = "Responda o quiz da Academia Militar", n = 1, pts = 5 },
 }
+-- ---------- Passe de Guerra (temporada de 28 dias, 30 níveis) ----------
+-- XP do passe vem dos pontos das missões diárias. A trilha grátis é de todos;
+-- a premium é liberada com uma compra por temporada. Recompensas não resgatadas
+-- somem quando a temporada vira.
+D.PASS_DAYS = 28
+D.PASS_LEVELS = 30
+D.PASS_XP = 90 -- XP por nível (o máximo diário das missões é 135)
+D.PASS_LEVEL_GEMS = 100 -- comprar 1 nível com Diamantes
+D.PASS_NAMES = { "Trincheiras", "Blitzkrieg", "Ponte Aérea", "Cortina de Ferro", "Corrida Espacial", "Détente" }
+function D.passReward(lv: number, paid: boolean)
+	if not paid then
+		if lv % 10 == 0 then
+			return { food = 10000 * (lv / 10), steel = 10000 * (lv / 10), items = { token = 1, sp60 = 1 } }
+		elseif lv % 5 == 0 then
+			return { gold = 600 * math.ceil(lv / 10), items = { sp60 = 1 } }
+		elseif lv % 3 == 0 then
+			return { oil = 1500 + 150 * lv, items = { sp15 = 1 } }
+		elseif lv % 2 == 0 then
+			return { steel = 3000 + 300 * lv, items = { sp5 = 2 } }
+		end
+		return { food = 3000 + 300 * lv, items = { sp5 = 1 } }
+	end
+	if lv == D.PASS_LEVELS then
+		return { gems = 500, items = { token = 5, xp5 = 5, sp480 = 2 } }
+	elseif lv % 10 == 0 then
+		return { gems = 300, items = { token = 2, sp480 = 1 } }
+	elseif lv % 5 == 0 then
+		return { gems = 100, items = { xp5 = 2, sp60 = 2 } }
+	elseif lv % 2 == 0 then
+		return { gems = 50, items = { sp15 = 2 } }
+	end
+	return { gems = 50, items = { xp1 = 2 } }
+end
+
+-- ---------- Cartão Mensal de Suprimentos ----------
+-- Compra: Diamantes na hora e, por 30 dias, um resgate diário.
+D.CARD_DAYS = 30
+D.CARD_RENEW_DAYS = 3 -- pode renovar quando faltam 3 dias ou menos (os dias se somam)
+D.CARD_NOW = { gems = 300 }
+D.CARD_DAILY = { gems = 100, items = { sp15 = 1 } }
+
 -- ---------- Roleta de Suprimentos (1 giro grátis por dia; giros extras custam Diamantes) ----------
 -- pesos somam 100: o peso é a chance em %, mostrada na tela
 D.WHEEL = {

@@ -170,6 +170,8 @@ function G.migrate(s)
 	s.scouts = s.scouts or {}
 	s.quiz = s.quiz or { day = -1, i = 0, right = 0 }
 	s.wheel = s.wheel or { day = -1, free = false, paid = 0 }
+	s.pass = s.pass or { season = -1, xp = 0, prem = false, free = {}, paid = {} }
+	s.card = s.card or { last = -1, got = -1 }
 	s.intel = s.intel or {}
 	if not s.mail then
 		s.mail = {}
@@ -2080,6 +2082,18 @@ function G.canBuy(s, key: string): string?
 	end
 	if p.kind == "gems" then
 		return nil
+	elseif p.kind == "card" then
+		local left = G.cardDaysLeft(s)
+		if left > Data.CARD_RENEW_DAYS then
+			return "Cartão ativo por mais " .. left .. " dias"
+		end
+		return nil
+	elseif p.kind == "pass" then
+		G.passReset(s)
+		if s.pass.prem then
+			return "Premium já ativo nesta temporada"
+		end
+		return nil
 	end
 	if (s.bought[key] or 0) > 0 then
 		return "Já comprado"
@@ -2125,6 +2139,59 @@ function G.activeHqOffers(s)
 	return out
 end
 
+-- ---------- Cartão Mensal ----------
+-- dias de resgate que ainda restam, contando hoje
+function G.cardDaysLeft(s): number
+	return math.max(0, (s.card and s.card.last or -1) - G.dayNum() + 1)
+end
+function G.cardReady(s): boolean
+	return G.cardDaysLeft(s) > 0 and s.card.got ~= G.dayNum()
+end
+
+-- ---------- Passe de Guerra ----------
+function G.passSeason(t: number?): number
+	return math.floor(G.dayNum(t) / Data.PASS_DAYS)
+end
+function G.passName(season: number): string
+	return Data.PASS_NAMES[season % #Data.PASS_NAMES + 1]
+end
+function G.passReset(s)
+	local se = G.passSeason()
+	if s.pass.season ~= se then
+		s.pass = { season = se, xp = 0, prem = false, free = {}, paid = {} }
+	end
+end
+function G.passLeft(): number
+	return (G.passSeason() + 1) * Data.PASS_DAYS * 86400 - G.now()
+end
+function G.passLevel(s): number
+	G.passReset(s)
+	return math.min(Data.PASS_LEVELS, math.floor(s.pass.xp / Data.PASS_XP))
+end
+function G.passXp(s, n: number)
+	G.passReset(s)
+	local before = G.passLevel(s)
+	s.pass.xp = math.min(Data.PASS_LEVELS * Data.PASS_XP, s.pass.xp + n)
+	local after = G.passLevel(s)
+	if after > before then
+		emit(s, "Passe de Guerra: nível " .. after .. "!", "good")
+	end
+end
+-- recompensas prontas para resgatar (grátis + premium, se ativo)
+function G.passReady(s): number
+	local lv = G.passLevel(s)
+	local n = 0
+	for i = 1, lv do
+		if not s.pass.free[tostring(i)] then
+			n += 1
+		end
+		if s.pass.prem and not s.pass.paid[tostring(i)] then
+			n += 1
+		end
+	end
+	return n
+end
+
 -- Entrega uma compra (chamado pelo servidor depois do ProcessReceipt).
 -- Idempotente pelo receiptId. Se a oferta não puder mais ser entregue,
 -- o jogador recebe o valor em Diamantes (nunca perde a compra).
@@ -2151,6 +2218,15 @@ function G.grantProduct(s, key: string, receiptId: string?)
 		local g = p.gems * (first and 2 or 1)
 		s.gems += g
 		summary = p.name .. ": +" .. U.fmt(g) .. " Diamantes" .. (first and " (1ª compra em dobro!)" or "")
+	elseif p.kind == "card" then
+		local today = G.dayNum()
+		s.card.last = math.max(s.card.last, today - 1) + Data.CARD_DAYS
+		G.give(s, Data.CARD_NOW)
+		summary = p.name .. " ativo por " .. G.cardDaysLeft(s) .. " dias: +" .. Data.CARD_NOW.gems .. " Diamantes agora"
+	elseif p.kind == "pass" then
+		G.passReset(s)
+		s.pass.prem = true
+		summary = "Passe de Guerra Premium liberado nesta temporada!"
 	else
 		G.give(s, p.give)
 		summary = p.name .. " entregue!"
@@ -2799,7 +2875,8 @@ A.claimDaily = function(s, a)
 		return "Missão ainda não cumprida"
 	end
 	s.daily.done[d.id] = true
-	emit(s, "Missão diária: +" .. d.pts .. " pontos de atividade", "good")
+	emit(s, "Missão diária: +" .. d.pts .. " pontos de atividade e de Passe", "good")
+	G.passXp(s, d.pts)
 	return nil
 end
 A.claimDailyChest = function(s, a)
@@ -3050,6 +3127,89 @@ A.wheel = function(s, a)
 	return nil, { i = i }
 end
 
+A.claimCard = function(s, _a)
+	if G.cardDaysLeft(s) <= 0 then
+		return "Cartão Mensal inativo"
+	end
+	if s.card.got == G.dayNum() then
+		return "Já resgatado hoje"
+	end
+	s.card.got = G.dayNum()
+	G.give(s, Data.CARD_DAILY)
+	emit(s, "Cartão Mensal: +" .. Data.CARD_DAILY.gems .. " Diamantes (" .. G.cardDaysLeft(s) - 1 .. " dias restantes)", "good")
+	return nil, { rew = Data.CARD_DAILY }
+end
+local function passGrab(s, lv: number, paid: boolean, out)
+	local box = paid and s.pass.paid or s.pass.free
+	local key = tostring(lv)
+	if box[key] then
+		return "Já resgatado"
+	end
+	box[key] = true
+	local rew = Data.passReward(lv, paid)
+	G.give(s, rew)
+	for r, v in rew do
+		if r == "items" then
+			out.items = out.items or {}
+			for it, n in v do
+				out.items[it] = (out.items[it] or 0) + n
+			end
+		else
+			out[r] = (out[r] or 0) + v
+		end
+	end
+	return nil
+end
+A.passClaim = function(s, a)
+	G.passReset(s)
+	if a.all then
+		local out = {}
+		local n = 0
+		local lv = G.passLevel(s)
+		for i = 1, lv do
+			if passGrab(s, i, false, out) == nil then
+				n += 1
+			end
+			if s.pass.prem and passGrab(s, i, true, out) == nil then
+				n += 1
+			end
+		end
+		if n == 0 then
+			return "Nada para resgatar"
+		end
+		emit(s, "Passe de Guerra: " .. n .. " recompensas resgatadas!", "good")
+		return nil, { rew = out }
+	end
+	if not isInt(a.lv, 1, Data.PASS_LEVELS) then
+		return "Inválido"
+	end
+	if a.lv > G.passLevel(s) then
+		return "Nível do passe ainda não alcançado"
+	end
+	local paid = a.paid == true
+	if paid and not s.pass.prem then
+		return "Precisa do Passe Premium"
+	end
+	local out = {}
+	local err = passGrab(s, a.lv, paid, out)
+	if err then
+		return err
+	end
+	emit(s, "Passe de Guerra: recompensa do nível " .. a.lv .. " resgatada!", "good")
+	return nil, { rew = out }
+end
+A.passBuyLevel = function(s, _a)
+	G.passReset(s)
+	if G.passLevel(s) >= Data.PASS_LEVELS then
+		return "Passe já no nível máximo"
+	end
+	if s.gems < Data.PASS_LEVEL_GEMS then
+		return "Diamantes insuficientes"
+	end
+	s.gems -= Data.PASS_LEVEL_GEMS
+	G.passXp(s, Data.PASS_XP)
+	return nil
+end
 A.readReports = function(s)
 	s.unread = 0
 	return nil

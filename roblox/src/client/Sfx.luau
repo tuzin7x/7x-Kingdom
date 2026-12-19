@@ -39,7 +39,7 @@ local ON_ACT = {
 	claimQuest = "reward", claimDaily = "reward", claimDailyChest = "reward", claimAch = "fanfare", claimEvent = "fanfare",
 	claimMail = "reward", claimAllMail = "reward", claimGift = "reward", claimLogin = "reward", claimVipChest = "reward",
 	speedItem = "good", speedGems = "good", freeFinish = "good", heroXp = "good", starUp = "fanfare", talent = "good", equip = "build", recall = "march",
-	askHelp = "tab", joinAlliance = "fanfare", quiz = "tab", wheel = "coin",
+	askHelp = "tab", joinAlliance = "fanfare", quiz = "tab", wheel = "coin", passClaim = "coin", passBuyLevel = "good", claimCard = "coin",
 }
 
 local folder = Instance.new("SoundGroup")

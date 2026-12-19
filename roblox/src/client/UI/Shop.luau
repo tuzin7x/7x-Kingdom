@@ -88,7 +88,7 @@ end
 function S.shopPanel(c, s, st, tab: string?)
 	st.tab = st.tab or tab or "gems"
 	local tabs = K.row(c, 8)
-	for _, t in { { "gems", "💎 Diamantes" }, { "hq", "Ofertas do QG" }, { "vip", "VIP" }, { "lawrence", "Lawrence" } } do
+	for _, t in { { "gems", "💎 Diamantes" }, { "pass", "🎖️ Passe" }, { "hq", "Ofertas do QG" }, { "vip", "VIP" }, { "lawrence", "Lawrence" } } do
 		K.button(tabs, t[2], st.tab == t[1] and "gold" or "ghost", function()
 			st.tab = t[1]
 			Panels.refresh()
@@ -153,7 +153,249 @@ function S.shopPanel(c, s, st, tab: string?)
 		end
 	elseif st.tab == "lawrence" then
 		S.lawrenceBlock(c, s)
+	elseif st.tab == "pass" then
+		S.cardBlock(c, s)
+		S.passPanel(c, s, st)
 	end
+end
+
+-- ---------- Cartão Mensal de Suprimentos ----------
+function S.cardBlock(c, s)
+	local p = Products.byKey.card_month
+	local card = K.frame(c, { Size = UDim2.new(1, 0, 0, 112), BackgroundColor3 = Color3.new(1, 1, 1) })
+	K.corner(card, 12)
+	K.new("UIGradient", { Rotation = 0, Color = ColorSequence.new(Color3.fromHex("#2c4a5e"), Color3.fromHex("#1d2a22")) }, card)
+	K.stroke(card, K.C.gem, 1.5, 0.4)
+	-- cartão desenhado
+	local art = K.new("Frame", { Position = UDim2.fromOffset(14, 16), Size = UDim2.fromOffset(120, 80), BackgroundColor3 = Color3.new(1, 1, 1), Rotation = -6 }, card)
+	K.corner(art, 10)
+	K.new("UIGradient", { Rotation = 35, Color = ColorSequence.new(Color3.fromHex("#9fe3ff"), Color3.fromHex("#3d6f9a")) }, art)
+	K.stroke(art, Color3.fromHex("#e8fbff"), 2, 0.2)
+	K.new("TextLabel", { Position = UDim2.fromOffset(8, 4), Size = UDim2.new(1, -16, 0, 20), BackgroundTransparency = 1, Text = "SUPRIMENTOS", Font = K.HEAD, TextSize = 14, TextColor3 = K.C.ink, TextXAlignment = Enum.TextXAlignment.Left }, art)
+	K.new("TextLabel", { Position = UDim2.fromOffset(8, 26), Size = UDim2.new(1, -16, 0, 30), BackgroundTransparency = 1, Text = "💎 ×30", Font = K.HEAD, TextSize = 24, TextColor3 = Color3.new(1, 1, 1), TextXAlignment = Enum.TextXAlignment.Left }, art)
+	K.new("Frame", { Position = UDim2.fromOffset(8, 60), Size = UDim2.fromOffset(26, 14), BackgroundColor3 = K.C.gold }, art)
+	local left = G.cardDaysLeft(s)
+	local info = K.frame(card, { Position = UDim2.fromOffset(150, 10), Size = UDim2.new(1, -366, 1, -20), BackgroundTransparency = 1 })
+	K.list(info, 2)
+	K.label(info, "<b>Cartão Mensal de Suprimentos</b>", 19, { Font = K.HEAD, TextColor3 = K.C.gem })
+	K.label(info, "+" .. Data.CARD_NOW.gems .. " 💎 na hora e, por " .. Data.CARD_DAYS .. " dias, +" .. Data.CARD_DAILY.gems .. " 💎 e 1 Aceleração 15 min todo dia.", 13, { TextColor3 = K.C.paper })
+	local total = Data.CARD_NOW.gems + Data.CARD_DAILY.gems * Data.CARD_DAYS
+	K.label(info, left > 0 and ("✅ Ativo: <b>" .. left .. " dias</b> de resgate restantes") or ("Total: <b>" .. U.fmt(total) .. " 💎</b> · +" .. Products.vipPoints(p.robux) .. " pontos VIP"), 13, { TextColor3 = left > 0 and Color3.fromHex("#9be07a") or K.C.gold })
+	local col = K.frame(card, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(186, 90), BackgroundTransparency = 1 })
+	K.list(col, 6, false, Enum.HorizontalAlignment.Right)
+	if left > 0 then
+		local ready = G.cardReady(s)
+		local cb = K.button(col, ready and ("Resgatar hoje · 💎" .. Data.CARD_DAILY.gems) or "Resgatado ✔ volte amanhã", ready and "green" or "ghost", function()
+			Panels.act("claimCard", {})
+		end, { Size = UDim2.fromOffset(186, 40) })
+		K.tag("btn:card-claim", cb)
+		if ready then
+			K.glow(cb)
+		else
+			K.disable(cb)
+		end
+	end
+	local err = G.canBuy(s, p.key)
+	local bb = K.button(col, left > 0 and ("Renovar · " .. price(p)) or price(p), "gem", function()
+		Net.buy(p.key)
+		task.wait(0.3)
+		Panels.refresh()
+	end, { Size = UDim2.fromOffset(186, 40) })
+	K.tag("btn:card-buy", bb)
+	if err then
+		K.disable(bb, "🔒 renova com " .. Data.CARD_RENEW_DAYS .. " dias ou menos")
+	elseif left <= 0 then
+		K.glow(bb)
+	end
+end
+
+-- ---------- Passe de Guerra ----------
+local COL = 100
+-- recompensa como lista (ícone, texto), na ordem: Diamantes, recursos, itens
+local function rewardEntries(rew)
+	local out = {}
+	for _, res in { "gems", "food", "steel", "oil", "gold" } do
+		if rew[res] and rew[res] > 0 then
+			table.insert(out, { Data.RES_ICON[res], U.fmt(rew[res]) })
+		end
+	end
+	local keys = {}
+	for k in rew.items or {} do
+		table.insert(keys, k)
+	end
+	table.sort(keys, function(x, y)
+		return (Data.ITEMS[x].order or 0) < (Data.ITEMS[y].order or 0)
+	end)
+	for _, k in keys do
+		local it = Data.ITEMS[k]
+		local n = rew.items[k]
+		table.insert(out, { K.itemIcon(it), K.shortItem(it) .. (n > 1 and (" ×" .. n) or "") })
+	end
+	return out
+end
+
+local function passCell(parent, x: number, y: number, rew, state: string, paid: boolean, onClaim)
+	-- state: "got" (resgatado), "ready" (pronto), "locked" (premium sem compra), "far" (nível não alcançado)
+	local cell = K.new("TextButton", { Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(COL - 8, 116), BackgroundColor3 = Color3.new(1, 1, 1), Text = "", AutoButtonColor = false }, parent)
+	K.corner(cell, 10)
+	local top = paid and Color3.fromHex("#6a5320") or Color3.fromHex("#3d4630")
+	local bot = paid and Color3.fromHex("#2a2214") or Color3.fromHex("#1f2418")
+	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(top, bot) }, cell)
+	K.stroke(cell, paid and K.C.gold or K.C.khaki, state == "ready" and 2 or 1, state == "ready" and 0 or 0.6)
+	local list = rewardEntries(rew)
+	local main = list[1]
+	if main then
+		K.new("TextLabel", { Position = UDim2.fromOffset(0, 6), Size = UDim2.new(1, 0, 0, 32), BackgroundTransparency = 1, Text = main[1], TextSize = 28 }, cell)
+		K.new("TextLabel", { Position = UDim2.fromOffset(2, 38), Size = UDim2.new(1, -4, 0, 22), BackgroundTransparency = 1, Text = main[2], Font = K.HEAD, TextSize = 19, TextColor3 = paid and K.C.gold or K.C.paper, TextScaled = #main[2] > 8 }, cell)
+	end
+	if list[2] then
+		local sub = K.new("TextLabel", { Position = UDim2.fromOffset(4, 62), Size = UDim2.new(1, -8, 0, 16), BackgroundTransparency = 1, Text = list[2][1] .. " " .. list[2][2], Font = K.BOLD, TextScaled = true, TextColor3 = K.C.khaki }, cell)
+		K.new("UITextSizeConstraint", { MaxTextSize = 13 }, sub)
+	end
+	if #list > 2 then
+		-- mais prêmios: selo "+N" no canto
+		local more = K.new("TextLabel", { Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(28, 18), BackgroundColor3 = K.C.red, Text = "+" .. (#list - 2), Font = K.BOLD, TextSize = 12, TextColor3 = K.C.paper, ZIndex = 3 }, cell)
+		K.corner(more, 6)
+	end
+	if state == "got" or state == "far" or state == "locked" then
+		local veil = K.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = K.C.ink, BackgroundTransparency = state == "far" and 0.55 or 0.3, ZIndex = 4 }, cell)
+		K.corner(veil, 10)
+		local mark = state == "got" and "✔" or (state == "locked" and "🔒" or "")
+		if mark ~= "" then
+			local m = K.new("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -2, 0, 2), Size = UDim2.fromOffset(30, 30), BackgroundColor3 = state == "got" and K.C.green or K.C.ink, Text = mark, Font = K.BOLD, TextSize = 18, TextColor3 = state == "got" and K.C.paper or K.C.gold, ZIndex = 5 }, veil)
+			K.round(m)
+		end
+	end
+	if state == "ready" then
+		K.glow(cell)
+		local tag = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -4), Size = UDim2.fromOffset(76, 20), BackgroundColor3 = K.C.green, Text = "RESGATAR", Font = K.BOLD, TextSize = 11, TextColor3 = K.C.paper, ZIndex = 5 }, cell)
+		K.corner(tag, 6)
+		cell.Activated:Connect(onClaim)
+	end
+	return cell
+end
+
+function S.passPanel(c, s, st)
+	G.passReset(s)
+	local ps = s.pass
+	local lv = G.passLevel(s)
+	local maxLv = Data.PASS_LEVELS
+	local ready = G.passReady(s)
+	-- cabeçalho: medalha com o nível, temporada, barra de XP e compra do premium
+	local head = K.frame(c, { Size = UDim2.new(1, 0, 0, 130), BackgroundColor3 = Color3.new(1, 1, 1) })
+	K.corner(head, 12)
+	K.new("UIGradient", { Rotation = 0, Color = ColorSequence.new(Color3.fromHex("#5a4520"), Color3.fromHex("#1c2015")) }, head)
+	K.stroke(head, K.C.gold, 1.5, 0.3)
+	local medal = K.new("Frame", { Position = UDim2.fromOffset(16, 14), Size = UDim2.fromOffset(100, 100), BackgroundColor3 = Color3.new(1, 1, 1) }, head)
+	K.round(medal)
+	K.new("UIGradient", { Rotation = 45, Color = ColorSequence.new(Color3.fromHex("#ffe08a"), Color3.fromHex("#8a6a22")) }, medal)
+	K.stroke(medal, K.C.ink, 2, 0.2)
+	local inner = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(80, 80), BackgroundColor3 = Color3.fromHex("#2a3122") }, medal)
+	K.round(inner)
+	K.new("TextLabel", { Position = UDim2.fromOffset(0, 8), Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1, Text = tostring(lv), Font = K.HEAD, TextSize = 40, TextColor3 = K.C.gold }, inner)
+	K.new("TextLabel", { Position = UDim2.fromOffset(0, 50), Size = UDim2.new(1, 0, 0, 16), BackgroundTransparency = 1, Text = "NÍVEL", Font = K.BOLD, TextSize = 12, TextColor3 = K.C.khaki }, inner)
+	local mid = K.frame(head, { Position = UDim2.fromOffset(132, 12), Size = UDim2.new(1, -360, 1, -24), BackgroundTransparency = 1 })
+	K.list(mid, 4)
+	K.label(mid, "<b>PASSE DE GUERRA</b>" .. (ps.prem and '  <font color="#ffd76a">★ PREMIUM</font>' or ""), 24, { Font = K.HEAD, TextColor3 = K.C.gold })
+	K.label(mid, "Temporada <b>" .. G.passName(ps.season) .. "</b> · termina em " .. U.fmtTime(G.passLeft()), 13, { TextColor3 = K.C.paper })
+	local cur = lv >= maxLv and Data.PASS_XP or ps.xp - lv * Data.PASS_XP
+	K.bar(mid, cur / Data.PASS_XP, K.C.gold, 12)
+	K.label(mid, lv >= maxLv and "Nível máximo alcançado!" or (cur .. " / " .. Data.PASS_XP .. " XP para o nível " .. (lv + 1) .. " · XP vem das missões diárias"), 12, { TextColor3 = K.C.khaki })
+	local col = K.frame(head, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(210, 106), BackgroundTransparency = 1 })
+	K.list(col, 6, false, Enum.HorizontalAlignment.Right)
+	local pp = Products.byKey.pass_war
+	if not ps.prem then
+		local bb = K.button(col, "Liberar Premium · " .. price(pp), "gold", function()
+			Net.buy(pp.key)
+			task.wait(0.3)
+			Panels.refresh()
+		end, { Size = UDim2.fromOffset(210, 44), TextSize = 16 })
+		K.tag("btn:pass-buy", bb)
+		K.glow(bb)
+	else
+		local badge = K.new("TextLabel", { Size = UDim2.fromOffset(210, 44), BackgroundColor3 = Color3.fromHex("#3a2f16"), Text = "★ Premium ativo", Font = K.HEAD, TextSize = 18, TextColor3 = K.C.gold }, col)
+		K.corner(badge, 10)
+		K.stroke(badge, K.C.gold, 1.5, 0.2)
+	end
+	local lb = K.button(col, "+1 nível · 💎 " .. Data.PASS_LEVEL_GEMS, "ghost", function()
+		Panels.act("passBuyLevel", {})
+	end, { Size = UDim2.fromOffset(210, 36), TextSize = 14 })
+	K.tag("btn:pass-level", lb)
+	if lv >= maxLv then
+		K.disable(lb)
+	elseif s.gems < Data.PASS_LEVEL_GEMS then
+		K.disable(lb, "💎 insuficientes")
+	end
+	-- resumo do premium e resgatar tudo
+	local bar = K.frame(c, { Size = UDim2.new(1, 0, 0, 40), BackgroundTransparency = 1 })
+	local premTotal = { gems = 0, items = {} }
+	for i = 1, maxLv do
+		local r = Data.passReward(i, true)
+		premTotal.gems += r.gems or 0
+		for k, n in r.items or {} do
+			premTotal.items[k] = (premTotal.items[k] or 0) + n
+		end
+	end
+	K.label(bar, "Trilha premium: <b>" .. U.fmt(premTotal.gems) .. " 💎</b>, " .. premTotal.items.token .. " Ordens de Convocação, " .. premTotal.items.xp5 .. " Diários de Campanha e mais", 13, { TextColor3 = K.C.khaki, Size = UDim2.new(1, -200, 1, 0), AutomaticSize = Enum.AutomaticSize.None, TextYAlignment = Enum.TextYAlignment.Center, TextWrapped = true })
+	local ab = K.button(bar, ready > 0 and ("Resgatar tudo (" .. ready .. ")") or "Nada para resgatar", ready > 0 and "green" or "ghost", function()
+		Panels.act("passClaim", { all = true })
+	end, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0), Size = UDim2.fromOffset(190, 38) })
+	K.tag("btn:pass-all", ab)
+	if ready > 0 then
+		K.glow(ab)
+	else
+		K.disable(ab)
+	end
+	-- trilha: grátis em cima, nível no meio, premium embaixo
+	local track = K.frame(c, { Size = UDim2.new(1, 0, 0, 300), BackgroundColor3 = Color3.fromHex("#161a12"), BackgroundTransparency = 0.2 })
+	K.corner(track, 12)
+	local labels = K.frame(track, { Size = UDim2.new(0, 78, 1, 0), BackgroundTransparency = 1 })
+	local function side(y: number, text: string, color: Color3)
+		local l = K.new("TextLabel", { Position = UDim2.fromOffset(6, y), Size = UDim2.fromOffset(68, 116), BackgroundColor3 = Color3.fromHex("#20261a"), Text = text, Font = K.HEAD, TextSize = 15, TextColor3 = color, TextWrapped = true }, labels)
+		K.corner(l, 10)
+		K.stroke(l, color, 1, 0.5)
+	end
+	side(10, "GRÁTIS", K.C.khaki)
+	side(174, ps.prem and "PREMIUM ★" or "PREMIUM 🔒", K.C.gold)
+	local sc = K.new("ScrollingFrame", { Name = "PassTrack", Position = UDim2.fromOffset(80, 0), Size = UDim2.new(1, -84, 1, 0), BackgroundTransparency = 1, BorderSizePixel = 0,
+		CanvasSize = UDim2.fromOffset(maxLv * COL + 8, 0), ScrollingDirection = Enum.ScrollingDirection.X, ScrollBarThickness = 6, ScrollBarImageColor3 = K.C.gold, ElasticBehavior = Enum.ElasticBehavior.Never }, track)
+	-- linha do progresso
+	local lineY = 150
+	K.new("Frame", { Position = UDim2.fromOffset(COL / 2, lineY - 3), Size = UDim2.fromOffset((maxLv - 1) * COL, 6), BackgroundColor3 = Color3.fromHex("#3a3f30"), BorderSizePixel = 0 }, sc)
+	local fillW = math.clamp((lv - 1) * COL + (lv < maxLv and lv >= 1 and (cur / Data.PASS_XP) * COL or 0), 0, (maxLv - 1) * COL)
+	if lv == 0 then
+		fillW = 0
+	end
+	K.new("Frame", { Position = UDim2.fromOffset(COL / 2, lineY - 3), Size = UDim2.fromOffset(fillW, 6), BackgroundColor3 = K.C.gold, BorderSizePixel = 0 }, sc)
+	for i = 1, maxLv do
+		local x = (i - 1) * COL + 4
+		local key = tostring(i)
+		local reached = i <= lv
+		local fState = not reached and "far" or (ps.free[key] and "got" or "ready")
+		local pState = not reached and "far" or (not ps.prem and "locked" or (ps.paid[key] and "got" or "ready"))
+		if not reached and not ps.prem then
+			pState = "locked"
+		end
+		local fc = passCell(sc, x, 10, Data.passReward(i, false), fState, false, function()
+			Panels.act("passClaim", { lv = i })
+		end)
+		K.tag("btn:pass-f" .. i, fc)
+		local pc = passCell(sc, x, 174, Data.passReward(i, true), pState, true, function()
+			Panels.act("passClaim", { lv = i, paid = true })
+		end)
+		K.tag("btn:pass-p" .. i, pc)
+		local big = i % 10 == 0
+		local node = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x + (COL - 8) / 2, lineY), Size = UDim2.fromOffset(big and 38 or 30, big and 38 or 30), BackgroundColor3 = reached and K.C.gold or Color3.fromHex("#3a3f30"),
+			Text = tostring(i), Font = K.HEAD, TextSize = big and 18 or 15, TextColor3 = reached and K.C.ink or K.C.dim, ZIndex = 2 }, sc)
+		K.round(node)
+		K.stroke(node, reached and Color3.fromHex("#fff0b0") or K.C.ink, big and 2.5 or 1.5, 0.1)
+	end
+	-- começa mostrando o nível atual; depois mantém a rolagem do jogador entre atualizações
+	local maxX = math.max(0, maxLv * COL + 8 - 600)
+	sc.CanvasPosition = Vector2.new(st.passX or math.clamp((lv - 2) * COL, 0, maxX), 0)
+	sc:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+		st.passX = sc.CanvasPosition.X
+	end)
 end
 
 function S.vipBlock(c, s)

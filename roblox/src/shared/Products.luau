@@ -110,6 +110,10 @@ for i, pk in P.LAWRENCE do
 	add({ key = "law_" .. i, kind = "lawrence", step = i, vip = pk.vip, robux = pk.robux, name = "Campanha do Deserto " .. i .. "/7", unlock = pk.unlock, medals = pk.medals, give = pk.give })
 end
 
+-- ---------- Cartão Mensal e Passe de Guerra ----------
+add({ key = "card_month", kind = "card", robux = 400, name = "Cartão Mensal de Suprimentos" })
+add({ key = "pass_war", kind = "pass", robux = 800, name = "Passe de Guerra · Premium" })
+
 function P.idFor(key: string): number
 	return P.PRODUCT_IDS[key] or 0
 end

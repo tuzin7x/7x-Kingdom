@@ -706,6 +706,77 @@ do
 	ok(G.wheelReady(s) == 1 and G.wheelState(s).paid == 0, "renova no dia seguinte")
 end
 
+-- Passe de Guerra
+do
+	for lv = 1, Data.PASS_LEVELS do
+		for _, paid in { false, true } do
+			local r = Data.passReward(lv, paid)
+			for k in r.items or {} do
+				ok(Data.ITEMS[k] ~= nil, "item do passe existe: " .. k)
+			end
+			if paid then
+				ok((r.gems or 0) > 0, "premium nível " .. lv .. " dá Diamantes")
+			end
+		end
+	end
+	local s = G.newState("Passe", 91)
+	ok(G.passLevel(s) == 0 and G.passReady(s) == 0, "passe começa no nível 0")
+	ok(act(s, "passClaim", { lv = 1 }) ~= nil, "nível não alcançado não resgata")
+	G.passXp(s, Data.PASS_XP * 2 + 10)
+	ok(G.passLevel(s) == 2 and G.passReady(s) == 2, "XP vira nível (só trilha grátis pronta)")
+	local f0 = s.res.food
+	ok(act(s, "passClaim", { lv = 1 }) == nil and s.res.food > f0, "resgata grátis do nível 1")
+	ok(act(s, "passClaim", { lv = 1 }) ~= nil, "não resgata duas vezes")
+	ok(act(s, "passClaim", { lv = 1, paid = true }) ~= nil, "premium exige compra")
+	ok(G.canBuy(s, "pass_war") == nil, "pode comprar o premium")
+	G.grantProduct(s, "pass_war", "rc-pass-1")
+	ok(s.pass.prem and G.canBuy(s, "pass_war") ~= nil, "premium ativo bloqueia nova compra")
+	local g0 = s.gems
+	local e, r = act(s, "passClaim", { all = true })
+	ok(e == nil and r.rew.gems == 100 and s.gems == g0 + 100, "resgatar tudo: premium 1 e 2 + grátis 2")
+	ok(G.passReady(s) == 0, "nada pendente")
+	s.gems = Data.PASS_LEVEL_GEMS
+	ok(act(s, "passBuyLevel", {}) == nil and G.passLevel(s) == 3 and s.gems == 0, "compra nível com Diamantes")
+	ok(act(s, "passBuyLevel", {}) ~= nil, "sem Diamantes, sem nível")
+	G.passXp(s, 999999)
+	ok(G.passLevel(s) == Data.PASS_LEVELS, "XP limitado ao nível máximo")
+	s.gems = 9999
+	ok(act(s, "passBuyLevel", {}) ~= nil, "não passa do nível máximo")
+	-- missão diária dá XP do passe
+	local x0 = s.pass.xp
+	G.passXp(s, -s.pass.xp)
+	s.daily.prog.collect = 99
+	ok(act(s, "claimDaily", { id = "collect" }) == nil and s.pass.xp == 10, "missão diária soma XP no passe")
+	-- temporada nova zera tudo
+	adv(Data.PASS_DAYS * 86400)
+	ok(G.passLevel(s) == 0 and not s.pass.prem, "temporada nova recomeça o passe")
+	ok(G.passLeft() > 0 and G.passLeft() <= Data.PASS_DAYS * 86400, "tempo restante da temporada")
+	ok(G.passName(0) ~= nil and G.passName(7) ~= nil, "temporadas com nome")
+	local _ = x0
+end
+
+-- Cartão Mensal
+do
+	local s = G.newState("Cartao", 92)
+	ok(G.cardDaysLeft(s) == 0 and not G.cardReady(s), "sem cartão no início")
+	ok(act(s, "claimCard", {}) ~= nil, "sem cartão, sem resgate")
+	local g0 = s.gems
+	G.grantProduct(s, "card_month", "rc-card-1")
+	ok(s.gems == g0 + Data.CARD_NOW.gems, "Diamantes na hora")
+	ok(G.cardDaysLeft(s) == Data.CARD_DAYS and G.cardReady(s), "30 dias de resgate")
+	ok(G.canBuy(s, "card_month") ~= nil, "não renova com muitos dias restantes")
+	ok(act(s, "claimCard", {}) == nil and s.gems == g0 + Data.CARD_NOW.gems + Data.CARD_DAILY.gems, "resgate diário")
+	ok(act(s, "claimCard", {}) ~= nil and not G.cardReady(s), "um resgate por dia")
+	adv(86400)
+	ok(G.cardReady(s) and G.cardDaysLeft(s) == Data.CARD_DAYS - 1, "dia seguinte libera")
+	adv(86400 * (Data.CARD_DAYS - Data.CARD_RENEW_DAYS - 1))
+	ok(G.cardDaysLeft(s) == Data.CARD_RENEW_DAYS and G.canBuy(s, "card_month") == nil, "renova nos últimos dias")
+	G.grantProduct(s, "card_month", "rc-card-2")
+	ok(G.cardDaysLeft(s) == Data.CARD_RENEW_DAYS + Data.CARD_DAYS, "renovação soma os dias")
+	adv(86400 * 40)
+	ok(G.cardDaysLeft(s) == 0 and act(s, "claimCard", {}) ~= nil, "cartão expira")
+end
+
 -- todos os produtos válidos
 for _, p in P.list do
 	ok(p.robux > 0 and p.name ~= nil, "produto " .. p.key)

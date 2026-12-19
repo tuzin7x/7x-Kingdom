@@ -22,6 +22,7 @@ local offersBtn, offersTime, vipBtn, loginDot, repDot, navViewText, navViewIcon
 local missionDot, mailDot
 local eventIcon, eventTime, eventDot
 local wheelDot
+local passDot
 local toastsFrame, alertFrame, alertText, worldHud, coordsLabel
 local avatarId = ""
 
@@ -183,8 +184,8 @@ function H.init()
 	K.tag("quest", questBox)
 
 	-- atalhos laterais
-	-- duas fileiras de 5, alinhadas à direita (cabe em celular deitado)
-	local side = K.new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 106), Size = UDim2.fromOffset(5 * 58 + 4 * 4, 2 * 62 + 4), BackgroundTransparency = 1 }, root)
+	-- duas fileiras de 6, alinhadas à direita (cabe em celular deitado)
+	local side = K.new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 106), Size = UDim2.fromOffset(6 * 58 + 5 * 4, 2 * 62 + 4), BackgroundTransparency = 1 }, root)
 	local sg = K.grid(side, 58, 62, 4)
 	sg.HorizontalAlignment = Enum.HorizontalAlignment.Right
 	local shopB = sideButton(side, "💎", "Loja", "#2f5f7a", function()
@@ -199,6 +200,11 @@ function H.init()
 		fire("shop", "vip")
 	end)
 	vipBtn = vtl
+	local pb, _, _, pd = sideButton(side, "🎖️", "Passe", "#8a6a22", function()
+		fire("shop", "pass")
+	end)
+	passDot = pd
+	K.tag("side:pass", pb)
 	local cb = sideButton(side, "🗡️", "Campanha", "#6a3a2a", function()
 		fire("campaign")
 	end)
@@ -519,6 +525,7 @@ function H.update(s)
 	repDot.Visible = (s.unread or 0) > 0
 	missionDot.Visible = G.dailyReady(s) + G.achReady(s) + G.quizReady(s) > 0
 	wheelDot.Visible = G.wheelReady(s) > 0
+	passDot.Visible = G.passReady(s) > 0 or G.cardReady(s)
 	mailDot.Visible = G.mailUnread(s) > 0
 	if s.event then
 		eventIcon.Text = G.event(s).icon

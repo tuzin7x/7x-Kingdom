@@ -256,6 +256,30 @@ local screens = {
 		Panels.open("rank", "Ranking", require(scripts["Client/UI/Missions"]).rankPanel)
 	end },
 	{ "roleta", function() H.wheel() end },
+	{ "passe", function()
+		G.passReset(s)
+		s.pass.xp = Data.PASS_XP * 7 + 40
+		s.pass.free = { ["1"] = true, ["2"] = true, ["3"] = true }
+		push()
+		H.shop("pass")
+	end },
+	{ "passe_premium", function()
+		G.passReset(s)
+		s.pass.xp = Data.PASS_XP * 12 + 70
+		s.pass.prem = true
+		s.pass.free = { ["1"] = true, ["2"] = true, ["3"] = true, ["4"] = true }
+		s.pass.paid = { ["1"] = true, ["2"] = true }
+		s.card = { last = G.dayNum() + 17, got = -1 }
+		push()
+		H.shop("pass")
+		Panels.cur.st.passX = 300
+		Panels.refresh()
+		for _, d in game:GetService("Players").LocalPlayer.PlayerGui:GetDescendants() do
+			if d:IsA("ScrollingFrame") and d.Parent and d.Parent.Name == "Sheet" then
+				d.CanvasPosition = Vector2.new(0, 400)
+			end
+		end
+	end },
 	{ "roleta_premio", function()
 		Panels.open("wheel", "Roleta de Suprimentos", require(scripts["Client/UI/Missions"]).wheelPanel)
 		Panels.cur.st.result = 5

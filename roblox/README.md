@@ -45,6 +45,8 @@ Enquanto um ID estiver em `0`, aquela compra só funciona no **Studio, em MODO D
 | `gems_100` … `gems_13000` | 80, 400, 800, 1.700, 4.500, 10.000 | Pacotes de Diamantes (a primeira compra de cada um vem em dobro) |
 | `hq_2` … `hq_25` | 80 a 10.000 | Oferta de cada nível do QG: aparece quando você sobe o QG e fica 48 h à venda, uma compra cada |
 | `vip_1` … `vip_15` | 80 a 10.000 | Oferta de cada nível VIP (precisa ter o VIP correspondente) |
+| `card_month` | 400 | **Cartão Mensal de Suprimentos**: 300 💎 na hora e, por 30 dias, 100 💎 + 1 aceleração de 15 min por dia (3.300 💎 no total). Renova quando faltam 3 dias ou menos, somando os dias |
+| `pass_war` | 800 | **Passe de Guerra · Premium**: libera a trilha premium da temporada (2.600 💎, 13 Ordens de Convocação, Diários de Campanha, acelerações de 8 h) |
 | `law_1` … `law_7` | 80, 400, 800, 1.700, 2.000, 3.200, 4.000 | "Campanha do Deserto": libera e evolui o comandante exclusivo **T. E. Lawrence** |
 
 As faixas de preço seguem as dos jogos do gênero: US$ 0,99 ≈ 80 R$, 4,99 ≈ 400, 9,99 ≈ 800, 19,99 ≈ 1.700, 49,99 ≈ 4.500 e 99,99 ≈ 10.000.
@@ -94,6 +96,8 @@ As faixas de preço seguem as dos jogos do gênero: US$ 0,99 ≈ 80 R$, 4,99 ≈
 | Nações rivais | 6 IAs que crescem e atacam a partir do QG 4, com aviso de 30 s |
 | Academia Militar | Quiz histórico diário: 5 perguntas por dia (as mesmas para todos) entre 48 sobre a 1ª Guerra, a 2ª Guerra e a Guerra Fria, com explicação depois de cada resposta. Ouro por acerto e bônus por acertar todas; conta como missão diária |
 | Roleta de Suprimentos | Roda animada com 8 prêmios (recursos, acelerações, manual, Diamantes e Ordem de Convocação): 1 giro grátis por dia e até 10 giros extras por 40 💎. As chances de cada prêmio aparecem na tela e o sorteio roda no servidor |
+| Passe de Guerra | Temporada de 28 dias com nome da época (Trincheiras, Blitzkrieg, Ponte Aérea…), 30 níveis. O XP vem dos pontos das missões diárias; nível extra por 100 💎. Trilha grátis para todos e trilha premium (compra por temporada), botão "Resgatar tudo" e aviso no botão lateral 🎖️ |
+| Tropas em marcha na base | Quando um treino termina, uma coluna com os modelos 3D da tropa (soldados, canhões ou tanques do nível treinado) sai do prédio, segue pelas avenidas e entra na pista de treino |
 | Economia | Construção, treino, hospital, pesquisa, acelerações, ajuda de aliança, itens, missões diárias, conquistas, login diário, correio e capítulos de história |
 | Sons | Efeitos embutidos do Roblox para cada ação, alarme de ataque e música configurável (veja abaixo). Opções de som e música no perfil |
 | Tutorial | Seta que mostra onde tocar nas 14 primeiras missões |
@@ -150,7 +154,7 @@ Com o [Luau](https://github.com/luau-lang/luau/releases) instalado:
 
 ```bash
 cd roblox
-luau tests/run.luau          # 308 testes da lógica do jogo
+luau tests/run.luau          # 439 testes da lógica do jogo
 tests/smoke/run.sh           # interface: abre todos os painéis e clica em todos os botões num Roblox simulado
 ```
 
