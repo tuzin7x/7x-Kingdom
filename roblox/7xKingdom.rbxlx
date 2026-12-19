@@ -44145,6 +44145,37 @@ local function label(adornee: BasePart, text: string, color: string, offY: numbe
 	return b, l
 end
 
+-- bandeirinha azul com o nível, colada à esquerda do nome (como nos jogos de estratégia)
+local function levelFlag(l: TextLabel, lvl: number)
+	local f = Instance.new("TextLabel")
+	f.Name = "Nivel"
+	f.AnchorPoint = Vector2.new(1, 0.5)
+	f.Position = UDim2.new(0, 4, 0.5, 0)
+	f.Size = UDim2.fromOffset(28, 22)
+	f.Rotation = -6
+	f.BackgroundColor3 = Color3.new(1, 1, 1)
+	f.Text = tostring(lvl)
+	f.TextColor3 = Color3.new(1, 1, 1)
+	f.TextStrokeTransparency = 0.35
+	f.TextStrokeColor3 = Color3.fromHex("#0d2244")
+	f.Font = Enum.Font.Oswald
+	f.TextSize = 15
+	f.ZIndex = 2
+	f.Parent = l
+	local gr = Instance.new("UIGradient")
+	gr.Rotation = 90
+	gr.Color = ColorSequence.new(Color3.fromHex("#3f8ee0"), Color3.fromHex("#1d4f9a"))
+	gr.Parent = f
+	local cr = Instance.new("UICorner")
+	cr.CornerRadius = UDim.new(0, 4)
+	cr.Parent = f
+	local st = Instance.new("UIStroke")
+	st.Color = Color3.fromHex("#0d2244")
+	st.Thickness = 1.4
+	st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	st.Parent = f
+end
+
 local M = Enum.Material
 -- muralha quadrada com torres redondas nos cantos
 local function walls(m: Instance, p: Vector3, size: number, color: string, h: number, tower: string?)
@@ -44879,15 +44910,15 @@ local function objKey(o): string
 end
 local function objText(s, o): (string, string)
 	if o.k == "node" then
-		return Data.RES_ICON[o.res] .. " " .. Data.NODE[o.res].name .. " Nv " .. o.lvl, "#f3ecd6"
+		return Data.RES_ICON[o.res] .. " " .. Data.NODE[o.res].name, "#f3ecd6"
 	elseif o.k == "mon" then
 		local bomb = G.airOn(o)
-		return Data.monsterKind(o.lvl).name .. " Nv " .. o.lvl .. (bomb > 0 and (" · 💥 -" .. math.floor(bomb * 100 + 0.5) .. "%") or ""), "#ff8a7a"
+		return Data.monsterKind(o.lvl).name .. (bomb > 0 and (" · 💥 -" .. math.floor(bomb * 100 + 0.5) .. "%") or ""), "#ff8a7a"
 	elseif o.k == "ai" then
-		return o.name .. " · Nv " .. o.lvl, "#ffb3a7"
+		return o.name, "#ffb3a7"
 	elseif o.k == "pl" then
 		local ally = o.tag ~= "" and o.tag == (s.alliance or "")
-		return ((o.shield or 0) > G.now() and "🛡 " or "🏰 ") .. (o.tag ~= "" and ("[" .. o.tag .. "] ") or "") .. o.name .. " · QG " .. o.lvl, ally and "#9cc8ff" or "#ffd0a0"
+		return ((o.shield or 0) > G.now() and "🛡 " or "🏰 ") .. (o.tag ~= "" and ("[" .. o.tag .. "] ") or "") .. o.name, ally and "#9cc8ff" or "#ffd0a0"
 	elseif o.k == "boss" then
 		return "🚂 " .. Data.BOSS_NAME .. " · chefão do dia", "#ff9a6a"
 	elseif o.k == "fort" then
@@ -44925,6 +44956,9 @@ local function makeObj(s, o): View
 	local txt, col = objText(s, o)
 	local offY = o.k == "fort" and (o.capital and 24 or 14) or (o.k == "boss" and 14) or ((o.k == "ai" or o.k == "pl") and 14 or 8)
 	local b, l = label(hit, txt, col, offY, (o.k == "fort" or o.k == "boss") and 210 or ((o.k == "ai" or o.k == "pl") and 190 or 150))
+	if o.lvl and o.k ~= "boss" then
+		levelFlag(l, o.lvl)
+	end
 	return { model = m, label = b, text = l, key = objKey(o) }
 end
 
