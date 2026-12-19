@@ -113,12 +113,21 @@ local function worldPreview(parent: Instance, key: string, src: Model?, height: 
 	if not src then
 		return nil
 	end
-	local okB, cf, ext = pcall(function()
-		return src:GetBoundingBox()
-	end)
-	if not okB or not cf then
+	-- caixa só das peças visíveis (a base invisível de toque é bem maior que o modelo)
+	local lo, hi = Vector3.new(math.huge, math.huge, math.huge), Vector3.new(-math.huge, -math.huge, -math.huge)
+	for _, d in src:GetDescendants() do
+		local sz, q = d:IsA("BasePart") and d.Transparency < 1 and d.Size, d:IsA("BasePart") and d.Position
+		if sz and q then
+			local h = sz * 0.5
+			lo = Vector3.new(math.min(lo.X, q.X - h.X), math.min(lo.Y, q.Y - h.Y), math.min(lo.Z, q.Z - h.Z))
+			hi = Vector3.new(math.max(hi.X, q.X + h.X), math.max(hi.Y, q.Y + h.Y), math.max(hi.Z, q.Z + h.Z))
+		end
+	end
+	if lo.X == math.huge then
 		return nil
 	end
+	local ext = hi - lo
+	local cf = CFrame.new((lo + hi) * 0.5)
 	local size = math.max(ext.X, ext.Z, 8)
 	local vpf = viewport3D(parent, key, function(m)
 		for _, ch in src:GetChildren() do
@@ -134,14 +143,19 @@ local function worldPreview(parent: Instance, key: string, src: Model?, height: 
 				end
 			end
 		end
-		local ground = Instance.new("Part")
-		ground.Anchored = true
-		ground.Size = Vector3.new(size * 1.8, 0.4, size * 1.8)
-		ground.CFrame = CFrame.new(cf.Position.X, cf.Position.Y - ext.Y / 2 - 0.25, cf.Position.Z)
-		ground.Color = Color3.fromHex("#6f8f45")
-		ground.Material = Enum.Material.Grass
-		ground.Parent = m
-	end, cf.Position - Vector3.new(0, ext.Y * 0.15, 0), size * 1.25 + 10)
+		-- chão redondo de grama com borda de terra, como uma peça de tabuleiro
+		local gy = cf.Position.Y - ext.Y / 2
+		for i, g in { { size * 1.3, 0.8, "#6e5236", Enum.Material.Ground }, { size * 1.22, 0.82, "#6f8f45", Enum.Material.Grass } } do
+			local ground = Instance.new("Part")
+			ground.Anchored = true
+			ground.Shape = Enum.PartType.Cylinder
+			ground.Size = Vector3.new(g[2], g[1], g[1])
+			ground.CFrame = CFrame.new(cf.Position.X, gy - g[2] / 2 - 0.05 + (i - 1) * 0.02, cf.Position.Z) * CFrame.Angles(0, 0, math.pi / 2)
+			ground.Color = Color3.fromHex(g[3])
+			ground.Material = g[4]
+			ground.Parent = m
+		end
+	end, cf.Position - Vector3.new(0, ext.Y * 0.1, 0), size * 1.15 + 6)
 	if vpf then
 		vpf.Size = UDim2.new(1, 0, 0, height or 170)
 	end
