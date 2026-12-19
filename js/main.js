@@ -5,12 +5,30 @@
   const cams = { city: { x: 0, y: 330, z: 1 }, world: { x: 0, y: 0, z: 0.9 } };
   G.view = 'city';
 
+  // Jogo só na horizontal: com o celular em pé, o #app inteiro gira 90°
+  // e as coordenadas de toque são convertidas para o sistema do jogo.
+  G.rot = false; G.appW = innerWidth; G.appH = innerHeight;
+  const app = document.getElementById('app');
+  function applyRot() {
+    const coarse = matchMedia('(pointer: coarse)').matches;
+    G.rot = innerHeight > innerWidth && (coarse || innerWidth <= 640);
+    document.body.classList.toggle('rot', G.rot);
+    app.style.width = G.rot ? innerHeight + 'px' : '';
+    app.style.height = G.rot ? innerWidth + 'px' : '';
+    G.appW = G.rot ? innerHeight : innerWidth; G.appH = G.rot ? innerWidth : innerHeight;
+  }
+  G.local = (x, y) => G.rot ? { x: y, y: innerWidth - x } : { x, y };
+  G.localRect = r => {
+    if (!G.rot) return r;
+    const top = innerWidth - r.right, bottom = innerWidth - r.left;
+    return { left: r.top, right: r.bottom, top, bottom, width: r.height, height: r.width };
+  };
+  applyRot();
   function resize() {
     DPR = Math.min(window.devicePixelRatio || 1, 2);
     W = cv.clientWidth; H = cv.clientHeight;
     cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
   }
-  window.addEventListener('resize', resize);
 
   G.setView = v => {
     G.view = v;
@@ -35,35 +53,40 @@
     if (G.view === 'city') { c.x = Math.max(-900, Math.min(900, c.x)); c.y = Math.max(-100, Math.min(900, c.y)); }
     else { const M = G.MAP * G.WT; c.x = Math.max(0, Math.min(M, c.x)); c.y = Math.max(0, Math.min(M, c.y)); }
   }
-  cv.addEventListener('pointerdown', e => {
-    cv.setPointerCapture(e.pointerId);
+  const pt = e => G.local(e.clientX, e.clientY);
+  cv.addEventListener('pointerdown', ev => {
+    const e = pt(ev); e.pointerId = ev.pointerId;
+    cv.setPointerCapture(ev.pointerId);
     goal = null;
-    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (ptrs.size === 1) { drag = { x: e.clientX, y: e.clientY, cx: cam().x, cy: cam().y }; moved = 0; }
+    ptrs.set(e.pointerId, { x: e.x, y: e.y });
+    if (ptrs.size === 1) { drag = { x: e.x, y: e.y, cx: cam().x, cy: cam().y }; moved = 0; }
     if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: cam().z }; drag = null; moved = 99; }
   });
-  cv.addEventListener('pointermove', e => {
-    if (!ptrs.has(e.pointerId)) return;
-    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  cv.addEventListener('pointermove', ev => {
+    if (!ptrs.has(ev.pointerId)) return;
+    const e = pt(ev); e.pointerId = ev.pointerId;
+    ptrs.set(e.pointerId, { x: e.x, y: e.y });
     if (pinch && ptrs.size === 2) { const [a, b] = [...ptrs.values()]; cam().z = clampZ(pinch.z * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d); return; }
     if (drag) {
-      const dx = e.clientX - drag.x, dy = e.clientY - drag.y; moved = Math.max(moved, Math.hypot(dx, dy));
+      const dx = e.x - drag.x, dy = e.y - drag.y; moved = Math.max(moved, Math.hypot(dx, dy));
       cam().x = drag.cx - dx / cam().z; cam().y = drag.cy - dy / cam().z; clampCam();
     }
   });
-  const up = e => {
-    if (!ptrs.has(e.pointerId)) return;
+  const up = ev => {
+    if (!ptrs.has(ev.pointerId)) return;
+    const e = pt(ev); e.pointerId = ev.pointerId; e.type = ev.type;
     ptrs.delete(e.pointerId);
     if (ptrs.size < 2) pinch = null;
-    if (drag && moved < 8 && e.type === 'pointerup') tap(e.clientX, e.clientY);
+    if (drag && moved < 8 && e.type === 'pointerup') tap(e.x, e.y);
     if (!ptrs.size) drag = null;
   };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-  cv.addEventListener('wheel', e => {
-    e.preventDefault();
-    const before = toWorld(e.clientX, e.clientY);
+  cv.addEventListener('wheel', ev => {
+    ev.preventDefault();
+    const e = pt(ev); e.deltaY = ev.deltaY;
+    const before = toWorld(e.x, e.y);
     cam().z = clampZ(cam().z * (e.deltaY < 0 ? 1.12 : 0.89));
-    const after = toWorld(e.clientX, e.clientY);
+    const after = toWorld(e.x, e.y);
     cam().x += before.x - after.x; cam().y += before.y - after.y; clampCam();
   }, { passive: false });
 
@@ -145,10 +168,12 @@
       if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape');
     } catch (e) { G.ui.toast('Seu navegador não permitiu tela cheia. Gire o celular manualmente.'); }
   };
-  document.getElementById('rot-full').onclick = () => G.fullscreen();
-  document.getElementById('rot-skip').onclick = () => document.body.classList.add('portrait-ok');
-  let lastOri = innerWidth > innerHeight;
-  addEventListener('resize', () => { const o = innerWidth > innerHeight; if (o !== lastOri) { lastOri = o; resize(); G.fitCity(); } });
+  let lastOri = G.appW > G.appH, lastRot = G.rot;
+  addEventListener('resize', () => {
+    applyRot(); resize();
+    const o = G.appW > G.appH;
+    if (o !== lastOri || G.rot !== lastRot) { lastOri = o; lastRot = G.rot; G.fitCity(); }
+  });
   G.onReset = () => { G.resetChunks(); G.centerWorld(G.S.world.home.x, G.S.world.home.y); G.fitCity(); G.setView('city'); setAvatar(); };
 
   function start(data) {

@@ -77,15 +77,15 @@
     let x, y, ok = false;
     if (t && t.dom) {
       const e = [...document.querySelectorAll(t.dom)].find(n => n.offsetParent);
-      if (e) { const r = e.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top; ok = r.width > 0; el.classList.toggle('up', r.top < 90); if (r.top < 90) y = r.bottom; }
+      if (e) { const r = G.localRect(e.getBoundingClientRect()); x = r.left + r.width / 2; y = r.top; ok = r.width > 0; el.classList.toggle('up', r.top < 90); if (r.top < 90) y = r.bottom; }
     } else if (t && t.view === G.view) {
       const p = G.toScreen(t.wx, t.wy); x = p.x; y = p.y; ok = true; el.classList.remove('up');
       if (t.key !== lastKey) { lastKey = t.key; G.focus(t.wx, t.wy + 60); }
     }
     if (!ok) { el.hidden = true; return; }
     el.hidden = false;
-    el.style.left = Math.max(70, Math.min(innerWidth - 70, x)) + 'px';
-    el.style.top = Math.max(40, Math.min(innerHeight - 20, y)) + 'px';
+    el.style.left = Math.max(70, Math.min(G.appW - 70, x)) + 'px';
+    el.style.top = Math.max(40, Math.min(G.appH - 20, y)) + 'px';
     const lbl = el.firstChild; if (lbl.textContent !== t.text) lbl.textContent = t.text || 'Toque aqui';
   };
 })();
