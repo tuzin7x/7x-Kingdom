@@ -13478,6 +13478,7 @@ local Sky = require(script.Parent:WaitForChild("Sky"))
 local City = require(script.Parent:WaitForChild("City"))
 local World = require(script.Parent:WaitForChild("World"))
 local Range = require(script.Parent:WaitForChild("Range"))
+Weather.groundRoots = { City.root, World.root }
 local UI = script.Parent:WaitForChild("UI")
 local K = require(UI:WaitForChild("Kit"))
 local Hud = require(UI:WaitForChild("Hud"))
@@ -21957,6 +21958,65 @@ local function stepTo(target, k: number)
 	end
 end
 
+-- ---------- neve acumulada no chão e nos telhados ----------
+-- sobe devagar enquanto neva (~2 min para cobrir) e derrete depois (~4 min)
+Weather.groundRoots = {} :: { Instance }
+local SNOW = Color3.fromHex("#eef2f4")
+-- quanto cada material fica branco (pelo nome do material)
+local GROUND = { Grass = 0.8, LeafyGrass = 0.8, Ground = 0.6, Slate = 0.6, Mud = 0.45 }
+local TERRAIN_BASE = { Grass = "#6f8f45", LeafyGrass = "#55803a", Ground = "#8f7f55", Mud = "#6a5a3a" }
+local snowCover, shownCover = 0, -1
+local ground: { [BasePart]: Color3 } = setmetatable({}, { __mode = "k" }) :: any
+local weight: { [BasePart]: number } = setmetatable({}, { __mode = "k" }) :: any
+local scanned: { [Instance]: number } = setmetatable({}, { __mode = "k" }) :: any
+local function collect()
+	for _, r in Weather.groundRoots do
+		local n = #r:GetDescendants()
+		if scanned[r] ~= n then
+			scanned[r] = n
+			for _, d in r:GetDescendants() do
+				if d:IsA("BasePart") and GROUND[d.Material.Name] and not ground[d] and d.Transparency < 0.5 then
+					ground[d] = d.Color
+					-- copas de árvore (grama no alto) só pegam um pouco de neve
+					local name = d.Material.Name
+					local high = d.Position.Y - d.Size.Y / 2 > 1.5
+					weight[d] = GROUND[name] * ((high and (name == "Grass" or name == "LeafyGrass")) and 0.4 or 1)
+				end
+			end
+		end
+	end
+end
+local function applyCover(c: number)
+	for p, base in ground do
+		if p.Parent then
+			p.Color = base:Lerp(SNOW, c * (weight[p] or 0))
+		end
+	end
+	local terrain = workspace:FindFirstChildOfClass("Terrain")
+	if terrain then
+		for name, hex in TERRAIN_BASE do
+			pcall(function()
+				terrain:SetMaterialColor((Enum.Material :: any)[name], Color3.fromHex(hex):Lerp(SNOW, c * GROUND[name]))
+			end)
+		end
+	end
+end
+function Weather.snowCover(): number
+	return snowCover
+end
+local function stepCover(dt: number)
+	if cur.snow > 0.5 then
+		snowCover = math.min(1, snowCover + dt / 120)
+	else
+		snowCover = math.max(0, snowCover - dt / 240)
+	end
+	if math.abs(snowCover - shownCover) >= 0.03 or (snowCover == 0 and shownCover > 0) or (snowCover == 1 and shownCover < 1) then
+		collect()
+		shownCover = snowCover
+		applyCover(snowCover)
+	end
+end
+
 local function lightning()
 	flash.Brightness = 0.35
 	flash.Contrast = 0.1
@@ -21967,6 +22027,11 @@ function Weather.setEnabled(on: boolean)
 	Weather.enabled = on
 	if not on then
 		stepTo(Weather.KINDS.clear, 1)
+		snowCover = 0
+		if shownCover > 0 then
+			shownCover = 0
+			applyCover(0)
+		end
 	end
 end
 
@@ -21997,6 +22062,7 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 	-- ~8 s para trocar de um clima para outro
 	stepTo(Weather.KINDS[kind], math.min(1, step / 2.5))
+	stepCover(step)
 	if kind == "rain" and os.clock() > nextBolt then
 		nextBolt = os.clock() + 18 + math.random() * 40
 		lightning()
@@ -22004,9 +22070,14 @@ RunService.Heartbeat:Connect(function(dt)
 end)
 
 -- força um clima agora, sem transição (usado nas fotos de teste)
-function Weather.force(k: string)
+function Weather.force(k: string, cover: number?)
 	kind = k
 	stepTo(Weather.KINDS[k], 1)
+	if cover then
+		snowCover = cover
+		shownCover = -1
+		stepCover(0)
+	end
 	Weather.now = function()
 		return k
 	end

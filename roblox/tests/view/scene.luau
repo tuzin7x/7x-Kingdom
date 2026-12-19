@@ -267,6 +267,13 @@ do
 	L.ClockTime, L.Ambient, L.OutdoorAmbient, L.Brightness = 14.6, st.amb, st.out, 2.6
 	require(scripts["Client/Build3D"]).setNight(false)
 end
+-- neve acumulada (chão e telhados brancos)
+do
+	local Weather = require(scripts["Client/Weather"])
+	Weather.force("snow", 1)
+	dump("base_neve")
+	Weather.force("clear", 0)
+end
 Hud.handlers.toggleView()
 frames(10)
 dump("world")
