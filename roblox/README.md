@@ -76,6 +76,7 @@ As faixas de preço seguem as dos jogos do gênero: US$ 0,99 ≈ 80 R$, 4,99 ≈
 | Dia e noite | Ciclo de 16 min no relógio do servidor (todos veem a mesma hora): dia longo, pôr do sol dourado, noite curta e azulada com os postes e as janelas acesos, amanhecer. Pode ser desligado no perfil |
 | Efeitos | Anel de luz e faíscas ao subir de nível, texto "+quantidade" ao coletar, ícones que voam até o contador de recursos, explosão quando uma marcha chega à batalha |
 | Interface animada | Tela de carregamento com dicas, janelas com degradê que abrem com salto, botões afundam ao toque, números dos recursos contam e piscam, avisos deslizam, faixas grandes de Vitória, Derrota, QG, VIP e Forte |
+| Tropas em 3D | 9 modelos (3 tipos × 3 níveis): soldados com fuzil, fuzileiros e forças especiais de boina; canhão de campanha, obuseiro e caminhão lança-foguetes; tanque leve rebitado, médio e pesado de cano longo. Aparecem no Exército e no Treino |
 | Recrutamento | Revelação animada do comandante (raios na cor da raridade, estrelas, "NOVO!"), com as chances de cada raridade visíveis na tela |
 | Replay de batalha | Toda batalha (mapa, PvP, Fortes, defesa da base e Campanha) pode ser assistida rodada a rodada num campo de batalha 3D: os comandantes frente a frente, tanques e soldados que somem com as baixas, clarões, explosões, habilidade do comandante e o derrotado caindo no fim |
 | Prévia 3D dos edifícios | Ao tocar num edifício, o modelo 3D gira na janela, com o estágio visual atual (1 a 5) |

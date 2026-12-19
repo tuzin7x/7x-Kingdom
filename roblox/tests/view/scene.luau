@@ -101,7 +101,12 @@ for _, v in { { "noite", 0.86 }, { "entardecer", 0.72 } } do
 	require(scripts["Client/Build3D"]).setNight(h >= 18.6 or h < 5.6)
 	dump(v[1])
 end
-Sky.setEnabled(false)
+do
+	local L = game:GetService("Lighting")
+	local h, st = Sky.at(0.3)
+	L.ClockTime, L.Ambient, L.OutdoorAmbient, L.Brightness = 14.6, st.amb, st.out, 2.6
+	require(scripts["Client/Build3D"]).setNight(false)
+end
 Hud.handlers.toggleView()
 frames(10)
 dump("world")
@@ -140,4 +145,14 @@ workspace.CurrentCamera.CFrame = CFrame.lookAt(G0 + Vector3.new(0, 7, 38), G0 + 
 dump("herois")
 workspace.CurrentCamera.CFrame = CFrame.lookAt(G0 + Vector3.new(-14.7 + 4, 5, 9 + 7), G0 + Vector3.new(-14.7, 4, 9))
 dump("heroi")
+-- galeria das tropas (3 tipos × 3 níveis)
+local Units = require(scripts["Client/Units"])
+local T0 = Vector3.new(-5000, 0, 5000)
+for r, ty in { "inf", "art", "tnk" } do
+	for t = 1, 3 do
+		Units.build(gal, ty, t):PivotTo(CFrame.new(T0 + Vector3.new((t - 2) * 9, 0, (r - 2) * 7)))
+	end
+end
+workspace.CurrentCamera.CFrame = CFrame.lookAt(T0 + Vector3.new(6, 16, 30), T0 + Vector3.new(0, 1, 0))
+dump("tropas")
 print("@@JSON@@{" .. table.concat(out, ",") .. "}")

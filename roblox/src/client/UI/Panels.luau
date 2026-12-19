@@ -11,6 +11,7 @@ local Net = require(script.Parent.Parent:WaitForChild("Net"))
 local CityBuild = require(script.Parent.Parent:WaitForChild("CityBuild"))
 local Figure = require(script.Parent.Parent:WaitForChild("Figure"))
 local B3 = require(script.Parent.Parent:WaitForChild("Build3D"))
+local Units = require(script.Parent.Parent:WaitForChild("Units"))
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 
@@ -111,9 +112,47 @@ RunService.RenderStepped:Connect(function()
 	end
 end)
 
+-- janelas 3D das tropas (uma por tipo/nível, reaproveitadas; câmera fixa, sem custo por quadro)
+local unitVP: { [string]: ViewportFrame } = {}
+local function unitViewport(parent: Instance, ty: string, tier: number): ViewportFrame?
+	local key = ty .. tier
+	local vpf = unitVP[key]
+	if not vpf then
+		local v = K.new("ViewportFrame", { Name = "Tropa3D", BackgroundColor3 = Color3.new(1, 1, 1), Ambient = Color3.fromHex("#9a9a9a"), LightColor = Color3.fromHex("#fff4dc"), LightDirection = Vector3.new(-1, -2, -0.6) }) :: ViewportFrame
+		K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#b9c9b0"), Color3.fromHex("#4d5a3a")) }, v)
+		K.corner(v, 10)
+		local wm = K.new("WorldModel", {}, v)
+		local ok = pcall(function()
+			Units.build(wm, ty, tier)
+			B3.part(wm, Vector3.new(9, 0.3, 6), CFrame.new(0, -0.15, 0), "#6f8f45", Enum.Material.Grass)
+		end)
+		if not ok then
+			v:Destroy()
+			return nil
+		end
+		local cam = Instance.new("Camera")
+		cam.FieldOfView = 36
+		if ty == "inf" then
+			cam.CFrame = CFrame.lookAt(Vector3.new(2.9, 3.6, 6.6), Vector3.new(0.2, 1.3, 0))
+		else
+			local far = tier == 3 and 1.15 or 1
+			cam.CFrame = CFrame.lookAt(Vector3.new(4.2, 5.0, 9.2) * far, Vector3.new(0.2, 1.1, 0))
+		end
+		cam.Parent = v
+		v.CurrentCamera = cam
+		unitVP[key] = v
+		vpf = v
+	end
+	vpf.Parent = parent
+	return vpf
+end
+
 local function clearBody()
 	if preview.vpf then
 		preview.vpf.Parent = nil -- reaproveitada no próximo desenho
+	end
+	for _, v in unitVP do
+		v.Parent = nil
 	end
 	for _, c in body:GetChildren() do
 		c:Destroy()
@@ -363,6 +402,10 @@ function P.trainPanel(c, s, st, ty: string)
 	local cap = G.trainCapS(s, ty)
 	st.n = math.clamp(st.n or cap, 1, cap)
 	local tiers = K.row(c, 8)
+	local tl = tiers:FindFirstChildOfClass("UIListLayout")
+	if tl then
+		tl.VerticalAlignment = Enum.VerticalAlignment.Top
+	end
 	for t = 1, 3 do
 		local d = Data.TROOPS[ty][t]
 		local unlocked = G.tierUnlocked(s, ty, t)
@@ -371,6 +414,12 @@ function P.trainPanel(c, s, st, ty: string)
 		K.pad(card, 8, 6)
 		K.list(card, 2)
 		K.stroke(card, st.tier == t and K.C.gold or Color3.new(0, 0, 0), st.tier == t and 2 or 1, st.tier == t and 0 or 0.7)
+		local vpf = unitViewport(card, ty, t)
+		if vpf then
+			vpf.LayoutOrder = 0
+			vpf.Size = UDim2.fromOffset(184, 92)
+			vpf.ImageTransparency = unlocked and 0 or 0.55
+		end
 		K.label(card, "<b>T" .. t .. " · " .. d.name .. "</b>", 15)
 		K.label(card, Data.ERAS[Data.TIER_ERA[t]] .. " · você tem " .. U.fmt(s.troops[ty .. t] or 0), 13, { TextColor3 = K.C.khaki })
 		K.label(card, string.format("⚔ %d  🛡 %d  ❤ %d  📦 %d", d.atk, d.def, d.hp, d.load), 13)
@@ -457,17 +506,49 @@ end
 -- Exército, hospital e pesquisa
 -- ======================================================================
 function P.armyPanel(c, s)
-	K.label(c, "Poder: <b>" .. U.fmt(G.power(s)) .. "</b> · Marchas: " .. #s.marches .. "/" .. G.maxMarches(s), 16)
+	K.label(c, "Poder: <b>" .. U.fmt(G.power(s)) .. "</b> · Marchas: " .. #s.marches .. "/" .. G.maxMarches(s) .. " · Total: <b>" .. U.fmt(G.sumTroops(s.troops)) .. "</b> tropas", 16)
 	for _, ty in Data.TROOP_TYPES do
 		local card = K.card(c)
-		K.h(card, Data.TROOP_NAME[ty], 17)
-		for t = 1, 3 do
-			local n = s.troops[ty .. t] or 0
-			K.label(card, "T" .. t .. " · " .. Data.TROOPS[ty][t].name .. ": <b>" .. U.fmt(n) .. "</b>", 14, { TextColor3 = n > 0 and K.C.paper or K.C.dim })
+		local box = K.frame(card, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 132) })
+		-- maior nível que você tem (ou o T1) em 3D
+		local best = 1
+		for t = 3, 1, -1 do
+			if (s.troops[ty .. t] or 0) > 0 then
+				best = t
+				break
+			end
 		end
-		K.button(card, "Treinar", "gold", function()
+		local vpf = unitViewport(box, ty, best)
+		if vpf then
+			vpf.Position = UDim2.fromOffset(0, 0)
+			vpf.Size = UDim2.fromOffset(170, 132)
+			vpf.ImageTransparency = 0
+		end
+		local right = K.new("Frame", { Position = UDim2.fromOffset(182, 0), Size = UDim2.new(1, -182, 1, 0), BackgroundTransparency = 1 }, box)
+		local sum = 0
+		for t = 1, 3 do
+			sum += s.troops[ty .. t] or 0
+		end
+		K.new("TextLabel", { Size = UDim2.new(1, -130, 0, 26), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 20, TextColor3 = K.C.gold, TextXAlignment = Enum.TextXAlignment.Left, RichText = true,
+			Text = Data.TROOP_NAME[ty] .. '  <font size="15" color="#d8cfae">' .. U.fmt(sum) .. "</font>" }, right)
+		K.tag("btn:train-" .. ty, K.button(right, "Treinar", "gold", function()
 			P.open("train", "Treinar", P.trainPanel, ty)
-		end)
+		end, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.fromOffset(120, 30), AutomaticSize = Enum.AutomaticSize.None }))
+		local tiles = K.new("Frame", { Position = UDim2.fromOffset(0, 36), Size = UDim2.new(1, 0, 0, 94), BackgroundTransparency = 1 }, right)
+		K.list(tiles, 8, true)
+		for t = 1, 3 do
+			local u = Data.TROOPS[ty][t]
+			local n = s.troops[ty .. t] or 0
+			local tile = K.new("Frame", { LayoutOrder = t, Size = UDim2.new(1 / 3, -6, 1, 0), BackgroundColor3 = n > 0 and K.C.olive3 or Color3.fromHex("#2a2f22"), ZIndex = 2 }, tiles)
+			K.corner(tile, 8)
+			K.stroke(tile, t == best and n > 0 and K.C.gold or Color3.fromHex("#4a5238"), t == best and n > 0 and 2 or 1, 0)
+			K.new("TextLabel", { Position = UDim2.fromOffset(8, 4), Size = UDim2.new(1, -16, 0, 18), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 13, TextColor3 = K.C.khaki, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 3,
+				Text = "T" .. t .. " · " .. u.name }, tile)
+			K.new("TextLabel", { Position = UDim2.fromOffset(8, 22), Size = UDim2.new(1, -16, 0, 30), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 26, TextColor3 = n > 0 and K.C.paper or K.C.dim, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3,
+				Text = U.fmt(n) }, tile)
+			K.new("TextLabel", { Position = UDim2.fromOffset(8, 58), Size = UDim2.new(1, -16, 0, 30), BackgroundTransparency = 1, Font = K.BODY, TextSize = 12, TextColor3 = K.C.dim, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true, ZIndex = 3,
+				Text = string.format("⚔️ %d  🛡️ %d  ❤️ %d  ⚡ %s", u.atk, u.def, u.hp, tostring(u.speed)) }, tile)
+		end
 	end
 	local w = G.sumTroops(s.wounded)
 	if w > 0 then

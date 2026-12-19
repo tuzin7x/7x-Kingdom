@@ -212,6 +212,11 @@ local screens = {
 		Panels.open("hero", h.name, Panels.heroPanel, h.id)
 	end },
 	{ "exercito", function() H.army() end },
+	{ "treinar", function()
+		s.b.tankfactory = s.b.tankfactory or { lvl = 0, acc = 0, at = G.now() }
+		s.b.tankfactory.lvl = math.max(s.b.tankfactory.lvl, 5)
+		Panels.open("train", "Treinar", Panels.trainPanel, "tnk")
+	end },
 	{ "alianca", function() H.alliance() end },
 	{ "evento", function() H.event() end },
 	{ "campanha", function() H.campaign() end },
