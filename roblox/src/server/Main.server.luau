@@ -214,9 +214,15 @@ end
 -- 1) o cliente pede para comprar → validamos → abrimos a janela oficial do Roblox
 BuyRF.OnServerInvoke = function(player: Player, key: any)
 	local sess = sessions[player]
-	if not sess or type(key) ~= "string" then
+	if not sess or not sess.ready or type(key) ~= "string" then
 		return "Inválido"
 	end
+	-- uma janela de compra por vez (evita pedidos repetidos)
+	local t = os.clock()
+	if t - (sess.buyAt or 0) < 1 then
+		return "Aguarde um instante"
+	end
+	sess.buyAt = t
 	G.tick(sess.s)
 	local err = G.canBuy(sess.s, key)
 	if err then
