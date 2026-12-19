@@ -72,15 +72,16 @@ As faixas de preço seguem as dos jogos do gênero: US$ 0,99 ≈ 80 R$, 4,99 ≈
 
 | Sistema | Detalhes |
 |---|---|
-| Base 3D | Muralha de concreto com torres e portão, avenidas, praça do QG com a estátua do seu melhor comandante, depósito de combustível, heliporto, campo de treino, lago e campos. 14 tipos de edifício com 5 estágios visuais. Peças animadas: relógio e holofotes do QG, moinho, cavalos de petróleo, radar, canhões, guindaste nas obras, soldados marchando, jipe e caminhão circulando |
-| Dia e noite | Ciclo de 16 min no relógio do servidor (todos veem a mesma hora): dia longo, pôr do sol dourado, noite curta e azulada com os postes e as janelas acesos, amanhecer. Pode ser desligado no perfil |
+| Base 3D | Muralha de concreto com torres e portão, avenidas, praça do QG com a estátua do seu melhor comandante, depósito de combustível, heliporto, campo de treino, lago e campos. 14 tipos de edifício com 5 estágios visuais. Peças animadas: relógio e holofotes do QG, moinho, cavalos de petróleo, radar, canhões, guindaste nas obras, soldados marchando, jipe e caminhão circulando e uma dupla de aviões de patrulha sobrevoando |
+| Dia e noite | Ciclo de 16 min no relógio do servidor (todos veem a mesma hora): dia longo, pôr do sol dourado, noite curta e azulada com os postes e as janelas acesos, amanhecer. Nuvens e névoa mudam de cor com a hora. Pode ser desligado no perfil |
 | Efeitos | Anel de luz e faíscas ao subir de nível, texto "+quantidade" ao coletar, ícones que voam até o contador de recursos, explosão quando uma marcha chega à batalha |
 | Interface animada | Tela de carregamento com dicas, janelas com degradê que abrem com salto, botões afundam ao toque, números dos recursos contam e piscam, avisos deslizam, faixas grandes de Vitória, Derrota, QG, VIP e Forte |
 | Tropas em 3D | 9 modelos (3 tipos × 3 níveis): soldados com fuzil, fuzileiros e forças especiais de boina; canhão de campanha, obuseiro e caminhão lança-foguetes; tanque leve rebitado, médio e pesado de cano longo. Aparecem no Exército e no Treino |
 | Recrutamento | Revelação animada do comandante (raios na cor da raridade, estrelas, "NOVO!"), com as chances de cada raridade visíveis na tela |
 | Replay de batalha | Toda batalha (mapa, PvP, Fortes, defesa da base e Campanha) pode ser assistida rodada a rodada num campo de batalha 3D: os comandantes frente a frente, tanques e soldados que somem com as baixas, clarões, explosões, habilidade do comandante e o derrotado caindo no fim |
 | Prévia 3D dos edifícios | Ao tocar num edifício, o modelo 3D gira na janela, com o estágio visual atual (1 a 5) |
-| Ofertas | Cartões com os itens em ícones, selo "% de valor" e botão de preço brilhando |
+| Ofertas | Cartões com os itens em ícones, selo "% de valor" e botão de preço brilhando; pacotes de Diamantes com fita de DOBRO; a próxima oferta do QG aparece como cartão bloqueado |
+| Telas | Aliança com brasões (escudo colorido pela sigla, prévia ao digitar), Evento e Diárias com trilha de baús, tarefas e conquistas em cartões com ícone, Perfil com a estátua do comandante principal, folha de serviço e interruptores, Relatórios com selo de vitória ou derrota, Correio com envelopes e rankings com pódio |
 | Mapa por setores | 72×72 com a **Capital** no centro, **4 Fortes** e anéis de bases e recursos. Estradas de terra, trincheiras, crateras, vilarejos, postes de telégrafo e nuvens que passam fazendo sombra. Marchas curtas (5 a 30 s), com linha até o destino; a coluna mostra a mistura real de tropas (soldados, canhões rebocados e tanques) |
 | Espionagem | Batedores (jipe com antena) revelam tropas, comandante e recursos de um alvo por 15 min. Custa ouro, no máximo 2 ao mesmo tempo; o jogador espionado recebe aviso. Sem espionar, o alvo mostra "?" |
 | Território | Capturar um Forte ou a Capital dá um bônus de território por 2 h, além de Diamantes e uma peça de equipamento |
