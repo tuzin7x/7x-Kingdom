@@ -5284,5 +5284,7 @@ local GemMine = if script then require(script.Parent.GemMine) else require("./Ge
 GemMine(G)
 local Codes = if script then require(script.Parent.Codes) else require("./Codes")
 Codes(G)
+local Assist = if script then require(script.Parent.Assist) else require("./Assist")
+Assist(G)
 
 return G

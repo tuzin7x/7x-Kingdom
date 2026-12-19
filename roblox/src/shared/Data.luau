@@ -1591,4 +1591,15 @@ end
 D.CODE_TRIES = 5 -- erros seguidos antes de esperar
 D.CODE_WAIT = 60 -- segundos de espera depois de errar demais
 
+-- ---------- Posto de Intendência (recursos para membros da aliança) ----------
+D.ASSIST_HQ = 5 -- QG mínimo de quem envia
+D.ASSIST_TAX = 0.15 -- parte que fica no caminho (transporte)
+D.ASSIST_MIN = 1000 -- menor remessa
+D.ASSIST_RES = { "food", "steel", "oil", "gold" }
+D.ASSIST_W = { food = 1, steel = 1, oil = 2.5, gold = 8 } -- quanto cada unidade pesa no limite diário
+D.ASSIST_LOG = 12 -- remessas guardadas no histórico
+function D.assistCap(hq: number): number
+	return 40000 * hq -- limite diário (em peso) do que se pode enviar
+end
+
 return D

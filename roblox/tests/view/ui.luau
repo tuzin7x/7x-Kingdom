@@ -486,6 +486,22 @@ local screens = {
 		Panels.cur.st.donRes = { pts = 500, honor = 50, mult = 5, lvl = 1, up = true }
 		Panels.refresh()
 	end },
+	{ "alianca_intendencia", function()
+		local Net = require(scripts["Client/Net"])
+		if not G.realAlly(s) then
+			Net.ally("create", { tag = "ACO", name = "Brigada de Aço" })
+		end
+		s.b.hq.lvl = math.max(s.b.hq.lvl, 6)
+		s.res.food, s.res.steel, s.res.oil, s.res.gold = 260000, 180000, 60000, 20000
+		Net.ally("assist", { to = 56, res = "food", amt = 30000 })
+		G.applyInbox(s, { kind = "allyRes", tag = "ACO", from = 55, fromName = "Oficial", res = "steel", amt = 25500 })
+		push()
+		H.alliance()
+		Panels.cur.st.tab = "membros"
+		Panels.cur.st.assistTo = 55
+		Panels.cur.st.aRes = "steel"
+		Panels.refresh()
+	end },
 	{ "alianca_npc", function()
 		H.alliance()
 		for _, d in Hud.root:GetDescendants() do

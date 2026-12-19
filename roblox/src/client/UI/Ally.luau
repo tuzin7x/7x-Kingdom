@@ -250,8 +250,64 @@ local function generalTab(c, s, d)
 	end)
 end
 
-local function membersTab(c, s, d)
+-- Posto de Intendência: escolher recurso e quantidade para um membro
+local function assistForm(card, s, st, e)
+	local box = K.card(card, Color3.fromHex("#2a2f20"))
+	K.stroke(box, K.C.gold, 1, 0.5)
+	st.aRes = st.aRes or "food"
+	local rr = K.row(box, 6)
+	for _, r in Data.ASSIST_RES do
+		K.tag("btn:assist-" .. r, K.button(rr, Data.RES_ICON[r] .. " " .. Data.RES_NAME[r], st.aRes == r and "gold" or "ghost", function()
+			st.aRes, st.aAmt = r, nil
+			Panels.refresh()
+		end, { TextSize = 13 }))
+	end
+	local mx = G.assistMax(s, st.aRes)
+	local amt = math.min(st.aAmt or math.min(mx, 10000), mx)
+	local ar = K.row(box, 6)
+	for _, f in { { "10%", 0.1 }, { "25%", 0.25 }, { "50%", 0.5 }, { "Máximo", 1 } } do
+		local v = math.floor(mx * f[2])
+		local b = K.button(ar, f[1] .. " · " .. U.fmt(v), amt == v and "blue" or "ghost", function()
+			st.aAmt = v
+			Panels.refresh()
+		end, { TextSize = 12 })
+		if v < Data.ASSIST_MIN then
+			K.disable(b, "Pouco")
+		end
+	end
+	K.label(box, string.format("Enviar <b>%s %s</b> · chegam <b>%s</b> (%d%% ficam no transporte)", Data.RES_ICON[st.aRes], U.fmt(amt), U.fmt(G.assistGot(amt)), math.floor(Data.ASSIST_TAX * 100 + 0.5)), 14)
+	K.label(box, "Limite de hoje: " .. U.fmt(G.assistLeft(s)) .. " de " .. U.fmt(Data.assistCap(G.castle(s))) .. " (Petróleo pesa 2,5× e Ouro 8×)", 12, { TextColor3 = K.C.dim })
+	local row = K.row(box, 8)
+	local go = K.tag("btn:assist-send", K.button(row, "📦 Enviar para " .. e.m.name, "green", function()
+		local ok = Net.ally("assist", { to = e.uid, res = st.aRes, amt = amt })
+		if ok then
+			st.assistTo, st.aAmt = nil, nil
+		end
+		Panels.refresh()
+	end))
+	if amt < Data.ASSIST_MIN then
+		K.disable(go, "Mínimo " .. U.fmt(Data.ASSIST_MIN))
+	end
+	K.button(row, "Cancelar", "ghost", function()
+		st.assistTo = nil
+		Panels.refresh()
+	end)
+end
+
+local function membersTab(c, s, d, st)
 	local myRole = (d.members[tostring(cache.me)] or {}).role or 0
+	-- últimas remessas do Posto de Intendência
+	local lg = s.assist and s.assist.log or {}
+	if #lg > 0 then
+		local box = K.card(c, Color3.fromHex("#33301f"))
+		K.label(box, "📦 <b>Posto de Intendência</b> · últimas remessas", 15, { TextColor3 = K.C.gold })
+		for i = 1, math.min(4, #lg) do
+			local x = lg[i]
+			local ago = math.max(0, G.now() - x.t)
+			local when = ago < 60 and "instantes" or (ago < 3600 and (math.floor(ago / 60) .. " min") or (math.floor(ago / 3600) .. " h"))
+			K.label(box, string.format("%s %s %s de %s %s <font color=\"#9a9a86\">· há %s</font>", x.dir == "in" and "⬇️ Recebeu" or "⬆️ Mandou", Data.RES_ICON[x.res] or "", U.fmt(x.amt), Data.RES_NAME[x.res] or "?", x.dir == "in" and ("de <b>" .. x.name .. "</b>") or ("para <b>" .. x.name .. "</b>"), when), 13)
+		end
+	end
 	local list = {}
 	for k, m in d.members do
 		table.insert(list, { uid = tonumber(k), m = m })
@@ -265,6 +321,19 @@ local function membersTab(c, s, d)
 	for _, e in list do
 		local card = K.card(c, e.uid == cache.me and K.C.olive3 or nil)
 		K.label(card, string.format("<b>%s</b> · %s · poder %s", e.m.name, roleName(e.m.role), U.fmt(e.m.power or 0)), 15)
+		if e.uid ~= cache.me then
+			if st.assistTo == e.uid then
+				assistForm(card, s, st, e)
+			else
+				local b = K.tag("btn:assist", K.button(card, "📦 Enviar recursos", "ghost", function()
+					st.assistTo = e.uid
+					Panels.refresh()
+				end, { TextSize = 13 }))
+				if G.castle(s) < Data.ASSIST_HQ then
+					K.disable(b, "Posto de Intendência no QG " .. Data.ASSIST_HQ)
+				end
+			end
+		end
 		if e.uid ~= cache.me and myRole >= 4 then
 			local r = K.row(card, 8)
 			if d.leader == cache.me then
@@ -580,7 +649,7 @@ function A.panel(c, s, st)
 		end)
 	end
 	if st.tab == "membros" then
-		membersTab(c, s, d)
+		membersTab(c, s, d, st)
 	elseif st.tab == "ajuda" then
 		helpTab(c, s)
 	elseif st.tab == "chat" then

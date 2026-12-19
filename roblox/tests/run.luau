@@ -2181,6 +2181,47 @@ do
 	end
 	G.now = realNow
 end
+-- Posto de Intendência
+do
+	local a = G.newState("Remetente", 3101)
+	local b = G.newState("Destino", 3102)
+	local err, r = G.assistPay(a, "Destino", "food", 5000)
+	ok(err ~= nil and string.find(err, "QG") ~= nil, "Posto de Intendência pede QG " .. Data.ASSIST_HQ)
+	a.b.hq.lvl = 6
+	a.res.food, a.res.gold = 100000, 50000
+	err = G.assistPay(a, "Destino", "gems", 5000)
+	ok(err == "Recurso inválido", "Diamantes não viajam pelo Posto")
+	err = G.assistPay(a, "Destino", "food", 10)
+	ok(err ~= nil and string.find(err, "pelo menos") ~= nil, "remessa mínima")
+	err = G.assistPay(a, "Destino", "food", 0 / 0)
+	ok(err ~= nil, "quantidade inválida recusada")
+	err = G.assistPay(a, "Destino", "steel", 999999)
+	ok(err ~= nil and string.find(err, "insuficiente") ~= nil, "não manda o que não tem")
+	err, r = G.assistPay(a, "Destino", "food", 20000)
+	ok(err == nil and a.res.food == 80000 and r.got == 17000, "cobra a remessa e 15% ficam no transporte")
+	ok(G.assistLeft(a) == Data.assistCap(6) - 20000, "a remessa conta no limite do dia")
+	local cap = G.assistMax(a, "gold")
+	ok(cap == math.floor((Data.assistCap(6) - 20000) / 8), "Ouro pesa mais no limite")
+	err = G.assistPay(a, "Destino", "gold", cap + 1)
+	ok(err ~= nil and string.find(err, "limite") ~= nil, "não passa do limite diário")
+	-- entrega pela caixa de eventos
+	local f0 = b.res.food
+	G.applyInbox(b, { kind = "allyRes", tag = "X", from = 3101, fromName = "Remetente", res = "food", amt = r.got })
+	ok(b.res.food == f0 + 17000, "destino recebe a remessa")
+	ok(b.assist.log[1].dir == "in" and b.assist.log[1].name == "Remetente", "histórico de quem recebeu")
+	ok(a.assist.log[1].dir == "out" and a.assist.log[1].name == "Destino", "histórico de quem mandou")
+	G.applyInbox(b, { kind = "allyRes", res = "gems", amt = 500 })
+	ok(b.gems == G.newState("x").gems, "evento com recurso inválido é ignorado")
+	-- entrega falhou: devolve tudo
+	local before, used = a.res.food, a.assist.used
+	local _, r2 = G.assistPay(a, "Destino", "food", 4000)
+	G.assistRefund(a, r2)
+	ok(a.res.food == before and a.assist.used == used and a.assist.log[1].amt == 17000, "entrega falhou: nada cobrado")
+	-- o limite volta no dia seguinte
+	a.assist.day -= 1
+	ok(G.assistLeft(a) == Data.assistCap(6), "limite renova a cada dia")
+	ok(a.stats.assistSent == 1, "estatística das remessas")
+end
 -- Telégrafo Morse
 do
 	local realNow = G.now

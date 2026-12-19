@@ -435,6 +435,39 @@ OPS.donate = function(player, sess, args)
 	return nil, { pts = r.pts, honor = r.honor, mult = r.mult, lvl = after, up = after > before }
 end
 
+-- Posto de Intendência: manda recursos a outro membro (cobra aqui, entrega pela caixa de eventos)
+OPS.assist = function(player, sess, args)
+	local s = sess.s
+	if not G.realAlly(s) or not ctx then
+		return "Entre numa aliança de jogadores"
+	end
+	local to = tonumber(args.to)
+	if not to or to == sess.uid then
+		return "Inválido"
+	end
+	local tag = s.alliance
+	local d = getDoc(tag, true)
+	if not d or not d.members[tostring(sess.uid)] then
+		return "Você não está nesta aliança"
+	end
+	local m = d.members[tostring(to)]
+	if not m then
+		return "Este jogador não está na sua aliança"
+	end
+	local err, r = G.assistPay(s, m.name or "?", args.res, args.amt)
+	if err then
+		return err
+	end
+	local ev = { kind = "allyRes", tag = tag, from = sess.uid, fromName = s.name, res = r.res, amt = r.got, at = os.time() }
+	local okS, sent = pcall(ctx.Kingdom.send, to, ev, ctx.deliverLocal)
+	if not okS or not sent then
+		G.assistRefund(s, r)
+		return "Não foi possível entregar agora. Nada foi cobrado."
+	end
+	G.emit(s, "📦 " .. U.fmt(r.got) .. " de " .. Data.RES_NAME[r.res] .. " a caminho de " .. (m.name or "?") .. "!", "good")
+	return nil, { got = r.got, res = r.res }
+end
+
 OPS.list = function()
 	return { list = getIndex() }
 end

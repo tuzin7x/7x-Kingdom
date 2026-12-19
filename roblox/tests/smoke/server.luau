@@ -169,6 +169,18 @@ ALLY.donate = function(a)
 	G.setAllyTech(s, d.tech)
 	return nil, { pts = r.pts, honor = r.honor, mult = r.mult, lvl = aft, up = aft > b }
 end
+ALLY.assist = function(a)
+	local d = ally.docs[s.alliance]
+	local m = d and d.members[tostring(a.to)]
+	if not m or tostring(a.to) == "0" then
+		return "Este jogador não está na sua aliança"
+	end
+	local err, r = G.assistPay(s, m.name, a.res, a.amt)
+	if err then
+		return err
+	end
+	return nil, { got = r.got, res = r.res }
+end
 -- Chat do Reino
 local kchat = {
 	{ id = "1", uid = 0, name = "Estado-Maior", text = "⚔️ A aliança [ACO] tomou o Forte Norte (ataque liderado por Ferro)!", t = os.time() - 900, sys = true },

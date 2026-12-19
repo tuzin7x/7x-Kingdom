@@ -153,6 +153,16 @@ A.fortTaken("fortN", "ACO", {}, "Ana")
 local ann = fired[#fired]
 ok(#fired - before == 3 and ann.data.sys and string.find(ann.data.text, "tomou o Forte Norte") ~= nil, "Forte tomado vira aviso do reino")
 
+-- Posto de Intendência: só entre membros, cobra e entrega
+a.s.b.hq.lvl = 6
+a.s.res.steel = 50000
+local bs0 = b.s.res.steel
+local ea = A.handle(P, a, "assist", { to = 2, res = "steel", amt = 10000 })
+ok(ea == nil and a.s.res.steel == 40000 and b.s.res.steel == bs0 + 8500, "remessa entregue ao membro (" .. tostring(ea) .. ")")
+ok(A.handle(P, a, "assist", { to = 3, res = "steel", amt = 10000 }) ~= nil and a.s.res.steel == 40000, "quem não é da aliança não recebe")
+ok(A.handle(P, a, "assist", { to = 1, res = "steel", amt = 10000 }) ~= nil, "não manda para si mesmo")
+ok(A.handle(P, c, "assist", { to = 1, res = "steel", amt = 10000 }) ~= nil, "sem aliança não manda")
+
 -- Crônica da Guerra: registro global num DataStore falso, somado por vários servidores
 local store = {}
 local storeFail = false
