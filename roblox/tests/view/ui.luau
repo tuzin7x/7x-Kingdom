@@ -246,6 +246,14 @@ local screens = {
 		Panels.open("quests", "Missões", require(scripts["Client/UI/Missions"]).questsPanel, "quiz")
 	end },
 	{ "perfil", function() H.profile() end },
+	{ "perfil_fim", function()
+		H.profile()
+		for _, d in Hud.root:GetDescendants() do
+			if rawget(d, "_c") == "ScrollingFrame" and d.Parent and d.Parent.Name == "Sheet" then
+				d.CanvasPosition = Vector2.new(0, 340)
+			end
+		end
+	end },
 	{ "pesquisa", function() H.research() end },
 	{ "itens", function() Panels.open("items", "Itens", Panels.itemsPanel) end },
 	{ "batalha", function()

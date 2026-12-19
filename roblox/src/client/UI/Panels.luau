@@ -1762,34 +1762,121 @@ function P.storyPanel(c, s, st, n: number)
 	end))
 end
 
+local function gridOf(c, cols: number, h: number, gap: number?)
+	local g = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
+	local gp = gap or 10
+	K.new("UIGridLayout", { CellSize = UDim2.new(1 / cols, -gp * (cols - 1) / cols - 1, 0, h), CellPadding = UDim2.fromOffset(gp, gp), SortOrder = Enum.SortOrder.LayoutOrder }, g)
+	return g
+end
+
 function P.profilePanel(c, s)
-	K.label(c, "<b>" .. s.name .. "</b> · Poder " .. U.fmt(G.power(s)) .. " · VIP " .. G.vipLevel(s), 20, { Font = K.HEAD })
-	local st = s.stats
-	K.label(c, string.format("Vitórias no mapa: %d · Colossos: %d · Saques: %d · Fortes capturados: %d · Batalhas de campanha: %d · Tropas treinadas: %s",
-		st.kills, st.bossKills, st.pvpWins, st.forts, st.camp, U.fmt(st.trained)), 14, { TextColor3 = K.C.khaki })
-	local tc = K.card(c)
-	K.h(tc, "Território", 17)
-	for _, fo in Data.FORTS do
-		local u = (s.territory[fo.id] or 0) - G.now()
-		K.label(tc, (u > 0 and "★ " or "· ") .. fo.name .. ": " .. fo.buffText .. (u > 0 and (" · ativo por " .. U.fmtTime(u)) or " · em disputa"), 14, { TextColor3 = u > 0 and K.C.gold or K.C.paper })
+	-- cabeçalho: estátua do melhor comandante, nome, poder e VIP
+	local best, bestScore = nil, -1
+	for _, h in s.heroes do
+		local d = Data.heroById(h.id)
+		local sc = d.rarity * 1000 + (h.stars or 0) * 100 + (h.lvl or 1)
+		if sc > bestScore then
+			best, bestScore = h, sc
+		end
 	end
-	local hc = K.card(c)
-	K.h(hc, "História", 17)
+	local head = K.frame(c, { Size = UDim2.new(1, 0, 0, 156), BackgroundColor3 = Color3.new(1, 1, 1) })
+	K.corner(head, 12)
+	K.new("UIGradient", { Color = ColorSequence.new(Color3.fromHex("#4a3a22"), Color3.fromHex("#1f2a1c")) }, head)
+	K.stroke(head, K.C.gold, 1.5, 0.4)
+	local pic = K.new("Frame", { Position = UDim2.fromOffset(12, 10), Size = UDim2.fromOffset(112, 136), BackgroundTransparency = 1 }, head)
+	if best then
+		local vp = heroPreview(pic, best.id)
+		if vp then
+			vp.Size = UDim2.fromScale(1, 1)
+		else
+			Portrait.make(pic, best.id)
+		end
+	end
+	local info = K.frame(head, { BackgroundTransparency = 1, Position = UDim2.fromOffset(140, 12), Size = UDim2.new(1, -152, 1, -24) })
+	K.list(info, 6)
+	K.label(info, s.name, 28, { Font = K.HEAD, TextColor3 = K.C.paper })
+	local pills = K.frame(info, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 30) })
+	K.list(pills, 8, true)
+	local function pill(text: string, bg: Color3, fg: Color3)
+		local l = K.new("TextLabel", { Size = UDim2.fromOffset(0, 28), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = bg, Font = K.BOLD, TextSize = 14, TextColor3 = fg, Text = text, LayoutOrder = 0 }, pills)
+		K.round(l)
+		K.pad(l, 12, 0)
+		return l
+	end
+	pill("⚔ Poder " .. U.fmt(G.power(s)), Color3.fromHex("#20261a"), K.C.gold)
+	pill("👑 VIP " .. G.vipLevel(s), K.C.gold, K.C.ink)
+	pill("🏛 QG Nv " .. G.castle(s), Color3.fromHex("#20261a"), K.C.paper)
+	if best then
+		local d = Data.heroById(best.id)
+		K.label(info, "Comandante principal: <b>" .. d.name .. "</b> · Nv " .. (best.lvl or 1) .. " " .. string.rep("★", best.stars or 0), 14, { TextColor3 = K.C.khaki })
+	end
+	if s.alliance then
+		K.label(info, "Aliança de oficiais: [" .. s.alliance .. "]", 13, { TextColor3 = K.C.dim })
+	end
+	-- estatísticas em ladrilhos
+	local st = s.stats
+	K.h(c, "Folha de serviço", 18)
+	local sg = gridOf(c, 6, 82, 8)
+	for i, x in { { "⚔️", st.kills, "Vitórias no mapa" }, { "🦾", st.bossKills, "Colossos" }, { "🏚️", st.pvpWins, "Saques" }, { "🏰", st.forts, "Fortes" }, { "🗺️", st.camp, "Campanha" }, { "🪖", st.trained, "Treinados" } } do
+		local tile = K.new("Frame", { LayoutOrder = i, BackgroundColor3 = K.C.olive2 }, sg)
+		K.corner(tile, 10)
+		K.stroke(tile, Color3.fromHex("#4a5238"), 1, 0)
+		K.new("TextLabel", { Position = UDim2.fromOffset(0, 6), Size = UDim2.new(1, 0, 0, 26), BackgroundTransparency = 1, Text = x[1], TextSize = 22 }, tile)
+		K.new("TextLabel", { Position = UDim2.fromOffset(0, 32), Size = UDim2.new(1, 0, 0, 24), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 22, TextColor3 = K.C.gold, Text = U.fmt(x[2] or 0) }, tile)
+		K.new("TextLabel", { Position = UDim2.fromOffset(4, 58), Size = UDim2.new(1, -8, 0, 18), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 11, TextColor3 = K.C.khaki, TextTruncate = Enum.TextTruncate.AtEnd, Text = x[3] }, tile)
+	end
+	-- território
+	K.h(c, "Território", 18)
+	local tg = gridOf(c, 5, 96, 8)
+	for i, fo in Data.FORTS do
+		local u = (s.territory[fo.id] or 0) - G.now()
+		local on = u > 0
+		local tile = K.new("Frame", { LayoutOrder = i, BackgroundColor3 = on and Color3.fromHex("#4a4022") or K.C.olive2 }, tg)
+		K.corner(tile, 10)
+		K.stroke(tile, on and K.C.gold or Color3.fromHex("#4a5238"), on and 2 or 1, 0)
+		K.new("TextLabel", { Position = UDim2.fromOffset(6, 4), Size = UDim2.new(1, -12, 0, 24), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 16, TextColor3 = on and K.C.gold or K.C.paper, TextTruncate = Enum.TextTruncate.AtEnd,
+			Text = (fo.capital and "👑 " or "🏰 ") .. fo.name }, tile)
+		K.new("TextLabel", { Position = UDim2.fromOffset(6, 28), Size = UDim2.new(1, -12, 0, 40), BackgroundTransparency = 1, Font = K.BODY, TextSize = 12, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = K.C.khaki, Text = fo.buffText }, tile)
+		K.new("TextLabel", { Position = UDim2.new(0, 6, 1, -22), Size = UDim2.new(1, -12, 0, 18), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 12, TextColor3 = on and Color3.fromHex("#7fd17a") or K.C.dim,
+			Text = on and ("✔ ativo · " .. U.fmtTime(u)) or "em disputa" }, tile)
+	end
+	-- história
+	K.h(c, "História", 18)
+	local hg = gridOf(c, 2, 44, 8)
 	local unlocked = G.storyUnlocked(s)
 	for i, ch in Data.STORY do
 		if i <= unlocked then
-			K.button(hc, ch.title, "ghost", function()
+			K.button(hg, "📖 " .. ch.title, "ghost", function()
 				P.open("story", ch.title, P.storyPanel, i)
-			end)
+			end, { LayoutOrder = i, AutomaticSize = Enum.AutomaticSize.None, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd })
 		else
-			K.label(hc, "🔒 " .. ch.title, 14, { TextColor3 = K.C.dim })
+			local l = K.new("TextLabel", { LayoutOrder = i, BackgroundColor3 = Color3.fromHex("#20261a"), Font = K.BOLD, TextSize = 14, TextColor3 = K.C.dim, Text = "🔒 " .. ch.title, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd }, hg)
+			K.corner(l, 8)
+			K.pad(l, 12, 0)
 		end
 	end
-	local sc = K.card(c)
-	K.h(sc, "Configurações", 17)
-	for _, opt in { { "sound", "Efeitos sonoros" }, { "music", "Música" }, { "tutorial", "Seta do tutorial" }, { "daynight", "Ciclo de dia e noite" } } do
+	-- configurações com interruptores
+	K.h(c, "Configurações", 18)
+	local cg = gridOf(c, 2, 48, 8)
+	for i, opt in { { "sound", "🔊 Efeitos sonoros" }, { "music", "🎵 Música" }, { "tutorial", "👉 Seta do tutorial" }, { "daynight", "🌗 Ciclo de dia e noite" } } do
 		local on = s.settings[opt[1]] ~= false
-		K.button(sc, opt[2] .. ": " .. (on and "ligado" or "desligado"), on and "green" or "ghost", function()
+		local row = K.new("TextButton", { LayoutOrder = i, BackgroundColor3 = K.C.olive2, Text = "", AutoButtonColor = true }, cg)
+		K.corner(row, 10)
+		K.stroke(row, Color3.fromHex("#4a5238"), 1, 0)
+		K.new("TextLabel", { Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -90, 1, 0), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 15, TextColor3 = K.C.paper, TextXAlignment = Enum.TextXAlignment.Left, Text = opt[2] }, row)
+		local sw = K.new("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.fromOffset(54, 28), BackgroundColor3 = on and K.C.green or Color3.fromHex("#1b2015") }, row)
+		K.round(sw)
+		K.stroke(sw, Color3.new(0, 0, 0), 1, 0.6)
+		local knob = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(on and 1 or 0, on and -14 or 14, 0.5, 0), Size = UDim2.fromOffset(22, 22), BackgroundColor3 = K.C.paper }, sw)
+		K.round(knob)
+		K.tag("btn:setting-" .. opt[1], row)
+		K.squish(row)
+		row.Activated:Connect(function()
+			K.tween(knob, 0.15, { Position = UDim2.new(on and 0 or 1, on and 14 or -14, 0.5, 0) })
+			K.tween(sw, 0.15, { BackgroundColor3 = on and Color3.fromHex("#1b2015") or K.C.green })
+			if K.onPress then
+				K.onPress(row)
+			end
 			act("setting", { key = opt[1], value = not on })
 		end)
 	end
