@@ -1213,6 +1213,7 @@ D.UNLOCKS = {
 	{ hq = 2, ic = "🎯", name = "Campo de Tiro de Artilharia", text = "3 tiros por dia: acerte ângulo e carga contra o vento.", go = "quests", tab = "range" },
 	{ hq = 2, ic = "📡", name = "Telégrafo Morse", text = "Transmita a palavra do dia em pontos e traços.", go = "quests", tab = "morse" },
 	{ hq = 2, ic = "🔐", name = "Sala de Criptografia", text = "Gire o rotor e decifre a mensagem do dia.", go = "quests", tab = "cipher" },
+	{ hq = 2, ic = "📰", name = "Crônica da Guerra", text = "Metas que todo o reino cumpre junto, com prêmio para quem ajudou.", go = "chron" },
 	{ hq = 3, ic = "💣", name = "Sapadores", text = "Limpe o campo minado do dia: cada casa vale ouro.", go = "quests", tab = "mines" },
 	{ hq = 3, ic = "📦", name = "Ponte Aérea", text = "Um avião solta uma caixa de suprimentos na base a cada 2 horas.", go = "airdrop" },
 	{ hq = 3, ic = "🏟️", name = "Arena de Guerra", text = "Duelos contra outros comandantes, com ranking semanal.", go = "arena" },
@@ -1221,9 +1222,13 @@ D.UNLOCKS = {
 	{ hq = 4, ic = "🏘️", name = "Vilarejos", text = "Mande o avião de reconhecimento libertar vilarejos do mapa.", go = "villages" },
 	{ hq = 4, ic = "🚁", name = "Operações Especiais", text = "Mande comandantes parados em missões históricas de 1 a 8 horas.", go = "ops" },
 	{ hq = 4, ic = "🎖️", name = "Desfile Militar", text = "Uma vez por dia, suas melhores tropas desfilam na avenida.", go = "parade" },
+	{ hq = 4, ic = "💎", name = "Jazidas de Diamantes", text = "Até 3 jazidas surgem no mapa-múndi: colete e traga Diamantes.", go = "none" },
 	{ hq = 5, ic = "⚓", name = "Comboios do Atlântico", text = "Três navios levam carga por rotas com risco de U-boat.", go = "convoy" },
 	{ hq = 5, ic = "🏰", name = "Muralha do Atlântico", text = "40 casamatas da Normandia, cada uma mais forte. Prêmio maior a cada 5.", go = "atw" },
+	{ hq = 5, ic = "📜", name = "Títulos de Guerra", text = "Aplique Ouro por 1, 3 ou 7 dias e resgate com juros.", go = "bonds" },
+	{ hq = 5, ic = "📦", name = "Posto de Intendência", text = "Mande recursos a membros da sua aliança (aba Membros).", go = "alliance" },
 	{ hq = 6, ic = "⚔️", name = "PvP", text = "Ataque bases de jogadores reais no mapa-múndi.", go = "none" },
+	{ hq = 6, ic = "✈️", name = "Apoio Aéreo", text = "Bombardeie um acampamento inimigo antes do ataque e abata parte das tropas.", go = "air" },
 	{ hq = 8, ic = "🚀", name = "Corrida Espacial", text = "Lance o Sputnik e siga até a Apollo–Soyuz.", go = "space" },
 }
 

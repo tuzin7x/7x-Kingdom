@@ -251,6 +251,18 @@ local screens = {
 			end
 		end
 	end },
+	{ "acampamento_aereo", function()
+		s.b.hq.lvl = math.max(s.b.hq.lvl, 10)
+		local mon
+		for _, o in s.world.objs do
+			if o.k == "mon" and not mon then
+				mon = o
+			end
+		end
+		G.act(s, "airStrike", { target = mon.id })
+		push()
+		Panels.open("obj", "Mapa", Panels.objPanel, mon.id)
+	end },
 	{ "atividades", function()
 		s.b.hq.lvl = math.max(s.b.hq.lvl, 6)
 		push()
@@ -939,6 +951,11 @@ local screens = {
 		s.b.hq.lvl = 2
 		push()
 		Panels.open("unlocks", "Novos recursos", Panels.unlockPanel, 2)
+	end },
+	{ "novos_recursos_5", function()
+		s.b.hq.lvl = 5
+		push()
+		Panels.open("unlocks", "Novos recursos", Panels.unlockPanel, 5)
 	end },
 	{ "data_historica", function()
 		local G = require(scripts["Shared/Game"])
