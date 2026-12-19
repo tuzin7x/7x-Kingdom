@@ -2294,6 +2294,7 @@ do
 		found = found or a.id == "air"
 	end
 	ok(found and st.stats.airStrikes == 2, "Central de Atividades e estatística")
+	ok(Data.ACH_BY_ID.air ~= nil and Data.ACH_BY_ID.assist ~= nil and Data.ACH_BY_ID.codes ~= nil, "conquistas Ás da Aviação, Intendente e Mensageiro")
 	G.now = realNow
 end
 -- Telégrafo Morse

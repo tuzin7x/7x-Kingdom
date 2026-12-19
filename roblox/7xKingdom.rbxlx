@@ -1888,6 +1888,9 @@ D.ACHIEVEMENTS = {
 	{ id = "bonds", name = "Poupança de Guerra", text = "Títulos de Guerra resgatados: %s", stat = "bondsCashed", tiers = { 1, 10, 40, 120 }, gems = { 20, 60, 150, 400 } },
 	{ id = "chron", name = "Cronista", text = "Prêmios da Crônica da Guerra resgatados: %s", stat = "chronClaims", tiers = { 1, 4, 8, 16 }, gems = { 30, 80, 200, 500 } },
 	{ id = "guard", name = "Muralha Viva", text = "Ataques repelidos na defesa da base: %s", stat = "defWins", tiers = { 1, 10, 30, 100 }, gems = { 20, 60, 150, 400 } },
+	{ id = "air", name = "Ás da Aviação", text = "Bombardeios do Apoio Aéreo: %s", stat = "airStrikes", tiers = { 1, 15, 60, 200 }, gems = { 20, 60, 150, 400 } },
+	{ id = "assist", name = "Intendente", text = "Remessas enviadas a membros da aliança: %s", stat = "assistSent", tiers = { 1, 10, 50, 150 }, gems = { 20, 60, 150, 400 } },
+	{ id = "codes", name = "Mensageiro", text = "Códigos de Resgate usados: %s", stat = "codes", tiers = { 1, 3, 6, 10 }, gems = { 10, 30, 60, 120 } },
 	{ id = "morse", name = "Telegrafista", text = "Mensagens transmitidas em Morse: %s", stat = "morse", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
 	{ id = "ciphers", name = "Criptoanalista", text = "Mensagens decifradas: %s", stat = "ciphers", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
 	{ id = "airdrops", name = "Ponte Aérea", text = "Caixas de suprimentos abertas: %s", stat = "airdrops", tiers = { 5, 30, 100, 500 }, gems = { 20, 50, 120, 300 } },
@@ -21999,7 +22002,7 @@ local function dailyTab(c, s, st)
 	end
 end
 
-local ACH_ICON = { hq = "🏛️", power = "💪", built = "🏗️", trained = "🪖", kills = "⚔️", gathers = "🚚", camp = "🗺️", forts = "🏰", heroes = "🎖️", research = "🔬", bossDmg = "🚂", parades = "🎺", arenaWins = "🏟️", league = "🏆", bossKills = "🛡️", pvpWins = "🏴", bonds = "📜", chron = "📖", guard = "🛡️", mines = "💣", atw = "🏰", morse = "📡", ciphers = "🔐", airdrops = "📦", space = "🚀", ops = "🚁" }
+local ACH_ICON = { hq = "🏛️", power = "💪", built = "🏗️", trained = "🪖", kills = "⚔️", gathers = "🚚", camp = "🗺️", forts = "🏰", heroes = "🎖️", research = "🔬", bossDmg = "🚂", parades = "🎺", arenaWins = "🏟️", league = "🏆", bossKills = "🛡️", pvpWins = "🏴", bonds = "📜", chron = "📖", guard = "🛡️", mines = "💣", atw = "🏰", morse = "📡", ciphers = "🔐", airdrops = "📦", space = "🚀", ops = "🚁", air = "✈️", assist = "📦", codes = "🎟️" }
 local function achTab(c, s)
 	K.label(c, "Conquistas valem para sempre. Cada degrau dá Diamantes.", 14, { TextColor3 = K.C.khaki })
 	local list = table.clone(Data.ACHIEVEMENTS)
