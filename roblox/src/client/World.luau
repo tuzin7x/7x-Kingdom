@@ -231,6 +231,12 @@ local function buildTerrain(seed: number, objs: { any }?, home: any?)
 	local ROOFS = { "#8a3b2a", "#6b4a3a", "#5a5a52", "#7a4a2a" }
 	for _, v in G.villages(seed) do
 		local p = World.tilePos(v.x, v.y)
+		-- modelo do Blender do vilarejo (quando já foi enviado); senão as casinhas por código
+		local vm = Models3D.place("mapa_village", CFrame.new(p.X, 0, p.Z) * CFrame.Angles(0, (v.id % 4) * math.pi / 2, 0), 24)
+		if vm then
+			vm.Parent = m
+			continue
+		end
 		for h = 0, 3 do
 			local hx, hz = p.X + (h - 1.5) * 5.2, p.Z + (h % 2) * 4.5 - 2
 			local rot = (h % 2) * math.pi / 2
@@ -1247,6 +1253,15 @@ function World.update(s)
 			end
 		end
 	end
+end
+-- modelos do Blender chegaram depois do mapa montado: remonta o terreno (vilarejos) e os objetos
+function World.reloadModels(s)
+	builtSeed = nil
+	for id, v in views do
+		destroyView(v)
+		views[id] = nil
+	end
+	World.update(s)
 end
 function World.villagePos(id: number): Vector3?
 	local s = World.state
