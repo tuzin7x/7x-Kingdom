@@ -22,7 +22,7 @@ for (const v of views) {
   const page = await browser.newPage({ viewport: { width: Number(process.env.VIEW_W || 1280), height: Number(process.env.VIEW_H || 600) }, deviceScaleFactor: Number(process.env.VIEW_SCALE || 1) });
   page.on('pageerror', (e) => console.log('erro na página:', e.message));
   page.on('console', (m) => m.type() === 'error' && console.log('console:', m.text()));
-  await page.goto(`http://localhost:${port}/render.html?view=${v}`);
+  await page.goto(`http://localhost:${port}/render.html?view=${v}&w=${process.env.VIEW_W || 1280}&h=${process.env.VIEW_H || 600}`);
   await page.waitForFunction(() => window.__done === true, null, { timeout: 120000 });
   await page.screenshot({ path: path.join(outDir, `${v}.png`) });
   console.log('ok', v);
