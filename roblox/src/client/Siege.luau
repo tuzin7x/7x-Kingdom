@@ -8,6 +8,7 @@ local U = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Util"))
 local Units = require(script.Parent:WaitForChild("Units"))
 local Scene = require(script.Parent:WaitForChild("CityScene"))
 local Cam = require(script.Parent:WaitForChild("Cam"))
+local B = require(script.Parent:WaitForChild("Build3D"))
 
 local Siege = {}
 
@@ -36,7 +37,7 @@ end
 local COL = {
 	uni = hex("#59616c"), helm = hex("#33383f"), boots = hex("#24262a"), skin = hex("#e3b58e"), wood = hex("#3a2a1e"),
 	red = hex("#c4261d"), pole = hex("#2a2a2a"), dUni = hex("#4f6a3a"), dHelm = hex("#3e5230"),
-	gray = hex("#5d6470"), wreck = hex("#2b2723"), fire = hex("#ffb347"), fire2 = hex("#ff5a2a"), core = hex("#fff3c4"),
+	gray = hex("#5d6470"), wreck = hex("#2b2723"), fire = hex("#ffb347"), fire2 = hex("#ff5a2a"), core = hex("#ffe7a0"),
 	smoke = hex("#4a4844"), smokeD = hex("#2f2d2b"), smokeL = hex("#8a857c"), dust = hex("#b59a6a"),
 	tracerD = hex("#ffe08a"), tracerE = hex("#ff8a4a"), ladder = hex("#8a6a3a"), door = hex("#6b4a2a"),
 	iron = hex("#2e3034"), scorch = hex("#2a2622"), truck = hex("#4e5560"), canvas = hex("#6a6e62"),
@@ -86,6 +87,7 @@ local KINDS: { [string]: { mat: Enum.Material, shape: Enum.PartType? } } = {
 	bit = { mat = M.Metal },
 	disc = { mat = M.SmoothPlastic, shape = CYL },
 	shell = { mat = M.Metal, shape = BALL },
+	trail = { mat = M.SmoothPlastic },
 }
 local function grab(key: string, size: Vector3, cf: CFrame, col: Color3, tr: number?): Part
 	local list = S.pools[key]
@@ -153,24 +155,24 @@ local function explode(pos: Vector3, k: number, ground: boolean?)
 	S.shake = math.max(S.shake, 0.25 * k)
 	local up = V3(0, 1.2 * k, 0)
 	grow("neon", pos + up, pos + up * 1.6, V3(2, 2, 2) * k, V3(8, 8, 8) * k, 0, 1, 0.45, COL.fire, COL.fire2)
-	grow("neon", pos + up, pos + up, V3(3, 3, 3) * k, V3(5, 5, 5) * k, 0, 1, 0.16, COL.core)
+	grow("neon", pos + up, pos + up, V3(2.4, 2.4, 2.4) * k, V3(4, 4, 4) * k, 0.1, 1, 0.14, COL.core)
 	puff(pos + up, 2 * k, 1.4, COL.smokeD, 5 * k, 0.2)
 	if ground then
 		grow("disc", pos + V3(0, 0.7, 0), pos + V3(0, 0.7, 0), V3(0.4, 2 * k, 2 * k), V3(0.2, 13 * k, 13 * k), 0.25, 1, 0.55, COL.dust, nil, ANG(0, 0, PI / 2))
 		scorch(pos, 4 * k)
 	end
 	local r = S.r
-	for i = 1, 4 do
-		local a = i / 4 * PI * 2 + r()
+	for i = 1, 3 do
+		local a = i / 3 * PI * 2 + r()
 		local v = V3(math.cos(a) * (5 + r() * 4), 9 + r() * 6, math.sin(a) * (5 + r() * 4)) * math.sqrt(k)
 		local p = grab("bit", V3(0.5, 0.5, 0.5) * math.sqrt(k), CF(pos + up), i % 2 == 0 and COL.wreck or COL.dust, 0)
 		table.insert(S.fx, { k = "bit", key = "bit", p = p, t0 = S.t, life = 0.9, a = pos + up, v = v })
 	end
 end
 -- granada em arco (a→b, altura h, duração dur); ao cair chama onHit
-local function shell(a: Vector3, b: Vector3, h: number, dur: number, rocket: boolean, onHit: (Vector3) -> ())
-	local p = grab(rocket and "neonB" or "shell", rocket and V3(0.35, 0.35, 1.4) or V3(0.7, 0.7, 0.7), CF(a), rocket and COL.fire or COL.wreck, 0)
-	table.insert(S.fx, { k = "shell", key = rocket and "neonB" or "shell", p = p, t0 = S.t, life = dur, a = a, b = b, h = h, rocket = rocket, onHit = onHit, nxt = 0 })
+local function shell(a: Vector3, b: Vector3, h: number, dur: number, rocket: boolean, onHit: (Vector3) -> (), bomb: boolean?)
+	local p = grab(rocket and "neonB" or "shell", rocket and V3(0.35, 0.35, 1.4) or (if bomb then V3(0.8, 0.8, 1.6) else V3(0.55, 0.55, 0.55)), CF(a), rocket and COL.fire or COL.wreck, 0)
+	table.insert(S.fx, { k = "shell", key = rocket and "neonB" or "shell", p = p, t0 = S.t, life = dur, a = a, b = b, h = h, rocket = rocket, onHit = onHit, nxt = if bomb then math.huge else 0 })
 end
 local function arcPos(e: any, f: number): Vector3
 	local p = e.a:Lerp(e.b, f)
@@ -219,11 +221,19 @@ local function updFx()
 					p.CFrame = CFrame.lookAt(pos, nxt)
 				end
 				if t >= e.nxt then
-					e.nxt = t + (e.rocket and 0.045 or 0.07)
-					if e.rocket then
-						grow("neon", pos, pos, V3(0.9, 0.9, 0.9), V3(0.3, 0.3, 0.3), 0.1, 1, 0.25, COL.fire, COL.fire2)
+					e.nxt = t + (e.rocket and 0.05 or 0.08)
+					local last = e.last or e.a
+					local seg = pos - last
+					if seg.Magnitude > 0.2 then
+						local mid = (pos + last) / 2
+						local rot = CFrame.lookAt(mid, pos) - mid
+						local w = if e.rocket then 0.4 else 0.22
+						grow("trail", mid, mid + V3(0.2, 0.3, -0.1), V3(w, w, seg.Magnitude + 0.2), V3(w * 2.2, w * 2.2, seg.Magnitude + 0.4), 0.4, 1, 0.42, COL.smokeL, nil, rot)
+						if e.rocket then
+							grow("neon", pos, pos, V3(0.9, 0.9, 0.9), V3(0.3, 0.3, 0.3), 0.1, 1, 0.2, COL.fire, COL.fire2)
+						end
 					end
-					puff(pos, 0.45, 0.45, COL.smokeL, 0.4, 0.45)
+					e.last = pos
 				end
 			end
 			i += 1
@@ -305,15 +315,21 @@ local function newSoldier(pos: Vector3, dir: Vector3, enemy: boolean, flag: bool
 	end
 	local u = {
 		kind = "sold", enemy = enemy, flag = flag, parts = parts, offs = offs, pos = pos, dir = dir, tdir = dir,
-		state = "form", ph = S.r() * 6, aim = false, nxt = 0, alive = true, dirty = true, spd = 0,
+		state = "form", ph = S.r() * 6, aim = false, kneel = enemy and S.r() < 0.5, nxt = 0, alive = true, dirty = true, spd = 0,
 	}
 	table.insert(S.units, u)
 	return u
 end
-local function poseSoldier(u: any, base: CFrame, swing: number)
+local function poseSoldier(u: any, base: CFrame, swing: number, kneel: boolean?)
 	local p = u.parts
-	p[1].CFrame = base * CF(0, HIP, -0.15 * K) * ANG(0, 0, swing) * CF(0, -HIP / 2, 0)
-	p[2].CFrame = base * CF(0, HIP, 0.15 * K) * ANG(0, 0, -swing) * CF(0, -HIP / 2, 0)
+	local a1, a2 = swing, -swing
+	if kneel then
+		-- ajoelhado: um joelho à frente, a outra perna deitada para trás
+		base *= CF(0, -0.5 * K, 0)
+		a1, a2 = 1.45, -1.35
+	end
+	p[1].CFrame = base * CF(0, HIP, -0.15 * K) * ANG(0, 0, a1) * CF(0, -HIP / 2, 0)
+	p[2].CFrame = base * CF(0, HIP, 0.15 * K) * ANG(0, 0, a2) * CF(0, -HIP / 2, 0)
 	for i = 3, #p do
 		local o = u.offs[i]
 		if i == 6 and not u.flag then
@@ -448,7 +464,7 @@ local function updSoldier(u: any, dt: number)
 	end
 	if moving or u.dirty then
 		u.dirty = false
-		poseSoldier(u, facing(u.pos + V3(0, bob, 0), u.dir) * ANG(0, 0, -lean), swing)
+		poseSoldier(u, facing(u.pos + V3(0, bob, 0), u.dir) * ANG(0, 0, -lean), swing, u.kneel and s == "shoot" and not moving)
 	end
 end
 
@@ -620,6 +636,71 @@ local function wreck(u: any, big: boolean?)
 	smokeAt(u.pos + V3(0, 3, 0), big and 2.4 or 1.8, 0.4)
 end
 
+-- ---------- aviões: passagem rasante de três aviões soltando bombas ----------
+-- voam pelos pontos pts (com as filas deslocadas por lanes); drops = frações do voo em que cada um solta a bomba
+local function flyover(col: Color3, t0: number, dur: number, pts: { Vector3 }, lanes: { Vector3 }, drops: { number }, onBomb: (Vector3) -> ())
+	for i, off in lanes do
+		local m = B.plane(S.folder, col)
+		local parts, offs = {}, {}
+		for _, d in m:GetDescendants() do
+			if d:IsA("BasePart") then
+				table.insert(parts, d)
+				table.insert(offs, d.CFrame)
+				d.CFrame = FAR
+			end
+		end
+		local path, total = {}, 0
+		for j, p in pts do
+			path[j] = p + off
+			if j > 1 then
+				total += (pts[j] - pts[j - 1]).Magnitude
+			end
+		end
+		table.insert(S.planes, { parts = parts, offs = offs, t0 = t0 + (i - 1) * 0.12, dur = dur, path = path, total = total, drops = table.clone(drops), onBomb = onBomb, ph = i })
+	end
+end
+local function updPlanes()
+	local t = S.t
+	for _, pl in S.planes do
+		local f = (t - pl.t0) / pl.dur
+		if f >= 0 and f <= 1 then
+			-- posição na linha quebrada e direção (suavizada perto das curvas)
+			local d = f * pl.total
+			local pos, dir = pl.path[1], pl.path[2] - pl.path[1]
+			for j = 2, #pl.path do
+				local seg = pl.path[j] - pl.path[j - 1]
+				local len = seg.Magnitude
+				if d <= len or j == #pl.path then
+					local k = math.clamp(d / len, 0, 1)
+					pos = pl.path[j - 1] + seg * k
+					dir = seg
+					if j < #pl.path and k > 0.75 then
+						dir = seg.Unit:Lerp((pl.path[j + 1] - pl.path[j]).Unit, (k - 0.75) * 2)
+					end
+					break
+				end
+				d -= len
+			end
+			local bank = if dir.Z < -0.1 then 0.45 else math.sin(t * 2 + pl.ph) * 0.1
+			local base = CFrame.lookAt(pos, pos + dir) * ANG(0, 0, bank)
+			for i, p in pl.parts do
+				p.CFrame = base * pl.offs[i]
+			end
+			for j = #pl.drops, 1, -1 do
+				if f >= pl.drops[j] then
+					table.remove(pl.drops, j)
+					pl.onBomb(pos)
+				end
+			end
+		elseif f > 1 and not pl.gone then
+			pl.gone = true
+			for _, p in pl.parts do
+				p.CFrame = FAR
+			end
+		end
+	end
+end
+
 -- ---------- escadas (sobem encostadas na muralha) ----------
 local LAD_LEN = 9.6
 local LAD_ANGLE = 0.3
@@ -727,7 +808,7 @@ function Siege.camAt(t: number, win: boolean): CFrame
 		cf = shot(t, T_OUT, 15.6, V3(213, 14, 85), V3(220, 18, 86), V3(184, 6, 69), V3(184, 5, 66))
 	else
 		-- invasão: de dentro da base, o portão em chamas
-		cf = shot(t, 15.6, Siege.DUR, V3(146, 20, 86), V3(152, 18, 81), V3(182, 4, 62), V3(180, 3, 63))
+		cf = shot(t, 15.6, Siege.DUR, V3(134, 19, 66), V3(143, 16, 64), V3(180, 5, 64), V3(180, 4, 64))
 	end
 	local sh = if S then S.shake else 0
 	if sh > 0.02 then
@@ -1291,6 +1372,22 @@ local function plan(win: boolean)
 				})
 			end
 		end)
+		-- esquadrilha amiga passa rasante e bombardeia o campo
+		at(T_OUT + 1.3, function()
+			-- cruzam o campo de norte a sul, rente à muralha, bombardeando quem sobrou
+			flyover(hex("#4f6a3a"), S.t, 3.6, { V3(203, 17, -50), V3(203, 17, 180) }, { V3(0, 0, 0), V3(8, 1.5, -10), V3(16, -1, -20) }, { 0.46, 0.51, 0.56, 0.61 }, function(pos)
+				local aim = V3(pos.X + 8, 0, pos.Z + (S.r() - 0.5) * 6)
+				shell(pos - V3(0, 1, 0), aim, 0.5, 0.7, false, function(hp)
+					explode(hp, 1.3, true)
+					blast(hp, 4.5, 1)
+					for _, v in S.units do
+						if v.kind ~= "sold" and v.alive and v ~= S.tanks[1] and flat(v.pos - hp).Magnitude < 5 then
+							wreck(v)
+						end
+					end
+				end, true)
+			end)
+		end)
 		-- escadas empurradas para trás
 		for i, lad in S.ladders do
 			at(T_OUT + 0.3 + i * 0.28, function()
@@ -1511,6 +1608,7 @@ local function step(dt: number)
 		fl.f.CFrame = CF(WALL_X + 1.8, y + 2.1, fl.z + 1.8) * ANG(0, math.sin(t * 3 + fl.z) * 0.15, 0)
 	end
 	fire(win)
+	updPlanes()
 	updFx()
 	S.shake *= 0.86
 end
@@ -1553,7 +1651,7 @@ function Siege.play(ctx: any, defWin: boolean, tier: number): number
 	local sess: any = {
 		ctx = ctx, folder = folder, t = 0, win = defWin, tier = tier, r = U.rng(tier * 131 + (defWin and 7 or 3)),
 		units = {}, defs = {}, guns = {}, ladders = {}, fx = {}, pools = {}, smokes = {}, flames = {}, events = {}, ei = 1,
-		scorches = {}, marks = {}, raise = {}, shake = 0, lastSnd = -9, defDead = 0, defMax = 0, nat = nat,
+		scorches = {}, marks = {}, raise = {}, planes = {}, shake = 0, lastSnd = -9, defDead = 0, defMax = 0, nat = nat,
 	}
 	S = sess
 	-- o caminhão de suprimentos do cenário some durante o cerco (passaria no meio da batalha)
