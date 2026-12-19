@@ -244,6 +244,14 @@ City.onDrop = function(id: number)
 		Panels.open("airdrop", "Ponte Aérea", Panels.airdropPanel, id)
 	end
 end
+Hud.handlers.convoy = function()
+	Panels.open("convoy", "Porto dos Comboios", Panels.convoyPanel)
+end
+City.onConvoy = function()
+	if not Panels.isOpen() then
+		Hud.handlers.convoy()
+	end
+end
 Hud.handlers.space = function()
 	Panels.open("space", "Corrida Espacial", Panels.spacePanel)
 end
@@ -382,6 +390,8 @@ Cam.onTap = function(part, pos)
 		Hud.handlers.xmas()
 	elseif t == "space" then
 		Hud.handlers.space()
+	elseif t == "convoy" then
+		Hud.handlers.convoy()
 	elseif t == "home" then
 		setView("city")
 	end
@@ -456,6 +466,14 @@ Net.on(function(s, events)
 				local p = World.tilePos(e.fx.x, e.fx.y)
 				Cam.focus(p)
 				World.ping(p)
+			end
+			if e.fx and e.fx.t == "convoy" then
+				-- fecha o painel e mostra o navio saindo do porto
+				Panels.close()
+				if Cam.view ~= "city" then
+					setView("city")
+				end
+				Cam.focus(Scene.HARBOR + Vector3.new(30, 0, 10))
 			end
 			if e.fx and e.fx.t == "launch" then
 				-- fecha o painel e mostra a decolagem na plataforma

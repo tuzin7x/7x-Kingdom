@@ -176,6 +176,20 @@ do
 	s.burnUntil = 0
 	push()
 end
+-- Porto dos Comboios: um navio carregado, um vazio e um zarpando
+do
+	local Scene = require(scripts["Client/CityScene"])
+	s.b.hq.lvl = math.max(s.b.hq.lvl, 6)
+	s.convoy.ships[3] = { route = "halifax", start = G.now() - 4000, done = G.now() - 10, esc = false }
+	push()
+	frames(1)
+	s.convoy.ships[1] = { route = "halifax", start = G.now(), done = G.now() + 3600, esc = false }
+	push()
+	frames(40)
+	local h = Scene.HARBOR
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(h + Vector3.new(-20, 34, 48), h + Vector3.new(30, 0, -4))
+	dump("porto")
+end
 -- Ponte Aérea: caixas no chão e uma caindo de paraquedas
 do
 	local Scene = require(scripts["Client/CityScene"])

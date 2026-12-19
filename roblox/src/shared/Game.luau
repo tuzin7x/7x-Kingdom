@@ -176,6 +176,7 @@ function G.migrate(s)
 	s.xmas = s.xmas or { day = -1, n = 0 }
 	s.space = s.space or { stage = 0 }
 	s.cipher = s.cipher or { day = -1, n = 0 }
+	s.convoy = s.convoy or { ships = { {}, {}, {} }, n = 0 }
 	s.airdrop = s.airdrop or { last = G.now(), seq = 0, n = 0, list = {} }
 	s.wheel = s.wheel or { day = -1, free = false, paid = 0 }
 	s.pass = s.pass or { season = -1, xp = 0, prem = false, free = {}, paid = {} }
@@ -4060,6 +4061,101 @@ A.spaceLaunch = function(s)
 	return nil, { rew = { gems = nx.gems } }
 end
 
+-- ---------- Comboios do Atlântico ----------
+function G.convoyRoute(id: string)
+	for _, r in Data.CONVOY_ROUTES do
+		if r.id == id then
+			return r
+		end
+	end
+	return nil
+end
+function G.convoyCargo(s, route): { [string]: number }
+	local out = {}
+	for k, v in Data.CONVOY_CARGO do
+		out[k] = math.floor(v * G.castle(s) * route.mul)
+	end
+	return out
+end
+function G.convoyRisk(route, escort: boolean): number
+	return escort and route.risk / 2 or route.risk
+end
+-- estado de um navio: "idle" (no porto), "sea" (navegando) ou "back" (voltou, carga para descarregar)
+function G.convoyState(s, i: number): string
+	local sh = s.convoy.ships[i]
+	if not sh or not sh.route then
+		return "idle"
+	end
+	return G.now() >= sh.done and "back" or "sea"
+end
+function G.convoyReady(s): number
+	if G.castle(s) < Data.CONVOY_HQ then
+		return 0
+	end
+	local n = 0
+	for i = 1, Data.CONVOY_SHIPS do
+		local st = G.convoyState(s, i)
+		if st ~= "sea" then
+			n += 1
+		end
+	end
+	return n
+end
+A.convoySend = function(s, a)
+	if G.castle(s) < Data.CONVOY_HQ then
+		return "O porto abre no QG " .. Data.CONVOY_HQ
+	end
+	if not isInt(a and a.ship, 1, Data.CONVOY_SHIPS) then
+		return "Navio inválido"
+	end
+	local route = type(a.route) == "string" and G.convoyRoute(a.route)
+	if not route then
+		return "Rota inválida"
+	end
+	if G.convoyState(s, a.ship) ~= "idle" then
+		return "Este navio não está livre no porto"
+	end
+	local escort = a.escort == true
+	if escort then
+		local cost = Data.CONVOY_ESCORT_OIL * G.castle(s)
+		if s.res.oil < cost then
+			return "Petróleo insuficiente para a escolta"
+		end
+		s.res.oil -= cost
+	end
+	local t = G.now()
+	s.convoy.ships[a.ship] = { route = route.id, start = t, done = t + route.min * 60, esc = escort }
+	emit(s, "⚓ " .. Data.CONVOY_SHIP_NAMES[a.ship] .. " zarpou: " .. route.name .. " (" .. route.path .. ")", "good", nil, { t = "convoy", ship = a.ship })
+	return nil
+end
+A.convoyClaim = function(s, a)
+	if not isInt(a and a.ship, 1, Data.CONVOY_SHIPS) then
+		return "Navio inválido"
+	end
+	if G.convoyState(s, a.ship) ~= "back" then
+		return "O navio ainda não voltou"
+	end
+	local sh = s.convoy.ships[a.ship]
+	local route = G.convoyRoute(sh.route)
+	local cargo = G.convoyCargo(s, route)
+	-- o ataque de U-boat é sorteado no servidor, com a chance mostrada no painel
+	local hit = math.random() < G.convoyRisk(route, sh.esc == true)
+	if hit then
+		for k, v in cargo do
+			cargo[k] = math.floor(v * (1 - Data.CONVOY_LOSS))
+		end
+	end
+	G.give(s, cargo)
+	s.convoy.ships[a.ship] = {}
+	s.convoy.n += 1
+	s.stats.convoys = (s.stats.convoys or 0) + 1
+	if hit then
+		emit(s, "💥 Um U-boat atacou o comboio! Metade da carga se perdeu.", "bad")
+	else
+		emit(s, "⚓ Comboio chegou inteiro ao porto!", "good")
+	end
+	return nil, { rew = cargo, hit = hit }
+end
 -- ---------- Sala de Criptografia ----------
 -- mensagem e deslocamento do dia (iguais para todos os jogadores)
 function G.cipherOf(day: number)

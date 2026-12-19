@@ -1174,6 +1174,60 @@ do
 	ok(math.abs(G.spaceBonus(st, "prod") - 0.05) < 1e-9, "bônus somados")
 	ok(st.stats.space == #Data.SPACE, "conquista conta os lançamentos")
 end
+-- Comboios do Atlântico
+do
+	local realNow = G.now
+	local t = 3000000
+	G.now = function()
+		return t
+	end
+	local st = G.newState("Atlantico", 1942)
+	st.b.hq.lvl = 4
+	ok(G.act(st, "convoySend", { ship = 1, route = "halifax" }) ~= nil and G.convoyReady(st) == 0, "porto fechado antes do QG 5")
+	st.b.hq.lvl = 6
+	ok(G.convoyReady(st) == 3, "três navios livres")
+	ok(G.act(st, "convoySend", { ship = 4, route = "halifax" }) ~= nil, "navio inválido")
+	ok(G.act(st, "convoySend", { ship = 1, route = "lua" }) ~= nil, "rota inválida")
+	st.res.oil = 10
+	ok(G.act(st, "convoySend", { ship = 1, route = "halifax", escort = true }) ~= nil, "escolta precisa de petróleo")
+	st._ev = {}
+	ok(G.act(st, "convoySend", { ship = 1, route = "halifax" }) == nil and G.convoyState(st, 1) == "sea", "navio zarpa")
+	local fx
+	for _, e in st._ev do
+		if e.fx and e.fx.t == "convoy" then
+			fx = e.fx
+		end
+	end
+	ok(fx and fx.ship == 1, "partida pede a animação do navio")
+	ok(G.act(st, "convoySend", { ship = 1, route = "halifax" }) ~= nil, "navio no mar não zarpa de novo")
+	ok(G.act(st, "convoyClaim", { ship = 1 }) ~= nil, "não descarrega antes de voltar")
+	t += 60 * 60
+	ok(G.convoyState(st, 1) == "back", "navio voltou depois de 1 h")
+	local food0 = st.res.food
+	local err, res = G.act(st, "convoyClaim", { ship = 1 })
+	local full = G.convoyCargo(st, G.convoyRoute("halifax")).food
+	ok(err == nil and (st.res.food - food0 == full or st.res.food - food0 == math.floor(full * (1 - Data.CONVOY_LOSS))), "descarrega a carga (inteira ou meia)")
+	ok(res.hit == (st.res.food - food0 < full), "ataque de U-boat corta a carga")
+	ok(G.convoyState(st, 1) == "idle" and st.stats.convoys == 1, "navio livre de novo e conquista contada")
+	-- escolta corta o risco pela metade
+	local r = G.convoyRoute("murmansk")
+	ok(G.convoyRisk(r, true) == r.risk / 2, "escolta: metade do risco")
+	st.res.oil = 1e6
+	local oil0 = st.res.oil
+	G.act(st, "convoySend", { ship = 2, route = "murmansk", escort = true })
+	ok(oil0 - st.res.oil == Data.CONVOY_ESCORT_OIL * 6, "escolta cobra petróleo")
+	-- estatística das perdas bate com a chance mostrada
+	local hits, N = 0, 4000
+	for _ = 1, N do
+		st.convoy.ships[3] = { route = "halifax", start = 0, done = 0, esc = false }
+		local e3, r2 = G.act(st, "convoyClaim", { ship = 3 })
+		if e3 == nil and r2.hit then
+			hits += 1
+		end
+	end
+	ok(math.abs(hits / N - 0.2) < 0.03, "ataques perto de 20% no Atlântico Norte (" .. hits / N .. ")")
+	G.now = realNow
+end
 -- Sala de Criptografia
 do
 	ok(G.caesar("ABC XYZ", 3) == "DEF ABC", "cifra de César")

@@ -32,6 +32,7 @@ local updateXmas: (s: any) -> () -- definida mais abaixo (árvore de Natal)
 local updatePad: (s: any) -> () -- foguete na rampa do Centro Espacial
 local updateDrops: (s: any) -> () -- caixas da Ponte Aérea
 local updateFire: (s: any) -> () -- incêndio depois de uma defesa perdida
+local updateHarbor: (s: any) -> () -- navios do porto dos comboios
 local launching = false
 local launchHolder: Model? = nil
 local spaceDot: Frame? = nil
@@ -382,6 +383,7 @@ function City.update(s)
 	City.lastState = s
 	updateDrops(s)
 	updateFire(s)
+	updateHarbor(s)
 	if not launching then
 		updatePad(s)
 	end
@@ -1506,6 +1508,177 @@ updateFire = function(s)
 	end
 end
 
+-- ---------- Comboios do Atlântico: navios Liberty no porto do lago ----------
+City.onConvoy = nil :: (() -> ())?
+local WATER_Y = 0.45
+local function shipModel(parent: Instance, i: number, cargo: boolean): Model
+	local m = Instance.new("Model")
+	m.Name = "Navio" .. i
+	m:SetAttribute("Tap", "convoy")
+	local M = Enum.Material
+	local hull, red, deck, white = "#4a4e52", "#8a2b22", "#8a7a5a", "#e8e4d8"
+	local L, W = 18, 3.6
+	-- casco: corpo, proa em cunha e popa arredondada (proa para -Z)
+	B.part(m, Vector3.new(W, 2.6, L), CFrame.new(0, 0.5, 0), hull, M.Metal)
+	B.part(m, Vector3.new(W + 0.06, 0.5, L + 0.02), CFrame.new(0, -0.35, 0), red, M.SmoothPlastic)
+	for _, sx in { -1, 1 } do
+		B.part(m, Vector3.new(0.4, 2.6, 3.4), CFrame.new(sx * W * 0.27, 0.5, -L / 2 - 1.3) * CFrame.Angles(0, sx * 0.5, 0), hull, M.Metal)
+	end
+	B.part(m, Vector3.new(0.6, 2.8, 1.2), CFrame.new(0, 0.6, -L / 2 - 2.4), hull, M.Metal)
+	B.cyl(m, W, 2.6, 0, -0.8, L / 2, hull, M.Metal)
+	B.box(m, W - 0.3, 0.2, L, 0, 1.8, 0, deck, M.WoodPlanks)
+	-- castelos de proa e popa
+	B.box(m, W, 0.9, 3, 0, 1.8, -L / 2 + 1.5, hull, M.Metal)
+	B.box(m, W, 0.9, 2.6, 0, 1.8, L / 2 - 1.3, hull, M.Metal)
+	-- superestrutura branca no meio, ponte com janelas
+	B.box(m, W - 0.4, 1.8, 4.2, 0, 2, 1.6, white, M.SmoothPlastic)
+	B.box(m, W - 0.8, 1.3, 2.8, 0, 3.8, 1.2, white, M.SmoothPlastic)
+	B.box(m, W - 0.75, 0.4, 0.1, 0, 4.4, -0.22, "#20262e", M.Glass)
+	B.box(m, W + 0.6, 0.15, 1.2, 0, 3.8, 0.2, white, M.SmoothPlastic) -- asas da ponte
+	-- chaminé preta com faixa
+	B.cyl(m, 1.2, 2.2, 0, 3.8, 2.6, "#2a2a2a", M.Metal)
+	B.cyl(m, 1.24, 0.4, 0, 5.2, 2.6, "#c8322b", M.Metal)
+	-- escotilhas de carga, mastros e paus de carga
+	for _, z in { -5.5, -2.6, 5.4 } do
+		B.box(m, 2.2, 0.35, 2, 0, 1.95, z, "#3e5230", M.Metal)
+	end
+	for _, z in { -4, 6.6 } do
+		B.cyl(m, 0.25, 6, 0, 2, z, "#6a5a3a", M.Wood)
+		B.part(m, Vector3.new(0.12, 0.12, 4), CFrame.new(0, 4.6, z - 1.6) * CFrame.Angles(math.rad(-35), 0, 0), "#6a5a3a", M.Wood)
+	end
+	-- carga no convés quando o comboio voltou
+	if cargo then
+		local cols = { "#8a6a3a", "#6b7a52", "#7a5a3a", "#4a5a7a" }
+		for k, z in { -5.6, -2.6, 5.4 } do
+			for j = -1, 1, 2 do
+				B.box(m, 0.95, 0.9, 1.6, j * 0.55, 2.3, z, cols[(k + j + 4) % #cols + 1], M.WoodPlanks)
+			end
+		end
+	end
+	m.WorldPivot = CFrame.new()
+	m.Parent = parent
+	return m
+end
+local harborFolder = Instance.new("Folder")
+harborFolder.Name = "Navios"
+harborFolder.Parent = root
+type ShipView = { state: string, m: Model?, sailing: boolean? }
+local shipViews: { [number]: ShipView } = {}
+local harborSeen = false
+local EXIT = Vector3.new(338, 0, -96)
+local function berthCF(i: number): CFrame
+	local cf = Scene.BERTHS[i]
+	return cf + Vector3.new(0, WATER_Y, 0)
+end
+-- caminho de saída: afasta do cais, vira e segue para a outra margem
+local function sailPath(i: number): { Vector3 }
+	local cf = berthCF(i)
+	local p0 = cf.Position
+	local side = i == 1 and Vector3.new(0, 0, 10) or (i == 2 and Vector3.new(0, 0, -10) or Vector3.new(12, 0, 0))
+	return { p0, p0 + side, Vector3.new(300, WATER_Y, -70) + side * 0.5, EXIT + Vector3.new(0, WATER_Y, 0) }
+end
+local function sail(m: Model, pts: { Vector3 }, finalCF: CFrame?, onDone: () -> ())
+	local seg, f = 1, 0
+	local speed = 7
+	local conn
+	conn = RunService.Heartbeat:Connect(function(dt: number)
+		if not m.Parent then
+			conn:Disconnect()
+			return
+		end
+		local a, b = pts[seg], pts[seg + 1]
+		if not b then
+			conn:Disconnect()
+			if finalCF then
+				m:PivotTo(finalCF)
+			end
+			onDone()
+			return
+		end
+		local len = math.max(0.1, (b - a).Magnitude)
+		f += math.min(dt, 0.1) * speed / len
+		if f >= 1 then
+			seg += 1
+			f = 0
+			return
+		end
+		local p = a:Lerp(b, f)
+		local roll = math.sin(os.clock() * 1.3) * 0.03
+		m:PivotTo(CFrame.lookAt(p, p + (b - a)) * CFrame.Angles(0, 0, roll))
+	end)
+end
+local harborDot: Frame? = nil
+updateHarbor = function(s)
+	if not s.convoy then
+		return
+	end
+	local open = G.castle(s) >= Data.CONVOY_HQ
+	for i = 1, Data.CONVOY_SHIPS do
+		local st = open and G.convoyState(s, i) or "idle"
+		local v = shipViews[i]
+		if not v then
+			v = { state = "" }
+			shipViews[i] = v
+		end
+		if v.state ~= st and not v.sailing then
+			local prev = v.state
+			v.state = st
+			if st == "sea" then
+				if harborSeen and prev == "idle" and v.m then
+					-- zarpa: o navio do cais sai navegando e some na outra margem
+					local m = v.m
+					v.m = nil
+					v.sailing = true
+					local pts = sailPath(i)
+					sail(m, pts, nil, function()
+						m:Destroy()
+						v.sailing = false
+					end)
+				elseif v.m then
+					v.m:Destroy()
+					v.m = nil
+				end
+			elseif st == "back" then
+				if v.m then
+					v.m:Destroy()
+				end
+				local m = shipModel(harborFolder, i, true)
+				v.m = m
+				if harborSeen and prev == "sea" then
+					-- volta carregado pelo caminho inverso
+					local pts = sailPath(i)
+					local rev = {}
+					for k = #pts, 1, -1 do
+						table.insert(rev, pts[k])
+					end
+					v.sailing = true
+					m:PivotTo(CFrame.new(rev[1]))
+					sail(m, rev, berthCF(i), function()
+						v.sailing = false
+					end)
+				else
+					m:PivotTo(berthCF(i))
+				end
+			else
+				-- no porto e vazio (descarregado agora: brilho sobre o cais)
+				if v.m then
+					if prev == "back" then
+						City.levelFx(v.m:GetPivot().Position + Vector3.new(0, 3, 0), false)
+					end
+					v.m:Destroy()
+				end
+				local m = shipModel(harborFolder, i, false)
+				m:PivotTo(berthCF(i))
+				v.m = m
+			end
+		end
+	end
+	harborSeen = true
+	if harborDot then
+		harborDot.Visible = G.convoyReady(s) > 0
+	end
+end
+
 -- posição de um terreno (tutorial)
 function City.slotPos(id: string): Vector3?
 	local sl = Data.SLOT_BY_ID[id]
@@ -1574,6 +1747,29 @@ do
 	ds.Parent = dot
 	dot.Parent = btn
 	paradeDot = dot
+end
+do
+	local btn = floatSign("HarborSign", Scene.HARBOR + Vector3.new(-14, 20, -4), "⚓ Porto", "#1f3a5a", function()
+		if City.onConvoy then
+			City.onConvoy()
+		end
+	end)
+	local dot = Instance.new("Frame")
+	dot.Name = "Dot"
+	dot.AnchorPoint = Vector2.new(0.5, 0.5)
+	dot.Position = UDim2.new(1, -2, 0, 2)
+	dot.Size = UDim2.fromOffset(14, 14)
+	dot.BackgroundColor3 = Color3.fromHex("#e0392b")
+	dot.Visible = false
+	local dc = Instance.new("UICorner")
+	dc.CornerRadius = UDim.new(1, 0)
+	dc.Parent = dot
+	local ds = Instance.new("UIStroke")
+	ds.Color = Color3.new(1, 1, 1)
+	ds.Thickness = 1.5
+	ds.Parent = dot
+	dot.Parent = btn
+	harborDot = dot
 end
 City.onSpace = nil :: (() -> ())?
 do

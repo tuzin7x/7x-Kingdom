@@ -221,7 +221,7 @@ end
 
 -- executa ação e redesenha
 -- ações cujo resgate abre a janela de recompensas
-local SHOW_REWARDS = { merchantBuy = true, newsRead = true, xmasGift = true, airdropOpen = true, cipherSolve = true, bossClaim = true, bossGlobal = true, claimLogin = true, claimVipChest = true, claimGift = true, claimAch = true, claimMail = true, claimAllMail = true,
+local SHOW_REWARDS = { merchantBuy = true, newsRead = true, xmasGift = true, airdropOpen = true, cipherSolve = true, convoyClaim = true, bossClaim = true, bossGlobal = true, claimLogin = true, claimVipChest = true, claimGift = true, claimAch = true, claimMail = true, claimAllMail = true,
 	claimDailyChest = true, claimEvent = true, claimCard = true, passClaim = true, arenaClaim = true, honorBuy = true }
 local function act(name: string, args: any?): (boolean, any)
 	local ok, res = Net.act(name, args)
@@ -1314,6 +1314,73 @@ function P.airdropPanel(c, s, st, id: number?)
 			what = U.fmt(g.perHq * lv) .. " " .. g.label .. " (" .. U.fmt(g.perHq) .. " × QG)"
 		end
 		K.label(c, string.format("%s  %s  ·  <b>%s</b>", g.ic, what, pct(g.w / total)), 14, { TextColor3 = K.C.paper })
+	end
+end
+
+-- Comboios do Atlântico: três navios, três rotas, risco de U-boat mostrado
+function P.convoyPanel(c, s, st)
+	local lv = G.castle(s)
+	local poster = K.card(c, Color3.fromHex("#dfe6ee"))
+	K.stroke(poster, Color3.fromHex("#1f3a5a"), 3, 0)
+	K.label(poster, "⚓  BATALHA DO ATLÂNTICO  ·  1939–1945", 14, { Font = K.BOLD, TextColor3 = Color3.fromHex("#1f3a5a") })
+	K.label(poster, Data.CONVOY_TEXT, 14, { Font = Enum.Font.Merriweather, TextColor3 = Color3.fromHex("#2a2e36") })
+	if lv < Data.CONVOY_HQ then
+		local lock = K.card(c, Color3.fromHex("#2e3326"))
+		K.label(lock, "🔒 O porto abre no QG " .. Data.CONVOY_HQ .. ".", 17, { Font = K.BOLD, TextColor3 = K.C.gold })
+		return
+	end
+	st.esc = st.esc or {}
+	for i = 1, Data.CONVOY_SHIPS do
+		local state = G.convoyState(s, i)
+		local sh = s.convoy.ships[i]
+		local card = K.card(c, state == "back" and Color3.fromHex("#2f3d2a") or (state == "sea" and Color3.fromHex("#22324a") or Color3.fromHex("#2e3326")))
+		K.stroke(card, K.C.gold, 1, 0.5)
+		local route = sh and sh.route and G.convoyRoute(sh.route)
+		if state == "sea" and route then
+			K.label(card, string.format("🚢 <b>%s</b>  ·  no mar: %s (%s)%s", Data.CONVOY_SHIP_NAMES[i], route.name, route.path, sh.esc and "  ·  🛡️ com escolta" or ""), 16)
+			K.label(card, "Volta em " .. U.fmtTime(sh.done - G.now()), 15, { TextColor3 = Color3.fromHex("#9fc4f0") })
+		elseif state == "back" and route then
+			K.label(card, string.format("🚢 <b>%s</b>  ·  voltou de %s, carregado!", Data.CONVOY_SHIP_NAMES[i], route.name), 16, { TextColor3 = Color3.fromHex("#cfe8b8") })
+			local b = K.button(card, "📦  Descarregar", "green", function()
+				act("convoyClaim", { ship = i })
+			end)
+			K.tag("btn:convoyClaim" .. i, b)
+		else
+			K.label(card, string.format("🚢 <b>%s</b>  ·  no porto, pronto para zarpar", Data.CONVOY_SHIP_NAMES[i]), 16)
+			local esc = st.esc[i] == true
+			local escCost = Data.CONVOY_ESCORT_OIL * lv
+			local eb = K.button(card, (esc and "☑" or "☐") .. "  Escolta naval (🛢️ " .. U.fmt(escCost) .. ")  ·  metade do risco", esc and "blue" or "ghost", function()
+				st.esc[i] = not esc
+				P.refresh()
+			end)
+			K.tag("btn:convoyEsc" .. i, eb)
+			local row = K.row(card, 8)
+			for _, r in Data.CONVOY_ROUTES do
+				local cargo = G.convoyCargo(s, r)
+				local parts = {}
+				for _, res in Data.RES do
+					if cargo[res] then
+						table.insert(parts, Data.RES_ICON[res] .. U.fmt(cargo[res]))
+					end
+				end
+				local risk = G.convoyRisk(r, esc)
+				local box = K.frame(row, { BackgroundColor3 = Color3.fromHex("#1e2a33"), Size = UDim2.new(0.32, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
+				K.corner(box, 8)
+				K.pad(box, 8, 6)
+				K.list(box, 3)
+				K.label(box, "<b>" .. r.name .. "</b>", 15, { TextColor3 = K.C.gold })
+				K.label(box, r.path .. "  ·  " .. U.fmtTime(r.min * 60), 12, { TextColor3 = K.C.khaki })
+				K.label(box, table.concat(parts, "  "), 13)
+				K.label(box, string.format('Risco de U-boat: <font color="#ff9a8a"><b>%s</b></font> (perde %d%% da carga)', pct(risk), math.floor(Data.CONVOY_LOSS * 100)), 12)
+				local b = K.button(box, "⚓ Zarpar", "gold", function()
+					act("convoySend", { ship = i, route = r.id, escort = esc })
+				end)
+				K.tag("btn:convoy" .. i .. r.id, b)
+				if esc and s.res.oil < escCost then
+					K.disable(b, "Falta petróleo")
+				end
+			end
+		end
 	end
 end
 

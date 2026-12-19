@@ -590,6 +590,14 @@ local screens = {
 		Panels.cur.st.rot = (26 - sh) % 26
 		Panels.refresh()
 	end },
+	{ "porto", function()
+		s.b.hq.lvl = 8
+		local G = require(scripts["Shared/Game"])
+		s.convoy.ships[2] = { route = "murmansk", start = G.now(), done = G.now() + 7200, esc = true }
+		s.convoy.ships[3] = { route = "recife", start = G.now() - 9e4, done = G.now() - 10, esc = false }
+		push()
+		Panels.open("convoy", "Porto dos Comboios", Panels.convoyPanel)
+	end },
 	{ "desfile", function()
 		Panels.open("parade", "Desfile Militar", Panels.paradePanel)
 	end },

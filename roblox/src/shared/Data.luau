@@ -887,6 +887,7 @@ D.ACHIEVEMENTS = {
 	{ id = "league", name = "Elite da Arena", text = "Chegue à liga %s", stat = "league", tiers = { 2, 3, 4, 5, 6 }, gems = { 30, 60, 120, 250, 500 } },
 	{ id = "bossDmg", name = "Descarrilador", text = "Cause %s de dano no Trem Blindado", stat = "bossDmg", tiers = { 10000, 100000, 1000000, 10000000 }, gems = { 30, 80, 200, 500 } },
 	{ id = "parades", name = "Mestre de Cerimônias", text = "Desfiles militares feitos: %s", stat = "parades", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
+	{ id = "convoys", name = "Senhor dos Mares", text = "Comboios que voltaram ao porto: %s", stat = "convoys", tiers = { 3, 20, 80, 300 }, gems = { 20, 60, 150, 400 } },
 	{ id = "ciphers", name = "Criptoanalista", text = "Mensagens decifradas: %s", stat = "ciphers", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
 	{ id = "airdrops", name = "Ponte Aérea", text = "Caixas de suprimentos abertas: %s", stat = "airdrops", tiers = { 5, 30, 100, 500 }, gems = { 20, 50, 120, 300 } },
 	{ id = "space", name = "Rumo às Estrelas", text = "Lançamentos espaciais feitos: %s", stat = "space", tiers = { 1, 3, 5, 7 }, gems = { 30, 80, 150, 300 } },
@@ -1011,6 +1012,20 @@ D.SPACE = {
 		x = "Em 17 de julho de 1975, uma nave americana Apollo e uma soviética Soyuz se acoplaram em órbita. Os tripulantes trocaram apertos de mão e presentes: foi a primeira missão conjunta das duas potências." },
 }
 D.SPACE_KEY_NAME = { atk = "ataque", def = "defesa", hp = "vida das tropas", march = "velocidade de marcha", gather = "coleta", train = "velocidade de treino", build = "velocidade de construção", prod = "produção" }
+
+-- ---------- Comboios do Atlântico (porto no lago da base) ----------
+D.CONVOY_HQ = 5
+D.CONVOY_SHIPS = 3
+D.CONVOY_LOSS = 0.5 -- carga perdida se um U-boat atacar
+D.CONVOY_ESCORT_OIL = 200 -- × nível do QG; a escolta corta o risco pela metade
+D.CONVOY_CARGO = { food = 400, steel = 300, oil = 150, gold = 20 } -- × nível do QG × peso da rota
+D.CONVOY_ROUTES = {
+	{ id = "halifax", name = "Atlântico Norte", path = "Halifax → Liverpool", min = 60, mul = 1, risk = 0.2 },
+	{ id = "murmansk", name = "Comboio do Ártico", path = "Islândia → Murmansk", min = 240, mul = 4.5, risk = 0.35 },
+	{ id = "recife", name = "Atlântico Sul", path = "Recife → Gibraltar", min = 480, mul = 9, risk = 0.15 },
+}
+D.CONVOY_TEXT = "Na Batalha do Atlântico (1939–1945), submarinos alemães, os U-boats, caçavam os navios mercantes que levavam comida, combustível e armas para a Grã-Bretanha e a União Soviética. Os Aliados passaram a navegar em comboios protegidos por navios de escolta. Em agosto de 1942, depois que U-boats afundaram vários navios mercantes na costa brasileira, o Brasil declarou guerra ao Eixo, e a Marinha do Brasil passou a escoltar comboios no Atlântico Sul."
+D.CONVOY_SHIP_NAMES = { "Liberty Esperança", "Liberty Santos", "Liberty Aurora" }
 
 -- ---------- Sala de Criptografia (mensagem cifrada do dia) ----------
 D.CIPHER_GEMS = 25

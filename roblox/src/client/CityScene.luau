@@ -256,7 +256,8 @@ local function countryside(m)
 		local onArena = math.abs(x - 246) < 64 and z > Scene.AVE_Z + 4 and z < 186
 		local onMuseum = math.abs(x - 246) < 42 and z > -8 and z < Scene.AVE_Z - 3
 		local onSpace = math.abs(x - 86) < 40 and z > -80 and z < -20
-		if not onRoad and not inLake and not onRail and not onArena and not onMuseum and not onSpace then
+		local onHarbor = x > 192 and x < 240 and z > -100 and z < -40
+		if not onRoad and not inLake and not onRail and not onArena and not onMuseum and not onSpace and not onHarbor then
 			B.tree(m, x, z, 6 + r() * 7, r() < 0.45)
 		end
 	end
@@ -703,6 +704,76 @@ local function tribune(root: Instance)
 	return m
 end
 
+-- Porto dos Comboios na margem oeste do lago: cais de concreto, guindaste, armazém e farol
+Scene.HARBOR = Vector3.new(226, 0, -70)
+-- vagas dos navios (CFrame do centro do casco, proa para -Z do CFrame)
+Scene.BERTHS = {
+	CFrame.new(247, 0, -61.2) * CFrame.Angles(0, math.pi / 2, 0),
+	CFrame.new(247, 0, -78.8) * CFrame.Angles(0, math.pi / 2, 0),
+	CFrame.new(286, 0, -70),
+}
+local function harbor(root: Instance)
+	local m = Instance.new("Model")
+	m.Name = "Porto"
+	m:SetAttribute("Tap", "convoy")
+	local h = Scene.HARBOR
+	-- pátio do porto em terra
+	B.part(m, Vector3.new(30, 0.3, 40), CFrame.new(h.X - 14, 0.2, h.Z), "#a8a294", M.Concrete)
+	-- cais avançando lago adentro, sobre estacas
+	B.box(m, 46, 1.2, 8, h.X + 23, 0.4, h.Z, "#9a968a", M.Concrete)
+	for x = h.X + 2, h.X + 44, 6 do
+		for _, dz in { -3.6, 3.6 } do
+			B.cyl(m, 0.8, 1.6, x, -1, h.Z + dz, "#5a4a3a", M.Wood)
+		end
+	end
+	-- cabeço de amarração e defensas de pneu
+	for x = h.X + 6, h.X + 42, 8 do
+		for _, dz in { -3.7, 3.7 } do
+			B.cyl(m, 0.6, 0.7, x, 1.6, h.Z + dz, "#2a2a2a", M.Metal)
+			B.cylH(m, 1, 0.5, CFrame.new(x + 2, 1, h.Z + dz * 1.12) * CFrame.Angles(0, math.pi / 2, 0), "#1e1e1e", M.Rubber)
+		end
+	end
+	B.box(m, 10, 1.2, 14, h.X + 50, 0.4, h.Z, "#9a968a", M.Concrete) -- cabeça do cais
+	-- guindaste de pórtico sobre trilhos
+	local cx = h.X + 14
+	for _, dz in { -3.2, 3.2 } do
+		B.box(m, 0.5, 0.25, 40, cx - 8, 1.6, h.Z + dz, "#5a5a56", M.Metal, math.pi / 2)
+	end
+	for _, o in { { -2.8, -3.2 }, { 2.8, -3.2 }, { -2.8, 3.2 }, { 2.8, 3.2 } } do
+		B.box(m, 0.6, 12, 0.6, cx + o[1], 1.6, h.Z + o[2], "#d99a2b", M.Metal)
+	end
+	B.box(m, 6.4, 0.8, 7, cx, 13.6, h.Z, "#d99a2b", M.Metal)
+	B.box(m, 2.2, 1.8, 2, cx + 1, 14.4, h.Z, "#3a3f46", M.Metal) -- cabine
+	B.box(m, 0.6, 0.6, 22, cx, 14.2, h.Z, "#d99a2b", M.Metal) -- lança sobre as vagas
+	B.cyl(m, 0.1, 6, cx, 8.2, h.Z + 9, "#2a2a2a", M.Metal) -- cabo
+	B.box(m, 1.6, 0.4, 1.6, cx, 7.8, h.Z + 9, "#c8322b", M.Metal) -- gancho
+	-- armazém de tijolos com telhado de duas águas
+	B.box(m, 12, 6, 18, h.X - 18, 0.3, h.Z - 4, "#8b4a32", M.Brick)
+	B.gable(m, 13, 19, h.X - 18, 6.3, h.Z - 4, "#4a4a48")
+	B.box(m, 0.3, 4, 6, h.X - 11.9, 0.3, h.Z - 4, "#3a3a36", M.Metal) -- porta de correr
+	B.box(m, 0.25, 1, 14, h.X - 11.9, 5, h.Z - 4, "#e9e4d4", M.SmoothPlastic) -- faixa do letreiro
+	-- pilhas de carga e tambores
+	B.crates(m, h.X - 6, h.Z + 12, 6, 7)
+	B.crates(m, h.X + 4, h.Z - 12, 4, 3)
+	B.barrels(m, h.X - 4, h.Z - 15, 6, "#4a5a7a")
+	B.barrels(m, h.X - 20, h.Z + 12, 5, "#7a3a2a")
+	-- farol na ponta do cais
+	local fx, fz = h.X + 53, h.Z - 5
+	B.cyl(m, 2.6, 1, fx, 1.6, fz, "#d8d4c8", M.Concrete)
+	for i = 0, 3 do
+		B.cyl(m, 2.2 - i * 0.2, 2.2, fx, 2.6 + i * 2.2, fz, i % 2 == 0 and "#f2efe6" or "#c8322b", M.SmoothPlastic)
+	end
+	B.cyl(m, 1.8, 1.4, fx, 11.4, fz, "#20262e", M.Glass)
+	local lamp = B.ball(m, 1.1, fx, 12.1, fz, "#fff4c8", M.Neon)
+	B.lit(lamp)
+	B.cyl(m, 2, 0.5, fx, 12.8, fz, "#3a3a36", M.Metal)
+	B.flag(m, h.X - 26, 0.3, h.Z + 16, 8, "#1f3a5a")
+	B.lamp(m, h.X + 2, h.Z + 5)
+	B.lamp(m, h.X + 30, h.Z - 5)
+	m.Parent = root
+	return m
+end
+
 -- Centro Espacial (ao norte da muralha): plataforma de lançamento, torre de serviço, tanques e bunker de controle
 Scene.SPACE = Vector3.new(92, 0, -50)
 -- lugares de pouso das caixas da Ponte Aérea (chão livre dentro da muralha)
@@ -774,6 +845,7 @@ function Scene.build(root: Instance)
 	museum(root)
 	tribune(root)
 	spaceport(root)
+	harbor(root)
 	return m
 end
 
