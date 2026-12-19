@@ -348,8 +348,24 @@ function A.fortKeep(m: Instance, p: Vector3, size: number, col: string)
 end
 
 -- ---------- pontos de recurso: um disco de chão na cor do recurso e uma silhueta marcante ----------
+-- chão de um ponto do mapa: ilhota com barranco de terra, borda de grama, pedras e moitas em volta
+-- (igual aos modelos do Blender). As posições saem do lugar no mapa: sempre iguais para o mesmo ponto.
 local function pad(m: Instance, p: Vector3, d: number, col: string)
+	A.disk(m, d + 1.4, p.X, -0.12, p.Z, "#6e5236", M.Ground, 0.2)
+	A.disk(m, d + 0.6, p.X, -0.04, p.Z, "#6f9a45", M.Grass, 0.16)
 	A.disk(m, d, p.X, 0, p.Z, col, M.Ground, 0.14)
+	local seed = (p.X * 0.37 + p.Z * 0.61) % 6.283
+	for i = 0, 5 do
+		local a = seed + i * 1.047 + (i % 2) * 0.3
+		local r = d / 2 + 0.35
+		local x, z = p.X + math.cos(a) * r, p.Z + math.sin(a) * r
+		if i % 2 == 0 then
+			local k = 0.8 + (i % 3) * 0.25
+			B.part(m, Vector3.new(1.3 * k, 0.9 * k, 1.1 * k), CFrame.new(x, 0.25 * k, z) * CFrame.Angles(0.3, a, 0.2), "#8d8a82", M.Rock)
+		else
+			B.ball(m, 1.5, x, -0.1, z, "#4f7d3a", M.Grass).CastShadow = false
+		end
+	end
 end
 A.pad = pad
 function A.node(m: Instance, p: Vector3, res: string)
