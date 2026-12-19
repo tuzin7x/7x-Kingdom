@@ -610,6 +610,7 @@ D.DAILY = {
 	{ id = "camp", text = "Lute 3 vezes na Campanha", n = 3, pts = 15 },
 	{ id = "speed", text = "Use 3 acelerações", n = 3, pts = 10 },
 	{ id = "help", text = "Peça ou dê ajuda na aliança", n = 1, pts = 5 },
+	{ id = "scout", text = "Espione 1 alvo no mapa", n = 1, pts = 5 },
 }
 -- ---------- Eventos semanais (um por semana, em rodízio; a semana vira na segunda 00:00 UTC) ----------
 -- pts: quanto vale cada ação. power = poder ganho; trainPow = tropas × nível; killLvl = nível do inimigo;
@@ -686,6 +687,10 @@ D.MAIL_MAX = 60
 -- ======================================================================
 D.KINGDOM_SEED = 19141991 -- todos os jogadores no mesmo continente
 D.PVP_MIN_HQ = 6 -- abaixo disso: proteção de iniciante (não ataca nem é atacado)
+-- espionagem: batedores mostram tropas e recursos de bases, nações rivais e Fortes
+D.SCOUT_GOLD = 40 -- ouro por nível do QG
+D.SCOUT_MAX = 2 -- batedores ao mesmo tempo
+D.INTEL_TTL = 15 * 60 -- relatório vale por 15 min
 D.PVP_LOOT_SHARE = 0.25 -- parte dos recursos desprotegidos que pode ser saqueada
 D.RIVAL_DAYS = 7 -- bases de quem não entra há mais tempo somem do mapa
 D.MAX_RIVALS = 30
@@ -869,6 +874,8 @@ function G.migrate(s)
 	s.ach = s.ach or {}
 	s.rallies = s.rallies or {}
 	s.event = s.event or { wk = -1, pts = 0, got = {}, pw = 0 }
+	s.scouts = s.scouts or {}
+	s.intel = s.intel or {}
 	if not s.mail then
 		s.mail = {}
 		G.mail(s, "Bem-vindo, Comandante!", "A Fenda do Tempo juntou líderes de três épocas em um só continente. Construa sua base, recrute comandantes e conquiste os Fortes. Aqui chegam recompensas e avisos do Estado-Maior.", { gems = 100, items = { sp15 = 2 } })
@@ -2435,6 +2442,9 @@ function G.applyInbox(s, ev)
 			emit(s, "Sua base repeliu o ataque de " .. tostring(ev.fromName) .. "!", "good", "win")
 		end
 		report(s, { title = (ev.win and "Defesa falhou" or "Defesa vitoriosa") .. " · " .. tostring(ev.fromName), win = not ev.win, lines = lines, loot = {} })
+	elseif ev.kind == "scouted" then
+		emit(s, "👁 " .. tostring(ev.fromName) .. (ev.fromTag ~= "" and (" [" .. tostring(ev.fromTag) .. "]") or "") .. " espionou sua base!", "bad")
+		report(s, { title = "Sua base foi espionada", win = false, lines = { "Espião: " .. tostring(ev.fromName) .. (ev.fromTag ~= "" and (" [" .. tostring(ev.fromTag) .. "]") or ""), "Ele viu suas tropas e recursos. Um ataque pode vir em breve: reforce a defesa ou ative um escudo." }, loot = {} })
 	elseif ev.kind == "mail" then
 		G.mail(s, tostring(ev.title or "Mensagem"), tostring(ev.text or ""), ev.rew or nil)
 	elseif G.inboxHandlers and G.inboxHandlers[ev.kind] then
@@ -2858,6 +2868,121 @@ end
 -- ======================================================================
 -- Laço de tempo
 -- ======================================================================
+-- ---------- espionagem ----------
+local SCOUTABLE = { pl = true, ai = true, fort = true }
+function G.scoutCost(s): number
+	return Data.SCOUT_GOLD * G.castle(s)
+end
+function G.scoutTime(s, o): number
+	local h = s.world.home
+	local dist = math.sqrt((o.x - h.x) ^ 2 + (o.y - h.y) ^ 2)
+	return math.clamp(2 + dist / 14, 3, 12)
+end
+-- informação fresca sobre o alvo (ou nil)
+function G.intel(s, id: number)
+	local it = s.intel[tostring(id)]
+	if it and G.now() - it.t <= Data.INTEL_TTL then
+		return it
+	end
+	return nil
+end
+function G.sendScout(s, targetId: number): string?
+	local o = G.objAt(s, targetId)
+	if not o or not SCOUTABLE[o.k] then
+		return "Só dá para espionar bases, nações rivais e Fortes"
+	end
+	if #s.scouts >= Data.SCOUT_MAX then
+		return "Seus " .. Data.SCOUT_MAX .. " batedores já estão em missão"
+	end
+	for _, sc in s.scouts do
+		if sc.target == targetId and sc.phase == "out" then
+			return "Já há um batedor indo para lá"
+		end
+	end
+	if o.k == "fort" and o.owner == "you" then
+		return "Esta posição já é sua"
+	end
+	if o.k == "pl" and s.alliance and o.tag ~= "" and o.tag == s.alliance then
+		return "É da sua aliança"
+	end
+	local cost = G.scoutCost(s)
+	if s.res.gold < cost then
+		return "Ouro insuficiente (" .. U.fmt(cost) .. ")"
+	end
+	s.res.gold -= cost
+	local now = G.now()
+	local travel = G.scoutTime(s, o)
+	table.insert(s.scouts, { id = s.seq, target = targetId, tx = o.x, ty = o.y, phase = "out", start = now, arrive = now + travel, travel = travel })
+	s.seq += 1
+	G.track(s, "scout")
+	return nil
+end
+local function scoutArrive(s, sc)
+	local o = G.objAt(s, sc.target)
+	sc.phase, sc.backEnd = "back", sc.arrive + sc.travel
+	if not o then
+		emit(s, "O batedor não encontrou o alvo.")
+		return
+	end
+	local name = o.name
+	if o.k == "fort" then
+		local fo = U.find(Data.FORTS, function(f)
+			return f.id == o.fid
+		end)
+		name = fo and fo.name or "Forte"
+	end
+	if o.k == "pl" and (o.shield or 0) > G.now() then
+		report(s, { title = "Espionagem falhou · " .. tostring(name), win = false, lines = { "A base está protegida por escudo. O batedor voltou sem informações." }, loot = {}, scout = true })
+		emit(s, "Espionagem bloqueada pelo escudo de " .. tostring(name) .. ".", "bad")
+		return
+	end
+	local troops = U.copy(o.troops or {})
+	local it = { t = G.now(), troops = troops, stash = U.copy(o.stash or {}), lvl = o.lvl, name = name }
+	local lines = { "Tropas: " .. fmtT(troops) .. " (total " .. U.fmt(G.sumTroops(troops)) .. ")" }
+	if o.k == "pl" and o.hero then
+		it.hero = { id = o.hero.id, lvl = o.hero.lvl, stars = o.hero.stars or 0 }
+		table.insert(lines, "Defensor: " .. Data.heroById(o.hero.id).name .. " Nv " .. o.hero.lvl)
+	elseif o.k == "ai" or o.k == "fort" then
+		table.insert(lines, "Comandante inimigo de nível " .. o.lvl * 3)
+	end
+	if o.k ~= "fort" then
+		local parts = {}
+		for _, x in Data.RES do
+			table.insert(parts, U.fmt(math.floor((o.stash or {})[x] or 0)) .. " " .. Data.RES_NAME[x])
+		end
+		table.insert(lines, "Recursos à vista: " .. table.concat(parts, ", "))
+	end
+	-- comparação com o seu exército disponível
+	local mine, theirs = G.troopPower(s.troops), G.troopPower(troops)
+	local ratio = theirs > 0 and mine / theirs or 99
+	local verdict = ratio >= 1.6 and "Vantagem clara para você" or ratio >= 1 and "Luta equilibrada, leve seus melhores comandantes" or ratio >= 0.6 and "Arriscado: treine mais tropas antes" or "Muito perigoso: eles são bem mais fortes"
+	table.insert(lines, "Avaliação: " .. verdict)
+	it.verdict = verdict
+	s.intel[tostring(sc.target)] = it
+	report(s, { title = "Espionagem · " .. tostring(name), win = true, lines = lines, loot = {}, scout = true })
+	emit(s, "Relatório de espionagem de " .. tostring(name) .. " pronto.", "good")
+	if o.k == "pl" and type(o.uid) == "number" then
+		s._out = s._out or {}
+		table.insert(s._out, { kind = "scouted", to = o.uid, from = s.uid, fromName = s.name, fromTag = s.alliance or "", at = G.now() })
+	end
+end
+local function scoutTick(s, t: number)
+	for i = #s.scouts, 1, -1 do
+		local sc = s.scouts[i]
+		if sc.phase == "out" and sc.arrive <= t then
+			scoutArrive(s, sc)
+		end
+		if sc.phase == "back" and sc.backEnd <= t then
+			table.remove(s.scouts, i)
+		end
+	end
+	for k, it in s.intel do
+		if t - it.t > Data.INTEL_TTL then
+			s.intel[k] = nil
+		end
+	end
+end
+
 function G.tick(s)
 	local t = G.now()
 	local dt = math.clamp(t - s.last, 0, 8 * 3600)
@@ -2919,6 +3044,7 @@ function G.tick(s)
 		emit(s, "Tropas curadas voltaram ao serviço.", "good")
 		s.healQ = false
 	end
+	scoutTick(s, t)
 	-- marchas
 	for _, m in table.clone(s.marches) do
 		if m.phase == "out" and m.arrive <= t then
@@ -3222,6 +3348,12 @@ A.march = function(s, a)
 		return "Inválido"
 	end
 	return G.sendMarch(s, a.target, a.hero, troops, a.type)
+end
+A.scout = function(s, a)
+	if not isInt(a.target, 1, 1e9) then
+		return "Inválido"
+	end
+	return G.sendScout(s, a.target)
 end
 A.recall = function(s, a)
 	if not isInt(a.id, 1, 1e9) then
@@ -7878,7 +8010,7 @@ local LIB = {
 -- som que cada ação bem-sucedida faz
 local ON_ACT = {
 	build = "build", collect = "coin", collectAll = "coin", train = "drill", heal = "good", research = "good",
-	march = "march", recruit = "fanfare", campaign = "cannon", buyItem = "coin", useItem = "good",
+	march = "march", scout = "march", recruit = "fanfare", campaign = "cannon", buyItem = "coin", useItem = "good",
 	claimQuest = "reward", claimDaily = "reward", claimDailyChest = "reward", claimAch = "fanfare", claimEvent = "fanfare",
 	claimMail = "reward", claimAllMail = "reward", claimGift = "reward", claimLogin = "reward", claimVipChest = "reward",
 	speedItem = "good", speedGems = "good", freeFinish = "good", heroXp = "good", starUp = "fanfare", talent = "good", equip = "build", recall = "march",
@@ -10457,6 +10589,39 @@ end
 -- ======================================================================
 -- Mapa: objeto, marcha
 -- ======================================================================
+-- espionagem: sem relatório recente, as tropas do alvo ficam ocultas
+local function scoutBlock(c, s, id: number, o, showStash: boolean)
+	local it = G.intel(s, id)
+	local going = false
+	for _, sc in s.scouts or {} do
+		if sc.target == id and sc.phase == "out" then
+			going = true
+		end
+	end
+	if it then
+		K.label(c, "🔍 Espionado há " .. U.fmtTime(math.max(0, G.now() - it.t)) .. ": <b>" .. U.fmt(G.sumTroops(it.troops)) .. "</b> tropas (" .. G.fmtTroops(it.troops) .. ")", 14)
+		if it.hero then
+			K.label(c, "Defensor: " .. Data.heroById(it.hero.id).name .. " Nv " .. it.hero.lvl .. " " .. string.rep("★", it.hero.stars or 0), 14, { TextColor3 = K.C.khaki })
+		end
+		if showStash then
+			K.label(c, "Recursos à vista: " .. K.rewardText(it.stash), 14)
+		end
+		if it.verdict then
+			K.label(c, "Avaliação: <b>" .. it.verdict .. "</b>", 14, { TextColor3 = K.C.gold })
+		end
+	else
+		K.label(c, "Tropas: <b>?</b> · " .. (showStash and "recursos: <b>?</b> · " or "") .. "envie um batedor para descobrir antes de atacar.", 14, { TextColor3 = K.C.khaki })
+	end
+	local b = K.tag("btn:scout", K.button(c, going and "Batedor a caminho…" or ("🔍 " .. (it and "Espionar de novo" or "Espionar") .. " · 🪙 " .. U.fmt(G.scoutCost(s))), "blue", function()
+		act("scout", { target = id })
+	end))
+	if going then
+		K.disable(b, "A caminho")
+	elseif #(s.scouts or {}) >= Data.SCOUT_MAX then
+		K.disable(b, "Batedores ocupados")
+	end
+end
+
 function P.objPanel(c, s, st, id: number)
 	local o = G.objAt(s, id)
 	if not o then
@@ -10487,19 +10652,14 @@ function P.objPanel(c, s, st, id: number)
 		end))
 	elseif o.k == "ai" then
 		P.retitle(o.name)
-		K.label(c, "Nação rival · nível " .. o.lvl .. " · tropas: <b>" .. U.fmt(G.sumTroops(o.troops)) .. "</b>", 15)
-		K.label(c, "Estoque: " .. K.rewardText(o.stash), 14)
+		K.label(c, "Nação rival · nível " .. o.lvl, 15)
+		scoutBlock(c, s, id, o, true)
 		K.button(c, "Atacar e saquear", "red", function()
 			P.open("march", "Marcha de ataque", P.marchPanel, id, "attack")
 		end)
 	elseif o.k == "pl" then
 		P.retitle("🏰 " .. o.name)
 		K.label(c, "Comandante real" .. (o.tag ~= "" and (" · aliança [" .. o.tag .. "]") or "") .. " · QG " .. o.lvl .. " · poder <b>" .. U.fmt(o.power or 0) .. "</b>", 15)
-		K.label(c, "Defesa estimada: <b>" .. U.fmt(G.sumTroops(o.troops)) .. "</b> tropas (" .. G.fmtTroops(o.troops) .. ")", 14)
-		if o.hero then
-			K.label(c, "Defensor: " .. Data.heroById(o.hero.id).name .. " Nv " .. o.hero.lvl .. " " .. string.rep("★", o.hero.stars or 0), 14, { TextColor3 = K.C.khaki })
-		end
-		K.label(c, "Saque possível: " .. K.rewardText(o.stash), 14)
 		local shield = (o.shield or 0) - G.now()
 		if shield > 0 then
 			K.label(c, shield > 300 * 86400 and "🛡 Protegido (iniciante, QG abaixo de " .. Data.PVP_MIN_HQ .. ")" or ("🛡 Escudo ativo por " .. U.fmtTime(shield)), 15, { TextColor3 = K.C.gold })
@@ -10508,6 +10668,7 @@ function P.objPanel(c, s, st, id: number)
 		elseif s.alliance and o.tag ~= "" and o.tag == s.alliance then
 			K.label(c, "Membro da sua aliança.", 15, { TextColor3 = K.C.green })
 		else
+			scoutBlock(c, s, id, o, true)
 			K.label(c, "Ao vencer, você leva parte dos recursos desprotegidos. As tropas dele vão para o hospital.", 14, { TextColor3 = K.C.khaki })
 			K.tag("btn:attack-pl", K.button(c, "Atacar base", "red", function()
 				P.open("march", "Marcha de ataque", P.marchPanel, id, "attack")
@@ -10522,7 +10683,8 @@ function P.objPanel(c, s, st, id: number)
 		if o.owner == "you" then
 			K.label(c, "Sob seu controle por mais " .. U.fmtTime((s.territory[o.fid] or 0) - G.now()) .. ".", 15)
 		else
-			K.label(c, "Controlado por " .. o.owner .. " · guarnição: <b>" .. U.fmt(G.sumTroops(o.troops)) .. "</b> (nível " .. o.lvl .. ")", 15)
+			K.label(c, "Controlado por " .. o.owner .. " · nível " .. o.lvl, 15)
+			scoutBlock(c, s, id, o, false)
 			K.label(c, "Ao capturar: Diamantes e uma peça de equipamento de conjunto.", 14, { TextColor3 = K.C.khaki })
 			K.button(c, "Atacar " .. (fo.capital and "a Capital" or "o Forte"), "red", function()
 				P.open("march", "Marcha de ataque", P.marchPanel, id, "attack")
@@ -11608,6 +11770,32 @@ local function marchModel(enemy: boolean): Model
 	m.Parent = marchFolder
 	return m
 end
+-- batedor: jipe leve com antena e luz azul
+local function scoutModel(): Model
+	local m = Instance.new("Model")
+	B.box(m, 2.8, 0.7, 1.6, 0, 0.5, 0, "#5b6b3a", M.Metal)
+	B.box(m, 1, 0.45, 1.5, 0.9, 1.2, 0, "#4a5830", M.Metal)
+	B.box(m, 0.15, 0.6, 1.4, 0.35, 1.2, 0, "#9fc3e0", M.Glass)
+	for _, w in { { 0.9, 0.8 }, { 0.9, -0.8 }, { -0.9, 0.8 }, { -0.9, -0.8 } } do
+		B.cylH(m, 0.8, 0.35, CFrame.new(w[1], 0.4, w[2]) * CFrame.Angles(0, math.pi / 2, 0), "#1d2117")
+	end
+	B.box(m, 0.08, 2.2, 0.08, -1.1, 1.2, 0.6, "#2a2a2a")
+	local light = B.part(m, Vector3.new(0.35, 0.35, 0.35), CFrame.new(-1.1, 3.5, 0.6), "#7fd6ff", M.Neon, Enum.PartType.Ball)
+	light.CastShadow = false
+	m.WorldPivot = CFrame.new()
+	m.Parent = marchFolder
+	return m
+end
+-- pulso de radar ao chegar no alvo
+function World.ping(pos: Vector3)
+	local ring = B.part(marchFolder, Vector3.new(0.3, 2, 2), CFrame.new(pos + Vector3.new(0, 0.8, 0)) * CFrame.Angles(0, 0, math.pi / 2), "#7fd6ff", M.Neon, Enum.PartType.Cylinder)
+	ring.CastShadow = false
+	ring.Transparency = 0.3
+	TweenService:Create(ring, TweenInfo.new(1.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(0.3, 26, 26), Transparency = 1 }):Play()
+	task.delay(1.3, function()
+		ring:Destroy()
+	end)
+end
 local function lineBetween(line: Part, a: Vector3, b: Vector3)
 	local d = (b - a)
 	local len = math.max(0.1, d.Magnitude)
@@ -11647,6 +11835,35 @@ RunService.RenderStepped:Connect(function()
 		end
 		v.phase = m.phase
 		v.line.Transparency = m.phase == "gather" and 1 or 0.25
+	end
+	-- batedores (espionagem)
+	for _, sc in s.scouts or {} do
+		local id = 1e7 + sc.id
+		alive[id] = true
+		local v = mviews[id]
+		if not v then
+			local line = B.part(marchFolder, Vector3.new(0.5, 0.2, 1), CFrame.new(), "#7fd6ff", Enum.Material.Neon)
+			line.CastShadow = false
+			line.Transparency = 0.5
+			v = { model = scoutModel(), line = line, kind = "s" }
+			mviews[id] = v
+		end
+		local target = World.tilePos(sc.tx, sc.ty)
+		local p, dest
+		if sc.phase == "out" then
+			p = home:Lerp(target, math.clamp((now - sc.start) / math.max(0.01, sc.arrive - sc.start), 0, 1))
+			dest = target
+		else
+			p = target:Lerp(home, math.clamp((now - sc.arrive) / math.max(0.01, sc.backEnd - sc.arrive), 0, 1))
+			dest = home
+		end
+		local look = (dest - p).Magnitude > 0.1 and CFrame.lookAt(p, dest) or CFrame.new(p)
+		v.model:PivotTo(look * CFrame.Angles(0, math.pi / 2, 0))
+		lineBetween(v.line, p, dest)
+		if v.phase == "out" and sc.phase ~= "out" then
+			World.ping(target)
+		end
+		v.phase = sc.phase
 	end
 	for _, inc in s.incoming do
 		local id = -inc.id

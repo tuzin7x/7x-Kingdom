@@ -786,6 +786,39 @@ end
 -- ======================================================================
 -- Mapa: objeto, marcha
 -- ======================================================================
+-- espionagem: sem relatório recente, as tropas do alvo ficam ocultas
+local function scoutBlock(c, s, id: number, o, showStash: boolean)
+	local it = G.intel(s, id)
+	local going = false
+	for _, sc in s.scouts or {} do
+		if sc.target == id and sc.phase == "out" then
+			going = true
+		end
+	end
+	if it then
+		K.label(c, "🔍 Espionado há " .. U.fmtTime(math.max(0, G.now() - it.t)) .. ": <b>" .. U.fmt(G.sumTroops(it.troops)) .. "</b> tropas (" .. G.fmtTroops(it.troops) .. ")", 14)
+		if it.hero then
+			K.label(c, "Defensor: " .. Data.heroById(it.hero.id).name .. " Nv " .. it.hero.lvl .. " " .. string.rep("★", it.hero.stars or 0), 14, { TextColor3 = K.C.khaki })
+		end
+		if showStash then
+			K.label(c, "Recursos à vista: " .. K.rewardText(it.stash), 14)
+		end
+		if it.verdict then
+			K.label(c, "Avaliação: <b>" .. it.verdict .. "</b>", 14, { TextColor3 = K.C.gold })
+		end
+	else
+		K.label(c, "Tropas: <b>?</b> · " .. (showStash and "recursos: <b>?</b> · " or "") .. "envie um batedor para descobrir antes de atacar.", 14, { TextColor3 = K.C.khaki })
+	end
+	local b = K.tag("btn:scout", K.button(c, going and "Batedor a caminho…" or ("🔍 " .. (it and "Espionar de novo" or "Espionar") .. " · 🪙 " .. U.fmt(G.scoutCost(s))), "blue", function()
+		act("scout", { target = id })
+	end))
+	if going then
+		K.disable(b, "A caminho")
+	elseif #(s.scouts or {}) >= Data.SCOUT_MAX then
+		K.disable(b, "Batedores ocupados")
+	end
+end
+
 function P.objPanel(c, s, st, id: number)
 	local o = G.objAt(s, id)
 	if not o then
@@ -816,19 +849,14 @@ function P.objPanel(c, s, st, id: number)
 		end))
 	elseif o.k == "ai" then
 		P.retitle(o.name)
-		K.label(c, "Nação rival · nível " .. o.lvl .. " · tropas: <b>" .. U.fmt(G.sumTroops(o.troops)) .. "</b>", 15)
-		K.label(c, "Estoque: " .. K.rewardText(o.stash), 14)
+		K.label(c, "Nação rival · nível " .. o.lvl, 15)
+		scoutBlock(c, s, id, o, true)
 		K.button(c, "Atacar e saquear", "red", function()
 			P.open("march", "Marcha de ataque", P.marchPanel, id, "attack")
 		end)
 	elseif o.k == "pl" then
 		P.retitle("🏰 " .. o.name)
 		K.label(c, "Comandante real" .. (o.tag ~= "" and (" · aliança [" .. o.tag .. "]") or "") .. " · QG " .. o.lvl .. " · poder <b>" .. U.fmt(o.power or 0) .. "</b>", 15)
-		K.label(c, "Defesa estimada: <b>" .. U.fmt(G.sumTroops(o.troops)) .. "</b> tropas (" .. G.fmtTroops(o.troops) .. ")", 14)
-		if o.hero then
-			K.label(c, "Defensor: " .. Data.heroById(o.hero.id).name .. " Nv " .. o.hero.lvl .. " " .. string.rep("★", o.hero.stars or 0), 14, { TextColor3 = K.C.khaki })
-		end
-		K.label(c, "Saque possível: " .. K.rewardText(o.stash), 14)
 		local shield = (o.shield or 0) - G.now()
 		if shield > 0 then
 			K.label(c, shield > 300 * 86400 and "🛡 Protegido (iniciante, QG abaixo de " .. Data.PVP_MIN_HQ .. ")" or ("🛡 Escudo ativo por " .. U.fmtTime(shield)), 15, { TextColor3 = K.C.gold })
@@ -837,6 +865,7 @@ function P.objPanel(c, s, st, id: number)
 		elseif s.alliance and o.tag ~= "" and o.tag == s.alliance then
 			K.label(c, "Membro da sua aliança.", 15, { TextColor3 = K.C.green })
 		else
+			scoutBlock(c, s, id, o, true)
 			K.label(c, "Ao vencer, você leva parte dos recursos desprotegidos. As tropas dele vão para o hospital.", 14, { TextColor3 = K.C.khaki })
 			K.tag("btn:attack-pl", K.button(c, "Atacar base", "red", function()
 				P.open("march", "Marcha de ataque", P.marchPanel, id, "attack")
@@ -851,7 +880,8 @@ function P.objPanel(c, s, st, id: number)
 		if o.owner == "you" then
 			K.label(c, "Sob seu controle por mais " .. U.fmtTime((s.territory[o.fid] or 0) - G.now()) .. ".", 15)
 		else
-			K.label(c, "Controlado por " .. o.owner .. " · guarnição: <b>" .. U.fmt(G.sumTroops(o.troops)) .. "</b> (nível " .. o.lvl .. ")", 15)
+			K.label(c, "Controlado por " .. o.owner .. " · nível " .. o.lvl, 15)
+			scoutBlock(c, s, id, o, false)
 			K.label(c, "Ao capturar: Diamantes e uma peça de equipamento de conjunto.", 14, { TextColor3 = K.C.khaki })
 			K.button(c, "Atacar " .. (fo.capital and "a Capital" or "o Forte"), "red", function()
 				P.open("march", "Marcha de ataque", P.marchPanel, id, "attack")

@@ -464,6 +464,32 @@ local function marchModel(enemy: boolean): Model
 	m.Parent = marchFolder
 	return m
 end
+-- batedor: jipe leve com antena e luz azul
+local function scoutModel(): Model
+	local m = Instance.new("Model")
+	B.box(m, 2.8, 0.7, 1.6, 0, 0.5, 0, "#5b6b3a", M.Metal)
+	B.box(m, 1, 0.45, 1.5, 0.9, 1.2, 0, "#4a5830", M.Metal)
+	B.box(m, 0.15, 0.6, 1.4, 0.35, 1.2, 0, "#9fc3e0", M.Glass)
+	for _, w in { { 0.9, 0.8 }, { 0.9, -0.8 }, { -0.9, 0.8 }, { -0.9, -0.8 } } do
+		B.cylH(m, 0.8, 0.35, CFrame.new(w[1], 0.4, w[2]) * CFrame.Angles(0, math.pi / 2, 0), "#1d2117")
+	end
+	B.box(m, 0.08, 2.2, 0.08, -1.1, 1.2, 0.6, "#2a2a2a")
+	local light = B.part(m, Vector3.new(0.35, 0.35, 0.35), CFrame.new(-1.1, 3.5, 0.6), "#7fd6ff", M.Neon, Enum.PartType.Ball)
+	light.CastShadow = false
+	m.WorldPivot = CFrame.new()
+	m.Parent = marchFolder
+	return m
+end
+-- pulso de radar ao chegar no alvo
+function World.ping(pos: Vector3)
+	local ring = B.part(marchFolder, Vector3.new(0.3, 2, 2), CFrame.new(pos + Vector3.new(0, 0.8, 0)) * CFrame.Angles(0, 0, math.pi / 2), "#7fd6ff", M.Neon, Enum.PartType.Cylinder)
+	ring.CastShadow = false
+	ring.Transparency = 0.3
+	TweenService:Create(ring, TweenInfo.new(1.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(0.3, 26, 26), Transparency = 1 }):Play()
+	task.delay(1.3, function()
+		ring:Destroy()
+	end)
+end
 local function lineBetween(line: Part, a: Vector3, b: Vector3)
 	local d = (b - a)
 	local len = math.max(0.1, d.Magnitude)
@@ -503,6 +529,35 @@ RunService.RenderStepped:Connect(function()
 		end
 		v.phase = m.phase
 		v.line.Transparency = m.phase == "gather" and 1 or 0.25
+	end
+	-- batedores (espionagem)
+	for _, sc in s.scouts or {} do
+		local id = 1e7 + sc.id
+		alive[id] = true
+		local v = mviews[id]
+		if not v then
+			local line = B.part(marchFolder, Vector3.new(0.5, 0.2, 1), CFrame.new(), "#7fd6ff", Enum.Material.Neon)
+			line.CastShadow = false
+			line.Transparency = 0.5
+			v = { model = scoutModel(), line = line, kind = "s" }
+			mviews[id] = v
+		end
+		local target = World.tilePos(sc.tx, sc.ty)
+		local p, dest
+		if sc.phase == "out" then
+			p = home:Lerp(target, math.clamp((now - sc.start) / math.max(0.01, sc.arrive - sc.start), 0, 1))
+			dest = target
+		else
+			p = target:Lerp(home, math.clamp((now - sc.arrive) / math.max(0.01, sc.backEnd - sc.arrive), 0, 1))
+			dest = home
+		end
+		local look = (dest - p).Magnitude > 0.1 and CFrame.lookAt(p, dest) or CFrame.new(p)
+		v.model:PivotTo(look * CFrame.Angles(0, math.pi / 2, 0))
+		lineBetween(v.line, p, dest)
+		if v.phase == "out" and sc.phase ~= "out" then
+			World.ping(target)
+		end
+		v.phase = sc.phase
 	end
 	for _, inc in s.incoming do
 		local id = -inc.id

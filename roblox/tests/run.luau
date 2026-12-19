@@ -530,6 +530,58 @@ do
 	ok(gems0 >= 0, "")
 end
 
+-- espionagem
+do
+	local A = G.newState("Ana", 1001)
+	local Bs = G.newState("Beto", 2002)
+	for _, st in { A, Bs } do
+		for _, sl in Data.SLOTS do
+			st.b[sl.id] = st.b[sl.id] or { lvl = 0, acc = 0 }
+			st.b[sl.id].lvl = math.max(st.b[sl.id].lvl, 6)
+		end
+	end
+	Bs.troops = { inf1 = 777 }
+	Bs.res.food = 400000
+	G.setRivals(A, { G.card(Bs) })
+	local rid, monId, aiId
+	for _, o in A.world.objs do
+		if o.k == "pl" then
+			rid = o.id
+		elseif o.k == "mon" then
+			monId = o.id
+		elseif o.k == "ai" then
+			aiId = o.id
+		end
+	end
+	ok(act(A, "scout", { target = monId }) ~= nil, "não espiona tropas inimigas soltas")
+	A.res.gold = 0
+	ok(act(A, "scout", { target = rid }) ~= nil, "espionar custa ouro")
+	A.res.gold = 100000
+	local gold0 = A.res.gold
+	ok(act(A, "scout", { target = rid }) == nil, "envia batedor")
+	ok(A.res.gold == gold0 - G.scoutCost(A) and #A.scouts == 1, "cobrou e saiu")
+	ok(act(A, "scout", { target = rid }) ~= nil, "não manda dois para o mesmo alvo")
+	ok(G.intel(A, rid) == nil, "sem relatório antes de chegar")
+	adv(13)
+	G.tick(A)
+	local it = G.intel(A, rid)
+	ok(it and it.troops.inf1 == 777 and it.stash.food > 0, "relatório com tropas e recursos")
+	ok(A.reports[1].scout and string.find(A.reports[1].title, "Espionagem") ~= nil, "relatório de espionagem")
+	local out = A._out and A._out[#A._out]
+	ok(out and out.kind == "scouted" and out.to == 2002, "Beto é avisado")
+	G.applyInbox(Bs, out)
+	ok(string.find(Bs.reports[1].title, "espionada") ~= nil, "aviso no relatório do Beto")
+	adv(13)
+	G.tick(A)
+	ok(#A.scouts == 0, "batedor voltou")
+	ok(act(A, "scout", { target = aiId }) == nil and act(A, "scout", { target = aiId }) ~= nil, "nação rival espionável, uma vez por vez")
+	adv(Data.INTEL_TTL + 30)
+	G.tick(A)
+	ok(G.intel(A, rid) == nil, "relatório expira")
+	local good, w = jsonSafe(G.saveCopy(A), "a")
+	ok(good, "espionagem salvável " .. tostring(w))
+end
+
 -- todos os produtos válidos
 for _, p in P.list do
 	ok(p.robux > 0 and p.name ~= nil, "produto " .. p.key)

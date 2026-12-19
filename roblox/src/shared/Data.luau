@@ -521,6 +521,7 @@ D.DAILY = {
 	{ id = "camp", text = "Lute 3 vezes na Campanha", n = 3, pts = 15 },
 	{ id = "speed", text = "Use 3 acelerações", n = 3, pts = 10 },
 	{ id = "help", text = "Peça ou dê ajuda na aliança", n = 1, pts = 5 },
+	{ id = "scout", text = "Espione 1 alvo no mapa", n = 1, pts = 5 },
 }
 -- ---------- Eventos semanais (um por semana, em rodízio; a semana vira na segunda 00:00 UTC) ----------
 -- pts: quanto vale cada ação. power = poder ganho; trainPow = tropas × nível; killLvl = nível do inimigo;
@@ -597,6 +598,10 @@ D.MAIL_MAX = 60
 -- ======================================================================
 D.KINGDOM_SEED = 19141991 -- todos os jogadores no mesmo continente
 D.PVP_MIN_HQ = 6 -- abaixo disso: proteção de iniciante (não ataca nem é atacado)
+-- espionagem: batedores mostram tropas e recursos de bases, nações rivais e Fortes
+D.SCOUT_GOLD = 40 -- ouro por nível do QG
+D.SCOUT_MAX = 2 -- batedores ao mesmo tempo
+D.INTEL_TTL = 15 * 60 -- relatório vale por 15 min
 D.PVP_LOOT_SHARE = 0.25 -- parte dos recursos desprotegidos que pode ser saqueada
 D.RIVAL_DAYS = 7 -- bases de quem não entra há mais tempo somem do mapa
 D.MAX_RIVALS = 30

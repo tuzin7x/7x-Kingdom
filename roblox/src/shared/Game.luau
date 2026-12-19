@@ -166,6 +166,8 @@ function G.migrate(s)
 	s.ach = s.ach or {}
 	s.rallies = s.rallies or {}
 	s.event = s.event or { wk = -1, pts = 0, got = {}, pw = 0 }
+	s.scouts = s.scouts or {}
+	s.intel = s.intel or {}
 	if not s.mail then
 		s.mail = {}
 		G.mail(s, "Bem-vindo, Comandante!", "A Fenda do Tempo juntou líderes de três épocas em um só continente. Construa sua base, recrute comandantes e conquiste os Fortes. Aqui chegam recompensas e avisos do Estado-Maior.", { gems = 100, items = { sp15 = 2 } })
@@ -1732,6 +1734,9 @@ function G.applyInbox(s, ev)
 			emit(s, "Sua base repeliu o ataque de " .. tostring(ev.fromName) .. "!", "good", "win")
 		end
 		report(s, { title = (ev.win and "Defesa falhou" or "Defesa vitoriosa") .. " · " .. tostring(ev.fromName), win = not ev.win, lines = lines, loot = {} })
+	elseif ev.kind == "scouted" then
+		emit(s, "👁 " .. tostring(ev.fromName) .. (ev.fromTag ~= "" and (" [" .. tostring(ev.fromTag) .. "]") or "") .. " espionou sua base!", "bad")
+		report(s, { title = "Sua base foi espionada", win = false, lines = { "Espião: " .. tostring(ev.fromName) .. (ev.fromTag ~= "" and (" [" .. tostring(ev.fromTag) .. "]") or ""), "Ele viu suas tropas e recursos. Um ataque pode vir em breve: reforce a defesa ou ative um escudo." }, loot = {} })
 	elseif ev.kind == "mail" then
 		G.mail(s, tostring(ev.title or "Mensagem"), tostring(ev.text or ""), ev.rew or nil)
 	elseif G.inboxHandlers and G.inboxHandlers[ev.kind] then
@@ -2155,6 +2160,121 @@ end
 -- ======================================================================
 -- Laço de tempo
 -- ======================================================================
+-- ---------- espionagem ----------
+local SCOUTABLE = { pl = true, ai = true, fort = true }
+function G.scoutCost(s): number
+	return Data.SCOUT_GOLD * G.castle(s)
+end
+function G.scoutTime(s, o): number
+	local h = s.world.home
+	local dist = math.sqrt((o.x - h.x) ^ 2 + (o.y - h.y) ^ 2)
+	return math.clamp(2 + dist / 14, 3, 12)
+end
+-- informação fresca sobre o alvo (ou nil)
+function G.intel(s, id: number)
+	local it = s.intel[tostring(id)]
+	if it and G.now() - it.t <= Data.INTEL_TTL then
+		return it
+	end
+	return nil
+end
+function G.sendScout(s, targetId: number): string?
+	local o = G.objAt(s, targetId)
+	if not o or not SCOUTABLE[o.k] then
+		return "Só dá para espionar bases, nações rivais e Fortes"
+	end
+	if #s.scouts >= Data.SCOUT_MAX then
+		return "Seus " .. Data.SCOUT_MAX .. " batedores já estão em missão"
+	end
+	for _, sc in s.scouts do
+		if sc.target == targetId and sc.phase == "out" then
+			return "Já há um batedor indo para lá"
+		end
+	end
+	if o.k == "fort" and o.owner == "you" then
+		return "Esta posição já é sua"
+	end
+	if o.k == "pl" and s.alliance and o.tag ~= "" and o.tag == s.alliance then
+		return "É da sua aliança"
+	end
+	local cost = G.scoutCost(s)
+	if s.res.gold < cost then
+		return "Ouro insuficiente (" .. U.fmt(cost) .. ")"
+	end
+	s.res.gold -= cost
+	local now = G.now()
+	local travel = G.scoutTime(s, o)
+	table.insert(s.scouts, { id = s.seq, target = targetId, tx = o.x, ty = o.y, phase = "out", start = now, arrive = now + travel, travel = travel })
+	s.seq += 1
+	G.track(s, "scout")
+	return nil
+end
+local function scoutArrive(s, sc)
+	local o = G.objAt(s, sc.target)
+	sc.phase, sc.backEnd = "back", sc.arrive + sc.travel
+	if not o then
+		emit(s, "O batedor não encontrou o alvo.")
+		return
+	end
+	local name = o.name
+	if o.k == "fort" then
+		local fo = U.find(Data.FORTS, function(f)
+			return f.id == o.fid
+		end)
+		name = fo and fo.name or "Forte"
+	end
+	if o.k == "pl" and (o.shield or 0) > G.now() then
+		report(s, { title = "Espionagem falhou · " .. tostring(name), win = false, lines = { "A base está protegida por escudo. O batedor voltou sem informações." }, loot = {}, scout = true })
+		emit(s, "Espionagem bloqueada pelo escudo de " .. tostring(name) .. ".", "bad")
+		return
+	end
+	local troops = U.copy(o.troops or {})
+	local it = { t = G.now(), troops = troops, stash = U.copy(o.stash or {}), lvl = o.lvl, name = name }
+	local lines = { "Tropas: " .. fmtT(troops) .. " (total " .. U.fmt(G.sumTroops(troops)) .. ")" }
+	if o.k == "pl" and o.hero then
+		it.hero = { id = o.hero.id, lvl = o.hero.lvl, stars = o.hero.stars or 0 }
+		table.insert(lines, "Defensor: " .. Data.heroById(o.hero.id).name .. " Nv " .. o.hero.lvl)
+	elseif o.k == "ai" or o.k == "fort" then
+		table.insert(lines, "Comandante inimigo de nível " .. o.lvl * 3)
+	end
+	if o.k ~= "fort" then
+		local parts = {}
+		for _, x in Data.RES do
+			table.insert(parts, U.fmt(math.floor((o.stash or {})[x] or 0)) .. " " .. Data.RES_NAME[x])
+		end
+		table.insert(lines, "Recursos à vista: " .. table.concat(parts, ", "))
+	end
+	-- comparação com o seu exército disponível
+	local mine, theirs = G.troopPower(s.troops), G.troopPower(troops)
+	local ratio = theirs > 0 and mine / theirs or 99
+	local verdict = ratio >= 1.6 and "Vantagem clara para você" or ratio >= 1 and "Luta equilibrada, leve seus melhores comandantes" or ratio >= 0.6 and "Arriscado: treine mais tropas antes" or "Muito perigoso: eles são bem mais fortes"
+	table.insert(lines, "Avaliação: " .. verdict)
+	it.verdict = verdict
+	s.intel[tostring(sc.target)] = it
+	report(s, { title = "Espionagem · " .. tostring(name), win = true, lines = lines, loot = {}, scout = true })
+	emit(s, "Relatório de espionagem de " .. tostring(name) .. " pronto.", "good")
+	if o.k == "pl" and type(o.uid) == "number" then
+		s._out = s._out or {}
+		table.insert(s._out, { kind = "scouted", to = o.uid, from = s.uid, fromName = s.name, fromTag = s.alliance or "", at = G.now() })
+	end
+end
+local function scoutTick(s, t: number)
+	for i = #s.scouts, 1, -1 do
+		local sc = s.scouts[i]
+		if sc.phase == "out" and sc.arrive <= t then
+			scoutArrive(s, sc)
+		end
+		if sc.phase == "back" and sc.backEnd <= t then
+			table.remove(s.scouts, i)
+		end
+	end
+	for k, it in s.intel do
+		if t - it.t > Data.INTEL_TTL then
+			s.intel[k] = nil
+		end
+	end
+end
+
 function G.tick(s)
 	local t = G.now()
 	local dt = math.clamp(t - s.last, 0, 8 * 3600)
@@ -2216,6 +2336,7 @@ function G.tick(s)
 		emit(s, "Tropas curadas voltaram ao serviço.", "good")
 		s.healQ = false
 	end
+	scoutTick(s, t)
 	-- marchas
 	for _, m in table.clone(s.marches) do
 		if m.phase == "out" and m.arrive <= t then
@@ -2519,6 +2640,12 @@ A.march = function(s, a)
 		return "Inválido"
 	end
 	return G.sendMarch(s, a.target, a.hero, troops, a.type)
+end
+A.scout = function(s, a)
+	if not isInt(a.target, 1, 1e9) then
+		return "Inválido"
+	end
+	return G.sendScout(s, a.target)
 end
 A.recall = function(s, a)
 	if not isInt(a.id, 1, 1e9) then
