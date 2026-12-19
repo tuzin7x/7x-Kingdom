@@ -43,7 +43,11 @@ local out = {}
 local function emit(str)
 	table.insert(out, str)
 end
+local WORLD_CULL: (() -> ())? = nil
 local function dump(view)
+	if WORLD_CULL then
+		WORLD_CULL() -- o mapa monta só o que está perto da câmera
+	end
 	local parts = {}
 	for _, d in workspace:GetDescendants() do
 		local p = rawget(d, "_p")
@@ -72,9 +76,9 @@ local function dump(view)
 	end
 	local terr = {}
 	for _, op in TERRAIN_OPS do
-		if op.k == "block" then
+		if op.cf then
 			local x, y, z, r00, r01, r02, r10, r11, r12, r20, r21, r22 = op.cf:GetComponents()
-			table.insert(terr, string.format('{"k":"block","s":[%s,%s,%s],"c":[%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s],"m":"%s"}', num(op.size.X), num(op.size.Y), num(op.size.Z), num(x), num(y), num(z), num(r00), num(r01), num(r02), num(r10), num(r11), num(r12), num(r20), num(r21), num(r22), op.m))
+			table.insert(terr, string.format('{"k":"' .. op.k .. '","s":[%s,%s,%s],"c":[%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s],"m":"%s"}', num(op.size.X), num(op.size.Y), num(op.size.Z), num(x), num(y), num(z), num(r00), num(r01), num(r02), num(r10), num(r11), num(r12), num(r20), num(r21), num(r22), op.m))
 		else
 			table.insert(terr, string.format('{"k":"ball","p":[%s,%s,%s],"r":%s,"m":"%s"}', num(op.p.X), num(op.p.Y), num(op.p.Z), num(op.r), op.m))
 		end
@@ -490,12 +494,18 @@ do
 	workspace.CurrentCamera.CFrame = camKeep
 	Hud.visit(nil)
 end
+local World = require(scripts["Client/World"])
+WORLD_CULL = function()
+	if World.state then
+		World.update(World.state)
+	end
+	World.flushTerrain() -- no jogo o terreno monta aos poucos; na foto, tudo de uma vez
+end
 Hud.handlers.toggleView()
 frames(10)
 dump("world")
 -- visão geral do continente e um Forte de perto (câmera fixa)
-local World = require(scripts["Client/World"])
-local mc = World.O + Vector3.new(360, 0, 360)
+local mc = World.O + Vector3.new(Data.MAP * 5, 0, Data.MAP * 5)
 workspace.CurrentCamera.CFrame = CFrame.lookAt(mc + Vector3.new(0, 430, 330), mc)
 dump("overview")
 -- patrulha costeira e farol, na borda do continente
@@ -505,7 +515,7 @@ do
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(W0 + Vector3.new(sz * 0.28, 45, -120), W0 + Vector3.new(sz * 0.12, 0, -40))
 	dump("costa")
 end
-local fp = World.tilePos(36, 23)
+local fp = World.tilePos(Data.MAP / 2, Data.MAP / 2 - 45)
 workspace.CurrentCamera.CFrame = CFrame.lookAt(fp + Vector3.new(30, 80, 95), fp + Vector3.new(0, 0, 20))
 dump("fort")
 -- a Capital com Marechal do Reino: estandartes, tapete com guarda de honra, coroa e holofotes

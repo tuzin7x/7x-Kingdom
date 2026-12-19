@@ -493,7 +493,12 @@ function Methods:FillBall(p, r, mat)
 	table.insert(TERRAIN_OPS, { k = "ball", p = p, r = r, m = mat.Name })
 end
 function Methods:FillWedge(cf, size, mat)
-	assert(getmetatable(cf) == CF and getmetatable(size) == V3, "FillWedge(CFrame, Vector3, Material)")
+	assert(getmetatable(cf) == CF and getmetatable(size) == V3 and type(mat) == "table", "FillWedge(CFrame, Vector3, Material)")
+	table.insert(TERRAIN_OPS, { k = "wedge", cf = cf, size = size, m = mat.Name })
+end
+function Methods:FillCylinder(cf, height, radius, mat)
+	assert(getmetatable(cf) == CF and type(height) == "number" and type(radius) == "number" and type(mat) == "table", "FillCylinder(CFrame, number, number, Material)")
+	table.insert(TERRAIN_OPS, { k = "cyl", cf = cf, size = Vector3.new(radius * 2, height, radius * 2), m = mat.Name })
 end
 TERRAIN_COLORS = {}
 function Methods:SetMaterialColor(mat, c)

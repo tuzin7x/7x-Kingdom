@@ -101,13 +101,123 @@ for (const p of S.parts) {
   add(g, material(p.col, p.m, p.t, p.n), matrixOf(p.c, p.s[0], p.s[1], p.s[2], p.sh), p.t < 0.5 && Math.hypot(...p.s) > 2);
 }
 const tcol = Object.assign({}, TDEF, S.tcol || {});
-for (const o of S.terrain) {
-  if (o.m === 'Air') continue; // no Roblox, Air apaga terreno
-  const col = tcol[o.m] || '888888';
-  const mat = material(col, o.m === 'Water' ? 'Water' : o.m, o.m === 'Water' ? 0.25 : 0, 0);
-  if (o.k === 'block') { const c2 = o.c.slice(); if (o.m === 'Water') c2[1] -= 0.6; add(GEO.box, mat, matrixOf(c2, o.s[0], o.s[1], o.s[2], 'Block'), false); }
-  else { const M = new THREE.Matrix4().makeTranslation(o.p[0], o.p[1], o.p[2]).multiply(new THREE.Matrix4().makeScale(o.r * 2, o.r * 2, o.r * 2)); add(GEO.ball, mat, M, o.m !== 'Water'); }
+// Terreno como o Roblox: as operações (Fill*) entram em ordem numa grade de voxels
+// (Air apaga), e a superfície vira uma malha suave com as cores dos materiais.
+function terrainMesh(ops) {
+  const solid = ops.filter((o) => o.m !== 'Air');
+  if (!solid.length) return;
+  const bb = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+  const corners = (o) => {
+    if (o.k === 'ball') return [[o.p[0] - o.r, o.p[1] - o.r, o.p[2] - o.r], [o.p[0] + o.r, o.p[1] + o.r, o.p[2] + o.r]];
+    const c = o.c, s = o.s, out = [];
+    for (const a of [-0.5, 0.5]) for (const b of [-0.5, 0.5]) for (const d of [-0.5, 0.5]) {
+      const lx = a * s[0], ly = b * s[1], lz = d * s[2];
+      out.push([c[0] + c[3] * lx + c[4] * ly + c[5] * lz, c[1] + c[6] * lx + c[7] * ly + c[8] * lz, c[2] + c[9] * lx + c[10] * ly + c[11] * lz]);
+    }
+    return out;
+  };
+  const box = (o) => { const r = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]; for (const p of corners(o)) for (let i = 0; i < 3; i++) { r[i] = Math.min(r[i], p[i]); r[i + 3] = Math.max(r[i + 3], p[i]); } return r; };
+  for (const o of solid) { const r = box(o); for (let i = 0; i < 3; i++) { bb[i] = Math.min(bb[i], r[i]); bb[i + 3] = Math.max(bb[i + 3], r[i + 3]); } }
+  bb[1] = Math.max(bb[1], -24); bb[4] = Math.min(bb[4], 120);
+  const R = Math.max(2, Math.ceil(Math.max(bb[3] - bb[0], bb[5] - bb[2]) / 760)), VY = 1;
+  const x0 = bb[0], y0 = Math.floor(bb[1]), z0 = bb[2];
+  const nx = Math.ceil((bb[3] - x0) / R), nz = Math.ceil((bb[5] - z0) / R), ny = Math.ceil((bb[4] - y0) / VY) + 1;
+  const vox = new Uint8Array(nx * nz * ny);
+  const names = ['Air'], ids = { Air: 0 };
+  for (const o of ops) {
+    const id = ids[o.m] ?? (names.push(o.m), (ids[o.m] = names.length - 1));
+    const r = box(o);
+    const i0 = Math.max(0, Math.floor((r[0] - x0) / R)), i1 = Math.min(nx - 1, Math.ceil((r[3] - x0) / R));
+    const k0 = Math.max(0, Math.floor((r[2] - z0) / R)), k1 = Math.min(nz - 1, Math.ceil((r[5] - z0) / R));
+    const j0 = Math.max(0, Math.floor((r[1] - y0) / VY)), j1 = Math.min(ny - 1, Math.ceil((r[4] - y0) / VY));
+    const c = o.c, s = o.s;
+    for (let i = i0; i <= i1; i++) {
+      const wx = x0 + (i + 0.5) * R;
+      for (let k = k0; k <= k1; k++) {
+        const wz = z0 + (k + 0.5) * R, base = (i * nz + k) * ny;
+        for (let j = j0; j <= j1; j++) {
+          const wy = y0 + (j + 0.5) * VY;
+          let inside;
+          if (o.k === 'ball') { const dx = wx - o.p[0], dy = wy - o.p[1], dz = wz - o.p[2]; inside = dx * dx + dy * dy + dz * dz <= o.r * o.r; }
+          else {
+            const dx = wx - c[0], dy = wy - c[1], dz = wz - c[2];
+            const lx = c[3] * dx + c[6] * dy + c[9] * dz, ly = c[4] * dx + c[7] * dy + c[10] * dz, lz = c[5] * dx + c[8] * dy + c[11] * dz;
+            if (o.k === 'cyl') inside = Math.abs(ly) <= s[1] / 2 && lx * lx + lz * lz <= (s[0] / 2) ** 2;
+            else if (Math.abs(lx) > s[0] / 2 || Math.abs(ly) > s[1] / 2 || Math.abs(lz) > s[2] / 2) inside = false;
+            else if (o.k === 'wedge') inside = ly <= -s[1] / 2 + s[1] * (lz / s[2] + 0.5);
+            else inside = true;
+          }
+          if (inside) vox[base + j] = id;
+        }
+      }
+    }
+  }
+  const N = nx * nz, Hh = new Float32Array(N).fill(NaN), Mi = new Uint8Array(N);
+  let wl = -Infinity;
+  const water = ids.Water ?? -1;
+  for (let n = 0; n < N; n++) {
+    const base = n * ny;
+    for (let j = ny - 1; j >= 0; j--) {
+      const v = vox[base + j];
+      if (!v) continue;
+      if (v === water) { wl = Math.max(wl, y0 + (j + 1) * VY); continue; }
+      Hh[n] = y0 + (j + 1) * VY; Mi[n] = v; break;
+    }
+  }
+  // suaviza como os voxels de 4 studs do Roblox
+  let H = Hh;
+  for (let pass = 0; pass < 2; pass++) {
+    const out = new Float32Array(N);
+    for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) {
+      const n = i * nz + k; if (isNaN(H[n])) { out[n] = NaN; continue; }
+      let sum = 0, w = 0;
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+        const ii = i + a, kk = k + b; if (ii < 0 || kk < 0 || ii >= nx || kk >= nz) continue;
+        const h = H[ii * nz + kk]; if (isNaN(h)) continue; const ww = a || b ? 1 : 2; sum += h * ww; w += ww;
+      }
+      out[n] = sum / w;
+    }
+    H = out;
+  }
+  const cols = names.map((nm) => hex(tcol[nm] || '888888'));
+  const pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
+  const tmp = new THREE.Color();
+  for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) {
+    const n = i * nz + k;
+    pos[n * 3] = x0 + (i + 0.5) * R; pos[n * 3 + 1] = isNaN(H[n]) ? y0 : H[n]; pos[n * 3 + 2] = z0 + (k + 0.5) * R;
+    let r = 0, g = 0, b = 0, w = 0;
+    for (let a = -1; a <= 1; a++) for (let bb2 = -1; bb2 <= 1; bb2++) {
+      const ii = i + a, kk = k + bb2; if (ii < 0 || kk < 0 || ii >= nx || kk >= nz) continue;
+      const m = Mi[ii * nz + kk]; if (!m) continue; const ww = a || bb2 ? 1 : 4; const cc = cols[m]; r += cc.r * ww; g += cc.g * ww; b += cc.b * ww; w += ww;
+    }
+    const jit = 1 + (Math.sin(i * 12.9898 + k * 78.233) * 43758.5453 % 1) * 0.05;
+    tmp.setRGB(w ? r / w * jit : 0.5, w ? g / w * jit : 0.5, w ? b / w * jit : 0.5);
+    col[n * 3] = tmp.r; col[n * 3 + 1] = tmp.g; col[n * 3 + 2] = tmp.b;
+  }
+  const idx = [];
+  for (let i = 0; i < nx - 1; i++) for (let k = 0; k < nz - 1; k++) {
+    const a = i * nz + k, b = (i + 1) * nz + k, c2 = a + 1, d = b + 1;
+    if (isNaN(H[a]) || isNaN(H[b]) || isNaN(H[c2]) || isNaN(H[d])) continue;
+    idx.push(a, c2, b, b, c2, d);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }));
+  mesh.castShadow = true; mesh.receiveShadow = true;
+  world.add(mesh);
+  if (wl > -Infinity) {
+    const wg = new THREE.PlaneGeometry(nx * R, nz * R);
+    wg.rotateX(-Math.PI / 2);
+    const wm = new THREE.Mesh(wg, material(tcol.Water || '3f6f8f', 'Water', 0.25, 0));
+    wm.position.set(x0 + nx * R / 2, wl - 0.5, z0 + nz * R / 2);
+    wm.receiveShadow = true;
+    world.add(wm);
+  }
 }
+terrainMesh(S.terrain);
 const c = S.cam.c;
 const cam = new THREE.PerspectiveCamera(S.cam.fov, W / H, 0.5, 5000);
 cam.matrixAutoUpdate = false;

@@ -200,6 +200,7 @@ end
 return function(m: Instance, c: Ctx)
 	local O, WT, N, grid = c.O, c.WT, c.N, c.grid
 	local rnd = U.rng(c.seed + 991)
+	local K = math.max(1, N / 72) -- o mapa cresceu: mais enfeites, na mesma densidade
 	local function tileT(x: number, y: number): number
 		local row = grid[y]
 		local cell = row and row[x]
@@ -233,17 +234,34 @@ return function(m: Instance, c: Ctx)
 		return O.X + (x + fx) * WT, O.Z + (y + fy) * WT
 	end
 
-	-- ---------- bosques: 2 a 3 árvores juntas nas campinas de mata (cores variadas) ----------
+	-- ---------- matas fechadas: 1 a 3 árvores por quadrado de mata, cores e alturas variadas ----------
+	-- (são muitas, mas o mapa só deixa montados os pedaços perto da câmera)
 	local trees = 0
+	local maxTrees = 2000 * K
+	-- espalha por igual: chance de plantar em cada quadrado de mata conforme o total de matas
+	local forest = 0
+	for y = 1, N - 2 do
+		for x = 1, N - 2 do
+			if grid[y][x].t == 1 then
+				forest += 1
+			end
+		end
+	end
+	local chance = math.min(1, maxTrees / math.max(1, forest * 1.25))
 	for y = 1, N - 2 do
 		for x = 1, N - 2 do
 			local cell = grid[y][x]
-			if trees < 240 and cell.t == 1 and cell.v > 0.3 and cell.v <= 0.55 and free(x, y) and not nearFort(x, y, 2) then
-				local k = math.floor(cell.v * 97) + x * 3 + y
-				local n = cell.v > 0.45 and 3 or 2
+			local h1 = ((x * 92821 + y * 68917) % 1000) / 1000
+			if trees < maxTrees and cell.t == 1 and h1 < chance and free(x, y) and not nearFort(x, y, 1) then
+				local v = cell.v
+				local k = math.floor(v * 97) + x * 3 + y * 7
+				local n = v > 0.75 and 2 or 1
 				for i = 1, n do
-					local px, pz = at(x, y, 0.12 + ((k + i * 37) % 7) * 0.025 + (i % 2) * 0.62, 0.12 + ((k * 3 + i * 11) % 5) * 0.03 + (i > 2 and 0.62 or 0))
-					tree(m, px, pz, 5 + ((k + i) % 4), (k + i) % 3 == 0, k + i)
+					local fx = 0.22 + ((k * 13 + i * 37) % 11) / 11 * 0.56
+					local fz = 0.22 + ((k * 7 + i * 23) % 9) / 9 * 0.56
+					local px, pz = at(x, y, fx, fz)
+					-- copas grandes: poucas árvores já fecham a mata vista de cima
+					tree(m, px, pz, (n == 1 and 8 or 6.5) + ((k + i) % 4) * 1.1, (k + i) % 3 == 0, k + i)
 					trees += 1
 				end
 			end
@@ -284,7 +302,7 @@ return function(m: Instance, c: Ctx)
 			for dx = -3, 3 do
 				local x, y = v.x + dx, v.y + dy
 				local ring = math.max(math.abs(dx), math.abs(dy))
-				if ring >= 2 and fields < 90 and plain(x, y) and ((x * 7 + y * 13 + vi) % 3 ~= 0) then
+				if ring >= 2 and fields < 90 * K and plain(x, y) and ((x * 7 + y * 13 + vi) % 3 ~= 0) then
 					field(x, y, vi)
 				end
 			end
@@ -297,8 +315,8 @@ return function(m: Instance, c: Ctx)
 	end
 	-- sítios isolados nas planícies: casa de fazenda com celeiro e três roças em volta
 	local farms = 0
-	for _ = 1, 400 do
-		if farms >= 16 then
+	for _ = 1, math.floor(400 * K) do
+		if farms >= 16 * K then
 			break
 		end
 		local x, y = 3 + math.floor(rnd() * (N - 6)), 3 + math.floor(rnd() * (N - 6))
@@ -319,17 +337,17 @@ return function(m: Instance, c: Ctx)
 
 	-- ---------- carcaças de tanques e ruínas espalhadas pelas planícies ----------
 	local wrecks, ruins = 0, 0
-	for _ = 1, 500 do
-		if wrecks >= 14 and ruins >= 10 then
+	for _ = 1, math.floor(500 * K) do
+		if wrecks >= 14 * K and ruins >= 10 * K then
 			break
 		end
 		local x, y = 2 + math.floor(rnd() * (N - 4)), 2 + math.floor(rnd() * (N - 4))
 		if tileT(x, y) == 0 and free(x, y) and not nearVillage(x, y, 3) and not nearFort(x, y, 2) then
 			local px, pz = at(x, y, 0.25 + rnd() * 0.5, 0.25 + rnd() * 0.5)
-			if wrecks < 14 then
+			if wrecks < 14 * K then
 				wrecks += 1
 				wreck(m, px, pz, rnd() * math.pi * 2, wrecks % 2 == 1)
-			elseif ruins < 10 then
+			elseif ruins < 10 * K then
 				ruins += 1
 				ruin(m, px, pz, rnd() * math.pi * 2)
 			end
@@ -340,15 +358,15 @@ return function(m: Instance, c: Ctx)
 	-- ---------- pedras e arbustos: quebram o gramado liso das planícies (1 a 2 peças cada) ----------
 	local rocks, bushes = 0, 0
 	local ROCK = { "#8a877c", "#7d7a70", "#969284" }
-	for _ = 1, 600 do
-		if rocks >= 40 and bushes >= 70 then
+	for _ = 1, math.floor(600 * K) do
+		if rocks >= 40 * K and bushes >= 70 * K then
 			break
 		end
 		local x, y = 2 + math.floor(rnd() * (N - 4)), 2 + math.floor(rnd() * (N - 4))
 		local t = tileT(x, y)
 		if (t == 0 or t == 1) and free(x, y) and not nearVillage(x, y, 2) and not nearFort(x, y, 3) then
 			local px, pz = at(x, y, 0.2 + rnd() * 0.6, 0.2 + rnd() * 0.6)
-			if t == 0 and rocks < 40 then
+			if t == 0 and rocks < 40 * K then
 				-- pedra grande meio enterrada com uma menor ao lado
 				rocks += 1
 				local sz = 1.6 + rnd() * 1.6
@@ -357,7 +375,7 @@ return function(m: Instance, c: Ctx)
 				if rocks % 2 == 0 then
 					B.part(m, Vector3.new(sz * 0.7, sz * 0.5, sz * 0.6), CFrame.new(px + sz, sz * 0.15, pz + sz * 0.4) * CFrame.Angles(rnd() * 0.5, rnd() * 3, 0.2), col, M.Rock).CastShadow = false
 				end
-			elseif bushes < 70 then
+			elseif bushes < 70 * K then
 				-- arbusto baixo (moita) no capim
 				bushes += 1
 				local d = 1.4 + rnd() * 1.2
@@ -397,7 +415,9 @@ return function(m: Instance, c: Ctx)
 			local a = (i % 2 == 0 and 1 or -1) * k / 32 * math.pi * 2
 			table.insert(ring, center + off + Vector3.new(math.cos(a) * rx, 0, math.sin(a) * rz))
 		end
-		Anim.path(B.plane(m, COLORS[i]), ring, 30 + i * 4, 58 + i * 7, i * 400)
+		local plane = B.plane(m, COLORS[i])
+		plane:SetAttribute("Movel", true) -- anda pelo mapa todo: fica fora dos pedaços escondidos
+		Anim.path(plane, ring, 30 + i * 4, 58 + i * 7, i * 400)
 	end
 	-- ---------- patrulha costeira: contratorpedeiros escoltando um comboio em volta do continente ----------
 	local mar = 46
@@ -418,7 +438,9 @@ return function(m: Instance, c: Ctx)
 	local per = 2 * (x1 - x0 + z1 - z0)
 	local fleet = { { "war", 0 }, { "cargo", 40 }, { "cargo", 76 }, { "war", 116 }, { "war", per * 0.5 }, { "cargo", per * 0.5 + 40 } }
 	for i, f in fleet do
-		Anim.path(ship(m, f[1], i), loop, 7, 0.2, f[2])
+		local sh = ship(m, f[1], i)
+		sh:SetAttribute("Movel", true)
+		Anim.path(sh, loop, 7, 0.2, f[2])
 	end
 	-- faróis nas pontas da costa mais perto da Capital
 	lighthouse(m, x0 + 34, z1 - 34)

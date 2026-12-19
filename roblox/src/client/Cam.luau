@@ -2,8 +2,11 @@
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
 
+local Data = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Data"))
+
 local Cam = {}
 local camera = workspace.CurrentCamera
+local MAPW = Data.MAP * 10 -- largura do mapa-múndi em studs (10 por quadrado)
 
 Cam.CITY_ORIGIN = Vector3.new(0, 0, 0)
 Cam.WORLD_ORIGIN = Vector3.new(3000, 0, 0)
@@ -11,7 +14,7 @@ Cam.WORLD_ORIGIN = Vector3.new(3000, 0, 0)
 -- configuração por vista
 local VIEWS = {
 	city = { focus = Vector3.new(88, 0, 92), dist = 165, minD = 60, maxD = 330, yaw = math.rad(45), pitch = math.rad(50), lo = Vector3.new(-40, 0, -40), hi = Vector3.new(220, 0, 220) },
-	world = { focus = Vector3.new(3360, 0, 360), dist = 175, minD = 90, maxD = 560, yaw = math.rad(0), pitch = math.rad(62), lo = Vector3.new(3000, 0, 0), hi = Vector3.new(3720, 0, 720) },
+	world = { focus = Vector3.new(3000 + MAPW / 2, 0, MAPW / 2), dist = 175, minD = 90, maxD = 640, yaw = math.rad(0), pitch = math.rad(62), lo = Vector3.new(3000, 0, 0), hi = Vector3.new(3000 + MAPW, 0, MAPW) },
 }
 Cam.view = "city"
 Cam.onTap = nil :: ((BasePart?, Vector3?) -> ())?

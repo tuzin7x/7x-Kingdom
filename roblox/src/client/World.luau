@@ -55,7 +55,44 @@ pcall(function()
 	terrain.WaterWaveSpeed = 6
 	terrain.WaterReflectance = 0.4
 end)
-local MAX_TREES = 300
+local decorChunks: { { model: Model, at: Vector3, shown: boolean } } = {}
+local decorParent: Instance? = nil
+local cullDecor: (Vector3, number) -> ()
+-- fila do terreno: as dezenas de milhares de Fill* rodam aos poucos, alguns milissegundos por quadro
+-- (o mapa aparece em segundos sem travar o celular); a ordem é mantida
+local tq: { { any } } = {}
+local tqi = 1
+local TQ: any = {}
+function TQ.FillBlock(_, cf: CFrame, size: Vector3, mat: Enum.Material)
+	table.insert(tq, { 1, cf, size, mat })
+end
+function TQ.FillBall(_, p: Vector3, r: number, mat: Enum.Material)
+	table.insert(tq, { 2, p, r, mat })
+end
+function TQ.FillCylinder(_, cf: CFrame, h: number, r: number, mat: Enum.Material)
+	table.insert(tq, { 3, cf, h, r, mat })
+end
+-- roda a fila (budget em segundos por chamada; sem budget, roda tudo)
+function World.flushTerrain(budget: number?)
+	local t0 = os.clock()
+	while tqi <= #tq do
+		local op = tq[tqi]
+		tqi += 1
+		if op[1] == 1 then
+			terrain:FillBlock(op[2], op[3], op[4])
+		elseif op[1] == 2 then
+			terrain:FillBall(op[2], op[3], op[4])
+		else
+			terrain:FillCylinder(op[2], op[3], op[4], op[5])
+		end
+		if budget and os.clock() - t0 > budget then
+			return
+		end
+	end
+	table.clear(tq)
+	tqi = 1
+end
+local MAX_TREES = 400 -- pinheiros no sopé das serras
 -- grade do terreno atual (para assentar os modelos nos quadrados de terra, que ficam 1 stud mais altos)
 local curGrid: any = nil
 local function tileLift(x: number, y: number): number
@@ -65,6 +102,7 @@ local function tileLift(x: number, y: number): number
 end
 
 local function buildTerrain(seed: number, objs: { any }?, home: any?)
+	local terrain = TQ -- tudo entra na fila (ver World.flushTerrain)
 	local old = root:FindFirstChild("Terreno")
 	if old then
 		old:Destroy()
@@ -94,47 +132,150 @@ local function buildTerrain(seed: number, objs: { any }?, home: any?)
 	end
 	local center = O + Vector3.new(size / 2, 0, size / 2)
 	-- limpa e enche de água (o mar em volta do continente)
-	terrain:FillBlock(CFrame.new(center + Vector3.new(0, 4, 0)), Vector3.new(size + 480, 40, size + 480), Enum.Material.Air)
-	terrain:FillBlock(CFrame.new(center + Vector3.new(0, -4, 0)), Vector3.new(size + 480, 8, size + 480), Enum.Material.Water)
+	terrain:FillBlock(CFrame.new(center + Vector3.new(0, 34, 0)), Vector3.new(size + 480, 100, size + 480), Enum.Material.Air)
+	-- mar largo: a câmera afastada na borda do mapa não vê o fim da água
+	terrain:FillBlock(CFrame.new(center + Vector3.new(0, -4, 0)), Vector3.new(size + 1400, 8, size + 1400), Enum.Material.Water)
 	terrain:FillBlock(CFrame.new(center + Vector3.new(0, -10, 0)), Vector3.new(size + 480, 4, size + 480), Enum.Material.Sand)
-	local MAT = { [0] = Enum.Material.Grass, [1] = Enum.Material.LeafyGrass, [2] = Enum.Material.Ground }
-	local trees = 0
+	local MAT = { [0] = Enum.Material.Grass, [1] = Enum.Material.LeafyGrass, [2] = Enum.Material.Grass }
+	local function cellT(x: number, y: number): number
+		local row = grid[y]
+		local cell = row and row[x]
+		return cell and cell.t or 3
+	end
+	-- 1) chão plano: planícies, matas e colinas (as colinas ficam 1 stud mais altas)
 	for y = 0, N - 1 do
 		local x = 0
 		while x < N do
 			local t = grid[y][x].t
 			local x2 = x
-			while x2 + 1 < N and grid[y][x2 + 1].t == t and t ~= 4 do
+			while x2 + 1 < N and grid[y][x2 + 1].t == t do
 				x2 += 1
 			end
-			local len = (x2 - x + 1) * WT
-			local cx = O.X + (x + (x2 - x + 1) / 2) * WT
-			local cz = O.Z + (y + 0.5) * WT
-			if t == 3 then
-				-- água: já está lá
-			elseif t == 4 then
-				local v = grid[y][x].v
-				local hgt = 8 + v * 10
-				terrain:FillBlock(CFrame.new(cx, -4, cz), Vector3.new(WT, 8, WT), Enum.Material.Rock)
-				terrain:FillBall(Vector3.new(cx, hgt * 0.25, cz), WT * 0.55 + v * 2, Enum.Material.Rock)
-				terrain:FillBall(Vector3.new(cx, hgt * 0.6, cz), WT * 0.35 + v, Enum.Material.Rock)
-				if hgt > 14 then
-					terrain:FillBall(Vector3.new(cx, hgt * 0.8, cz), 2.6, Enum.Material.Snow)
-				end
-			else
+			if t ~= 3 then
+				local len = (x2 - x + 1) * WT
+				local cx = O.X + (x + (x2 - x + 1) / 2) * WT
 				local hy = t == 2 and 1 or 0
-				terrain:FillBlock(CFrame.new(cx, -4 + hy / 2, cz), Vector3.new(len, 8 + hy, WT), MAT[t])
-				if t == 1 then
-					for i = x, x2 do
-						local v = grid[y][i].v
-						if v > 0.55 and trees < MAX_TREES and not busy[y * N + i] then
-							trees += 1
-							B.tree(m, O.X + (i + 0.3 + v * 0.4) * WT, cz, 6 + v * 4, v > 0.75)
+				terrain:FillBlock(CFrame.new(cx, -4 + hy / 2, O.Z + (y + 0.5) * WT), Vector3.new(len, 8 + hy, WT), t == 4 and Enum.Material.Ground or MAT[t])
+			end
+			x = x2 + 1
+		end
+	end
+	-- 2) margens redondas: cada quadrado de água junto da terra vira um círculo com praia de areia
+	-- (inclui o anel de mar logo fora do mapa, para a costa ter areia também)
+	local shore = {}
+	for y = -1, N do
+		for x = -1, N do
+			if cellT(x, y) == 3 then
+				local land = false
+				for dy = -1, 1 do
+					for dx = -1, 1 do
+						local t = cellT(x + dx, y + dy)
+						if t ~= 3 and x + dx >= 0 and y + dy >= 0 and x + dx < N and y + dy < N then
+							land = true
 						end
 					end
 				end
+				if land then
+					table.insert(shore, Vector3.new(O.X + (x + 0.5) * WT, 0, O.Z + (y + 0.5) * WT))
+				end
 			end
-			x = x2 + 1
+		end
+	end
+	local upright = CFrame.new() -- cilindro em pé (eixo Y)
+	for _, p in shore do
+		terrain:FillCylinder(upright + Vector3.new(p.X, -1.25, p.Z), 2.5, WT * 0.98, Enum.Material.Sand)
+	end
+	for _, p in shore do
+		terrain:FillCylinder(upright + Vector3.new(p.X, -4.5, p.Z), 9, WT * 0.7, Enum.Material.Water)
+	end
+	-- 3) serras: quanto mais para dentro da serra, mais alto o pico; sopé verde, rocha e neve no alto
+	local depth: { [number]: number } = {}
+	local peaks = {}
+	for y = 0, N - 1 do
+		for x = 0, N - 1 do
+			if grid[y][x].t == 4 then
+				local d = 1
+				while d < 4 do
+					local ring = false
+					for k = -d, d do
+						if cellT(x + k, y - d) ~= 4 or cellT(x + k, y + d) ~= 4 or cellT(x - d, y + k) ~= 4 or cellT(x + d, y + k) ~= 4 then
+							ring = true
+							break
+						end
+					end
+					if ring then
+						break
+					end
+					d += 1
+				end
+				depth[y * N + x] = d
+				local v = grid[y][x].v
+				table.insert(peaks, { p = Vector3.new(O.X + (x + 0.5) * WT, 0, O.Z + (y + 0.5) * WT), h = d * 12 + v * 4 - 2, d = d, v = v, x = x, y = y })
+			end
+		end
+	end
+	-- maciço: cada quadrado vira uma bola larga com o topo na altura dele (borda baixa e verde,
+	-- miolo alto de pedra com neve). Larga porque o terreno do Roblox tem voxels de 4 studs:
+	-- formas finas somem. Em ordem de altura, para o topo de cada um ficar por cima.
+	local RB = WT * 0.9
+	local balls = {}
+	for _, pk in peaks do
+		-- uma bola larga por quadrado (os vizinhos fecham as encostas); neve só no alto dos picos
+		local mat = if pk.d == 1 then Enum.Material.LeafyGrass elseif pk.d == 2 then Enum.Material.Rock else Enum.Material.Slate
+		table.insert(balls, { pk.p + Vector3.new(0, pk.h - RB, 0), RB, mat })
+		if pk.d >= 3 then
+			table.insert(balls, { pk.p + Vector3.new(0, pk.h - 5.2, 0), 6, Enum.Material.Snow })
+		end
+	end
+	table.sort(balls, function(a, b)
+		return a[1].Y < b[1].Y
+	end)
+	for _, bl in balls do
+		terrain:FillBall(bl[1], bl[2], bl[3])
+	end
+	-- picos pontudos: blocos de pedra em pé na quina (cara de rocha lascada), com a ponta nevada
+	local tilt = CFrame.Angles(0, 0, math.atan(1 / math.sqrt(2))) * CFrame.Angles(math.pi / 4, 0, 0) -- quina para cima
+	local ROCKC = { "#8d887c", "#7f7b70", "#99938a" }
+	for i, pk in peaks do
+		local peak = pk.d >= 2
+		if peak then
+			for dy = -1, 1 do
+				for dx = -1, 1 do
+					local o = depth[(pk.y + dy) * N + pk.x + dx]
+					if o and o > pk.d then
+						peak = false
+					end
+				end
+			end
+		end
+		if peak or (pk.d >= 2 and i % 3 == 0) then
+			local sz = 7 + pk.d * 1.6 + pk.v * 3
+			local yaw = pk.v * math.pi * 2
+			local base = CFrame.new(pk.p.X, pk.h - sz * 0.3, pk.p.Z) * CFrame.Angles(0, yaw, 0)
+			B.part(m, Vector3.new(sz, sz, sz), base * tilt, ROCKC[i % 3 + 1], Enum.Material.Slate)
+			local s2 = sz * 0.6
+			B.part(m, Vector3.new(s2, s2, s2), base * CFrame.new(sz * 0.42, -sz * 0.2, sz * 0.1) * CFrame.Angles(0, 0.7, 0) * tilt, ROCKC[(i + 1) % 3 + 1], Enum.Material.Slate)
+			if pk.d >= 3 or (pk.d == 2 and pk.v > 0.5) then
+				-- ponta nevada: bloco menor na mesma posição, só a ponta sai por cima
+				local s3 = sz * 0.42
+				B.part(m, Vector3.new(s3, s3, s3), base * CFrame.new(0, sz * 0.866 - s3 * 0.8, 0) * tilt, "#f2f5f7", Enum.Material.Snow)
+			end
+		end
+	end
+	-- (as matas fechadas são plantadas no WorldDecor, com as cores variadas)
+	local trees = 0
+	-- pinheiros subindo o sopé das serras
+	for i, pk in peaks do
+		if pk.d == 1 and i % 2 == 0 and trees < MAX_TREES then
+			-- assenta na encosta do sopé (altura da bola de grama nessa distância)
+			local a, dist = i * 2.4, 6.5
+			local cy = pk.h - RB
+			local ys = cy + math.sqrt(math.max(0, RB * RB - dist * dist))
+			local keep = B.lift
+			B.setLift(keep + math.max(0, ys - 0.6))
+			B.tree(m, pk.p.X + math.cos(a) * dist, pk.p.Z + math.sin(a) * dist, 7 + (i % 4), true)
+			B.setLift(keep)
+			trees += 1
 		end
 	end
 	-- ---------- detalhes do continente (quase tudo em terreno: não pesa no celular) ----------
@@ -181,7 +322,7 @@ local function buildTerrain(seed: number, objs: { any }?, home: any?)
 			local fp = fortPos(f)
 			road(cap, fp, true)
 			local dir = Vector3.new(f.dx, 0, f.dy).Unit
-			road(fp, fp + dir * (N / 2 - 15) * WT, false)
+			road(fp, fp + dir * ((N / 2 - 12) - math.max(math.abs(f.dx), math.abs(f.dy))) * WT, false)
 		end
 	end
 	-- anel de estrada ligando os Fortes
@@ -216,8 +357,8 @@ local function buildTerrain(seed: number, objs: { any }?, home: any?)
 	end
 	-- crateras de artilharia espalhadas
 	local craters = 0
-	for _ = 1, 400 do
-		if craters >= 70 then
+	for _ = 1, math.floor(400 * Data.MAP_K) do
+		if craters >= 70 * Data.MAP_K then
 			break
 		end
 		local x, y = math.floor(rnd() * N), math.floor(rnd() * N)
@@ -276,7 +417,7 @@ local function buildTerrain(seed: number, objs: { any }?, home: any?)
 	WorldDecor(m, { grid = grid, N = N, O = O, WT = WT, seed = seed, villages = G.villages(seed), forts = fl, cap = cap, size = size, busy = busy })
 	-- nuvens passando (com sombra andando pelo chão); não bloqueiam toques
 	local W = size + 160
-	for i = 1, 9 do
+	for _ = 1, math.floor(9 * Data.MAP_K) do
 		local cx0, cz = rnd() * W, rnd() * size
 		-- acima da câmera no zoom normal (só a sombra passa pelo chão); afastando o zoom, elas aparecem
 		local y = 205 + rnd() * 30
@@ -288,6 +429,7 @@ local function buildTerrain(seed: number, objs: { any }?, home: any?)
 			puff.Transparency = 0.3
 			puff.CanQuery = false
 			puff.CanTouch = false
+			puff:SetAttribute("Movel", true)
 			Anim.add(puff, function(t: number)
 				local x = (cx0 + t * speed) % W - 80
 				return CFrame.new(O.X + x + off.X, y + off.Y, O.Z + cz + off.Z)
@@ -295,8 +437,8 @@ local function buildTerrain(seed: number, objs: { any }?, home: any?)
 		end
 	end
 	-- anéis dos setores (Capital e Fortes)
-	for _, r in { 9, 18 } do
-		local segs = r == 9 and 24 or 40
+	for ri, r in { 9 * Data.MAP_K, 18 * Data.MAP_K } do
+		local segs = math.floor((ri == 1 and 24 or 40) * Data.MAP_K)
 		for i = 0, segs - 1 do
 			local a = i / segs * math.pi * 2
 			local p = center + Vector3.new(math.cos(a), 0, math.sin(a)) * r * WT
@@ -305,8 +447,49 @@ local function buildTerrain(seed: number, objs: { any }?, home: any?)
 			seg.CastShadow = false
 		end
 	end
+	-- cenário em pedaços de 16×16 quadrados: só os perto da câmera ficam montados (celular aguenta o mapa grande)
+	decorChunks = {}
+	local CH = 16 * WT
+	local byKey: { [number]: any } = {}
+	for _, ch in m:GetChildren() do
+		if ch:GetAttribute("Movel") then
+			continue
+		end
+		local pos: Vector3? = nil
+		if ch:IsA("BasePart") then
+			pos = ch.Position
+		elseif ch:IsA("Model") then
+			pos = ch:GetPivot().Position
+		end
+		if pos then
+			local kx, kz = math.floor((pos.X - O.X) / CH), math.floor((pos.Z - O.Z) / CH)
+			local key = (kz + 10) * 1000 + kx + 10
+			local c = byKey[key]
+			if not c then
+				local cm = Instance.new("Model")
+				cm.Name = "Pedaco"
+				cm.Parent = m
+				c = { model = cm, at = O + Vector3.new((kx + 0.5) * CH, 0, (kz + 0.5) * CH), shown = true }
+				byKey[key] = c
+				table.insert(decorChunks, c)
+			end
+			ch.Parent = c.model
+		end
+	end
+	decorParent = m
 	m.Parent = root
 	builtSeed = seed
+end
+-- mostra só os pedaços do cenário perto do ponto que a câmera olha
+cullDecor = function(f: Vector3, h: number): ()
+	local r = math.clamp(h * 2.0, 260, 900) + 8 * WT * 1.42
+	for _, c in decorChunks do
+		local want = (c.at.X - f.X) ^ 2 + (c.at.Z - f.Z) ^ 2 < r * r
+		if want ~= c.shown then
+			c.shown = want
+			c.model.Parent = if want then decorParent else nil
+		end
+	end
 end
 
 -- ---------- modelos dos objetos ----------
@@ -1260,6 +1443,7 @@ function World.update(s)
 	local seen = {}
 	local focus, camH = camFocus()
 	cullAt, cullH = focus, camH
+	cullDecor(focus, camH)
 	local rIn = cullRadius(camH)
 	for _, o in s.world.objs do
 		-- longe da câmera: não monta (e desmonta com uma folga, para não piscar na borda)
@@ -1541,6 +1725,9 @@ World.state = nil :: any
 -- câmera andou bastante: monta o que entrou no raio e desmonta o que saiu
 local cullClock = 0
 RunService.Heartbeat:Connect(function(dt: number)
+	if tqi <= #tq then
+		World.flushTerrain(0.008)
+	end
 	cullClock += dt
 	if cullClock < 0.4 then
 		return
