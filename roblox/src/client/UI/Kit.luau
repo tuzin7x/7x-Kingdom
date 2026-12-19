@@ -344,6 +344,29 @@ function K.pulse(o: GuiObject)
 	return t
 end
 
+-- brasão da aliança: escudo com a sigla; a cor sai da própria sigla (sempre a mesma)
+local EMBLEM = { "#8b2f2a", "#2f4f7a", "#3f6b35", "#6b4a8a", "#8a6a2a", "#2f6b6b", "#7a3355", "#4a4a4a" }
+function K.emblem(parent: Instance?, tag: string, size: number, props: { [string]: any }?)
+	local hsh = 7
+	for i = 1, #tag do
+		hsh = (hsh * 31 + string.byte(tag, i)) % 9973
+	end
+	local col = Color3.fromHex(EMBLEM[hsh % #EMBLEM + 1])
+	local e = K.new("Frame", { Size = UDim2.fromOffset(size, size * 1.15), BackgroundColor3 = Color3.new(1, 1, 1), LayoutOrder = nextOrder() }, parent)
+	K.new("UICorner", { CornerRadius = UDim.new(0.32, 0) }, e)
+	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(col:Lerp(Color3.new(1, 1, 1), 0.18), col:Lerp(Color3.new(0, 0, 0), 0.45)) }, e)
+	K.stroke(e, K.C.gold, math.max(1.5, size / 28), 0)
+	-- faixa diagonal e estrela
+	K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1.3, 0, 0.16, 0), Rotation = -32, BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.88, BorderSizePixel = 0 }, e)
+	K.new("TextLabel", { Size = UDim2.new(1, 0, 0.3, 0), Position = UDim2.fromScale(0, 0.04), BackgroundTransparency = 1, Text = "★", TextScaled = true, Font = K.BOLD, TextColor3 = K.C.gold, ZIndex = 2 }, e)
+	K.new("TextLabel", { Name = "Tag", Size = UDim2.new(0.9, 0, 0.42, 0), Position = UDim2.fromScale(0.05, 0.36), BackgroundTransparency = 1, Text = tag, TextScaled = true, Font = K.HEAD, TextColor3 = K.C.paper, ZIndex = 2 }, e)
+	e.ClipsDescendants = true
+	for k, v in props or {} do
+		(e :: any)[k] = v
+	end
+	return e
+end
+
 function K.hex(c: string): Color3
 	return Color3.fromHex(c)
 end

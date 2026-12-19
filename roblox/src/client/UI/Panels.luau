@@ -1373,13 +1373,20 @@ end
 function P.alliancePanel(c, s)
 	if not s.alliance then
 		K.label(c, "Alianças de oficiais NPC ajudam sozinhas a acelerar suas filas e mandam suprimentos. Boas para começar; depois, junte-se a jogadores de verdade.", 14, { TextColor3 = K.C.khaki })
+		local grid = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
+		K.new("UIGridLayout", { CellSize = UDim2.new(1 / 3, -7, 0, 150), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder }, grid)
 		for i, a in Data.ALLIANCES do
-			local card = K.card(c)
-			K.label(card, "<b>[" .. a.tag .. "] " .. a.name .. "</b>", 17)
-			K.label(card, a.desc, 14, { TextColor3 = K.C.khaki })
+			local card = K.new("Frame", { LayoutOrder = i, BackgroundColor3 = K.C.olive2 }, grid)
+			K.corner(card, 10)
+			K.stroke(card, Color3.fromHex("#4a5238"), 1, 0)
+			K.emblem(card, a.tag, 48, { Position = UDim2.fromOffset(10, 10) })
+			K.new("TextLabel", { Position = UDim2.fromOffset(66, 10), Size = UDim2.new(1, -74, 0, 52), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 17, TextColor3 = K.C.paper, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true,
+				Text = a.name }, card)
+			K.new("TextLabel", { Position = UDim2.fromOffset(10, 68), Size = UDim2.new(1, -20, 0, 50), BackgroundTransparency = 1, Font = K.BODY, TextSize = 12, TextColor3 = K.C.khaki, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true,
+				Text = a.desc }, card)
 			local b = K.button(card, "Entrar", "gold", function()
 				act("joinAlliance", { tag = a.tag })
-			end)
+			end, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = UDim2.new(1, -20, 0, 34), AutomaticSize = Enum.AutomaticSize.None })
 			if i == 1 then
 				K.tag("btn:join", b)
 			end
@@ -1390,8 +1397,14 @@ function P.alliancePanel(c, s)
 		return x.tag == s.alliance
 	end)
 	if a then
-		K.label(c, "<b>[" .. a.tag .. "] " .. a.name .. "</b>", 20, { Font = K.HEAD })
-		K.label(c, a.desc, 14, { TextColor3 = K.C.khaki })
+		local head = K.frame(c, { Size = UDim2.new(1, 0, 0, 92), BackgroundColor3 = Color3.new(1, 1, 1) })
+		K.corner(head, 12)
+		K.new("UIGradient", { Color = ColorSequence.new(Color3.fromHex("#4a3a22"), Color3.fromHex("#273020")) }, head)
+		K.emblem(head, a.tag, 64, { Position = UDim2.fromOffset(12, 9) })
+		K.new("TextLabel", { Position = UDim2.fromOffset(92, 10), Size = UDim2.new(1, -104, 0, 28), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 22, TextColor3 = K.C.gold, TextXAlignment = Enum.TextXAlignment.Left,
+			Text = "[" .. a.tag .. "] " .. a.name }, head)
+		K.new("TextLabel", { Position = UDim2.fromOffset(92, 40), Size = UDim2.new(1, -104, 0, 44), BackgroundTransparency = 1, Font = K.BODY, TextSize = 14, TextColor3 = K.C.khaki, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true,
+			Text = a.desc }, head)
 	end
 	K.label(c, "Ajudas por tarefa: <b>" .. G.maxHelps(s) .. "</b> (melhore a Embaixada e o VIP para mais)", 15)
 	if s.giftReady then

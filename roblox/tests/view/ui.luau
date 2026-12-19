@@ -218,6 +218,14 @@ local screens = {
 		Panels.open("train", "Treinar", Panels.trainPanel, "tnk")
 	end },
 	{ "alianca", function() H.alliance() end },
+	{ "alianca_npc", function()
+		H.alliance()
+		for _, d in Hud.root:GetDescendants() do
+			if rawget(d, "_c") == "ScrollingFrame" and d.Parent and d.Parent.Name == "Sheet" then
+				d.CanvasPosition = Vector2.new(0, 330)
+			end
+		end
+	end },
 	{ "evento", function() H.event() end },
 	{ "campanha", function() H.campaign() end },
 	{ "missoes", function() H.missions() end },

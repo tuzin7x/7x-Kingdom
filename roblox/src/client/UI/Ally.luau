@@ -70,18 +70,32 @@ end
 
 -- ---------- sem aliança de jogadores ----------
 local function noneView(c, s, st)
-	K.h(c, "Alianças de jogadores")
-	K.label(c, "Junte-se a comandantes de verdade: ajudem nas filas uns dos outros, conversem e tomem Fortes e a Capital em ataques em grupo. Os Fortes da aliança dão bônus a todos os membros.", 14, { TextColor3 = K.C.khaki })
-	local form = K.card(c, K.C.olive3)
-	K.label(form, "<b>Fundar uma aliança</b> · custa 💎 " .. Data.ALLY_CREATE_GEMS, 16)
-	local tagBox = textBox(form, "Sigla (2 a 4 letras, ex.: BRA)", 4)
-	local nameBox = textBox(form, "Nome da aliança", 24)
+	-- faixa de fundação: brasão ao vivo + formulário
+	local hero = K.frame(c, { Size = UDim2.new(1, 0, 0, 176), BackgroundColor3 = Color3.new(1, 1, 1) })
+	K.corner(hero, 12)
+	K.new("UIGradient", { Rotation = 0, Color = ColorSequence.new(Color3.fromHex("#4a3a22"), Color3.fromHex("#273020")) }, hero)
+	K.stroke(hero, K.C.gold, 1.5, 0.4)
+	local em = K.emblem(hero, st.tag and #st.tag > 0 and st.tag or "?", 110, { Position = UDim2.fromOffset(16, 16), LayoutOrder = 0 })
+	local right = K.frame(hero, { BackgroundTransparency = 1, Position = UDim2.fromOffset(146, 10), Size = UDim2.new(1, -160, 1, -20) })
+	K.list(right, 6)
+	K.label(right, "Fundar uma aliança", 22, { Font = K.HEAD, TextColor3 = K.C.gold })
+	K.label(right, "Ajudem nas filas uns dos outros, conversem e tomem Fortes e a Capital em ataques em grupo.", 13, { TextColor3 = K.C.khaki })
+	local boxes = K.frame(right, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 38) })
+	local tagBox = textBox(boxes, "Sigla (ex.: BRA)", 4, 38)
+	tagBox.Size = UDim2.new(0, 150, 1, 0)
+	local nameBox = textBox(boxes, "Nome da aliança", 24, 38)
+	nameBox.Size = UDim2.new(1, -160, 1, 0)
+	nameBox.Position = UDim2.fromOffset(160, 0)
 	if st.tag then
 		tagBox.Text = st.tag
 	end
 	if st.name then
 		nameBox.Text = st.name
 	end
+	local emTag = em:FindFirstChild("Tag") :: TextLabel
+	tagBox:GetPropertyChangedSignal("Text"):Connect(function()
+		emTag.Text = #tagBox.Text > 0 and string.upper(tagBox.Text) or "?"
+	end)
 	tagBox.FocusLost:Connect(function()
 		st.tag = string.upper(tagBox.Text)
 		tagBox.Text = st.tag
@@ -89,15 +103,16 @@ local function noneView(c, s, st)
 	nameBox.FocusLost:Connect(function()
 		st.name = nameBox.Text
 	end)
-	local b = K.button(form, "Fundar aliança", "gold", function()
+	local b = K.button(c, "Fundar aliança · 💎 " .. Data.ALLY_CREATE_GEMS, "gold", function()
 		st.tag, st.name = string.upper(tagBox.Text), nameBox.Text
 		if op("create", { tag = st.tag, name = st.name }) then
 			st.tag, st.name = nil, nil
 		end
-	end)
+	end, { Position = UDim2.new(1, -14, 1, -12), AnchorPoint = Vector2.new(1, 1), Parent = hero })
 	if s.gems < Data.ALLY_CREATE_GEMS then
-		K.disable(b, "Diamantes insuficientes")
+		K.disable(b, "Faltam diamantes (💎 " .. Data.ALLY_CREATE_GEMS .. ")")
 	end
+
 	K.h(c, "Alianças abertas", 18)
 	local list = cache and cache.list or {}
 	if not cache then
@@ -105,15 +120,30 @@ local function noneView(c, s, st)
 	elseif #list == 0 then
 		K.label(c, "Nenhuma aliança ainda. Funde a primeira!", 15)
 	end
-	for _, a in list do
-		local card = K.card(c)
-		K.label(card, "<b>[" .. a.tag .. "] " .. a.name .. "</b>", 16)
-		K.label(card, string.format("%d/%d membros · poder %s%s", a.n or 0, Data.ALLY_MAX, U.fmt(a.power or 0), a.open == false and " · fechada" or ""), 13, { TextColor3 = K.C.khaki })
+	local grid = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
+	K.new("UIGridLayout", { CellSize = UDim2.new(0.5, -5, 0, 104), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder }, grid)
+	for i, a in list do
+		local n = a.n or 0
+		local full = a.open == false or n >= Data.ALLY_MAX
+		local card = K.new("Frame", { LayoutOrder = i, BackgroundColor3 = K.C.olive2 }, grid)
+		K.corner(card, 10)
+		K.stroke(card, Color3.fromHex("#4a5238"), 1, 0)
+		K.emblem(card, a.tag, 62, { Position = UDim2.fromOffset(10, 13) })
+		K.new("TextLabel", { Position = UDim2.fromOffset(84, 8), Size = UDim2.new(1, -94, 0, 24), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 19, TextColor3 = K.C.paper, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, RichText = true,
+			Text = "[" .. a.tag .. "] " .. a.name }, card)
+		K.new("TextLabel", { Position = UDim2.fromOffset(84, 32), Size = UDim2.new(1, -94, 0, 18), BackgroundTransparency = 1, Font = K.BODY, TextSize = 13, TextColor3 = K.C.khaki, TextXAlignment = Enum.TextXAlignment.Left,
+			Text = "⚔ poder " .. U.fmt(a.power or 0) .. (a.open == false and " · 🔒 fechada" or " · 🔓 aberta") }, card)
+		local barBg = K.new("Frame", { Position = UDim2.fromOffset(84, 56), Size = UDim2.new(1, -210, 0, 10), BackgroundColor3 = Color3.fromHex("#1b2015") }, card)
+		K.corner(barBg, 5)
+		local fill = K.new("Frame", { Size = UDim2.fromScale(math.clamp(n / Data.ALLY_MAX, 0, 1), 1), BackgroundColor3 = full and K.C.red or K.C.green }, barBg)
+		K.corner(fill, 5)
+		K.new("TextLabel", { Position = UDim2.fromOffset(84, 70), Size = UDim2.new(1, -210, 0, 18), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 12, TextColor3 = K.C.dim, TextXAlignment = Enum.TextXAlignment.Left,
+			Text = "👥 " .. n .. " / " .. Data.ALLY_MAX .. " membros" }, card)
 		local jb = K.button(card, "Entrar", "green", function()
 			op("join", { tag = a.tag })
-		end)
-		if a.open == false or (a.n or 0) >= Data.ALLY_MAX then
-			K.disable(jb, "Fechada ou cheia")
+		end, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -10, 1, -12), Size = UDim2.fromOffset(108, 36), AutomaticSize = Enum.AutomaticSize.None })
+		if full then
+			K.disable(jb, n >= Data.ALLY_MAX and "Cheia" or "Fechada")
 		end
 	end
 	K.h(c, "Aliança de oficiais (NPC)", 18)
@@ -122,16 +152,24 @@ end
 
 -- ---------- abas ----------
 local function generalTab(c, s, d)
-	local head = K.card(c, K.C.olive3)
 	local n = 0
 	local power = 0
 	for _, m in d.members do
 		n += 1
 		power += m.power or 0
 	end
-	K.label(head, "<b>[" .. d.tag .. "] " .. d.name .. "</b>", 22, { Font = K.HEAD })
-	K.label(head, string.format("%d/%d membros · poder total %s · %s", n, Data.ALLY_MAX, U.fmt(power), d.open and "aberta" or "fechada"), 14, { TextColor3 = K.C.khaki })
-	K.label(head, "📣 " .. (d.notice or ""), 15)
+	local head = K.frame(c, { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = Color3.new(1, 1, 1) })
+	K.corner(head, 12)
+	K.new("UIGradient", { Color = ColorSequence.new(Color3.fromHex("#4a3a22"), Color3.fromHex("#273020")) }, head)
+	K.stroke(head, K.C.gold, 1.5, 0.4)
+	K.new("UISizeConstraint", { MinSize = Vector2.new(0, 112) }, head)
+	K.emblem(head, d.tag, 80, { Position = UDim2.fromOffset(14, 10) })
+	local info = K.frame(head, { BackgroundTransparency = 1, Position = UDim2.fromOffset(110, 0), Size = UDim2.new(1, -122, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
+	K.pad(info, 0, 10)
+	K.list(info, 4)
+	K.label(info, "[" .. d.tag .. "] " .. d.name, 24, { Font = K.HEAD, TextColor3 = K.C.gold })
+	K.label(info, string.format("👥 <b>%d/%d</b> membros  ·  ⚔ poder total <b>%s</b>  ·  %s", n, Data.ALLY_MAX, U.fmt(power), d.open and "🔓 aberta" or "🔒 fechada"), 14, { TextColor3 = K.C.khaki })
+	K.label(info, "📣 " .. (d.notice ~= "" and d.notice or "Sem aviso no momento."), 15)
 	-- Fortes dominados
 	local fl = {}
 	for _, fid in cache.forts or {} do
