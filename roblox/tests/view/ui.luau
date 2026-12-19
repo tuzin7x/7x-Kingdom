@@ -226,6 +226,25 @@ local screens = {
 		push()
 		Panels.open("quests", "Missões", require(scripts["Client/UI/Missions"]).questsPanel, "news")
 	end },
+	{ "marcha_vice", function()
+		s.b.hq.lvl = math.max(s.b.hq.lvl, Data.VICE_HQ)
+		for _, id in { "patton", "konev" } do
+			if not G.heroData(s, id) then
+				table.insert(s.heroes, G.newHero(id))
+			end
+		end
+		s.troops.inf1 = math.max(s.troops.inf1 or 0, 900)
+		s.troops.tnk1 = math.max(s.troops.tnk1 or 0, 300)
+		push()
+		local mon
+		for _, o in s.world.objs do
+			if o.k == "mon" then
+				mon = o
+				break
+			end
+		end
+		Panels.open("march", "Marcha de ataque", Panels.marchPanel, mon.id, "attack")
+	end },
 	{ "uniformes", function()
 		local hd = s.heroes[1]
 		hd.skins = { selva = true, gala = true }

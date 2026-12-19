@@ -605,7 +605,7 @@ function G.heroData(s, id: string)
 end
 function G.heroBusy(s, id: string): boolean
 	for _, m in s.marches do
-		if m.hero == id then
+		if m.hero == id or m.hero2 == id then
 			return true
 		end
 	end
@@ -1120,9 +1120,9 @@ function G.battle(A, D)
 				local ty = Data.troopType(k)
 				table.insert(stacks, {
 					k = k, ty = ty, n = n, n0 = n,
-					atk = d.atk * (1 + (m.atk or 0) + heroB(sd.hero, "atk", ty)),
-					def = d.def * (1 + (m.def or 0) + heroB(sd.hero, "def", ty)),
-					hp = d.hp * (1 + (m.hp or 0) + heroB(sd.hero, "hp", ty)),
+					atk = d.atk * (1 + (m.atk or 0) + heroB(sd.hero, "atk", ty) + Data.VICE_SHARE * heroB(sd.hero2, "atk", ty)),
+					def = d.def * (1 + (m.def or 0) + heroB(sd.hero, "def", ty) + Data.VICE_SHARE * heroB(sd.hero2, "def", ty)),
+					hp = d.hp * (1 + (m.hp or 0) + heroB(sd.hero, "hp", ty) + Data.VICE_SHARE * heroB(sd.hero2, "hp", ty)),
 				})
 			end
 		end
@@ -1158,6 +1158,17 @@ function G.battle(A, D)
 				end
 				if skill > 1 and round <= 9 then
 					table.insert(log, (si == 1 and "Você" or "Inimigo") .. ": " .. heroDef.skill.name .. " (rodada " .. round .. ")")
+				end
+				-- vice-comandante: a própria habilidade, num ritmo mais lento
+				local viceDef = me.sd.hero2 and Data.heroById(me.sd.hero2.id)
+				if viceDef and round % Data.VICE_SKILL_EVERY == 0 then
+					skill *= viceDef.skill.mult
+					if skillFlag < si then
+						skillFlag += si
+					end
+					if round <= 12 then
+						table.insert(log, (si == 1 and "Você" or "Inimigo") .. " (vice): " .. viceDef.skill.name .. " (rodada " .. round .. ")")
+					end
 				end
 				for _, a in me.stacks do
 					if a.n > 0 then
@@ -1396,7 +1407,7 @@ end
 function G.travelTime(s, dist: number, troops, hd): number
 	return math.clamp(4 + dist / (G.marchSpeed(s, troops, hd) * 1.6), 5, 30)
 end
-function G.sendMarch(s, targetId: number, heroId: string, troops, mtype: string): string?
+function G.sendMarch(s, targetId: number, heroId: string, troops, mtype: string, hero2: string?): string?
 	if #s.marches >= G.maxMarches(s) then
 		return "Limite de marchas atingido (" .. G.maxMarches(s) .. ")"
 	end
@@ -1434,6 +1445,17 @@ function G.sendMarch(s, targetId: number, heroId: string, troops, mtype: string)
 	if G.heroBusy(s, heroId) then
 		return "Comandante já está em marcha"
 	end
+	if hero2 ~= nil then
+		if G.castle(s) < Data.VICE_HQ then
+			return "Vice-comandante libera no QG " .. Data.VICE_HQ
+		end
+		if hero2 == heroId or not G.heroData(s, hero2) then
+			return "Escolha outro vice-comandante"
+		end
+		if G.heroBusy(s, hero2) then
+			return "O vice-comandante já está em marcha"
+		end
+	end
 	local n = G.sumTroops(troops)
 	if n <= 0 then
 		return "Escolha tropas"
@@ -1453,7 +1475,7 @@ function G.sendMarch(s, targetId: number, heroId: string, troops, mtype: string)
 	local dist = math.sqrt((target.x - h.x) ^ 2 + (target.y - h.y) ^ 2)
 	local travel = G.travelTime(s, dist, troops, hd)
 	local now = G.now()
-	table.insert(s.marches, { id = s.seq, hero = heroId, troops = U.copy(troops), type = mtype, target = target.id, tx = target.x, ty = target.y, phase = "out", start = now, arrive = now + travel, travel = travel, load = {}, wounded = {} })
+	table.insert(s.marches, { id = s.seq, hero = heroId, hero2 = hero2, troops = U.copy(troops), type = mtype, target = target.id, tx = target.x, ty = target.y, phase = "out", start = now, arrive = now + travel, travel = travel, load = {}, wounded = {} })
 	s.seq += 1
 	if mtype == "gather" then
 		s.stats.gathers += 1
@@ -1554,6 +1576,17 @@ local function arrive(s, m)
 	local o = G.objAt(s, m.target)
 	local hd = G.heroData(s, m.hero)
 	local heroName = Data.heroById(m.hero).name
+	-- vice-comandante (opcional): metade dos bônus, a própria habilidade e metade do XP
+	local hd2 = m.hero2 and G.heroData(s, m.hero2) or nil
+	if hd2 then
+		heroName ..= " e " .. Data.heroById(hd2.id).name .. " (vice)"
+	end
+	local function xpBoth(_s, h, xp: number): number
+		if hd2 then
+			G.addXp(s, hd2, math.floor(xp * Data.VICE_SHARE))
+		end
+		return G.addXp(s, h, xp)
+	end
 	local function goBack()
 		m.phase, m.backStart, m.backEnd, m.retFrom = "back", m.arrive, m.arrive + m.travel, 1
 	end
@@ -1572,7 +1605,7 @@ local function arrive(s, m)
 		for k, n in m.troops do
 			cap += n * Data.troopDef(k).load
 		end
-		local bonus = G.rbonus(s, "gathering") + G.perks(s).gather + G.terr(s, "gather") + G.heroBonus(hd, "gather") + 0.015 * (hd.talents.log or 0)
+		local bonus = G.rbonus(s, "gathering") + G.perks(s).gather + G.terr(s, "gather") + G.heroBonus(hd, "gather") + Data.VICE_SHARE * G.heroBonus(hd2, "gather") + 0.015 * (hd.talents.log or 0)
 		m.rate = Data.NODE[o.res].rate * (1 + o.lvl * 0.2) * (1 + bonus)
 		m.amt = math.floor(math.min(o.amt, cap))
 		m.phase = "gather"
@@ -1584,7 +1617,7 @@ local function arrive(s, m)
 	if o.k == "mon" then
 		local lvl = o.lvl
 		local kind = Data.monsterKind(lvl)
-		local r = G.battle({ troops = m.troops, hero = hd, mods = mods }, { troops = G.monsterTroops(lvl), hero = nil, mods = { atk = lvl * 0.03, def = lvl * 0.03, hp = kind.kind == "colossus" and 0.5 or 0 } })
+		local r = G.battle({ troops = m.troops, hero = hd, hero2 = hd2, mods = mods }, { troops = G.monsterTroops(lvl), hero = nil, mods = { atk = lvl * 0.03, def = lvl * 0.03, hp = kind.kind == "colossus" and 0.5 or 0 } })
 		local dead, wounded = splitCasualties(r.att.lost, 0.3)
 		m.troops, m.wounded = r.att.left, wounded
 		local lines = { "Comandante: " .. heroName, "Suas perdas: " .. fmtT(dead) .. " mortos, " .. fmtT(wounded) .. " feridos", "Rodadas: " .. r.rounds }
@@ -1604,7 +1637,7 @@ local function arrive(s, m)
 				table.insert(lines, "Item: " .. Data.ITEMS[drop].name)
 			end
 			local xp = math.floor(120 * lvl ^ 1.4 + 0.5)
-			local up = G.addXp(s, hd, xp)
+			local up = xpBoth(s, hd, xp)
 			table.insert(lines, "XP do comandante: +" .. xp .. (up > 0 and (" (subiu " .. up .. " nível!)") or ""))
 			s.stats.kills += 1
 			G.track(s, "kill")
@@ -1615,10 +1648,10 @@ local function arrive(s, m)
 			removeObj(s, o, true)
 			emit(s, "Vitória contra " .. kind.name .. " Nv " .. lvl .. "!", "good", "win")
 		else
-			G.addXp(s, hd, 30 * lvl)
+			xpBoth(s, hd, 30 * lvl)
 			emit(s, "Derrota contra " .. kind.name .. " Nv " .. lvl .. ".", "bad", "lose")
 		end
-		report(s, { title = (r.win and "Vitória" or "Derrota") .. " · " .. kind.name .. " Nv " .. lvl, win = r.win, lines = lines, loot = m.load, tl = r.tl, mix = r.mix, me = m.hero, foe = kind.name .. " Nv " .. lvl })
+		report(s, { title = (r.win and "Vitória" or "Derrota") .. " · " .. kind.name .. " Nv " .. lvl, win = r.win, lines = lines, loot = m.load, tl = r.tl, mix = r.mix, me = m.hero, me2 = m.hero2, foe = kind.name .. " Nv " .. lvl })
 	elseif o.k == "pl" then
 		-- base de outro jogador (cópia pública dele: tropas, comandante, bônus e recursos saqueáveis)
 		if (o.shield or 0) > G.now() then
@@ -1626,7 +1659,7 @@ local function arrive(s, m)
 			goBack()
 			return
 		end
-		local r = G.battle({ troops = m.troops, hero = hd, mods = mods }, { troops = o.troops, hero = o.hero, mods = o.mods or {} })
+		local r = G.battle({ troops = m.troops, hero = hd, hero2 = hd2, mods = mods }, { troops = o.troops, hero = o.hero, mods = o.mods or {} })
 		local dead, wounded = splitCasualties(r.att.lost, 0.4)
 		m.troops, m.wounded = r.att.left, wounded
 		o.troops = r.def.left
@@ -1653,7 +1686,7 @@ local function arrive(s, m)
 			end
 			s.stats.pvpWins += 1
 			G.track(s, "pvp")
-			G.addXp(s, hd, 300 * o.lvl)
+			xpBoth(s, hd, 300 * o.lvl)
 			emit(s, "Você venceu a batalha contra " .. o.name .. "!", "good", "win")
 		else
 			emit(s, "Seu ataque contra " .. o.name .. " falhou.", "bad", "lose")
@@ -1661,7 +1694,7 @@ local function arrive(s, m)
 		-- avisa o defensor (o servidor entrega na caixa de entrada dele, em qualquer servidor)
 		s._out = s._out or {}
 		table.insert(s._out, { kind = "attacked", to = o.uid, from = s.uid, fromName = s.name, fromTag = s.alliance or "", win = r.win, loot = loot, lost = r.def.lost, killed = r.att.lost, at = G.now() })
-		report(s, { title = (r.win and "Vitória" or "Derrota") .. " · " .. o.name, win = r.win, lines = lines, loot = m.load, tl = r.tl, mix = r.mix, me = m.hero, foe = o.name, foeHero = o.hero and o.hero.id or nil })
+		report(s, { title = (r.win and "Vitória" or "Derrota") .. " · " .. o.name, win = r.win, lines = lines, loot = m.load, tl = r.tl, mix = r.mix, me = m.hero, me2 = m.hero2, foe = o.name, foeHero = o.hero and o.hero.id or nil })
 		s.worldVer = (s.worldVer or 0) + 1
 	elseif o.k == "ai" or o.k == "fort" then
 		local isFort = o.k == "fort"
@@ -1670,7 +1703,7 @@ local function arrive(s, m)
 		end) or nil
 		local name = isFort and fo.name or o.name
 		local enemyHero = { id = pick(Data.HEROES).id, lvl = o.lvl * 3, stars = isFort and 2 or 0, talents = {}, gear = {} }
-		local r = G.battle({ troops = m.troops, hero = hd, mods = mods }, { troops = o.troops, hero = enemyHero, mods = { def = o.lvl * 0.03 } })
+		local r = G.battle({ troops = m.troops, hero = hd, hero2 = hd2, mods = mods }, { troops = o.troops, hero = enemyHero, mods = { def = o.lvl * 0.03 } })
 		local dead, wounded = splitCasualties(r.att.lost, 0.4)
 		m.troops, m.wounded = r.att.left, wounded
 		o.troops = r.def.left
@@ -1690,7 +1723,7 @@ local function arrive(s, m)
 			s._out = s._out or {}
 			table.insert(s._out, { kind = "fortTaken", fid = o.fid, tag = s.alliance, by = s.name, garrison = garrison })
 			s.stats.forts += 1
-			G.addXp(s, hd, 600 * o.lvl)
+			xpBoth(s, hd, 600 * o.lvl)
 			s.gems += 20 * o.lvl
 			table.insert(lines, "Sua aliança domina " .. name .. ": " .. fo.buffText .. " para todos os membros")
 			emit(s, "Sua aliança capturou " .. name .. "!", "good", "capture")
@@ -1701,7 +1734,7 @@ local function arrive(s, m)
 			o.owner = "you"
 			o["until"] = untilT
 			s.stats.forts += 1
-			G.addXp(s, hd, 600 * o.lvl)
+			xpBoth(s, hd, 600 * o.lvl)
 			-- tesouro do forte: diamantes e uma peça de conjunto
 			s.gems += 20 * o.lvl
 			local setId = pick(Data.SET_ORDER)
@@ -1728,12 +1761,12 @@ local function arrive(s, m)
 				o.stash[x] -= g
 			end
 			s.stats.pvpWins += 1
-			G.addXp(s, hd, 400 * o.lvl)
+			xpBoth(s, hd, 400 * o.lvl)
 			emit(s, "Você saqueou " .. name .. "!", "good", "win")
 		else
 			emit(s, "Seu ataque contra " .. name .. " falhou.", "bad", "lose")
 		end
-		report(s, { title = (r.win and "Vitória" or "Derrota") .. " · " .. name, win = r.win, lines = lines, loot = m.load, tl = r.tl, mix = r.mix, me = m.hero, foe = name, foeHero = enemyHero.id })
+		report(s, { title = (r.win and "Vitória" or "Derrota") .. " · " .. name, win = r.win, lines = lines, loot = m.load, tl = r.tl, mix = r.mix, me = m.hero, me2 = m.hero2, foe = name, foeHero = enemyHero.id })
 	end
 	goBack()
 end
@@ -3003,7 +3036,10 @@ A.march = function(s, a)
 	if not isInt(a.target, 1, 1e9) or not isStr(a.hero) or not troops or not (a.type == "attack" or a.type == "gather") then
 		return "Inválido"
 	end
-	return G.sendMarch(s, a.target, a.hero, troops, a.type)
+	if a.hero2 ~= nil and not isStr(a.hero2) then
+		return "Inválido"
+	end
+	return G.sendMarch(s, a.target, a.hero, troops, a.type, a.hero2)
 end
 A.scout = function(s, a)
 	if not isInt(a.target, 1, 1e9) then

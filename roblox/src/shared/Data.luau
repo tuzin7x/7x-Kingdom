@@ -822,7 +822,11 @@ D.MAIL_MAX = 60
 -- Reino compartilhado (multiplayer)
 -- ======================================================================
 D.KINGDOM_SEED = 19141991 -- todos os jogadores no mesmo continente
-D.PVP_MIN_HQ = 6 -- abaixo disso: proteção de iniciante (não ataca nem é atacado)
+D.PVP_MIN_HQ = 6
+-- vice-comandante nas marchas: metade dos bônus de combate e de coleta, habilidade própria e metade do XP
+D.VICE_HQ = 5
+D.VICE_SHARE = 0.5
+D.VICE_SKILL_EVERY = 4 -- a habilidade do vice dispara a cada 4 rodadas (a do principal, a cada 3) -- abaixo disso: proteção de iniciante (não ataca nem é atacado)
 -- espionagem: batedores mostram tropas e recursos de bases, nações rivais e Fortes
 D.SCOUT_GOLD = 40 -- ouro por nível do QG
 D.SCOUT_MAX = 2 -- batedores ao mesmo tempo

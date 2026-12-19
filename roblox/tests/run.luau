@@ -1078,6 +1078,56 @@ do
 	ok(r3.hero == "konev" and G.heroData(st2, "konev") ~= nil, "ganha o comandante da nação")
 end
 
+-- vice-comandante
+do
+	local st = G.newState("Dupla", 1944)
+	table.insert(st.heroes, G.newHero("patton"))
+	local a, b = st.heroes[1].id, "patton"
+	st.troops.inf1 = 2000
+	local mon
+	for _, o in st.world.objs do
+		if o.k == "mon" and (not mon or o.lvl < mon.lvl) then
+			mon = o
+		end
+	end
+	st.b.hq.lvl = Data.VICE_HQ - 1
+	ok(G.act(st, "march", { target = mon.id, hero = a, hero2 = b, troops = { inf1 = 100 }, type = "attack" }) ~= nil, "vice só a partir do QG " .. Data.VICE_HQ)
+	st.b.hq.lvl = Data.VICE_HQ
+	ok(G.act(st, "march", { target = mon.id, hero = a, hero2 = a, troops = { inf1 = 100 }, type = "attack" }) ~= nil, "vice não pode ser o mesmo comandante")
+	ok(G.act(st, "march", { target = mon.id, hero = a, hero2 = 7, troops = { inf1 = 100 }, type = "attack" }) ~= nil, "vice inválido recusado")
+	local err = G.act(st, "march", { target = mon.id, hero = a, hero2 = b, troops = { inf1 = 100 }, type = "attack" })
+	ok(err == nil and st.marches[1].hero2 == b and G.heroBusy(st, b), "marcha com vice: " .. tostring(err))
+	local hp2 = G.heroData(st, b)
+	local xp0, lv0 = hp2.xp, hp2.lvl
+	adv(st.marches[1].travel + 0.5)
+	G.tick(st)
+	ok(hp2.xp ~= xp0 or hp2.lvl ~= lv0, "vice ganha XP")
+	local rep = st.reports[1]
+	ok(rep.me2 == b and string.find(rep.lines[1], "(vice)", 1, true) ~= nil, "relatório mostra o vice")
+	adv(st.marches[1] and st.marches[1].travel + 1 or 1)
+	G.tick(st)
+	-- a mesma batalha com e sem vice: com vice o inimigo perde mais
+	local function foeLost(r)
+		local n = 0
+		for _, v in r.def.lost do
+			n += v
+		end
+		return n
+	end
+	local foe = { inf1 = 400, art1 = 200 }
+	local h1 = G.heroData(st, a)
+	local r1 = G.battle({ troops = { inf1 = 300, tnk1 = 100 }, hero = h1, mods = {} }, { troops = foe, mods = {} })
+	local r2 = G.battle({ troops = { inf1 = 300, tnk1 = 100 }, hero = h1, hero2 = hp2, mods = {} }, { troops = foe, mods = {} })
+	ok(foeLost(r2) > foeLost(r1), "vice aumenta o dano")
+	local viceLog = false
+	for _, l in r2.log do
+		if string.find(l, "(vice)", 1, true) then
+			viceLog = true
+		end
+	end
+	ok(viceLog, "habilidade do vice aparece no relatório")
+end
+
 -- Jornal do Front
 do
 	local st = G.newState("Leitor", 1946)

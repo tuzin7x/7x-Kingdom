@@ -623,7 +623,7 @@ function P.armyPanel(c, s)
 		for _, m in s.marches do
 			local card = K.card(c, K.C.olive3)
 			local phase = ({ out = "indo", gather = "coletando", back = "voltando" })[m.phase] or m.phase
-			K.label(card, "<b>" .. Data.heroById(m.hero).name .. "</b> · " .. (m.type == "gather" and "coleta" or "ataque") .. " · " .. phase, 15)
+			K.label(card, "<b>" .. Data.heroById(m.hero).name .. (m.hero2 and Data.heroById(m.hero2) and (" + " .. Data.heroById(m.hero2).name) or "") .. "</b> · " .. (m.type == "gather" and "coleta" or "ataque") .. " · " .. phase, 15)
 			K.label(card, G.fmtTroops(m.troops), 13, { TextColor3 = K.C.khaki })
 			if m.phase ~= "back" then
 				K.button(card, "Chamar de volta", "ghost", function()
@@ -1261,7 +1261,7 @@ end
 -- replay animado: barras dos dois exércitos caindo rodada a rodada
 -- campo de batalha 3D do replay (ViewportFrame): comandantes frente a frente, tropas, tiros e explosões
 local UNITS = 12
-local function battlefield(parent: Instance, meId: string?, foeId: string?, mixes: { any }?)
+local function battlefield(parent: Instance, meId: string?, foeId: string?, mixes: { any }?, viceId: string?)
 	local vpf = K.new("ViewportFrame", { Name = "Campo3D", Position = UDim2.fromOffset(0, 40), Size = UDim2.new(1, 0, 1, -150), BackgroundColor3 = Color3.new(1, 1, 1), Ambient = Color3.fromHex("#8c8c8c"), LightColor = Color3.fromHex("#fff1d6"), LightDirection = Vector3.new(-0.6, -1, -0.5), ZIndex = 71 }, parent) :: ViewportFrame
 	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#7d93a8"), Color3.fromHex("#2a2f22")) }, vpf)
 	local wm = K.new("WorldModel", {}, vpf)
@@ -1302,6 +1302,13 @@ local function battlefield(parent: Instance, meId: string?, foeId: string?, mixe
 			if okF and fig then
 				fig:PivotTo(sd.base)
 				sd.hero = fig
+			end
+			-- vice-comandante ao lado, um passo atrás
+			if si == 1 and viceId and Data.heroById(viceId) then
+				local okV, vfig = pcall(Figure.build, wm, viceId, Data.equippedSkins[viceId])
+				if okV and vfig then
+					vfig:PivotTo(CFrame.new(hx - 2.4 * dir, 0, -1.6) * CFrame.Angles(0, dir * math.pi / 2, 0))
+				end
 			end
 		else
 			B3.flag(wm, hx, 0, 1, 6, col)
@@ -1480,7 +1487,7 @@ function P.replay(r)
 	local roundL = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8), Size = UDim2.fromOffset(300, 36), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 28, TextColor3 = K.C.khaki, Text = "Preparando…", ZIndex = 72 }, ov)
 	K.new("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 2, Transparency = 0.3 }, roundL)
 	-- campo de batalha 3D: os dois comandantes e suas tropas, que somem conforme as baixas
-	local field = battlefield(ov, r.me, r.foeHero, r.mix and (r.swap and { r.mix[2], r.mix[1] } or r.mix) or nil)
+	local field = battlefield(ov, r.me, r.foeHero, r.mix and (r.swap and { r.mix[2], r.mix[1] } or r.mix) or nil, (not r.swap) and r.me2 or nil)
 	local function side(xs: number, name: string, color: Color3, mirror: boolean)
 		local f = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(xs, 0, 1, -36), Size = UDim2.fromOffset(280, 72), BackgroundTransparency = 1, ZIndex = 71 }, ov)
 		K.new("TextLabel", { Position = UDim2.fromOffset(0, 0), Size = UDim2.new(1, 0, 0, 24), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 17, TextColor3 = K.C.paper, Text = name, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 72 }, f)
@@ -1820,7 +1827,7 @@ function P.marchPanel(c, s, st, id: number, mtype: string)
 		local busy = G.heroBusy(s, x.id)
 		local b = K.new("TextButton", { Size = UDim2.fromOffset(64, 64), BackgroundTransparency = 1, Text = "" }, pick)
 		local pic = K.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, b)
-		Portrait.make(pic, x.id)
+		Portrait.make(pic, x.id, Data.equippedSkins[x.id])
 		if x.id == st.hero then
 			K.stroke(b, K.C.gold, 3)
 		end
@@ -1835,10 +1842,55 @@ function P.marchPanel(c, s, st, id: number, mtype: string)
 			end)
 		end
 	end
+	-- vice-comandante (QG 5+): metade dos bônus, habilidade própria a cada 4 rodadas
+	local vice: string? = nil
+	if G.castle(s) >= Data.VICE_HQ and #s.heroes > 1 then
+		if st.hero2 ~= false and (st.hero2 == nil or st.hero2 == st.hero or not G.heroData(s, st.hero2) or G.heroBusy(s, st.hero2)) then
+			-- sugere o comandante livre mais forte (nível e estrelas)
+			local best, bestV = nil, -1
+			for _, x in s.heroes do
+				local v = x.lvl + x.stars * 10 + Data.heroById(x.id).rarity * 5
+				if x.id ~= st.hero and not G.heroBusy(s, x.id) and v > bestV then
+					best, bestV = x.id, v
+				end
+			end
+			st.hero2 = best
+		end
+		vice = st.hero2 or nil
+		local vrow = K.card(c, K.C.olive3)
+		K.label(vrow, "<b>Vice-comandante</b> · dá metade dos bônus de combate e coleta, usa a própria habilidade a cada " .. Data.VICE_SKILL_EVERY .. " rodadas e ganha metade do XP", 13, { TextColor3 = K.C.khaki })
+		local vpick = K.row(vrow, 6)
+		local none = K.button(vpick, "Nenhum", vice and "ghost" or "gold", function()
+			st.hero2 = false
+			P.refresh()
+		end, { Size = UDim2.fromOffset(0, 52), LayoutOrder = 0 })
+		K.tag("btn:vice-none", none)
+		for xi, x in s.heroes do
+			if x.id ~= st.hero then
+				local busy = G.heroBusy(s, x.id)
+				local b = K.new("TextButton", { Size = UDim2.fromOffset(52, 52), BackgroundTransparency = 1, Text = "", LayoutOrder = xi }, vpick)
+				local pic = K.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, b)
+				Portrait.make(pic, x.id, Data.equippedSkins[x.id])
+				if x.id == vice then
+					K.stroke(b, Color3.fromHex("#8fd0ff"), 3)
+				end
+				if busy then
+					b.Active = false
+					pic.BackgroundTransparency = 0.5
+				else
+					b.Activated:Connect(function()
+						st.hero2 = x.id
+						P.refresh()
+					end)
+				end
+				K.tag("btn:vice-" .. x.id, b)
+			end
+		end
+	end
 	local lead = G.leadership(s, hd)
 	st.troops = st.troops or autoFill(s, hd)
 	local total = G.sumTroops(st.troops)
-	K.label(c, string.format("<b>%s</b> · liderança %s · tropas %s", Data.heroById(st.hero).name, U.fmt(lead), U.fmt(total)), 15)
+	K.label(c, string.format("<b>%s</b>%s · liderança %s · tropas %s", Data.heroById(st.hero).name, vice and (" + " .. Data.heroById(vice).name .. " (vice)") or "", U.fmt(lead), U.fmt(total)), 15)
 	K.bar(c, total / lead, total > lead and K.C.red or K.C.gold)
 	for _, k in Data.TROOP_KEYS do
 		local have = s.troops[k] or 0
@@ -1873,7 +1925,7 @@ function P.marchPanel(c, s, st, id: number, mtype: string)
 		K.label(c, "⏱ Viagem: " .. U.fmtTime(G.travelTime(s, dist, st.troops, hd)), 14, { TextColor3 = K.C.khaki })
 	end
 	local b = K.tag("btn:send", K.button(c, mtype == "gather" and "Enviar coleta" or "Enviar ataque", mtype == "gather" and "gold" or "red", function()
-		local ok = Net.act("march", { target = id, hero = st.hero, troops = st.troops, type = mtype })
+		local ok = Net.act("march", { target = id, hero = st.hero, hero2 = vice, troops = st.troops, type = mtype })
 		if ok then
 			P.close()
 		else
