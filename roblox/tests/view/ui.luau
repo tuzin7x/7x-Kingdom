@@ -236,6 +236,25 @@ local screens = {
 		push()
 		Panels.open("reports", "Relatórios", Panels.reportsPanel)
 	end },
+	{ "correio", function()
+		s.mail = {
+			{ id = 901, title = "Prêmio do evento semanal", text = "Você ficou em 12º lugar na Caçada no Front. Parabéns, comandante!", t = G.now() - 600, rew = { gems = 300, items = { token = 2 } } },
+			{ id = 902, title = "Suprimentos da aliança", text = "O Pacto dos Sete enviou suprimentos para a sua base.", t = G.now() - 5400, read = true, rew = { food = 5000, steel = 5000 }, claimed = true },
+			{ id = 903, title = "Bem-vindo ao 7x Kingdom", text = "Construa, treine e conquiste os Fortes.", t = G.now() - 86000, read = true },
+		}
+		push()
+		Panels.open("mail", "Correio", require(scripts["Client/UI/Missions"]).mailPanel)
+	end },
+	{ "ranking", function()
+		local names = { "Kowalski", "Marechal_BR", "Ivanova", "Teste", "Dubois", "Schmidt", "Tanaka", "Rossi" }
+		local list = {}
+		for i, n in names do
+			table.insert(list, { uid = i == 4 and s.uid or 1000 + i, name = n, tag = i % 3 == 0 and "BRA" or (i % 3 == 1 and "FRN" or ""), power = math.floor(2.4e6 / i) })
+		end
+		s.rank = { list = list, me = 4 }
+		push()
+		Panels.open("rank", "Ranking", require(scripts["Client/UI/Missions"]).rankPanel)
+	end },
 	{ "evento", function() H.event() end },
 	{ "campanha", function() H.campaign() end },
 	{ "missoes", function() H.missions() end },

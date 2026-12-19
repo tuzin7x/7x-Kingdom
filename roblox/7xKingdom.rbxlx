@@ -10559,17 +10559,25 @@ function M.mailPanel(c, s, st)
 	end
 	for _, m in s.mail do
 		local pending = m.rew and not m.claimed
-		local card = K.card(c, (not m.read or pending) and K.C.olive3 or nil)
-		K.label(card, (m.read and "" or "● ") .. "<b>" .. m.title .. "</b> · há " .. U.fmtTime(G.now() - m.t), 16)
 		local open = st.open == m.id
-		if open then
-			K.label(card, m.text, 14)
+		local fresh = not m.read or pending
+		local card = K.frame(c, { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = fresh and Color3.fromHex("#4a4630") or K.C.olive2 })
+		K.corner(card, 10)
+		K.stroke(card, fresh and K.C.gold or Color3.fromHex("#4a5238"), fresh and 1.5 or 1, fresh and 0.3 or 0)
+		K.new("UISizeConstraint", { MinSize = Vector2.new(0, 76) }, card)
+		K.new("UIPadding", { PaddingLeft = UDim.new(0, 80), PaddingRight = UDim.new(0, 236), PaddingTop = UDim.new(0, 10), PaddingBottom = UDim.new(0, 10) }, card)
+		K.list(card, 4)
+		local overlay = K.frame(card, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), LayoutOrder = -1 })
+		local icon = K.new("TextLabel", { Position = UDim2.fromOffset(-70, 0), Size = UDim2.fromOffset(56, 56), BackgroundColor3 = Color3.fromHex("#20261a"), Text = pending and "🎁" or (m.read and "📨" or "📩"), TextSize = 30 }, overlay)
+		K.corner(icon, 10)
+		K.stroke(icon, K.C.gold, 1, 0.5)
+		if not m.read then
+			local dot = K.new("Frame", { Position = UDim2.fromOffset(-24, -4), Size = UDim2.fromOffset(14, 14), BackgroundColor3 = K.C.red }, overlay)
+			K.round(dot)
 		end
-		if m.rew then
-			K.label(card, (m.claimed and "Recebido: " or "🎁 ") .. K.rewardText(m.rew), 14, { TextColor3 = m.claimed and K.C.khaki or K.C.gold })
-		end
-		local row = K.row(card, 8)
-		K.button(row, open and "Fechar" or "Ler", "ghost", function()
+		local btns = K.frame(overlay, { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 226, 0, 4), Size = UDim2.fromOffset(216, 38) })
+		K.list(btns, 8, true, Enum.HorizontalAlignment.Right)
+		K.button(btns, open and "Fechar" or "Ler", "ghost", function()
 			st.open = (not open) and m.id or nil
 			if not m.read then
 				act("readMail", { id = m.id })
@@ -10578,18 +10586,61 @@ function M.mailPanel(c, s, st)
 			end
 		end)
 		if pending then
-			K.button(row, "Resgatar", "green", function()
+			K.button(btns, "Resgatar", "green", function()
 				act("claimMail", { id = m.id })
 			end)
 		else
-			K.button(row, "Apagar", "red", function()
+			K.button(btns, "Apagar", "red", function()
 				act("delMail", { id = m.id })
 			end)
+		end
+		K.label(card, m.title, 17, { Font = K.HEAD, TextColor3 = fresh and K.C.gold or K.C.paper })
+		K.label(card, "🕑 há " .. U.fmtTime(G.now() - m.t) .. (m.rew and (m.claimed and " · recompensa recebida ✔" or " · contém recompensa") or ""), 12, { TextColor3 = K.C.dim })
+		if open then
+			K.label(card, m.text, 14)
+		end
+		if m.rew and (open or pending) then
+			K.rewardTiles(card, m.rew, 50)
 		end
 	end
 end
 
 -- ---------- ranking ----------
+local MEDAL = { "🥇", "🥈", "🥉" }
+local PODIUM = { { h = 150, col = "#8a6a22" }, { h = 124, col = "#6b6f72" }, { h = 108, col = "#7a4a2a" } }
+-- pódio dos 3 primeiros: 2º à esquerda, 1º no meio, 3º à direita
+local function podium(c, list, valueOf: (any) -> string, meUid: number?)
+	if #list == 0 then
+		return
+	end
+	local box = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 160) })
+	for slot, i in { 2, 1, 3 } do
+		local e = list[i]
+		if e then
+			local pd = PODIUM[i]
+			local col = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new((slot - 0.5) / 3, 0, 1, 0), Size = UDim2.new(1 / 3, -14, 0, pd.h), BackgroundColor3 = Color3.new(1, 1, 1) }, box)
+			K.corner(col, 12)
+			K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex(pd.col), Color3.fromHex("#1f2418")) }, col)
+			K.stroke(col, e.uid == meUid and K.C.paper or Color3.fromHex(pd.col):Lerp(Color3.new(1, 1, 1), 0.3), e.uid == meUid and 2.5 or 1.5, 0)
+			K.new("TextLabel", { Position = UDim2.fromOffset(0, 6), Size = UDim2.new(1, 0, 0, 40), BackgroundTransparency = 1, Text = MEDAL[i], TextSize = 34 }, col)
+			K.new("TextLabel", { Position = UDim2.fromOffset(8, 48), Size = UDim2.new(1, -16, 0, 24), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 19, TextColor3 = K.C.paper, TextTruncate = Enum.TextTruncate.AtEnd,
+				Text = e.name .. ((e.tag and e.tag ~= "") and (" [" .. e.tag .. "]") or "") }, col)
+			K.new("TextLabel", { Position = UDim2.fromOffset(8, 74), Size = UDim2.new(1, -16, 0, 20), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 15, TextColor3 = K.C.gold, Text = valueOf(e) }, col)
+		end
+	end
+end
+local function rankRow(c, i: number, e, value: string, mine: boolean)
+	local card = K.frame(c, { Size = UDim2.new(1, 0, 0, 38), BackgroundColor3 = mine and K.C.olive3 or K.C.olive2 })
+	K.corner(card, 8)
+	if mine then
+		K.stroke(card, K.C.gold, 1.5, 0.2)
+	end
+	local num = K.new("TextLabel", { Position = UDim2.fromOffset(6, 5), Size = UDim2.fromOffset(44, 28), BackgroundColor3 = Color3.fromHex("#20261a"), Font = K.HEAD, TextSize = 16, TextColor3 = K.C.khaki, Text = "#" .. i }, card)
+	K.corner(num, 6)
+	K.new("TextLabel", { Position = UDim2.fromOffset(60, 0), Size = UDim2.new(0.62, -60, 1, 0), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 15, TextColor3 = K.C.paper, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, RichText = true,
+		Text = e.name .. ((e.tag and e.tag ~= "") and (' <font color="#d8c99b">[' .. e.tag .. "]</font>") or "") }, card)
+	K.new("TextLabel", { Position = UDim2.fromScale(0.62, 0), Size = UDim2.new(0.38, -12, 1, 0), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 15, TextColor3 = K.C.gold, TextXAlignment = Enum.TextXAlignment.Right, Text = value }, card)
+end
 function M.rankPanel(c, s, st)
 	local r = s.rank
 	K.label(c, "Os comandantes mais poderosos de todos os servidores. Atualiza a cada minuto.", 14, { TextColor3 = K.C.khaki })
@@ -10599,25 +10650,23 @@ function M.rankPanel(c, s, st)
 		K.label(c, "Carregando o ranking… (no Studio sem acesso à API, o ranking fica vazio)", 15)
 		return
 	end
+	podium(c, r.list, function(x)
+		return "⚔ " .. U.fmt(x.power)
+	end, s.uid)
 	for i, e in r.list do
-		local card = K.frame(c, { Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = i <= 3 and Color3.fromHex("#4a4122") or K.C.olive2 })
-		K.corner(card, 8)
-		K.pad(card, 10, 0)
-		local medal = i == 1 and "🥇" or i == 2 and "🥈" or i == 3 and "🥉" or ("#" .. i)
-		K.label(card, medal .. "  <b>" .. e.name .. "</b>" .. (e.tag and e.tag ~= "" and (" [" .. e.tag .. "]") or ""), 15, { Size = UDim2.new(0.65, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.None, TextYAlignment = Enum.TextYAlignment.Center })
-		K.label(card, "⚔ " .. U.fmt(e.power), 15, { Position = UDim2.fromScale(0.65, 0), Size = UDim2.new(0.35, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.None, TextXAlignment = Enum.TextXAlignment.Right, TextYAlignment = Enum.TextYAlignment.Center })
+		if i > 3 then
+			rankRow(c, i, e, "⚔ " .. U.fmt(e.power), e.uid == s.uid)
+		end
 	end
 end
 
 -- ---------- evento semanal ----------
 local function rankRows(c, list, valueOf: (any) -> string, meUid: number?)
+	podium(c, list, valueOf, meUid)
 	for i, e in list do
-		local card = K.frame(c, { Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = (e.uid == meUid and K.C.olive3) or (i <= 3 and Color3.fromHex("#4a4122")) or K.C.olive2 })
-		K.corner(card, 8)
-		K.pad(card, 10, 0)
-		local medal = i == 1 and "🥇" or i == 2 and "🥈" or i == 3 and "🥉" or ("#" .. i)
-		K.label(card, medal .. "  <b>" .. e.name .. "</b>" .. (e.tag and e.tag ~= "" and (" [" .. e.tag .. "]") or ""), 15, { Size = UDim2.new(0.65, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.None, TextYAlignment = Enum.TextYAlignment.Center })
-		K.label(card, valueOf(e), 15, { Position = UDim2.fromScale(0.65, 0), Size = UDim2.new(0.35, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.None, TextXAlignment = Enum.TextXAlignment.Right, TextYAlignment = Enum.TextYAlignment.Center })
+		if i > 3 then
+			rankRow(c, i, e, valueOf(e), e.uid == meUid)
+		end
 	end
 end
 
