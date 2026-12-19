@@ -1632,6 +1632,105 @@ do
 	local n = G.activitiesReady(st)
 	ok(n >= 2, "no QG 6 há coisas para fazer (" .. n .. ")")
 end
+-- Sapadores (campo minado)
+do
+	local st = G.newState("Sapador", 66)
+	G.tick(st)
+	local W, H, N = Data.MINES_W, Data.MINES_H, Data.MINES_N
+	ok(G.act(st, "minesNew") ~= nil and G.minesReady(st) == 0, "fechado antes do QG " .. Data.MINES_HQ)
+	st.b.hq.lvl = Data.MINES_HQ
+	ok(G.minesReady(st) == 1 and G.minesLeft(st) == Data.MINES_DAY, "campos do dia disponíveis")
+	ok(G.act(st, "minesOpen", { i = 1 }) ~= nil, "sem campo aberto não dá para pisar")
+	local e1 = G.act(st, "minesNew")
+	ok(e1 == nil and st.mines.state == "play" and #st.mines.grid == W * H and st._mines == "", "campo novo, minas ainda não sorteadas")
+	ok(G.act(st, "minesNew") ~= nil, "um campo de cada vez")
+	ok(G.act(st, "minesOpen", { i = 0 }) ~= nil and G.act(st, "minesOpen", { i = 2.5 }) ~= nil and G.act(st, "minesOpen", { i = "3" }) ~= nil, "casa inválida recusada")
+	local first = 2 * W + 5
+	local e2 = G.act(st, "minesOpen", { i = first })
+	ok(e2 == nil and #st._mines == W * H, "minas sorteadas no primeiro passo")
+	local cnt = 0
+	for i = 1, W * H do
+		if string.sub(st._mines, i, i) == "1" then
+			cnt += 1
+		end
+	end
+	ok(cnt == N, "número certo de minas (" .. cnt .. ")")
+	ok(string.sub(st.mines.grid, first, first) == "0", "primeiro passo é seguro e sem minas em volta")
+	for _, j in G.minesNeighbors(first) do
+		ok(string.sub(st._mines, j, j) == "0", "vizinha do primeiro passo livre")
+	end
+	ok(G.minesCleared(st) >= 9, "casas vazias abrem as vizinhas (" .. G.minesCleared(st) .. ")")
+	-- os números batem com as minas
+	local good = true
+	for i = 1, W * H do
+		local c = string.sub(st.mines.grid, i, i)
+		if c ~= "." then
+			local n = 0
+			for _, j in G.minesNeighbors(i) do
+				if string.sub(st._mines, j, j) == "1" then
+					n += 1
+				end
+			end
+			good = good and tonumber(c) == n
+		end
+	end
+	ok(good, "números das casas abertas batem com as minas")
+	-- limpa tudo o que não é mina: vitória
+	local g0, d0 = st.res.gold, st.gems
+	local res
+	for i = 1, W * H do
+		if string.sub(st._mines, i, i) == "0" and string.sub(st.mines.grid, i, i) == "." then
+			local _, r = G.act(st, "minesOpen", { i = i })
+			res = r
+		end
+	end
+	ok(st.mines.state == "win" and res and res.win, "campo limpo por completo")
+	ok(st.gems == d0 + Data.MINES_WIN_GEMS and st.res.gold - g0 == G.minesGold(st, W * H - N), "prêmio da vitória")
+	ok(st.stats.minesWon == 1 and st.mines.won == 1 and st._mines == "", "conta a vitória e esconde de novo")
+	local stars = 0
+	for i = 1, W * H do
+		if string.sub(st.mines.grid, i, i) == "*" then
+			stars += 1
+		end
+	end
+	ok(stars == N, "no fim as minas aparecem")
+	-- segundo campo: pisa numa mina
+	ok(G.act(st, "minesNew") == nil, "segundo campo do dia")
+	G.act(st, "minesOpen", { i = 1 })
+	local mine
+	for i = 1, W * H do
+		if string.sub(st._mines, i, i) == "1" then
+			mine = i
+			break
+		end
+	end
+	local cleared = G.minesCleared(st)
+	local g1 = st.res.gold
+	local _, rb = G.act(st, "minesOpen", { i = mine })
+	ok(rb and rb.boom and st.mines.state == "boom" and string.sub(st.mines.grid, mine, mine) == "X", "mina explode")
+	ok(st.res.gold - g1 == math.floor(G.minesGold(st, cleared) / 2), "leva metade do ouro")
+	ok(G.act(st, "minesNew") ~= nil and G.minesReady(st) == 0, "acabaram os campos do dia")
+	-- recuar
+	st.mines.day = G.dayNum() - 1
+	ok(G.minesLeft(st) == Data.MINES_DAY and G.act(st, "minesNew") == nil, "no dia seguinte há campos novos")
+	G.act(st, "minesOpen", { i = W * H })
+	local c2 = G.minesCleared(st)
+	local g2 = st.res.gold
+	local _, rs = G.act(st, "minesStop")
+	ok(rs and st.mines.state == "stop" and st.res.gold - g2 == G.minesGold(st, c2), "recuar leva o ouro todo, sem diamantes")
+	ok(jsonSafe(G.saveCopy(st), "mines"), "estado do campo continua salvável")
+	-- o sorteio respeita o primeiro passo em qualquer canto
+	for _, f in { 1, W, W * H, W * (H - 1) + 1 } do
+		local lay = G.minesLay(f)
+		local n = 0
+		for i = 1, W * H do
+			if string.sub(lay, i, i) == "1" then
+				n += 1
+			end
+		end
+		ok(n == N and string.sub(lay, f, f) == "0", "sorteio no canto " .. f)
+	end
+end
 -- Telégrafo Morse
 do
 	local realNow = G.now

@@ -630,6 +630,9 @@ Net.on(function(s, events)
 					Cam.focus(World.tilePos(e.fx.x, e.fx.y))
 				end
 			end
+			if e.fx and e.fx.t == "mine" then
+				Sfx.play(e.fx.boom and "boom" or "fanfare")
+			end
 			if e.fx and e.fx.t == "mascot" then
 				-- o mascote novo aparece na praça e pula de alegria
 				City.update(s)

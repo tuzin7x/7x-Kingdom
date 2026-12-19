@@ -922,6 +922,7 @@ D.ACHIEVEMENTS = {
 	{ id = "mascots", name = "Amigo dos Bichos", text = "Níveis de mascote conquistados: %s", stat = "mascotLv", tiers = { 5, 15, 30, 60 }, gems = { 20, 60, 150, 400 } },
 	{ id = "salutes", name = "Respeitado", text = "Continências recebidas na sua base: %s", stat = "salutes", tiers = { 1, 10, 50, 200 }, gems = { 20, 60, 150, 400 } },
 	{ id = "ops", name = "Comando Especial", text = "Operações Especiais cumpridas: %s", stat = "ops", tiers = { 1, 10, 50, 150 }, gems = { 20, 60, 150, 400 } },
+	{ id = "mines", name = "Sapador", text = "Campos minados limpos por completo: %s", stat = "minesWon", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
 	{ id = "morse", name = "Telegrafista", text = "Mensagens transmitidas em Morse: %s", stat = "morse", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
 	{ id = "ciphers", name = "Criptoanalista", text = "Mensagens decifradas: %s", stat = "ciphers", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
 	{ id = "airdrops", name = "Ponte Aérea", text = "Caixas de suprimentos abertas: %s", stat = "airdrops", tiers = { 5, 30, 100, 500 }, gems = { 20, 50, 120, 300 } },
@@ -1199,6 +1200,7 @@ D.UNLOCKS = {
 	{ hq = 2, ic = "🎯", name = "Campo de Tiro de Artilharia", text = "3 tiros por dia: acerte ângulo e carga contra o vento.", go = "quests", tab = "range" },
 	{ hq = 2, ic = "📡", name = "Telégrafo Morse", text = "Transmita a palavra do dia em pontos e traços.", go = "quests", tab = "morse" },
 	{ hq = 2, ic = "🔐", name = "Sala de Criptografia", text = "Gire o rotor e decifre a mensagem do dia.", go = "quests", tab = "cipher" },
+	{ hq = 3, ic = "💣", name = "Sapadores", text = "Limpe o campo minado do dia: cada casa vale ouro.", go = "quests", tab = "mines" },
 	{ hq = 3, ic = "📦", name = "Ponte Aérea", text = "Um avião solta uma caixa de suprimentos na base a cada 2 horas.", go = "airdrop" },
 	{ hq = 3, ic = "🏟️", name = "Arena de Guerra", text = "Duelos contra outros comandantes, com ranking semanal.", go = "arena" },
 	{ hq = 3, ic = "🚂", name = "Trem Blindado", text = "O chefão do dia: todo o reino ataca o mesmo trem.", go = "boss" },
@@ -1280,6 +1282,17 @@ D.OP_BY_ID = {}
 for _, o in D.OPS do
 	D.OP_BY_ID[o.id] = o
 end
+
+-- ---------- Sapadores: campo minado diário (como os minijogos diários do gênero) ----------
+-- O campo é sorteado no servidor no primeiro passo (que nunca cai numa mina) e fica escondido.
+-- Cada casa limpa vale ouro; limpar o campo todo dá diamantes. Pisou numa mina: leva metade do ouro.
+D.MINES_HQ = 3
+D.MINES_W, D.MINES_H = 9, 6
+D.MINES_N = 9 -- minas por campo
+D.MINES_DAY = 2 -- campos por dia
+D.MINES_GOLD = 25 -- por casa limpa × nível do QG
+D.MINES_WIN_GEMS = 25
+D.MINES_TEXT = "Os sapadores (engenheiros de combate) abriam caminho para os tanques e a infantaria. Em El Alamein, em 1942, os campos minados do Eixo tinham centenas de milhares de minas e eram chamados de \"jardins do diabo\". Os detectores de minas portáteis, como o polonês criado por Józef Kosacki em 1941, ajudaram a limpar os corredores à noite, palmo a palmo."
 
 -- ---------- Trégua de Natal (evento de fim de ano: 15/12 a 6/1, horário UTC) ----------
 D.XMAS_TEXT = "Na noite de 24 de dezembro de 1914, em vários trechos da frente ocidental, soldados britânicos e alemães pararam de atirar e cantaram canções de Natal. No dia seguinte, muitos saíram das trincheiras, trocaram presentes na terra de ninguém e enterraram seus mortos. Em alguns lugares houve até partidas de futebol. Os comandos dos dois lados proibiram novas tréguas nos anos seguintes."

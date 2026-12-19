@@ -716,6 +716,52 @@ local screens = {
 		end
 		Panels.refresh()
 	end },
+	{ "minas", function()
+		s.b.hq.lvl = 6
+		local G = require(scripts["Shared/Game"])
+		local U = require(scripts["Shared/Util"])
+		G.act(s, "minesNew")
+		s._mines = G.minesLay(2 * 9 + 4, U.rng(11))
+		G.act(s, "minesOpen", { i = 2 * 9 + 4 })
+		-- abre mais algumas casas seguras
+		local opened = 0
+		for i = 1, 54 do
+			if opened < 3 and string.sub(s._mines, i, i) == "0" and string.sub(s.mines.grid, i, i) == "." then
+				G.act(s, "minesOpen", { i = i })
+				opened += 1
+			end
+		end
+		local Mi = require(scripts["Client/UI/Missions"])
+		push()
+		Panels.open("quests", "Missões", Mi.questsPanel, "mines")
+		if Mi._flagMines then
+			local n = 0
+			for i = 54, 1, -1 do
+				if n < 2 and string.sub(s._mines, i, i) == "1" then
+					Mi._flagMines(i)
+					n += 1
+				end
+			end
+		end
+		Panels.refresh()
+	end },
+	{ "minas_boom", function()
+		s.b.hq.lvl = 6
+		local G = require(scripts["Shared/Game"])
+		local U = require(scripts["Shared/Util"])
+		s.mines = { day = 0, n = 0, state = "idle", grid = "", won = 3 }
+		G.act(s, "minesNew")
+		s._mines = G.minesLay(1, U.rng(5))
+		G.act(s, "minesOpen", { i = 1 })
+		for i = 1, 54 do
+			if string.sub(s._mines, i, i) == "1" then
+				G.act(s, "minesOpen", { i = i })
+				break
+			end
+		end
+		push()
+		Panels.open("quests", "Missões", require(scripts["Client/UI/Missions"]).questsPanel, "mines")
+	end },
 	{ "novos_recursos", function()
 		s.b.hq.lvl = 2
 		push()

@@ -1011,6 +1011,7 @@ D.ACHIEVEMENTS = {
 	{ id = "mascots", name = "Amigo dos Bichos", text = "Níveis de mascote conquistados: %s", stat = "mascotLv", tiers = { 5, 15, 30, 60 }, gems = { 20, 60, 150, 400 } },
 	{ id = "salutes", name = "Respeitado", text = "Continências recebidas na sua base: %s", stat = "salutes", tiers = { 1, 10, 50, 200 }, gems = { 20, 60, 150, 400 } },
 	{ id = "ops", name = "Comando Especial", text = "Operações Especiais cumpridas: %s", stat = "ops", tiers = { 1, 10, 50, 150 }, gems = { 20, 60, 150, 400 } },
+	{ id = "mines", name = "Sapador", text = "Campos minados limpos por completo: %s", stat = "minesWon", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
 	{ id = "morse", name = "Telegrafista", text = "Mensagens transmitidas em Morse: %s", stat = "morse", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
 	{ id = "ciphers", name = "Criptoanalista", text = "Mensagens decifradas: %s", stat = "ciphers", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
 	{ id = "airdrops", name = "Ponte Aérea", text = "Caixas de suprimentos abertas: %s", stat = "airdrops", tiers = { 5, 30, 100, 500 }, gems = { 20, 50, 120, 300 } },
@@ -1288,6 +1289,7 @@ D.UNLOCKS = {
 	{ hq = 2, ic = "🎯", name = "Campo de Tiro de Artilharia", text = "3 tiros por dia: acerte ângulo e carga contra o vento.", go = "quests", tab = "range" },
 	{ hq = 2, ic = "📡", name = "Telégrafo Morse", text = "Transmita a palavra do dia em pontos e traços.", go = "quests", tab = "morse" },
 	{ hq = 2, ic = "🔐", name = "Sala de Criptografia", text = "Gire o rotor e decifre a mensagem do dia.", go = "quests", tab = "cipher" },
+	{ hq = 3, ic = "💣", name = "Sapadores", text = "Limpe o campo minado do dia: cada casa vale ouro.", go = "quests", tab = "mines" },
 	{ hq = 3, ic = "📦", name = "Ponte Aérea", text = "Um avião solta uma caixa de suprimentos na base a cada 2 horas.", go = "airdrop" },
 	{ hq = 3, ic = "🏟️", name = "Arena de Guerra", text = "Duelos contra outros comandantes, com ranking semanal.", go = "arena" },
 	{ hq = 3, ic = "🚂", name = "Trem Blindado", text = "O chefão do dia: todo o reino ataca o mesmo trem.", go = "boss" },
@@ -1369,6 +1371,17 @@ D.OP_BY_ID = {}
 for _, o in D.OPS do
 	D.OP_BY_ID[o.id] = o
 end
+
+-- ---------- Sapadores: campo minado diário (como os minijogos diários do gênero) ----------
+-- O campo é sorteado no servidor no primeiro passo (que nunca cai numa mina) e fica escondido.
+-- Cada casa limpa vale ouro; limpar o campo todo dá diamantes. Pisou numa mina: leva metade do ouro.
+D.MINES_HQ = 3
+D.MINES_W, D.MINES_H = 9, 6
+D.MINES_N = 9 -- minas por campo
+D.MINES_DAY = 2 -- campos por dia
+D.MINES_GOLD = 25 -- por casa limpa × nível do QG
+D.MINES_WIN_GEMS = 25
+D.MINES_TEXT = "Os sapadores (engenheiros de combate) abriam caminho para os tanques e a infantaria. Em El Alamein, em 1942, os campos minados do Eixo tinham centenas de milhares de minas e eram chamados de \"jardins do diabo\". Os detectores de minas portáteis, como o polonês criado por Józef Kosacki em 1941, ajudaram a limpar os corredores à noite, palmo a palmo."
 
 -- ---------- Trégua de Natal (evento de fim de ano: 15/12 a 6/1, horário UTC) ----------
 D.XMAS_TEXT = "Na noite de 24 de dezembro de 1914, em vários trechos da frente ocidental, soldados britânicos e alemães pararam de atirar e cantaram canções de Natal. No dia seguinte, muitos saíram das trincheiras, trocaram presentes na terra de ninguém e enterraram seus mortos. Em alguns lugares houve até partidas de futebol. Os comandos dos dois lados proibiram novas tréguas nos anos seguintes."
@@ -1757,6 +1770,8 @@ function G.migrate(s)
 	s.morse = s.morse or { day = 0, n = 0 }
 	s.masc = s.masc or { own = {}, active = "", day = 0 }
 	s.ops = s.ops or { day = 0, used = {}, run = {}, n = 0 }
+	s.mines = s.mines or { day = 0, n = 0, state = "idle", grid = "", won = 0 }
+	s._mines = s._mines or ""
 	s.airdrop = s.airdrop or { last = G.now(), seq = 0, n = 0, list = {} }
 	s.wheel = s.wheel or { day = -1, free = false, paid = 0 }
 	s.pass = s.pass or { season = -1, xp = 0, prem = false, free = {}, paid = {} }
@@ -6792,6 +6807,8 @@ local Visit = if script then require(script.Parent.Visit) else require("./Visit"
 Visit(G)
 local Hub = if script then require(script.Parent.Hub) else require("./Hub")
 Hub(G)
+local Mines = if script then require(script.Parent.Mines) else require("./Mines")
+Mines(G)
 
 return G
 ]]></string>
@@ -6989,6 +7006,222 @@ end
       </Item>
       <Item class="ModuleScript" referent="12">
         <Properties>
+          <string name="Name">Mines</string>
+          <string name="Source"><![CDATA[-- 7x Kingdom — Sapadores (lógica pura): campo minado diário.
+-- O cliente só vê s.mines.grid (uma letra por casa). As minas ficam em s._mines, que o servidor
+-- não manda para o cliente: cada passo é conferido aqui, no servidor.
+-- grid: "." fechada · "0"–"8" aberta (minas em volta) · "*" mina (no fim) · "X" mina que explodiu
+local Data = if script then require(script.Parent.Data) else require("./Data")
+
+return function(G: any)
+	local A = G.actions
+	local emit = G.emit
+	local W, H, N = Data.MINES_W, Data.MINES_H, Data.MINES_N
+	local CELLS = W * H
+
+	local function today(s)
+		local d = G.dayNum()
+		if s.mines.day ~= d then
+			s.mines.day = d
+			s.mines.n = 0
+		end
+	end
+	local function neighbors(i: number): { number }
+		local x, y = (i - 1) % W, (i - 1) // W
+		local out = {}
+		for dy = -1, 1 do
+			for dx = -1, 1 do
+				local nx, ny = x + dx, y + dy
+				if (dx ~= 0 or dy ~= 0) and nx >= 0 and nx < W and ny >= 0 and ny < H then
+					table.insert(out, ny * W + nx + 1)
+				end
+			end
+		end
+		return out
+	end
+	G.minesNeighbors = neighbors
+	local function at(str: string, i: number): string
+		return string.sub(str, i, i)
+	end
+	local function set(str: string, i: number, c: string): string
+		return string.sub(str, 1, i - 1) .. c .. string.sub(str, i + 1)
+	end
+
+	-- campos que ainda dá para abrir hoje
+	function G.minesLeft(s): number
+		if s.mines.day ~= G.dayNum() then
+			return Data.MINES_DAY
+		end
+		return math.max(0, Data.MINES_DAY - s.mines.n)
+	end
+	function G.minesReady(s): number
+		if G.castle(s) < Data.MINES_HQ then
+			return 0
+		end
+		return (s.mines.state == "play" or G.minesLeft(s) > 0) and 1 or 0
+	end
+	function G.minesCleared(s): number
+		local n = 0
+		for i = 1, #s.mines.grid do
+			local c = at(s.mines.grid, i)
+			if c >= "0" and c <= "8" then
+				n += 1
+			end
+		end
+		return n
+	end
+	function G.minesGold(s, cleared: number): number
+		return cleared * Data.MINES_GOLD * math.max(1, G.castle(s))
+	end
+	-- sorteio das minas, longe do primeiro passo (a casa e as vizinhas ficam livres)
+	function G.minesLay(first: number, rnd: (() -> number)?): string
+		local r = rnd or math.random
+		local free = { [first] = true }
+		for _, j in neighbors(first) do
+			free[j] = true
+		end
+		local pool = {}
+		for i = 1, CELLS do
+			if not free[i] then
+				table.insert(pool, i)
+			end
+		end
+		local mine = {}
+		for _ = 1, math.min(N, #pool) do
+			local k = math.floor(r() * #pool) + 1
+			mine[pool[k]] = true
+			table.remove(pool, k)
+		end
+		local out = table.create(CELLS, "0")
+		for i = 1, CELLS do
+			out[i] = mine[i] and "1" or "0"
+		end
+		return table.concat(out)
+	end
+	local function count(mines: string, i: number): number
+		local n = 0
+		for _, j in neighbors(i) do
+			if at(mines, j) == "1" then
+				n += 1
+			end
+		end
+		return n
+	end
+	-- mostra as minas no fim do campo
+	local function reveal(s, boom: number?)
+		local g = s.mines.grid
+		for i = 1, CELLS do
+			if at(s._mines, i) == "1" then
+				g = set(g, i, i == boom and "X" or "*")
+			end
+		end
+		s.mines.grid = g
+	end
+	local function finish(s, state: string, rew)
+		s.mines.state = state
+		s._mines = ""
+		if rew.gold and rew.gold > 0 or rew.gems then
+			G.give(s, rew)
+		end
+	end
+
+	A.minesNew = function(s)
+		if G.castle(s) < Data.MINES_HQ then
+			return "Os Sapadores abrem no QG nível " .. Data.MINES_HQ
+		end
+		today(s)
+		if s.mines.state == "play" then
+			return "Termine o campo que já está aberto"
+		end
+		if s.mines.n >= Data.MINES_DAY then
+			return "Os sapadores voltam amanhã"
+		end
+		s.mines.n += 1
+		s.mines.state = "play"
+		s.mines.grid = string.rep(".", CELLS)
+		s._mines = ""
+		return nil, {}
+	end
+
+	A.minesOpen = function(s, a)
+		if s.mines.state ~= "play" then
+			return "Nenhum campo aberto"
+		end
+		local i: number = tonumber(a and type(a.i) == "number" and a.i) or 0
+		if i ~= math.floor(i) or i < 1 or i > CELLS then
+			return "Casa inválida"
+		end
+		if at(s.mines.grid, i) ~= "." then
+			return nil, { same = true }
+		end
+		if type(s._mines) ~= "string" or #s._mines ~= CELLS then
+			s._mines = G.minesLay(i)
+		end
+		if at(s._mines, i) == "1" then
+			local cleared = G.minesCleared(s)
+			local rew = { gold = math.floor(G.minesGold(s, cleared) / 2) }
+			reveal(s, i)
+			finish(s, "boom", rew)
+			emit(s, "💥 Uma mina explodiu! Os sapadores recuam com " .. cleared .. " casa(s) limpa(s)", "bad", nil, { t = "mine", boom = true })
+			return nil, { boom = true, rew = rew }
+		end
+		-- abre a casa; se não há minas em volta, abre as vizinhas também
+		local g = s.mines.grid
+		local stack = { i }
+		while #stack > 0 do
+			local j = table.remove(stack) :: number
+			if at(g, j) == "." then
+				local c = count(s._mines, j)
+				g = set(g, j, tostring(c))
+				if c == 0 then
+					for _, k in neighbors(j) do
+						if at(g, k) == "." then
+							table.insert(stack, k)
+						end
+					end
+				end
+			end
+		end
+		s.mines.grid = g
+		local cleared = G.minesCleared(s)
+		if cleared >= CELLS - N then
+			local rew = { gold = G.minesGold(s, cleared), gems = Data.MINES_WIN_GEMS }
+			reveal(s, nil)
+			finish(s, "win", rew)
+			s.mines.won += 1
+			s.stats.minesWon = (s.stats.minesWon or 0) + 1
+			emit(s, "🎖️ Campo minado limpo! Caminho aberto para os tanques", "good", "win", { t = "mine", win = true })
+			return nil, { win = true, rew = rew }
+		end
+		return nil, {}
+	end
+
+	-- recuar com o ouro das casas limpas (sem os diamantes)
+	A.minesStop = function(s)
+		if s.mines.state ~= "play" then
+			return "Nenhum campo aberto"
+		end
+		local cleared = G.minesCleared(s)
+		local rew = { gold = G.minesGold(s, cleared) }
+		reveal(s, nil)
+		finish(s, "stop", rew)
+		return nil, { rew = rew }
+	end
+
+	local baseAway = G.awayList
+	G.awayList = function(s)
+		local out = baseAway(s)
+		if G.castle(s) >= Data.MINES_HQ and s.mines.state ~= "play" and G.minesLeft(s) > 0 then
+			table.insert(out, { ic = "💣", text = "Campo minado novo para os Sapadores", go = "quests", tab = "mines" })
+		end
+		return out
+	end
+end
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="13">
+        <Properties>
           <string name="Name">Ops</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Operações Especiais (lógica pura, chamada pelo Game: registra as funções e as ações)
 -- Três missões históricas por dia; um comandante parado vai e volta depois do tempo.
@@ -7165,7 +7398,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="13">
+      <Item class="ModuleScript" referent="14">
         <Properties>
           <string name="Name">Products</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — catálogo de compras com Robux (Developer Products)
@@ -7300,7 +7533,7 @@ return P
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="14">
+      <Item class="ModuleScript" referent="15">
         <Properties>
           <string name="Name">Util</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — utilidades compartilhadas (formatação, tabelas, RNG com semente)
@@ -7404,7 +7637,7 @@ return U
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="15">
+      <Item class="ModuleScript" referent="16">
         <Properties>
           <string name="Name">Visit</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — visitas a bases de outros jogadores (lógica pura, chamada pelo Game).
@@ -7533,15 +7766,15 @@ end
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="16">
+  <Item class="ServerScriptService" referent="17">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="17">
+    <Item class="Folder" referent="18">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="ModuleScript" referent="18">
+      <Item class="ModuleScript" referent="19">
         <Properties>
           <string name="Name">Alliance</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — alianças de jogadores (valem em todos os servidores)
@@ -8555,7 +8788,7 @@ return A
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="19">
+      <Item class="ModuleScript" referent="20">
         <Properties>
           <string name="Name">Kingdom</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — reino compartilhado entre todos os servidores:
@@ -9065,7 +9298,7 @@ return Kingdom
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="20">
+      <Item class="Script" referent="21">
         <Properties>
           <string name="Name">Main</string>
           <token name="RunContext">0</token>
@@ -9137,7 +9370,7 @@ local function snapshot(sess: Session, withWorld: boolean)
 	local sendBox = withWorld or sig ~= sess.sentBox
 	sess.sentBox = sig
 	for k, v in s do
-		if k ~= "receipts" and k ~= "_ev" and k ~= "_out" and k ~= "_rid" and k ~= "world" and (sendBox or (k ~= "reports" and k ~= "mail")) then
+		if k ~= "receipts" and k ~= "_ev" and k ~= "_out" and k ~= "_rid" and k ~= "_mines" and k ~= "world" and (sendBox or (k ~= "reports" and k ~= "mail")) then
 			out[k] = v
 		end
 	end
@@ -9477,7 +9710,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="21">
+      <Item class="ModuleScript" referent="22">
         <Properties>
           <string name="Name">Store</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — salvar e carregar o progresso no DataStore, com trava de sessão
@@ -9579,29 +9812,29 @@ return Store
       </Item>
     </Item>
   </Item>
-  <Item class="StarterGui" referent="22">
+  <Item class="StarterGui" referent="23">
     <Properties>
       <string name="Name">StarterGui</string>
       <bool name="ResetPlayerGuiOnSpawn">false</bool>
       <token name="ScreenOrientation">2</token>
     </Properties>
   </Item>
-  <Item class="StarterPlayer" referent="23">
+  <Item class="StarterPlayer" referent="24">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <float name="CameraMaxZoomDistance">400</float>
       <token name="DevComputerMovementMode">3</token>
       <token name="DevTouchMovementMode">5</token>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="24">
+    <Item class="StarterPlayerScripts" referent="25">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="25">
+      <Item class="Folder" referent="26">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="26">
+        <Item class="ModuleScript" referent="27">
           <Properties>
             <string name="Name">Anim</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — animações das peças 3D (bandeiras, radares, bombas de petróleo, guindastes, veículos)
@@ -9771,7 +10004,7 @@ return Anim
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="27">
+        <Item class="ModuleScript" referent="28">
           <Properties>
             <string name="Name">Build3D</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — peças 3D reutilizáveis (caixas, cilindros, telhados, tanques, soldados, bandeiras)
@@ -10083,7 +10316,7 @@ return B
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="28">
+        <Item class="ModuleScript" referent="29">
           <Properties>
             <string name="Name">Cam</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — câmera de estratégia (vista de cima): arrastar, pinça/roda para zoom, toque para selecionar
@@ -10340,7 +10573,7 @@ return Cam
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="29">
+        <Item class="ModuleScript" referent="30">
           <Properties>
             <string name="Name">City</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — base 3D do jogador (montada no cliente a partir do estado)
@@ -12240,7 +12473,7 @@ return City
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="30">
+        <Item class="ModuleScript" referent="31">
           <Properties>
             <string name="Name">CityBuild</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — modelos 3D dos edifícios da base.
@@ -12882,7 +13115,7 @@ return BUILD
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="31">
+        <Item class="ModuleScript" referent="32">
           <Properties>
             <string name="Name">CityScene</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — cenário fixo da base: muralha com torres e portão, avenidas, praça do QG,
@@ -13824,7 +14057,7 @@ return Scene
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="32">
+        <Item class="ModuleScript" referent="33">
           <Properties>
             <string name="Name">Decor</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — modelos 3D das decorações da base (cada uma cabe num quadrado de ~7 studs)
@@ -13999,7 +14232,7 @@ return Decor
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="33">
+        <Item class="ModuleScript" referent="34">
           <Properties>
             <string name="Name">Figure</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — estátua 3D de um comandante (a partir do mesmo "look" dos retratos)
@@ -14173,7 +14406,7 @@ return Figure
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="34">
+        <Item class="ModuleScript" referent="35">
           <Properties>
             <string name="Name">Heli</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — helicóptero das Operações Especiais no heliponto da base.
@@ -14360,7 +14593,7 @@ return Heli
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="35">
+        <Item class="LocalScript" referent="36">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — cliente: liga câmera, base 3D, mapa, HUD, painéis, loja e tutorial.
@@ -14995,6 +15228,9 @@ Net.on(function(s, events)
 					Cam.focus(World.tilePos(e.fx.x, e.fx.y))
 				end
 			end
+			if e.fx and e.fx.t == "mine" then
+				Sfx.play(e.fx.boom and "boom" or "fanfare")
+			end
 			if e.fx and e.fx.t == "mascot" then
 				-- o mascote novo aparece na praça e pula de alegria
 				City.update(s)
@@ -15190,7 +15426,7 @@ end)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="36">
+        <Item class="ModuleScript" referent="37">
           <Properties>
             <string name="Name">Net</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — rede do cliente: recebe o estado do servidor e pede ações.
@@ -15324,7 +15560,7 @@ return Net
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="37">
+        <Item class="ModuleScript" referent="38">
           <Properties>
             <string name="Name">Pets</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Mascotes de Guerra em 3D: cão, gato, cavalo e urso montados com peças,
@@ -15630,7 +15866,7 @@ return Pets
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="38">
+        <Item class="ModuleScript" referent="39">
           <Properties>
             <string name="Name">Range</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Campo de Tiro de Artilharia em 3D (cenário próprio, longe da base)
@@ -15877,7 +16113,7 @@ return Range
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="39">
+        <Item class="ModuleScript" referent="40">
           <Properties>
             <string name="Name">Sfx</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — efeitos sonoros e música
@@ -15921,7 +16157,7 @@ local ON_ACT = {
 	claimQuest = "reward", claimDaily = "reward", claimDailyChest = "reward", claimAch = "fanfare", claimEvent = "fanfare",
 	claimMail = "reward", claimAllMail = "reward", claimGift = "reward", claimLogin = "reward", claimVipChest = "reward",
 	speedItem = "good", speedGems = "good", freeFinish = "good", heroXp = "good", starUp = "fanfare", talent = "good", equip = "build", recall = "march",
-	askHelp = "tab", joinAlliance = "fanfare", quiz = "tab", newsRead = "coin", parade = "fanfare", xmasGift = "fanfare", spaceLaunch = "fanfare", airdropOpen = "coin", extinguish = "good", cipherSolve = "fanfare", convoySend = "march", convoyClaim = "coin", histGift = "fanfare", villageScout = "march", villageTribute = "coin", rangeFire = "tab", morseSend = "fanfare", mascotAdopt = "fanfare", mascotFeed = "build", mascotSet = "tab", mascotPlay = "coin", opStart = "march", opClaim = "fanfare", salute = "fanfare", relicUp = "build", bossClaim = "coin", bossGlobal = "fanfare", wheel = "coin", passClaim = "coin", promote = "good", decorBuy = "fanfare", merchantBuy = "coin", merchantRefresh = "tab", arenaBuy = "coin", nationSet = "fanfare", skinBuy = "fanfare", skinWear = "tab", gearUp = "build", honorBuy = "coin", arenaRefresh = "tab", arenaClaim = "fanfare", decorPlace = "build", passBuyLevel = "good", claimCard = "coin",
+	askHelp = "tab", joinAlliance = "fanfare", quiz = "tab", newsRead = "coin", parade = "fanfare", xmasGift = "fanfare", spaceLaunch = "fanfare", airdropOpen = "coin", extinguish = "good", cipherSolve = "fanfare", convoySend = "march", convoyClaim = "coin", histGift = "fanfare", villageScout = "march", villageTribute = "coin", rangeFire = "tab", morseSend = "fanfare", minesNew = "march", minesOpen = "drill", minesStop = "coin", mascotAdopt = "fanfare", mascotFeed = "build", mascotSet = "tab", mascotPlay = "coin", opStart = "march", opClaim = "fanfare", salute = "fanfare", relicUp = "build", bossClaim = "coin", bossGlobal = "fanfare", wheel = "coin", passClaim = "coin", promote = "good", decorBuy = "fanfare", merchantBuy = "coin", merchantRefresh = "tab", arenaBuy = "coin", nationSet = "fanfare", skinBuy = "fanfare", skinWear = "tab", gearUp = "build", honorBuy = "coin", arenaRefresh = "tab", arenaClaim = "fanfare", decorPlace = "build", passBuyLevel = "good", claimCard = "coin",
 }
 
 local folder = Instance.new("SoundGroup")
@@ -16041,7 +16277,7 @@ return Sfx
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="40">
+        <Item class="ModuleScript" referent="41">
           <Properties>
             <string name="Name">Sky</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — ciclo de dia e noite suave (só visual, no cliente)
@@ -16159,11 +16395,11 @@ return Sky
 ]]></string>
           </Properties>
         </Item>
-        <Item class="Folder" referent="41">
+        <Item class="Folder" referent="42">
           <Properties>
             <string name="Name">UI</string>
           </Properties>
-          <Item class="ModuleScript" referent="42">
+          <Item class="ModuleScript" referent="43">
             <Properties>
               <string name="Name">Ally</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — painel da aliança de jogadores: geral, membros, ajuda, chat e ataque em grupo
@@ -16730,7 +16966,7 @@ return A
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="43">
+          <Item class="ModuleScript" referent="44">
             <Properties>
               <string name="Name">Guide</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — tutorial: seta que mostra onde tocar para cumprir cada missão inicial
@@ -16950,7 +17186,7 @@ return Guide
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="44">
+          <Item class="ModuleScript" referent="45">
             <Properties>
               <string name="Name">Hud</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — HUD: perfil, recursos, filas, missão, atalhos (Loja, Ofertas, VIP, Campanha, Login), menu e avisos
@@ -17731,7 +17967,7 @@ function H.update(s)
 	end
 	loginDot.Visible = s.login.gift == true
 	repDot.Visible = (s.unread or 0) > 0
-	missionDot.Visible = G.dailyReady(s) + G.achReady(s) + G.quizReady(s) + G.newsReady(s) + G.cipherReady(s) + G.rangeReady(s) + G.morseReady(s) > 0
+	missionDot.Visible = G.dailyReady(s) + G.achReady(s) + G.quizReady(s) + G.newsReady(s) + G.cipherReady(s) + G.rangeReady(s) + G.morseReady(s) + G.minesReady(s) > 0
 	wheelDot.Visible = G.wheelReady(s) > 0
 	passDot.Visible = G.passReady(s) > 0 or G.cardReady(s)
 	if s.arena then
@@ -17937,7 +18173,7 @@ return H
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="45">
+          <Item class="ModuleScript" referent="46">
             <Properties>
               <string name="Name">Kit</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — kit de interface (cores, fontes e componentes reutilizáveis)
@@ -18318,7 +18554,7 @@ return K
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="46">
+          <Item class="ModuleScript" referent="47">
             <Properties>
               <string name="Name">Missions</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — missões (principal, diárias, conquistas), correio e ranking
@@ -18711,6 +18947,133 @@ local function rangeTab(c, s)
 	K.label(c, Data.RANGE_TEXT, 13, { TextColor3 = K.C.dim })
 end
 
+-- Sapadores: campo minado do dia. As bandeiras ficam só no cliente; cada passo vai ao servidor.
+local sap = { key = "", flags = {} :: { [number]: boolean }, flag = false }
+local NUM_COLOR = { "#2f6fd6", "#2e8a3a", "#c8372d", "#283f8f", "#8a2a2a", "#2a8a8a", "#222222", "#555555" }
+local function minesTab(c, s)
+	local m = s.mines
+	local W, H = Data.MINES_W, Data.MINES_H
+	if G.castle(s) < Data.MINES_HQ then
+		K.label(c, "<b>💣 Sapadores</b>", 18, { TextColor3 = Color3.fromHex("#ffe2a0") })
+		K.label(c, "🔒 Os Sapadores abrem no QG " .. Data.MINES_HQ .. ".", 17, { Font = K.BOLD, TextColor3 = K.C.gold })
+		K.label(c, Data.MINES_TEXT, 13, { TextColor3 = K.C.dim })
+		return
+	end
+	local key = m.day .. ":" .. m.n
+	if sap.key ~= key then
+		sap.key, sap.flags = key, {}
+	end
+	local playing = m.state == "play"
+	local grid = m.grid
+	local body = K.row(c, 14)
+	-- o campo
+	local CELL, GAP, PAD = 33, 3, 6
+	local FW = W * CELL + (W - 1) * GAP + PAD * 2
+	local field = K.frame(body, { Size = UDim2.fromOffset(FW, H * CELL + (H - 1) * GAP + PAD * 2), BackgroundColor3 = Color3.fromHex("#3b2f1e") })
+	K.corner(field, 12)
+	K.stroke(field, Color3.fromHex("#1c160c"), 2, 0)
+	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#8a6a40"), Color3.fromHex("#5a4428")) }, field)
+	local flags = 0
+	for i = 1, W * H do
+		local ch = #grid == W * H and string.sub(grid, i, i) or "."
+		local x, y = (i - 1) % W, (i - 1) // W
+		local closed = ch == "."
+		local flagged = closed and sap.flags[i] == true
+		if flagged then
+			flags += 1
+		end
+		local bg = closed and Color3.fromHex("#6f8f44") or (ch == "X" and Color3.fromHex("#b8362a") or (ch == "*" and Color3.fromHex("#6e5a40") or Color3.fromHex("#d9c497")))
+		local cell = K.new(closed and playing and "TextButton" or "TextLabel", {
+			Position = UDim2.fromOffset(PAD + x * (CELL + GAP), PAD + y * (CELL + GAP)), Size = UDim2.fromOffset(CELL, CELL),
+			BackgroundColor3 = bg, BorderSizePixel = 0, Font = K.BOLD, TextSize = 19, RichText = true, Text = "",
+			TextColor3 = K.C.ink,
+		}, field)
+		K.corner(cell, 6)
+		if closed then
+			K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#a6c56e"), Color3.fromHex("#5b7a34")) }, cell)
+			K.stroke(cell, Color3.fromHex("#33461c"), 1.5, 0.1)
+			cell.Text = flagged and "🚩" or ""
+		elseif ch == "X" then
+			cell.Text = "💥"
+		elseif ch == "*" then
+			cell.Text = sap.flags[i] and "🚩" or "💣"
+		elseif ch ~= "0" then
+			cell.Text = ch
+			cell.TextColor3 = Color3.fromHex(NUM_COLOR[tonumber(ch) or 1] or "#222222")
+			K.stroke(cell, Color3.fromHex("#a8935f"), 1, 0.3)
+		else
+			K.stroke(cell, Color3.fromHex("#a8935f"), 1, 0.5)
+		end
+		if closed and playing then
+			K.tag("btn:mine" .. i, cell)
+			;(cell :: TextButton).Activated:Connect(function()
+				if sap.flag then
+					sap.flags[i] = not sap.flags[i] or nil
+					Sfx.play("tab")
+					Panels.refresh()
+				elseif not sap.flags[i] then
+					act("minesOpen", { i = i })
+				end
+			end)
+		end
+	end
+	-- painel lateral
+	local side = K.auto(body, 5, { Size = UDim2.new(1, -(FW + 16), 0, 0) })
+	local cleared = G.minesCleared(s)
+	K.label(side, "<b>💣 Sapadores</b>  ·  " .. Data.MINES_N .. " minas escondidas", 17, { TextColor3 = Color3.fromHex("#ffe2a0") })
+	K.label(side, string.format("Casa limpa: %s 🪙  ·  campo todo: +%d 💎  ·  %d por dia  ·  %d limpos", U.fmt(Data.MINES_GOLD * math.max(1, G.castle(s))), Data.MINES_WIN_GEMS, Data.MINES_DAY, m.won or 0), 12, { TextColor3 = K.C.gold })
+	if playing then
+		K.label(side, string.format("<b>Limpas:</b> %d de %d   ·   <b>🚩</b> %d de %d", cleared, W * H - Data.MINES_N, flags, Data.MINES_N), 14)
+		local mode = K.row(side, 6)
+		local dig = K.button(mode, "⛏ Cavar", sap.flag and "ghost" or "gold", function()
+			sap.flag = false
+			Panels.refresh()
+		end)
+		K.tag("btn:mineDig", dig)
+		local fl = K.button(mode, "🚩 Marcar", sap.flag and "gold" or "ghost", function()
+			sap.flag = true
+			Panels.refresh()
+		end)
+		K.tag("btn:mineFlag", fl)
+		K.label(side, sap.flag and "Toque numa casa para pôr ou tirar a bandeira." or "Toque para cavar. O número diz quantas minas há em volta.", 12, { TextColor3 = K.C.dim })
+		if cleared > 0 then
+			local stop = K.button(side, "🏳 Recuar com " .. U.fmt(G.minesGold(s, cleared)) .. " 🪙", "ghost", function()
+				act("minesStop")
+			end)
+			K.tag("btn:minesStop", stop)
+			K.label(side, "Se pisar numa mina, leva só metade.", 12, { TextColor3 = K.C.dim })
+		end
+	else
+		if m.state == "win" then
+			K.label(side, "<b>🎖️ Campo limpo!</b>\nCaminho aberto para os tanques.", 16, { TextColor3 = Color3.fromHex("#b8f0a0") })
+		elseif m.state == "boom" then
+			K.label(side, "<b>💥 Uma mina explodiu.</b>\nOs sapadores recuaram com metade do ouro.", 16, { TextColor3 = Color3.fromHex("#ffb0a0") })
+		elseif m.state == "stop" then
+			K.label(side, "<b>🏳 Os sapadores recuaram</b> com o ouro das casas limpas.", 16, { TextColor3 = K.C.khaki })
+		else
+			K.label(side, "<b>Um campo minado novo espera os seus sapadores.</b>", 16, { TextColor3 = K.C.khaki })
+		end
+		local left = G.minesLeft(s)
+		if left > 0 then
+			local nb = K.button(side, "⛏ Abrir campo novo (" .. left .. " hoje)", "green", function()
+				sap.flag = false
+				act("minesNew")
+			end)
+			K.glow(nb)
+			K.tag("btn:minesNew", nb)
+			K.label(side, "O primeiro passo nunca cai numa mina.", 12, { TextColor3 = K.C.dim })
+		else
+			K.label(side, "✔ Campos de hoje feitos. Novos em " .. U.fmtTime((G.dayNum() + 1) * 86400 - G.now()), 14, { TextColor3 = K.C.khaki })
+		end
+	end
+	K.label(c, Data.MINES_TEXT, 13, { TextColor3 = K.C.dim })
+end
+
+-- para as telas de teste: marca uma casa com bandeira
+function M._flagMines(i: number)
+	sap.flags[i] = true
+end
+
 -- Telégrafo Morse: o jogador monta a palavra do dia com pontos e traços
 local tele = { day = -1, letters = { "" } }
 local function morseTab(c, s)
@@ -18888,7 +19251,7 @@ end
 
 function M.questsPanel(c, s, st, tab: string?)
 	st.tab = st.tab or tab or "main"
-	tabs(c, st, { { "main", "Principal" }, { "daily", "Diárias", G.dailyReady(s) }, { "ach", "Conquistas", G.achReady(s) }, { "quiz", "🎓 Academia", G.quizReady(s) }, { "cipher", "🔐 Código", G.cipherReady(s) }, { "range", "🎯 Tiro", G.rangeReady(s) }, { "morse", "📡 Morse", G.morseReady(s) }, { "news", "📰 Jornal", G.newsReady(s) } })
+	tabs(c, st, { { "main", "Principal" }, { "daily", "Diárias", G.dailyReady(s) }, { "ach", "Conquistas", G.achReady(s) }, { "quiz", "🎓 Academia", G.quizReady(s) }, { "cipher", "🔐 Código", G.cipherReady(s) }, { "range", "🎯 Tiro", G.rangeReady(s) }, { "morse", "📡 Morse", G.morseReady(s) }, { "mines", "💣 Minas", G.minesReady(s) }, { "news", "📰 Jornal", G.newsReady(s) } })
 	if st.tab == "daily" then
 		dailyTab(c, s, st)
 	elseif st.tab == "ach" then
@@ -18903,6 +19266,8 @@ function M.questsPanel(c, s, st, tab: string?)
 		rangeTab(c, s)
 	elseif st.tab == "morse" then
 		morseTab(c, s)
+	elseif st.tab == "mines" then
+		minesTab(c, s)
 	else
 		Panels.questsPanel(c, s)
 	end
@@ -19235,7 +19600,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="47">
+          <Item class="ModuleScript" referent="48">
             <Properties>
               <string name="Name">Panels</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — painéis (janela central com rolagem) de todas as telas do jogo
@@ -19462,7 +19827,7 @@ end
 
 -- executa ação e redesenha
 -- ações cujo resgate abre a janela de recompensas
-local SHOW_REWARDS = { merchantBuy = true, newsRead = true, xmasGift = true, airdropOpen = true, cipherSolve = true, convoyClaim = true, histGift = true, villageTribute = true, morseSend = true, mascotPlay = true, opClaim = true, bossClaim = true, bossGlobal = true, claimLogin = true, claimVipChest = true, claimGift = true, claimAch = true, claimMail = true, claimAllMail = true,
+local SHOW_REWARDS = { merchantBuy = true, newsRead = true, xmasGift = true, airdropOpen = true, cipherSolve = true, convoyClaim = true, histGift = true, villageTribute = true, morseSend = true, minesOpen = true, minesStop = true, mascotPlay = true, opClaim = true, bossClaim = true, bossGlobal = true, claimLogin = true, claimVipChest = true, claimGift = true, claimAch = true, claimMail = true, claimAllMail = true,
 	claimDailyChest = true, claimEvent = true, claimCard = true, passClaim = true, arenaClaim = true, honorBuy = true }
 local function act(name: string, args: any?): (boolean, any)
 	local ok, res = Net.act(name, args)
@@ -23173,7 +23538,7 @@ return P
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="48">
+          <Item class="ModuleScript" referent="49">
             <Properties>
               <string name="Name">Portrait</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — retratos estilizados dos comandantes, feitos só com Frames
@@ -23325,7 +23690,7 @@ return P
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="49">
+          <Item class="ModuleScript" referent="50">
             <Properties>
               <string name="Name">Shop</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Loja (Robux): Diamantes, Ofertas do QG, VIP 0–15 e Campanha do Deserto (Lawrence)
@@ -23815,7 +24180,7 @@ return S
             </Properties>
           </Item>
         </Item>
-        <Item class="ModuleScript" referent="50">
+        <Item class="ModuleScript" referent="51">
           <Properties>
             <string name="Name">Units</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — modelos 3D das tropas por tipo e nível (frente para +X, apoiados em y = 0)
@@ -23939,7 +24304,7 @@ return Units
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="51">
+        <Item class="ModuleScript" referent="52">
           <Properties>
             <string name="Name">Weather</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — clima (só visual, no cliente): céu limpo, nublado, chuva com relâmpagos ou neve.
@@ -24197,7 +24562,7 @@ return Weather
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="52">
+        <Item class="ModuleScript" referent="53">
           <Properties>
             <string name="Name">World</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — mapa-múndi 3D (Capital Central, 4 Fortes, nações rivais, recursos, inimigos e marchas)
@@ -25303,7 +25668,7 @@ return World
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="53">
+  <Item class="Workspace" referent="54">
     <Properties>
       <string name="Name">Workspace</string>
       <float name="Gravity">196.2</float>

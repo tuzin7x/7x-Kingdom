@@ -222,6 +222,8 @@ function G.migrate(s)
 	s.morse = s.morse or { day = 0, n = 0 }
 	s.masc = s.masc or { own = {}, active = "", day = 0 }
 	s.ops = s.ops or { day = 0, used = {}, run = {}, n = 0 }
+	s.mines = s.mines or { day = 0, n = 0, state = "idle", grid = "", won = 0 }
+	s._mines = s._mines or ""
 	s.airdrop = s.airdrop or { last = G.now(), seq = 0, n = 0, list = {} }
 	s.wheel = s.wheel or { day = -1, free = false, paid = 0 }
 	s.pass = s.pass or { season = -1, xp = 0, prem = false, free = {}, paid = {} }
@@ -5257,5 +5259,7 @@ local Visit = if script then require(script.Parent.Visit) else require("./Visit"
 Visit(G)
 local Hub = if script then require(script.Parent.Hub) else require("./Hub")
 Hub(G)
+local Mines = if script then require(script.Parent.Mines) else require("./Mines")
+Mines(G)
 
 return G

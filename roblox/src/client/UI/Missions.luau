@@ -388,6 +388,133 @@ local function rangeTab(c, s)
 	K.label(c, Data.RANGE_TEXT, 13, { TextColor3 = K.C.dim })
 end
 
+-- Sapadores: campo minado do dia. As bandeiras ficam só no cliente; cada passo vai ao servidor.
+local sap = { key = "", flags = {} :: { [number]: boolean }, flag = false }
+local NUM_COLOR = { "#2f6fd6", "#2e8a3a", "#c8372d", "#283f8f", "#8a2a2a", "#2a8a8a", "#222222", "#555555" }
+local function minesTab(c, s)
+	local m = s.mines
+	local W, H = Data.MINES_W, Data.MINES_H
+	if G.castle(s) < Data.MINES_HQ then
+		K.label(c, "<b>💣 Sapadores</b>", 18, { TextColor3 = Color3.fromHex("#ffe2a0") })
+		K.label(c, "🔒 Os Sapadores abrem no QG " .. Data.MINES_HQ .. ".", 17, { Font = K.BOLD, TextColor3 = K.C.gold })
+		K.label(c, Data.MINES_TEXT, 13, { TextColor3 = K.C.dim })
+		return
+	end
+	local key = m.day .. ":" .. m.n
+	if sap.key ~= key then
+		sap.key, sap.flags = key, {}
+	end
+	local playing = m.state == "play"
+	local grid = m.grid
+	local body = K.row(c, 14)
+	-- o campo
+	local CELL, GAP, PAD = 33, 3, 6
+	local FW = W * CELL + (W - 1) * GAP + PAD * 2
+	local field = K.frame(body, { Size = UDim2.fromOffset(FW, H * CELL + (H - 1) * GAP + PAD * 2), BackgroundColor3 = Color3.fromHex("#3b2f1e") })
+	K.corner(field, 12)
+	K.stroke(field, Color3.fromHex("#1c160c"), 2, 0)
+	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#8a6a40"), Color3.fromHex("#5a4428")) }, field)
+	local flags = 0
+	for i = 1, W * H do
+		local ch = #grid == W * H and string.sub(grid, i, i) or "."
+		local x, y = (i - 1) % W, (i - 1) // W
+		local closed = ch == "."
+		local flagged = closed and sap.flags[i] == true
+		if flagged then
+			flags += 1
+		end
+		local bg = closed and Color3.fromHex("#6f8f44") or (ch == "X" and Color3.fromHex("#b8362a") or (ch == "*" and Color3.fromHex("#6e5a40") or Color3.fromHex("#d9c497")))
+		local cell = K.new(closed and playing and "TextButton" or "TextLabel", {
+			Position = UDim2.fromOffset(PAD + x * (CELL + GAP), PAD + y * (CELL + GAP)), Size = UDim2.fromOffset(CELL, CELL),
+			BackgroundColor3 = bg, BorderSizePixel = 0, Font = K.BOLD, TextSize = 19, RichText = true, Text = "",
+			TextColor3 = K.C.ink,
+		}, field)
+		K.corner(cell, 6)
+		if closed then
+			K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#a6c56e"), Color3.fromHex("#5b7a34")) }, cell)
+			K.stroke(cell, Color3.fromHex("#33461c"), 1.5, 0.1)
+			cell.Text = flagged and "🚩" or ""
+		elseif ch == "X" then
+			cell.Text = "💥"
+		elseif ch == "*" then
+			cell.Text = sap.flags[i] and "🚩" or "💣"
+		elseif ch ~= "0" then
+			cell.Text = ch
+			cell.TextColor3 = Color3.fromHex(NUM_COLOR[tonumber(ch) or 1] or "#222222")
+			K.stroke(cell, Color3.fromHex("#a8935f"), 1, 0.3)
+		else
+			K.stroke(cell, Color3.fromHex("#a8935f"), 1, 0.5)
+		end
+		if closed and playing then
+			K.tag("btn:mine" .. i, cell)
+			;(cell :: TextButton).Activated:Connect(function()
+				if sap.flag then
+					sap.flags[i] = not sap.flags[i] or nil
+					Sfx.play("tab")
+					Panels.refresh()
+				elseif not sap.flags[i] then
+					act("minesOpen", { i = i })
+				end
+			end)
+		end
+	end
+	-- painel lateral
+	local side = K.auto(body, 5, { Size = UDim2.new(1, -(FW + 16), 0, 0) })
+	local cleared = G.minesCleared(s)
+	K.label(side, "<b>💣 Sapadores</b>  ·  " .. Data.MINES_N .. " minas escondidas", 17, { TextColor3 = Color3.fromHex("#ffe2a0") })
+	K.label(side, string.format("Casa limpa: %s 🪙  ·  campo todo: +%d 💎  ·  %d por dia  ·  %d limpos", U.fmt(Data.MINES_GOLD * math.max(1, G.castle(s))), Data.MINES_WIN_GEMS, Data.MINES_DAY, m.won or 0), 12, { TextColor3 = K.C.gold })
+	if playing then
+		K.label(side, string.format("<b>Limpas:</b> %d de %d   ·   <b>🚩</b> %d de %d", cleared, W * H - Data.MINES_N, flags, Data.MINES_N), 14)
+		local mode = K.row(side, 6)
+		local dig = K.button(mode, "⛏ Cavar", sap.flag and "ghost" or "gold", function()
+			sap.flag = false
+			Panels.refresh()
+		end)
+		K.tag("btn:mineDig", dig)
+		local fl = K.button(mode, "🚩 Marcar", sap.flag and "gold" or "ghost", function()
+			sap.flag = true
+			Panels.refresh()
+		end)
+		K.tag("btn:mineFlag", fl)
+		K.label(side, sap.flag and "Toque numa casa para pôr ou tirar a bandeira." or "Toque para cavar. O número diz quantas minas há em volta.", 12, { TextColor3 = K.C.dim })
+		if cleared > 0 then
+			local stop = K.button(side, "🏳 Recuar com " .. U.fmt(G.minesGold(s, cleared)) .. " 🪙", "ghost", function()
+				act("minesStop")
+			end)
+			K.tag("btn:minesStop", stop)
+			K.label(side, "Se pisar numa mina, leva só metade.", 12, { TextColor3 = K.C.dim })
+		end
+	else
+		if m.state == "win" then
+			K.label(side, "<b>🎖️ Campo limpo!</b>\nCaminho aberto para os tanques.", 16, { TextColor3 = Color3.fromHex("#b8f0a0") })
+		elseif m.state == "boom" then
+			K.label(side, "<b>💥 Uma mina explodiu.</b>\nOs sapadores recuaram com metade do ouro.", 16, { TextColor3 = Color3.fromHex("#ffb0a0") })
+		elseif m.state == "stop" then
+			K.label(side, "<b>🏳 Os sapadores recuaram</b> com o ouro das casas limpas.", 16, { TextColor3 = K.C.khaki })
+		else
+			K.label(side, "<b>Um campo minado novo espera os seus sapadores.</b>", 16, { TextColor3 = K.C.khaki })
+		end
+		local left = G.minesLeft(s)
+		if left > 0 then
+			local nb = K.button(side, "⛏ Abrir campo novo (" .. left .. " hoje)", "green", function()
+				sap.flag = false
+				act("minesNew")
+			end)
+			K.glow(nb)
+			K.tag("btn:minesNew", nb)
+			K.label(side, "O primeiro passo nunca cai numa mina.", 12, { TextColor3 = K.C.dim })
+		else
+			K.label(side, "✔ Campos de hoje feitos. Novos em " .. U.fmtTime((G.dayNum() + 1) * 86400 - G.now()), 14, { TextColor3 = K.C.khaki })
+		end
+	end
+	K.label(c, Data.MINES_TEXT, 13, { TextColor3 = K.C.dim })
+end
+
+-- para as telas de teste: marca uma casa com bandeira
+function M._flagMines(i: number)
+	sap.flags[i] = true
+end
+
 -- Telégrafo Morse: o jogador monta a palavra do dia com pontos e traços
 local tele = { day = -1, letters = { "" } }
 local function morseTab(c, s)
@@ -565,7 +692,7 @@ end
 
 function M.questsPanel(c, s, st, tab: string?)
 	st.tab = st.tab or tab or "main"
-	tabs(c, st, { { "main", "Principal" }, { "daily", "Diárias", G.dailyReady(s) }, { "ach", "Conquistas", G.achReady(s) }, { "quiz", "🎓 Academia", G.quizReady(s) }, { "cipher", "🔐 Código", G.cipherReady(s) }, { "range", "🎯 Tiro", G.rangeReady(s) }, { "morse", "📡 Morse", G.morseReady(s) }, { "news", "📰 Jornal", G.newsReady(s) } })
+	tabs(c, st, { { "main", "Principal" }, { "daily", "Diárias", G.dailyReady(s) }, { "ach", "Conquistas", G.achReady(s) }, { "quiz", "🎓 Academia", G.quizReady(s) }, { "cipher", "🔐 Código", G.cipherReady(s) }, { "range", "🎯 Tiro", G.rangeReady(s) }, { "morse", "📡 Morse", G.morseReady(s) }, { "mines", "💣 Minas", G.minesReady(s) }, { "news", "📰 Jornal", G.newsReady(s) } })
 	if st.tab == "daily" then
 		dailyTab(c, s, st)
 	elseif st.tab == "ach" then
@@ -580,6 +707,8 @@ function M.questsPanel(c, s, st, tab: string?)
 		rangeTab(c, s)
 	elseif st.tab == "morse" then
 		morseTab(c, s)
+	elseif st.tab == "mines" then
+		minesTab(c, s)
 	else
 		Panels.questsPanel(c, s)
 	end
