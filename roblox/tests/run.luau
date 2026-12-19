@@ -985,6 +985,50 @@ do
 	ok(G.achValue(me, "league") == 3, "conquista de liga não cai na temporada nova")
 end
 
+-- Tecnologia da Aliança: doações, críticos, níveis, bônus e Loja de Honra
+do
+	local st = G.newState("Doador", 31337)
+	ok(select(1, G.donatePay(st, 0.5)) ~= nil, "sem aliança de jogadores: não doa")
+	st.alliance = "ZQX"
+	st.res.food, st.res.steel = 1e6, 1e6
+	local food0 = st.res.food
+	local err, r = G.donatePay(st, 0.5)
+	ok(err == nil and r.mult == 1 and r.pts == Data.ALLY_DON_PTS and st.honor == Data.ALLY_DON_PTS / 10, "doação normal: pontos e Honra")
+	ok(st.res.food == food0 - Data.allyDonateCost(G.castle(st)).food, "doação cobra recursos")
+	local _, r5 = G.donatePay(st, 0.01)
+	ok(r5.mult == 5 and r5.pts == Data.ALLY_DON_PTS * 5, "crítico ×5 (2%)")
+	local _, r2 = G.donatePay(st, 0.05)
+	ok(r2.mult == 2, "crítico ×2 (10%)")
+	local h = st.honor
+	G.donateRefund(st, r2)
+	ok(st.honor == h - r2.honor and G.donateLeft(st) == Data.ALLY_DON_MAX - 2, "reembolso se a aliança não recebeu")
+	st.allyDon.n = Data.ALLY_DON_MAX
+	ok(select(1, G.donatePay(st, 0.5)) ~= nil, "limite diário de doações")
+	st.allyDon.day -= 1
+	ok(G.donateLeft(st) == Data.ALLY_DON_MAX, "dia novo: doações de volta")
+	-- documento: pontos sobem de nível
+	local tech = {}
+	local b0, a0 = G.techAdd(tech, "build", Data.allyTechNeed(0) + Data.allyTechNeed(1) + 5)
+	ok(b0 == 0 and a0 == 2 and tech.build.pts == 5, "pontos sobram para o próximo nível")
+	tech.atk = { lvl = Data.ALLY_TECH_BY_ID.atk.max, pts = 0 }
+	local b1, a1 = G.techAdd(tech, "atk", 999)
+	ok(b1 == a1 and tech.atk.pts == 0, "nível máximo não passa")
+	-- bônus valem para o membro
+	local speed0 = G.buildSpeed(st)
+	G.setAllyTech(st, tech)
+	ok(math.abs(G.buildSpeed(st) - speed0 - 2 * Data.ALLY_TECH_BY_ID.build.per) < 1e-9, "tecnologia acelera a construção")
+	ok(G.allyTechBonus(st, "atk") > 0, "tecnologia dá ataque")
+	G.setAllyTech(st, { build = { lvl = 99 }, hack = { lvl = 5 } })
+	ok(st.allyTech.build == Data.ALLY_TECH_BY_ID.build.max and st.allyTech.hack == nil, "níveis inválidos são limpos")
+	G.setAlliance(st, false)
+	ok(next(st.allyTech) == nil and G.allyTechBonus(st, "build") == 0, "sair da aliança tira o bônus")
+	-- Loja de Honra
+	st.honor = 100
+	ok(G.act(st, "honorBuy", { i = 1 }) == nil and st.honor == 100 - Data.HONOR_SHOP[1].cost and (st.items[Data.HONOR_SHOP[1].k] or 0) >= 1, "compra na Loja de Honra")
+	ok(G.act(st, "honorBuy", { i = #Data.HONOR_SHOP }) ~= nil, "Honra insuficiente")
+	ok(G.act(st, "honorBuy", { i = 99 }) ~= nil, "item inválido")
+end
+
 -- configurações (abertura e clima)
 do
 	local st = G.newState("Config")

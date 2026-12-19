@@ -281,6 +281,22 @@ local screens = {
 		end
 	end },
 	{ "alianca", function() H.alliance() end },
+	{ "alianca_tech", function()
+		local Net = require(scripts["Client/Net"])
+		if not G.realAlly(s) then
+			Net.ally("create", { tag = "ACO", name = "Brigada de Aço" })
+		end
+		s.res.food, s.res.steel = 500000, 500000
+		for i = 1, 6 do
+			Net.ally("donate", { tech = i <= 4 and "build" or "atk" })
+		end
+		s.honor = 140
+		push()
+		H.alliance()
+		Panels.cur.st.tab = "tech"
+		Panels.cur.st.donRes = { pts = 500, honor = 50, mult = 5, lvl = 1, up = true }
+		Panels.refresh()
+	end },
 	{ "alianca_npc", function()
 		H.alliance()
 		for _, d in Hud.root:GetDescendants() do

@@ -507,6 +507,40 @@ function D.gearName(setId: string, slotId: string)
 	return setId
 end
 
+-- ---------- Tecnologia da Aliança (membros doam recursos; os níveis valem para todos) ----------
+D.ALLY_TECH = {
+	{ id = "prod", name = "Esforço Conjunto", icon = "🏭", key = "prod", per = 0.02, max = 10, desc = "produção dos edifícios" },
+	{ id = "build", name = "Engenharia Aliada", icon = "🏗️", key = "build", per = 0.02, max = 10, desc = "velocidade de construção" },
+	{ id = "train", name = "Treino Conjunto", icon = "🎖️", key = "train", per = 0.02, max = 10, desc = "velocidade de treino" },
+	{ id = "atk", name = "Doutrina Comum", icon = "⚔️", key = "atk", per = 0.01, max = 10, desc = "ataque das tropas" },
+	{ id = "def", name = "Defesa Coletiva", icon = "🛡️", key = "def", per = 0.01, max = 10, desc = "defesa das tropas" },
+	{ id = "gather", name = "Logística Compartilhada", icon = "🚚", key = "gather", per = 0.03, max = 10, desc = "velocidade de coleta" },
+	{ id = "march", name = "Rede Ferroviária", icon = "🚂", key = "march", per = 0.02, max = 10, desc = "velocidade de marcha" },
+}
+D.ALLY_TECH_BY_ID = {}
+for _, t in D.ALLY_TECH do
+	D.ALLY_TECH_BY_ID[t.id] = t
+end
+function D.allyTechNeed(lvl: number): number -- pontos para ir do nível lvl ao lvl+1
+	return math.floor(600 * 1.55 ^ lvl / 10 + 0.5) * 10
+end
+D.ALLY_DON_MAX = 20 -- doações por dia
+D.ALLY_DON_PTS = 100
+D.ALLY_DON_CRIT = { { mult = 5, chance = 0.02 }, { mult = 2, chance = 0.10 } } -- chances mostradas no painel
+function D.allyDonateCost(hq: number)
+	return { food = 300 + 150 * hq, steel = 300 + 150 * hq }
+end
+-- Loja de Honra (Honra vem das doações)
+D.HONOR_SHOP = {
+	{ k = "sp60", n = 1, cost = 60 },
+	{ k = "xp1", n = 2, cost = 45 },
+	{ k = "gold1", n = 1, cost = 30 },
+	{ k = "shield", n = 1, cost = 110 },
+	{ k = "token", n = 1, cost = 150 },
+	{ k = "xp5", n = 1, cost = 200 },
+	{ k = "sp480", n = 1, cost = 480 },
+}
+
 -- ---------- Arena de Guerra (PvP assíncrono por ligas, temporada semanal) ----------
 D.ARENA_START = 1000
 D.ARENA_TICKETS = 5 -- lutas grátis por dia
@@ -1069,6 +1103,9 @@ function G.migrate(s)
 	s.card = s.card or { last = -1, got = -1 }
 	s.decor = s.decor or { own = {}, spots = {} }
 	s.merchant = s.merchant or { day = -1, ref = 0, bought = {} }
+	s.allyTech = s.allyTech or {}
+	s.honor = s.honor or 0
+	s.allyDon = s.allyDon or { day = -1, n = 0 }
 	s.arena = s.arena or { week = -1, pts = Data.ARENA_START, best = Data.ARENA_START, wins = 0, losses = 0, day = -1, tickets = Data.ARENA_TICKETS, bought = 0, seed = 0, oppSeed = -1, opp = {}, log = {} }
 	s.intel = s.intel or {}
 	if not s.mail then
@@ -1310,7 +1347,100 @@ function G.terr(s, key: string): number
 			n += fo.buff[key] or 0
 		end
 	end
+	return n + G.allyTechBonus(s, key)
+end
+-- bônus da tecnologia da aliança (só em aliança de jogadores)
+function G.allyTechBonus(s, key: string): number
+	if not G.realAlly(s) or type(s.allyTech) ~= "table" then
+		return 0
+	end
+	local n = 0
+	for _, t in Data.ALLY_TECH do
+		if t.key == key then
+			n += (tonumber(s.allyTech[t.id]) or 0) * t.per
+		end
+	end
 	return n
+end
+-- níveis vindos do documento da aliança: { id = { lvl, pts } } → { id = lvl }
+function G.setAllyTech(s, tech)
+	local out = {}
+	if type(tech) == "table" then
+		for _, t in Data.ALLY_TECH do
+			local e = tech[t.id]
+			local lv = type(e) == "table" and tonumber(e.lvl) or 0
+			if lv and lv > 0 then
+				out[t.id] = math.clamp(math.floor(lv), 0, t.max)
+			end
+		end
+	end
+	s.allyTech = out
+end
+function G.donateLeft(s): number
+	local d = G.dayNum()
+	if s.allyDon.day ~= d then
+		s.allyDon.day, s.allyDon.n = d, 0
+	end
+	return Data.ALLY_DON_MAX - s.allyDon.n
+end
+-- cobra uma doação (o servidor depois soma os pontos no documento da aliança)
+-- roll: número de 0 a 1 para o crítico (o servidor sorteia)
+function G.donatePay(s, roll: number)
+	if not G.realAlly(s) then
+		return "Entre numa aliança de jogadores"
+	end
+	if G.donateLeft(s) <= 0 then
+		return "Limite de doações de hoje (" .. Data.ALLY_DON_MAX .. ")"
+	end
+	local cost = Data.allyDonateCost(G.castle(s))
+	for r, v in cost do
+		if (s.res[r] or 0) < v then
+			return "Recursos insuficientes"
+		end
+	end
+	for r, v in cost do
+		s.res[r] -= v
+	end
+	local mult, acc = 1, 0
+	for _, c in Data.ALLY_DON_CRIT do
+		acc += c.chance
+		if roll < acc then
+			mult = c.mult
+			break
+		end
+	end
+	local pts = Data.ALLY_DON_PTS * mult
+	local honor = math.floor(pts / 10)
+	s.allyDon.n += 1
+	s.honor += honor
+	return nil, { pts = pts, honor = honor, mult = mult, cost = cost }
+end
+-- devolve uma doação que não chegou na aliança (falha do DataStore)
+function G.donateRefund(s, r)
+	for k, v in r.cost do
+		s.res[k] += v
+	end
+	s.allyDon.n = math.max(0, s.allyDon.n - 1)
+	s.honor = math.max(0, s.honor - r.honor)
+end
+-- soma pontos numa tecnologia do documento (sobe de nível quando completa)
+function G.techAdd(tech, id: string, pts: number): (number, number)
+	local def = Data.ALLY_TECH_BY_ID[id]
+	local e = tech[id] or { lvl = 0, pts = 0 }
+	tech[id] = e
+	local before = e.lvl
+	if e.lvl >= def.max then
+		return before, e.lvl
+	end
+	e.pts += pts
+	while e.lvl < def.max and e.pts >= Data.allyTechNeed(e.lvl) do
+		e.pts -= Data.allyTechNeed(e.lvl)
+		e.lvl += 1
+	end
+	if e.lvl >= def.max then
+		e.pts = 0
+	end
+	return before, e.lvl
 end
 function G.maxMarches(s): number
 	return math.min(7, 1 + math.floor(G.castle(s) / 4) + G.perks(s).marches)
@@ -2877,6 +3007,9 @@ function G.rallyExpire(s)
 end
 -- muda a aliança do jogador (o servidor chama depois de criar/entrar/sair)
 function G.setAlliance(s, tag)
+	if s.alliance ~= (tag or false) then
+		s.allyTech = {}
+	end
 	s.alliance = tag or false
 	for _, q in G.queues(s) do
 		if q.q then
@@ -4066,6 +4199,19 @@ A.arenaClaim = function(s, _a)
 	emit(s, "Prêmio da temporada da Arena: Liga " .. Data.LEAGUES[li].name, "good")
 	return nil, { rew = rew }
 end
+A.honorBuy = function(s, a)
+	if not isInt(a.i, 1, #Data.HONOR_SHOP) then
+		return "Inválido"
+	end
+	local e = Data.HONOR_SHOP[a.i]
+	if s.honor < e.cost then
+		return "Honra insuficiente (doe para a aliança)"
+	end
+	s.honor -= e.cost
+	local rew = { items = { [e.k] = e.n } }
+	G.give(s, rew)
+	return nil, { rew = rew }
+end
 A.campaign = function(s, a)
 	if not isInt(a.path, 1, 10) or not isInt(a.stage, 1, 20) or not isStr(a.hero) then
 		return "Inválido"
@@ -5210,6 +5356,73 @@ OPS.state = function(player, sess, args)
 	return { doc = d, helps = helps, rallies = rallyList(s.alliance), chat = chatList(s.alliance), forts = myForts, me = sess.uid, chatOk = canChat(sess.uid) }
 end
 
+-- aviso do sistema no chat da aliança (sem texto digitado por jogadores)
+local function postSystem(tag: string, text: string)
+	local key = string.format("%013d_0", math.floor(workspace:GetServerTimeNow() * 1000))
+	local m = sortedMap("chat_" .. tag)
+	msCall(function()
+		return m:SetAsync(key, { uid = 0, name = "Estado-Maior", text = text, t = os.time(), sys = true }, 7 * 86400)
+	end)
+	notify(tag, "chat")
+end
+-- doação para a tecnologia da aliança: cobra do jogador, soma no documento (ou devolve se falhar)
+local function applyTechLocal(tag: string, tech)
+	if not ctx then
+		return
+	end
+	for _, ss in ctx.allSessions() do
+		if ss.s.alliance == tag then
+			G.setAllyTech(ss.s, tech)
+		end
+	end
+end
+OPS.donate = function(player, sess, args)
+	local s = sess.s
+	if not G.realAlly(s) then
+		return "Entre numa aliança de jogadores"
+	end
+	local def = type(args) == "table" and type(args.tech) == "string" and Data.ALLY_TECH_BY_ID[args.tech]
+	if not def then
+		return "Inválido"
+	end
+	local tag, key = s.alliance, tostring(sess.uid)
+	local d = getDoc(tag)
+	if not d or not d.members[key] then
+		return "Você não está nesta aliança"
+	end
+	local cur = d.tech and d.tech[def.id]
+	if cur and (cur.lvl or 0) >= def.max then
+		return "Tecnologia no nível máximo"
+	end
+	local err, r = G.donatePay(s, math.random())
+	if err then
+		return err
+	end
+	local before, after = 0, 0
+	local okU, nd = pcall(dsUpdate, docKey(tag), function(old)
+		if not old or not old.members[key] then
+			return nil
+		end
+		old.tech = old.tech or {}
+		before, after = G.techAdd(old.tech, def.id, r.pts)
+		local m = old.members[key]
+		m.don = (m.don or 0) + r.pts
+		return old
+	end)
+	if not okU or not nd then
+		G.donateRefund(s, r)
+		return okU and "Você não está nesta aliança" or tostring(nd)
+	end
+	setCache(tag, nd)
+	applyTechLocal(tag, nd.tech)
+	if after > before then
+		G.emit(s, def.icon .. " " .. def.name .. " subiu para o nível " .. after .. "! Bônus para toda a aliança.", "good", "Tecnologia da aliança")
+		task.spawn(postSystem, tag, "🔬 " .. s.name .. " completou " .. def.name .. " nível " .. after .. "!")
+	end
+	notify(tag, "tech")
+	return nil, { pts = r.pts, honor = r.honor, mult = r.mult, lvl = after, up = after > before }
+end
+
 OPS.list = function()
 	return { list = getIndex() }
 end
@@ -5744,6 +5957,7 @@ function A.touch(sess)
 		G.setAlliance(s, false)
 		return
 	end
+	G.setAllyTech(s, d.tech)
 	local p = G.power(s)
 	if math.abs((m.power or 0) - p) > math.max(500, p * 0.05) or m.name ~= s.name then
 		pcall(function()
@@ -10640,7 +10854,11 @@ local function chatTab(c, s, st)
 	end
 	for _, m in msgs do
 		local mine = m.uid == cache.me
-		K.label(box, string.format('<font color="%s"><b>%s</b></font> <font color="#8f9a7a">%s</font>\n%s', mine and "#e9b949" or "#9cc8ff", m.name, os.date("%H:%M", m.t or 0), m.text), 15)
+		if m.sys then
+			K.label(box, string.format('<font color="#9be07a"><i>%s · %s</i></font>', m.text, os.date("%H:%M", m.t or 0)), 14)
+		else
+			K.label(box, string.format('<font color="%s"><b>%s</b></font> <font color="#8f9a7a">%s</font>\n%s', mine and "#e9b949" or "#9cc8ff", m.name, os.date("%H:%M", m.t or 0), m.text), 15)
+		end
 	end
 	if cache.chatOk == false then
 		K.label(c, "O chat está desligado nas configurações da sua conta Roblox.", 14, { TextColor3 = K.C.khaki })
@@ -10709,6 +10927,107 @@ local function picker(c, s, st, onSend: (string, any) -> ())
 	end)
 	if G.sumTroops(troops) == 0 then
 		K.disable(sb, "Sem tropas na base")
+	end
+end
+
+-- tecnologia da aliança: doações, níveis, maiores doadores e Loja de Honra
+local function techTab(c, s, st, d)
+	local tech = d.tech or {}
+	local left = G.donateLeft(s)
+	local cost = Data.allyDonateCost(G.castle(s))
+	local head = K.card(c, Color3.fromHex("#2a3a4a"))
+	K.label(head, string.format("🔬 Cada doação soma <b>%d pontos</b> na tecnologia escolhida e dá <b>%d de Honra</b> para você. Doações hoje: <b>%d/%d</b>   ·   🎖️ Honra: <b>%s</b>",
+		Data.ALLY_DON_PTS, Data.ALLY_DON_PTS / 10, Data.ALLY_DON_MAX - left, Data.ALLY_DON_MAX, U.fmt(s.honor or 0)), 15)
+	local crit = {}
+	for _, cr in Data.ALLY_DON_CRIT do
+		table.insert(crit, string.format("%d%% de chance de ×%d", math.floor(cr.chance * 100 + 0.5), cr.mult))
+	end
+	K.label(head, "Custo por doação: " .. K.rewardText(cost) .. "   ·   Crítico: " .. table.concat(crit, ", "), 13, { TextColor3 = K.C.khaki })
+	if st.donRes then
+		local r = st.donRes
+		K.label(head, string.format("%s +%d pontos · +%d Honra%s", r.mult > 1 and ("💥 CRÍTICO ×" .. r.mult .. "!") or "✔", r.pts, r.honor, r.up and ("  ·  ⬆️ nível " .. r.lvl .. "!") or ""), 15, { TextColor3 = r.mult > 1 and K.C.gold or Color3.fromHex("#9be07a") })
+	end
+	local grid = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
+	K.new("UIGridLayout", { CellSize = UDim2.new(0.5, -5, 0, 118), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder }, grid)
+	for i, t in Data.ALLY_TECH do
+		local e = tech[t.id] or { lvl = 0, pts = 0 }
+		local maxed = (e.lvl or 0) >= t.max
+		local need = Data.allyTechNeed(e.lvl or 0)
+		local card = K.new("Frame", { LayoutOrder = i, BackgroundColor3 = K.C.olive2 }, grid)
+		K.corner(card, 10)
+		K.stroke(card, maxed and K.C.gold or Color3.new(0, 0, 0), maxed and 2 or 1, maxed and 0 or 0.6)
+		local ic = K.new("Frame", { Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(52, 52), BackgroundColor3 = Color3.fromHex("#3d5a80") }, card)
+		K.round(ic)
+		K.stroke(ic, K.C.gold, 1.5, 0.3)
+		K.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = t.icon, TextSize = 28 }, ic)
+		K.new("TextLabel", { Position = UDim2.fromOffset(72, 8), Size = UDim2.new(1, -80, 0, 22), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 18, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = K.C.paper, TextScaled = true,
+			Text = t.name .. "  Nv " .. (e.lvl or 0) .. "/" .. t.max }, card)
+		local now = (e.lvl or 0) * t.per * 100
+		K.new("TextLabel", { Position = UDim2.fromOffset(72, 30), Size = UDim2.new(1, -80, 0, 18), BackgroundTransparency = 1, Font = K.BODY, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = K.C.khaki, RichText = true, TextScaled = true,
+			Text = string.format("+%s%% %s%s", U.fmt(now), t.desc, maxed and "" or string.format(" → <font color='#9be07a'>+%s%%</font>", U.fmt(now + t.per * 100))) }, card)
+		local bg = K.new("Frame", { Position = UDim2.fromOffset(72, 52), Size = UDim2.new(1, -82, 0, 10), BackgroundColor3 = Color3.fromHex("#1b2015") }, card)
+		K.corner(bg, 5)
+		local fill = K.new("Frame", { Size = UDim2.fromScale(maxed and 1 or math.clamp((e.pts or 0) / need, 0, 1), 1), BackgroundColor3 = maxed and K.C.gold or Color3.fromHex("#5aa0d8") }, bg)
+		K.corner(fill, 5)
+		K.new("TextLabel", { Position = UDim2.fromOffset(72, 62), Size = UDim2.new(1, -82, 0, 14), BackgroundTransparency = 1, Font = K.BODY, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = K.C.dim,
+			Text = maxed and "MÁXIMO" or (U.fmt(e.pts or 0) .. " / " .. U.fmt(need)) }, card)
+		local b = K.new("TextButton", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -10, 1, -8), Size = UDim2.fromOffset(120, 32), BackgroundColor3 = (maxed or left <= 0) and Color3.fromHex("#3a3a32") or K.C.blue,
+			Font = K.BOLD, TextSize = 15, TextColor3 = K.C.paper, Text = maxed and "Completa" or (left <= 0 and "Volte amanhã" or "🤝 Doar"), AutoButtonColor = not maxed and left > 0 }, card)
+		K.corner(b, 8)
+		K.tag("btn:donate-" .. t.id, b)
+		K.squish(b)
+		b.Activated:Connect(function()
+			if maxed or left <= 0 then
+				return
+			end
+			local ok, res = Net.ally("donate", { tech = t.id })
+			if ok and type(res) == "table" then
+				st.donRes = res
+			end
+			task.spawn(fetch)
+			Panels.refresh()
+		end)
+	end
+	-- maiores doadores
+	local list = {}
+	for k, m in d.members do
+		if (m.don or 0) > 0 then
+			table.insert(list, { name = m.name or k, don = m.don })
+		end
+	end
+	table.sort(list, function(a, b)
+		return a.don > b.don
+	end)
+	if #list > 0 then
+		K.h(c, "Maiores doadores", 17)
+		for i = 1, math.min(5, #list) do
+			K.label(c, string.format("%s <b>%s</b> · %s pontos", ({ "🥇", "🥈", "🥉" })[i] or ("#" .. i), list[i].name, U.fmt(list[i].don)), 14)
+		end
+	end
+	-- Loja de Honra
+	K.h(c, "🎖️ Loja de Honra", 17)
+	local shop = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
+	K.new("UIGridLayout", { CellSize = UDim2.fromOffset(118, 132), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }, shop)
+	for i, e in Data.HONOR_SHOP do
+		local it = Data.ITEMS[e.k]
+		local cell = K.new("Frame", { LayoutOrder = i, BackgroundColor3 = K.C.olive2 }, shop)
+		K.corner(cell, 10)
+		K.stroke(cell, Color3.new(0, 0, 0), 1, 0.6)
+		local tiles = K.rewardTiles(cell, { items = { [e.k] = e.n } }, 64)
+		tiles.Position = UDim2.fromOffset(27, 6)
+		tiles.Size = UDim2.fromOffset(64, 64)
+		K.new("TextLabel", { Position = UDim2.fromOffset(4, 72), Size = UDim2.new(1, -8, 0, 18), BackgroundTransparency = 1, Font = K.BODY, TextSize = 11, TextColor3 = K.C.khaki, TextScaled = true, Text = it and it.name or e.k }, cell)
+		local can = (s.honor or 0) >= e.cost
+		local b = K.new("TextButton", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -6), Size = UDim2.new(1, -12, 0, 30), BackgroundColor3 = can and K.C.gold or Color3.fromHex("#3a3a32"),
+			Font = K.BOLD, TextSize = 14, TextColor3 = can and K.C.ink or K.C.dim, Text = "🎖️ " .. U.fmt(e.cost), AutoButtonColor = can }, cell)
+		K.corner(b, 8)
+		K.tag("btn:honor-" .. i, b)
+		K.squish(b)
+		b.Activated:Connect(function()
+			if can then
+				Panels.act("honorBuy", { i = i })
+			end
+		end)
 	end
 end
 
@@ -10788,7 +11107,7 @@ function A.panel(c, s, st)
 		end
 	end
 	local row = K.row(c, 6)
-	for _, t in { { "geral", "Geral" }, { "membros", "Membros" }, { "ajuda", "Ajuda" .. (helps > 0 and (" (" .. helps .. ")") or "") }, { "chat", "Chat" }, { "rally", "⚔ Ataque em grupo" .. (#(cache.rallies or {}) > 0 and (" (" .. #cache.rallies .. ")") or "") } } do
+	for _, t in { { "geral", "Geral" }, { "membros", "Membros" }, { "ajuda", "Ajuda" .. (helps > 0 and (" (" .. helps .. ")") or "") }, { "chat", "Chat" }, { "tech", "🔬 Tecnologia" }, { "rally", "⚔ Ataque em grupo" .. (#(cache.rallies or {}) > 0 and (" (" .. #cache.rallies .. ")") or "") } } do
 		K.button(row, t[2], st.tab == t[1] and "gold" or "ghost", function()
 			st.tab = t[1]
 			Panels.refresh()
@@ -10802,6 +11121,8 @@ function A.panel(c, s, st)
 		chatTab(c, s, st)
 	elseif st.tab == "rally" then
 		rallyTab(c, s, st)
+	elseif st.tab == "tech" then
+		techTab(c, s, st, d)
 	else
 		generalTab(c, s, d)
 	end
@@ -12957,7 +13278,7 @@ end
 -- executa ação e redesenha
 -- ações cujo resgate abre a janela de recompensas
 local SHOW_REWARDS = { merchantBuy = true, claimLogin = true, claimVipChest = true, claimGift = true, claimAch = true, claimMail = true, claimAllMail = true,
-	claimDailyChest = true, claimEvent = true, claimCard = true, passClaim = true, arenaClaim = true }
+	claimDailyChest = true, claimEvent = true, claimCard = true, passClaim = true, arenaClaim = true, honorBuy = true }
 local function act(name: string, args: any?): (boolean, any)
 	local ok, res = Net.act(name, args)
 	P.refresh()

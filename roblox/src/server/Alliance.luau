@@ -350,6 +350,73 @@ OPS.state = function(player, sess, args)
 	return { doc = d, helps = helps, rallies = rallyList(s.alliance), chat = chatList(s.alliance), forts = myForts, me = sess.uid, chatOk = canChat(sess.uid) }
 end
 
+-- aviso do sistema no chat da aliança (sem texto digitado por jogadores)
+local function postSystem(tag: string, text: string)
+	local key = string.format("%013d_0", math.floor(workspace:GetServerTimeNow() * 1000))
+	local m = sortedMap("chat_" .. tag)
+	msCall(function()
+		return m:SetAsync(key, { uid = 0, name = "Estado-Maior", text = text, t = os.time(), sys = true }, 7 * 86400)
+	end)
+	notify(tag, "chat")
+end
+-- doação para a tecnologia da aliança: cobra do jogador, soma no documento (ou devolve se falhar)
+local function applyTechLocal(tag: string, tech)
+	if not ctx then
+		return
+	end
+	for _, ss in ctx.allSessions() do
+		if ss.s.alliance == tag then
+			G.setAllyTech(ss.s, tech)
+		end
+	end
+end
+OPS.donate = function(player, sess, args)
+	local s = sess.s
+	if not G.realAlly(s) then
+		return "Entre numa aliança de jogadores"
+	end
+	local def = type(args) == "table" and type(args.tech) == "string" and Data.ALLY_TECH_BY_ID[args.tech]
+	if not def then
+		return "Inválido"
+	end
+	local tag, key = s.alliance, tostring(sess.uid)
+	local d = getDoc(tag)
+	if not d or not d.members[key] then
+		return "Você não está nesta aliança"
+	end
+	local cur = d.tech and d.tech[def.id]
+	if cur and (cur.lvl or 0) >= def.max then
+		return "Tecnologia no nível máximo"
+	end
+	local err, r = G.donatePay(s, math.random())
+	if err then
+		return err
+	end
+	local before, after = 0, 0
+	local okU, nd = pcall(dsUpdate, docKey(tag), function(old)
+		if not old or not old.members[key] then
+			return nil
+		end
+		old.tech = old.tech or {}
+		before, after = G.techAdd(old.tech, def.id, r.pts)
+		local m = old.members[key]
+		m.don = (m.don or 0) + r.pts
+		return old
+	end)
+	if not okU or not nd then
+		G.donateRefund(s, r)
+		return okU and "Você não está nesta aliança" or tostring(nd)
+	end
+	setCache(tag, nd)
+	applyTechLocal(tag, nd.tech)
+	if after > before then
+		G.emit(s, def.icon .. " " .. def.name .. " subiu para o nível " .. after .. "! Bônus para toda a aliança.", "good", "Tecnologia da aliança")
+		task.spawn(postSystem, tag, "🔬 " .. s.name .. " completou " .. def.name .. " nível " .. after .. "!")
+	end
+	notify(tag, "tech")
+	return nil, { pts = r.pts, honor = r.honor, mult = r.mult, lvl = after, up = after > before }
+end
+
 OPS.list = function()
 	return { list = getIndex() }
 end
@@ -884,6 +951,7 @@ function A.touch(sess)
 		G.setAlliance(s, false)
 		return
 	end
+	G.setAllyTech(s, d.tech)
 	local p = G.power(s)
 	if math.abs((m.power or 0) - p) > math.max(500, p * 0.05) or m.name ~= s.name then
 		pcall(function()

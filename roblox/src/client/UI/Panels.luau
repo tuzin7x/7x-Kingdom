@@ -221,7 +221,7 @@ end
 -- executa ação e redesenha
 -- ações cujo resgate abre a janela de recompensas
 local SHOW_REWARDS = { merchantBuy = true, claimLogin = true, claimVipChest = true, claimGift = true, claimAch = true, claimMail = true, claimAllMail = true,
-	claimDailyChest = true, claimEvent = true, claimCard = true, passClaim = true, arenaClaim = true }
+	claimDailyChest = true, claimEvent = true, claimCard = true, passClaim = true, arenaClaim = true, honorBuy = true }
 local function act(name: string, args: any?): (boolean, any)
 	local ok, res = Net.act(name, args)
 	P.refresh()

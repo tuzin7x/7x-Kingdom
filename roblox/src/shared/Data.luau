@@ -418,6 +418,40 @@ function D.gearName(setId: string, slotId: string)
 	return setId
 end
 
+-- ---------- Tecnologia da Aliança (membros doam recursos; os níveis valem para todos) ----------
+D.ALLY_TECH = {
+	{ id = "prod", name = "Esforço Conjunto", icon = "🏭", key = "prod", per = 0.02, max = 10, desc = "produção dos edifícios" },
+	{ id = "build", name = "Engenharia Aliada", icon = "🏗️", key = "build", per = 0.02, max = 10, desc = "velocidade de construção" },
+	{ id = "train", name = "Treino Conjunto", icon = "🎖️", key = "train", per = 0.02, max = 10, desc = "velocidade de treino" },
+	{ id = "atk", name = "Doutrina Comum", icon = "⚔️", key = "atk", per = 0.01, max = 10, desc = "ataque das tropas" },
+	{ id = "def", name = "Defesa Coletiva", icon = "🛡️", key = "def", per = 0.01, max = 10, desc = "defesa das tropas" },
+	{ id = "gather", name = "Logística Compartilhada", icon = "🚚", key = "gather", per = 0.03, max = 10, desc = "velocidade de coleta" },
+	{ id = "march", name = "Rede Ferroviária", icon = "🚂", key = "march", per = 0.02, max = 10, desc = "velocidade de marcha" },
+}
+D.ALLY_TECH_BY_ID = {}
+for _, t in D.ALLY_TECH do
+	D.ALLY_TECH_BY_ID[t.id] = t
+end
+function D.allyTechNeed(lvl: number): number -- pontos para ir do nível lvl ao lvl+1
+	return math.floor(600 * 1.55 ^ lvl / 10 + 0.5) * 10
+end
+D.ALLY_DON_MAX = 20 -- doações por dia
+D.ALLY_DON_PTS = 100
+D.ALLY_DON_CRIT = { { mult = 5, chance = 0.02 }, { mult = 2, chance = 0.10 } } -- chances mostradas no painel
+function D.allyDonateCost(hq: number)
+	return { food = 300 + 150 * hq, steel = 300 + 150 * hq }
+end
+-- Loja de Honra (Honra vem das doações)
+D.HONOR_SHOP = {
+	{ k = "sp60", n = 1, cost = 60 },
+	{ k = "xp1", n = 2, cost = 45 },
+	{ k = "gold1", n = 1, cost = 30 },
+	{ k = "shield", n = 1, cost = 110 },
+	{ k = "token", n = 1, cost = 150 },
+	{ k = "xp5", n = 1, cost = 200 },
+	{ k = "sp480", n = 1, cost = 480 },
+}
+
 -- ---------- Arena de Guerra (PvP assíncrono por ligas, temporada semanal) ----------
 D.ARENA_START = 1000
 D.ARENA_TICKETS = 5 -- lutas grátis por dia

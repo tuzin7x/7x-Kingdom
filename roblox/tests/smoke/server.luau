@@ -149,6 +149,21 @@ end
 ALLY.rallyJoin = function(a)
 	return G.rallyJoin(s, a.rid, a.hero, G.cleanTroops(a.troops) or {}, G.now() + 400)
 end
+ALLY.donate = function(a)
+	local d = ally.docs[s.alliance]
+	if not d or not Data.ALLY_TECH_BY_ID[a.tech] then
+		return "Inválido"
+	end
+	local err, r = G.donatePay(s, 0.5)
+	if err then
+		return err
+	end
+	d.tech = d.tech or {}
+	local b, aft = G.techAdd(d.tech, a.tech, r.pts)
+	d.members["0"].don = (d.members["0"].don or 0) + r.pts
+	G.setAllyTech(s, d.tech)
+	return nil, { pts = r.pts, honor = r.honor, mult = r.mult, lvl = aft, up = aft > b }
+end
 for _, k in { "kick", "promote", "settings", "chat", "help", "helpAll" } do
 	ALLY[k] = function()
 		return nil

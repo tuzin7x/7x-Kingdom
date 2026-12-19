@@ -174,6 +174,9 @@ function G.migrate(s)
 	s.card = s.card or { last = -1, got = -1 }
 	s.decor = s.decor or { own = {}, spots = {} }
 	s.merchant = s.merchant or { day = -1, ref = 0, bought = {} }
+	s.allyTech = s.allyTech or {}
+	s.honor = s.honor or 0
+	s.allyDon = s.allyDon or { day = -1, n = 0 }
 	s.arena = s.arena or { week = -1, pts = Data.ARENA_START, best = Data.ARENA_START, wins = 0, losses = 0, day = -1, tickets = Data.ARENA_TICKETS, bought = 0, seed = 0, oppSeed = -1, opp = {}, log = {} }
 	s.intel = s.intel or {}
 	if not s.mail then
@@ -415,7 +418,100 @@ function G.terr(s, key: string): number
 			n += fo.buff[key] or 0
 		end
 	end
+	return n + G.allyTechBonus(s, key)
+end
+-- bônus da tecnologia da aliança (só em aliança de jogadores)
+function G.allyTechBonus(s, key: string): number
+	if not G.realAlly(s) or type(s.allyTech) ~= "table" then
+		return 0
+	end
+	local n = 0
+	for _, t in Data.ALLY_TECH do
+		if t.key == key then
+			n += (tonumber(s.allyTech[t.id]) or 0) * t.per
+		end
+	end
 	return n
+end
+-- níveis vindos do documento da aliança: { id = { lvl, pts } } → { id = lvl }
+function G.setAllyTech(s, tech)
+	local out = {}
+	if type(tech) == "table" then
+		for _, t in Data.ALLY_TECH do
+			local e = tech[t.id]
+			local lv = type(e) == "table" and tonumber(e.lvl) or 0
+			if lv and lv > 0 then
+				out[t.id] = math.clamp(math.floor(lv), 0, t.max)
+			end
+		end
+	end
+	s.allyTech = out
+end
+function G.donateLeft(s): number
+	local d = G.dayNum()
+	if s.allyDon.day ~= d then
+		s.allyDon.day, s.allyDon.n = d, 0
+	end
+	return Data.ALLY_DON_MAX - s.allyDon.n
+end
+-- cobra uma doação (o servidor depois soma os pontos no documento da aliança)
+-- roll: número de 0 a 1 para o crítico (o servidor sorteia)
+function G.donatePay(s, roll: number)
+	if not G.realAlly(s) then
+		return "Entre numa aliança de jogadores"
+	end
+	if G.donateLeft(s) <= 0 then
+		return "Limite de doações de hoje (" .. Data.ALLY_DON_MAX .. ")"
+	end
+	local cost = Data.allyDonateCost(G.castle(s))
+	for r, v in cost do
+		if (s.res[r] or 0) < v then
+			return "Recursos insuficientes"
+		end
+	end
+	for r, v in cost do
+		s.res[r] -= v
+	end
+	local mult, acc = 1, 0
+	for _, c in Data.ALLY_DON_CRIT do
+		acc += c.chance
+		if roll < acc then
+			mult = c.mult
+			break
+		end
+	end
+	local pts = Data.ALLY_DON_PTS * mult
+	local honor = math.floor(pts / 10)
+	s.allyDon.n += 1
+	s.honor += honor
+	return nil, { pts = pts, honor = honor, mult = mult, cost = cost }
+end
+-- devolve uma doação que não chegou na aliança (falha do DataStore)
+function G.donateRefund(s, r)
+	for k, v in r.cost do
+		s.res[k] += v
+	end
+	s.allyDon.n = math.max(0, s.allyDon.n - 1)
+	s.honor = math.max(0, s.honor - r.honor)
+end
+-- soma pontos numa tecnologia do documento (sobe de nível quando completa)
+function G.techAdd(tech, id: string, pts: number): (number, number)
+	local def = Data.ALLY_TECH_BY_ID[id]
+	local e = tech[id] or { lvl = 0, pts = 0 }
+	tech[id] = e
+	local before = e.lvl
+	if e.lvl >= def.max then
+		return before, e.lvl
+	end
+	e.pts += pts
+	while e.lvl < def.max and e.pts >= Data.allyTechNeed(e.lvl) do
+		e.pts -= Data.allyTechNeed(e.lvl)
+		e.lvl += 1
+	end
+	if e.lvl >= def.max then
+		e.pts = 0
+	end
+	return before, e.lvl
 end
 function G.maxMarches(s): number
 	return math.min(7, 1 + math.floor(G.castle(s) / 4) + G.perks(s).marches)
@@ -1982,6 +2078,9 @@ function G.rallyExpire(s)
 end
 -- muda a aliança do jogador (o servidor chama depois de criar/entrar/sair)
 function G.setAlliance(s, tag)
+	if s.alliance ~= (tag or false) then
+		s.allyTech = {}
+	end
 	s.alliance = tag or false
 	for _, q in G.queues(s) do
 		if q.q then
@@ -3169,6 +3268,19 @@ A.arenaClaim = function(s, _a)
 	local rew = Data.LEAGUES[li].season
 	G.give(s, rew)
 	emit(s, "Prêmio da temporada da Arena: Liga " .. Data.LEAGUES[li].name, "good")
+	return nil, { rew = rew }
+end
+A.honorBuy = function(s, a)
+	if not isInt(a.i, 1, #Data.HONOR_SHOP) then
+		return "Inválido"
+	end
+	local e = Data.HONOR_SHOP[a.i]
+	if s.honor < e.cost then
+		return "Honra insuficiente (doe para a aliança)"
+	end
+	s.honor -= e.cost
+	local rew = { items = { [e.k] = e.n } }
+	G.give(s, rew)
 	return nil, { rew = rew }
 end
 A.campaign = function(s, a)

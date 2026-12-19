@@ -284,7 +284,11 @@ local function chatTab(c, s, st)
 	end
 	for _, m in msgs do
 		local mine = m.uid == cache.me
-		K.label(box, string.format('<font color="%s"><b>%s</b></font> <font color="#8f9a7a">%s</font>\n%s', mine and "#e9b949" or "#9cc8ff", m.name, os.date("%H:%M", m.t or 0), m.text), 15)
+		if m.sys then
+			K.label(box, string.format('<font color="#9be07a"><i>%s · %s</i></font>', m.text, os.date("%H:%M", m.t or 0)), 14)
+		else
+			K.label(box, string.format('<font color="%s"><b>%s</b></font> <font color="#8f9a7a">%s</font>\n%s', mine and "#e9b949" or "#9cc8ff", m.name, os.date("%H:%M", m.t or 0), m.text), 15)
+		end
 	end
 	if cache.chatOk == false then
 		K.label(c, "O chat está desligado nas configurações da sua conta Roblox.", 14, { TextColor3 = K.C.khaki })
@@ -353,6 +357,107 @@ local function picker(c, s, st, onSend: (string, any) -> ())
 	end)
 	if G.sumTroops(troops) == 0 then
 		K.disable(sb, "Sem tropas na base")
+	end
+end
+
+-- tecnologia da aliança: doações, níveis, maiores doadores e Loja de Honra
+local function techTab(c, s, st, d)
+	local tech = d.tech or {}
+	local left = G.donateLeft(s)
+	local cost = Data.allyDonateCost(G.castle(s))
+	local head = K.card(c, Color3.fromHex("#2a3a4a"))
+	K.label(head, string.format("🔬 Cada doação soma <b>%d pontos</b> na tecnologia escolhida e dá <b>%d de Honra</b> para você. Doações hoje: <b>%d/%d</b>   ·   🎖️ Honra: <b>%s</b>",
+		Data.ALLY_DON_PTS, Data.ALLY_DON_PTS / 10, Data.ALLY_DON_MAX - left, Data.ALLY_DON_MAX, U.fmt(s.honor or 0)), 15)
+	local crit = {}
+	for _, cr in Data.ALLY_DON_CRIT do
+		table.insert(crit, string.format("%d%% de chance de ×%d", math.floor(cr.chance * 100 + 0.5), cr.mult))
+	end
+	K.label(head, "Custo por doação: " .. K.rewardText(cost) .. "   ·   Crítico: " .. table.concat(crit, ", "), 13, { TextColor3 = K.C.khaki })
+	if st.donRes then
+		local r = st.donRes
+		K.label(head, string.format("%s +%d pontos · +%d Honra%s", r.mult > 1 and ("💥 CRÍTICO ×" .. r.mult .. "!") or "✔", r.pts, r.honor, r.up and ("  ·  ⬆️ nível " .. r.lvl .. "!") or ""), 15, { TextColor3 = r.mult > 1 and K.C.gold or Color3.fromHex("#9be07a") })
+	end
+	local grid = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
+	K.new("UIGridLayout", { CellSize = UDim2.new(0.5, -5, 0, 118), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder }, grid)
+	for i, t in Data.ALLY_TECH do
+		local e = tech[t.id] or { lvl = 0, pts = 0 }
+		local maxed = (e.lvl or 0) >= t.max
+		local need = Data.allyTechNeed(e.lvl or 0)
+		local card = K.new("Frame", { LayoutOrder = i, BackgroundColor3 = K.C.olive2 }, grid)
+		K.corner(card, 10)
+		K.stroke(card, maxed and K.C.gold or Color3.new(0, 0, 0), maxed and 2 or 1, maxed and 0 or 0.6)
+		local ic = K.new("Frame", { Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(52, 52), BackgroundColor3 = Color3.fromHex("#3d5a80") }, card)
+		K.round(ic)
+		K.stroke(ic, K.C.gold, 1.5, 0.3)
+		K.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = t.icon, TextSize = 28 }, ic)
+		K.new("TextLabel", { Position = UDim2.fromOffset(72, 8), Size = UDim2.new(1, -80, 0, 22), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 18, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = K.C.paper, TextScaled = true,
+			Text = t.name .. "  Nv " .. (e.lvl or 0) .. "/" .. t.max }, card)
+		local now = (e.lvl or 0) * t.per * 100
+		K.new("TextLabel", { Position = UDim2.fromOffset(72, 30), Size = UDim2.new(1, -80, 0, 18), BackgroundTransparency = 1, Font = K.BODY, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = K.C.khaki, RichText = true, TextScaled = true,
+			Text = string.format("+%s%% %s%s", U.fmt(now), t.desc, maxed and "" or string.format(" → <font color='#9be07a'>+%s%%</font>", U.fmt(now + t.per * 100))) }, card)
+		local bg = K.new("Frame", { Position = UDim2.fromOffset(72, 52), Size = UDim2.new(1, -82, 0, 10), BackgroundColor3 = Color3.fromHex("#1b2015") }, card)
+		K.corner(bg, 5)
+		local fill = K.new("Frame", { Size = UDim2.fromScale(maxed and 1 or math.clamp((e.pts or 0) / need, 0, 1), 1), BackgroundColor3 = maxed and K.C.gold or Color3.fromHex("#5aa0d8") }, bg)
+		K.corner(fill, 5)
+		K.new("TextLabel", { Position = UDim2.fromOffset(72, 62), Size = UDim2.new(1, -82, 0, 14), BackgroundTransparency = 1, Font = K.BODY, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = K.C.dim,
+			Text = maxed and "MÁXIMO" or (U.fmt(e.pts or 0) .. " / " .. U.fmt(need)) }, card)
+		local b = K.new("TextButton", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -10, 1, -8), Size = UDim2.fromOffset(120, 32), BackgroundColor3 = (maxed or left <= 0) and Color3.fromHex("#3a3a32") or K.C.blue,
+			Font = K.BOLD, TextSize = 15, TextColor3 = K.C.paper, Text = maxed and "Completa" or (left <= 0 and "Volte amanhã" or "🤝 Doar"), AutoButtonColor = not maxed and left > 0 }, card)
+		K.corner(b, 8)
+		K.tag("btn:donate-" .. t.id, b)
+		K.squish(b)
+		b.Activated:Connect(function()
+			if maxed or left <= 0 then
+				return
+			end
+			local ok, res = Net.ally("donate", { tech = t.id })
+			if ok and type(res) == "table" then
+				st.donRes = res
+			end
+			task.spawn(fetch)
+			Panels.refresh()
+		end)
+	end
+	-- maiores doadores
+	local list = {}
+	for k, m in d.members do
+		if (m.don or 0) > 0 then
+			table.insert(list, { name = m.name or k, don = m.don })
+		end
+	end
+	table.sort(list, function(a, b)
+		return a.don > b.don
+	end)
+	if #list > 0 then
+		K.h(c, "Maiores doadores", 17)
+		for i = 1, math.min(5, #list) do
+			K.label(c, string.format("%s <b>%s</b> · %s pontos", ({ "🥇", "🥈", "🥉" })[i] or ("#" .. i), list[i].name, U.fmt(list[i].don)), 14)
+		end
+	end
+	-- Loja de Honra
+	K.h(c, "🎖️ Loja de Honra", 17)
+	local shop = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
+	K.new("UIGridLayout", { CellSize = UDim2.fromOffset(118, 132), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }, shop)
+	for i, e in Data.HONOR_SHOP do
+		local it = Data.ITEMS[e.k]
+		local cell = K.new("Frame", { LayoutOrder = i, BackgroundColor3 = K.C.olive2 }, shop)
+		K.corner(cell, 10)
+		K.stroke(cell, Color3.new(0, 0, 0), 1, 0.6)
+		local tiles = K.rewardTiles(cell, { items = { [e.k] = e.n } }, 64)
+		tiles.Position = UDim2.fromOffset(27, 6)
+		tiles.Size = UDim2.fromOffset(64, 64)
+		K.new("TextLabel", { Position = UDim2.fromOffset(4, 72), Size = UDim2.new(1, -8, 0, 18), BackgroundTransparency = 1, Font = K.BODY, TextSize = 11, TextColor3 = K.C.khaki, TextScaled = true, Text = it and it.name or e.k }, cell)
+		local can = (s.honor or 0) >= e.cost
+		local b = K.new("TextButton", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -6), Size = UDim2.new(1, -12, 0, 30), BackgroundColor3 = can and K.C.gold or Color3.fromHex("#3a3a32"),
+			Font = K.BOLD, TextSize = 14, TextColor3 = can and K.C.ink or K.C.dim, Text = "🎖️ " .. U.fmt(e.cost), AutoButtonColor = can }, cell)
+		K.corner(b, 8)
+		K.tag("btn:honor-" .. i, b)
+		K.squish(b)
+		b.Activated:Connect(function()
+			if can then
+				Panels.act("honorBuy", { i = i })
+			end
+		end)
 	end
 end
 
@@ -432,7 +537,7 @@ function A.panel(c, s, st)
 		end
 	end
 	local row = K.row(c, 6)
-	for _, t in { { "geral", "Geral" }, { "membros", "Membros" }, { "ajuda", "Ajuda" .. (helps > 0 and (" (" .. helps .. ")") or "") }, { "chat", "Chat" }, { "rally", "⚔ Ataque em grupo" .. (#(cache.rallies or {}) > 0 and (" (" .. #cache.rallies .. ")") or "") } } do
+	for _, t in { { "geral", "Geral" }, { "membros", "Membros" }, { "ajuda", "Ajuda" .. (helps > 0 and (" (" .. helps .. ")") or "") }, { "chat", "Chat" }, { "tech", "🔬 Tecnologia" }, { "rally", "⚔ Ataque em grupo" .. (#(cache.rallies or {}) > 0 and (" (" .. #cache.rallies .. ")") or "") } } do
 		K.button(row, t[2], st.tab == t[1] and "gold" or "ghost", function()
 			st.tab = t[1]
 			Panels.refresh()
@@ -446,6 +551,8 @@ function A.panel(c, s, st)
 		chatTab(c, s, st)
 	elseif st.tab == "rally" then
 		rallyTab(c, s, st)
+	elseif st.tab == "tech" then
+		techTab(c, s, st, d)
 	else
 		generalTab(c, s, d)
 	end
