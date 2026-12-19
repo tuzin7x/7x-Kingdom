@@ -40,7 +40,7 @@ end
 
 -- ---------- terreno (montado uma vez por semente) ----------
 -- Usa o Terrain nativo do Roblox (voxels): leve no celular, com água animada,
--- grama, terra e rocha. Só árvores e anéis dos setores são peças.
+-- grama, terra, areia, rocha e neve. Árvores, picos de rocha e enfeites são peças (em pedaços que somem longe da câmera).
 local builtSeed = nil
 local terrain = workspace:WaitForChild("Terrain") :: Terrain
 pcall(function()
@@ -49,6 +49,9 @@ pcall(function()
 	terrain:SetMaterialColor(Enum.Material.Ground, Color3.fromHex("#8f7f55"))
 	terrain:SetMaterialColor(Enum.Material.Rock, Color3.fromHex("#86847a"))
 	terrain:SetMaterialColor(Enum.Material.Mud, Color3.fromHex("#6a5a3a"))
+	terrain:SetMaterialColor(Enum.Material.Sand, Color3.fromHex("#d4c08a"))
+	terrain:SetMaterialColor(Enum.Material.Slate, Color3.fromHex("#7d786d"))
+	terrain:SetMaterialColor(Enum.Material.Snow, Color3.fromHex("#f1f4f6"))
 	terrain.WaterColor = Color3.fromHex("#3f6f8f")
 	terrain.WaterTransparency = 0.35
 	terrain.WaterWaveSize = 0.08
@@ -452,6 +455,10 @@ local function buildTerrain(seed: number, objs: { any }?, home: any?)
 		for i = 0, segs - 1 do
 			local a = i / segs * math.pi * 2
 			local p = center + Vector3.new(math.cos(a), 0, math.sin(a)) * r * WT
+			local tt = tileT(math.floor((p.X - O.X) / WT), math.floor((p.Z - O.Z) / WT))
+			if tt == 3 or tt == 4 then
+				continue -- o tracejado não passa por cima de lagos e serras
+			end
 			local seg = B.part(m, Vector3.new(1, 0.2, 2 * math.pi * r * WT / segs * 0.6), CFrame.lookAt(p, center) * CFrame.Angles(0, math.pi / 2, 0) + Vector3.new(0, 0.25, 0), "#e9b949", Enum.Material.Neon)
 			seg.Transparency = 0.55
 			seg.CastShadow = false
