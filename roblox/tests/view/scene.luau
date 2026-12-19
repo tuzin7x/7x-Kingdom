@@ -249,6 +249,49 @@ do
 	s.burnUntil = 0
 	push()
 end
+-- batalha do cerco (módulo Siege), vista pela câmera do próprio cerco em vários momentos
+do
+	local City = require(scripts["Client/City"])
+	local Siege = require(scripts["Client/Siege"])
+	local camKeep = workspace.CurrentCamera.CFrame
+	local fovKeep = workspace.CurrentCamera.FieldOfView
+	local function at(tt: number)
+		while Siege.time() >= 0 and Siege.time() < tt - 0.01 do
+			frames(1)
+		end
+	end
+	local function shot(name: string, win: boolean)
+		workspace.CurrentCamera.FieldOfView = 40
+		workspace.CurrentCamera.CFrame = Siege.camAt(Siege.time(), win)
+		dump(name)
+	end
+	-- derrota: a onda chega, sobe as escadas, arromba o portão e invade
+	City.siege(false, 3)
+	at(2.5)
+	shot("cerco_marcha", false)
+	at(7.4)
+	shot("cerco_carga", false)
+	at(11.6)
+	shot("cerco_escadas", false)
+	at(13.9)
+	shot("cerco_portao", false)
+	at(17)
+	shot("cerco_invasao", false)
+	while Siege.time() >= 0 do
+		frames(5)
+	end
+	-- vitória: barragem da muralha, escadas derrubadas e retirada
+	City.siege(true, 2)
+	at(15.2)
+	shot("cerco_vitoria", true)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(262, 70, 120), Vector3.new(222, 0, 66))
+	dump("cerco_vitoria_alto")
+	while Siege.time() >= 0 do
+		frames(5)
+	end
+	workspace.CurrentCamera.CFrame = camKeep
+	workspace.CurrentCamera.FieldOfView = fovKeep
+end
 -- Porto dos Comboios: um navio carregado, um vazio e um zarpando
 do
 	local Scene = require(scripts["Client/CityScene"])

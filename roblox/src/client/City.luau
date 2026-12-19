@@ -19,6 +19,7 @@ local Heli = require(script.Parent:WaitForChild("Heli"))
 local Siren = require(script.Parent:WaitForChild("Siren"))
 local Activity = require(script.Parent:WaitForChild("Activity"))
 local Vehicles = require(script.Parent:WaitForChild("Vehicles"))
+local Siege = require(script.Parent:WaitForChild("Siege"))
 
 local City = {}
 local C = 8 -- studs por célula da grade
@@ -1312,207 +1313,26 @@ end
 City.onBoom = nil :: (() -> ())?
 City.onExtinguish = nil :: (() -> ())?
 local sieging = false
-local function cityBoom(parent: Instance, pos: Vector3, size: number?)
-	local k = size or 1
-	if City.onBoom then
-		City.onBoom()
-	end
-	local M = Enum.Material
-	local fire = B.part(parent, Vector3.new(2, 2, 2) * k, CFrame.new(pos + Vector3.new(0, 1.5 * k, 0)), "#ffb347", M.Neon, Enum.PartType.Ball)
-	fire.CastShadow = false
-	fire.CanCollide = false
-	TweenService:Create(fire, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(9, 9, 9) * k, Transparency = 1, Color = Color3.fromHex("#ff5a2a") }):Play()
-	local smk = B.part(parent, Vector3.new(3, 3, 3) * k, CFrame.new(pos + Vector3.new(0, 2 * k, 0)), "#4a4844", M.SmoothPlastic, Enum.PartType.Ball)
-	smk.CastShadow = false
-	smk.CanCollide = false
-	smk.Transparency = 0.15
-	TweenService:Create(smk, TweenInfo.new(2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(11, 11, 11) * k, Transparency = 1, Position = pos + Vector3.new(0, 9 * k, 0) }):Play()
-	for i = 1, 5 do
-		local a = i / 5 * math.pi * 2
-		local bit = B.box(parent, 0.5, 0.5, 0.5, pos.X, 0.6, pos.Z, "#3a3a36", M.Metal)
-		bit.CanCollide = false
-		TweenService:Create(bit, TweenInfo.new(0.7, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = pos + Vector3.new(math.cos(a) * 5 * k, 3 + (i % 3) * 1.5, math.sin(a) * 5 * k), Transparency = 1 }):Play()
-		task.delay(0.8, function()
-			bit:Destroy()
-		end)
-	end
-	task.delay(2.1, function()
-		fire:Destroy()
-		smk:Destroy()
-	end)
-end
--- traço luminoso de um disparo
-local function tracer(parent: Instance, a: Vector3, b: Vector3, col: string, dur: number)
-	local len = (b - a).Magnitude
-	local p = B.part(parent, Vector3.new(0.35, 0.35, 2.2), CFrame.lookAt(a, b), col, Enum.Material.Neon)
-	p.CanCollide = false
-	p.CastShadow = false
-	TweenService:Create(p, TweenInfo.new(dur, Enum.EasingStyle.Linear), { CFrame = CFrame.lookAt(b, b + (b - a).Unit) }):Play()
-	task.delay(dur, function()
-		p:Destroy()
-	end)
-	return len
-end
--- tropas inimigas: mesmas unidades, tingidas de cinza-azulado e com flâmula vermelha
-local function enemyUnit(parent: Instance, ty: string, tier: number): Model
-	local holder = Instance.new("Model")
-	holder.Name = "Inimigo"
-	local u = Units.build(holder, ty, tier)
-	u:PivotTo(CFrame.Angles(0, math.pi / 2, 0))
-	local gray = Color3.fromHex("#5d6470")
-	for _, d in u:GetDescendants() do
-		if d:IsA("BasePart") then
-			local c = d.Color
-			if c.R + c.G + c.B > 0.4 and d.Material ~= Enum.Material.Glass then
-				d.Color = c:Lerp(gray, 0.55)
-			end
-		end
-	end
-	local top = ty == "inf" and 3.6 or (ty == "tnk" and 4.2 or 3.4)
-	B.part(holder, Vector3.new(0.08, 1.6, 0.08), CFrame.new(0.4, top, 0), "#2a2a2a", Enum.Material.Metal)
-	B.part(holder, Vector3.new(0.05, 0.5, 0.9), CFrame.new(0.4, top + 0.5, 0.45), "#b3261e", Enum.Material.Fabric)
-	holder.WorldPivot = CFrame.new()
-	holder.Parent = parent
-	return holder
-end
--- cerco: a coluna inimiga chega pela avenida, troca tiros com a muralha e é destruída (ou invade)
+-- cerco: a batalha toda fica no módulo Siege; aqui só a trava e o incêndio no fim
 function City.siege(defWin: boolean, tier: number): number
 	if sieging then
 		return 0
 	end
 	sieging = true
-	tier = math.clamp(tier or 1, 1, 3)
-	local folder = Instance.new("Folder")
-	folder.Name = "Cerco"
-	folder.Parent = root
-	local z = Scene.AVE_Z
-	local gateX = 180
-	local units = {}
-	local function add(ty: string, x: number, dz: number, delay: number)
-		local m = enemyUnit(folder, ty, tier)
-		local from = Vector3.new(300 + (x - 196), 0.1, z + dz)
-		local to = Vector3.new(x, 0.1, z + dz)
-		table.insert(units, { m = m, from = from, to = to, delay = delay, spd = ty == "tnk" and 16 or 13, alive = true, ty = ty })
-		m:PivotTo(CFrame.lookAt(from, from + Vector3.new(-1, 0, 0)))
-	end
-	for i, dz in { -3, 3, -3, 3 } do
-		add("tnk", 196 + math.floor((i - 1) / 2) * 7, dz, 0)
-	end
-	for i = 0, 5 do
-		add("inf", 211 + math.floor(i / 2) * 4, (i % 2 == 0) and -3 or 3, 0.3)
-	end
-	for i = 0, 2 do
-		add("art", 228 + i * 5, (i - 1) * 3.5, 0.6)
-	end
-	-- disparos já marcados no tempo
-	local shots = {}
-	local T_FIRE, T_END = 7, 15
-	local r = U.rng(tier * 97 + (defWin and 1 or 2))
-	local tAt = T_FIRE
-	while tAt < T_END do
-		table.insert(shots, { at = tAt, def = r() < (defWin and 0.62 or 0.4) })
-		tAt += 0.25 + r() * 0.35
-	end
-	local towers = { Vector3.new(gateX, 13, z - 10), Vector3.new(gateX, 13, z + 10), Vector3.new(gateX - 0.5, 7.5, z - 20), Vector3.new(gateX - 0.5, 7.5, z + 22) }
-	local t = 0
-	local si = 1
-	local finished = false
-	local conn
-	local function aliveUnits()
-		local out = {}
-		for _, u in units do
-			if u.alive then
-				table.insert(out, u)
+	return Siege.play({
+		parent = root,
+		onBoom = function()
+			if City.onBoom then
+				City.onBoom()
 			end
-		end
-		return out
-	end
-	local function posOf(u, tt: number): Vector3
-		local len = (u.to - u.from).Magnitude
-		local f = math.clamp((tt - u.delay) * u.spd / len, 0, 1)
-		return u.from:Lerp(u.to, f)
-	end
-	conn = RunService.Heartbeat:Connect(function(dt: number)
-		t += math.min(dt, 0.1)
-		if not folder.Parent then
-			conn:Disconnect()
-			return
-		end
-		for _, u in units do
-			if u.alive and u.m.Parent then
-				local p = posOf(u, t)
-				local dir = (u.to - u.from).Unit
-				if u.push then
-					local f = math.clamp((t - u.push.t0) / 3, 0, 1)
-					p = u.push.a:Lerp(u.push.b, f)
-					dir = (u.push.b - u.push.a).Unit
-				end
-				local bob = u.ty == "inf" and math.abs(math.sin(t * 8)) * 0.15 or 0
-				u.m:PivotTo(CFrame.lookAt(p + Vector3.new(0, bob, 0), p + dir + Vector3.new(0, bob, 0)))
-			end
-		end
-		-- troca de tiros
-		while si <= #shots and shots[si].at <= t do
-			local sh = shots[si]
-			si += 1
-			local al = aliveUnits()
-			if #al > 0 then
-				local u = al[math.floor(r() * #al) + 1]
-				local up = posOf(u, t)
-				if sh.def then
-					local a = towers[math.floor(r() * #towers) + 1]
-					local hit = up + Vector3.new((r() - 0.5) * 6, 0, (r() - 0.5) * 6)
-					tracer(folder, a, hit + Vector3.new(0, 1, 0), "#ffe08a", 0.3)
-					task.delay(0.3, function()
-						if folder.Parent then
-							cityBoom(folder, hit, 0.8)
-						end
-					end)
-				else
-					local hit = Vector3.new(gateX + 1.5, 2 + r() * 5, z + (r() - 0.5) * 34)
-					tracer(folder, up + Vector3.new(0, 2.5, 0), hit, "#ff8a5a", 0.35)
-					task.delay(0.35, function()
-						if folder.Parent then
-							cityBoom(folder, hit - Vector3.new(0, 2, 0), 0.9)
-						end
-					end)
-				end
-			end
-		end
-		-- desfecho
-		if not finished and t >= T_END then
-			finished = true
-			if defWin then
-				-- a muralha destrói a coluna, um por um
-				for i, u in units do
-					task.delay(i * 0.18, function()
-						if folder.Parent and u.m.Parent then
-							cityBoom(folder, posOf(u, t), u.ty == "tnk" and 1.2 or 0.8)
-							u.alive = false
-							u.m:Destroy()
-						end
-					end)
-				end
-			else
-				-- os sobreviventes invadem pelo portão
-				for i, u in units do
-					local a = posOf(u, t)
-					local zz = z + ((i % 3) - 1) * 3
-					u.push = { t0 = t + i * 0.12, a = a, b = Vector3.new(gateX - 26 - (i % 4) * 5, 0.1, zz) }
-				end
-				cityBoom(folder, Vector3.new(gateX, 0, z), 1.6)
-			end
-		end
-		if t >= T_END + 5 then
-			conn:Disconnect()
-			folder:Destroy()
+		end,
+		onDone = function()
 			sieging = false
 			if City.lastState then
 				updateFire(City.lastState)
 			end
-		end
-	end)
-	return T_END + 2
+		end,
+	}, defWin, tier)
 end
 -- incêndio: chamas e fumaça sobre alguns edifícios até apagar
 local fireFolder: Folder? = nil
