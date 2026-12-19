@@ -344,9 +344,9 @@ function B.roof(m: Instance, sx: number, sz: number, x: number, y: number, z: nu
 	return h
 end
 -- telhado em cruz (torres quadradas): dois telhados de duas águas cruzados
-function B.crossRoof(m: Instance, s: number, x: number, y: number, z: number, h: number, wall: Color3 | string, roofCol: Color3 | string, mat: Enum.Material?)
-	B.roof(m, s, s, x, y, z, h, wall, roofCol, 0, mat)
-	B.roof(m, s, s, x, y, z, h, wall, roofCol, math.pi / 2, mat)
+function B.crossRoof(m: Instance, s: number, x: number, y: number, z: number, h: number, wall: Color3 | string, roofCol: Color3 | string, mat: Enum.Material?, ridge: (Color3 | string)?)
+	B.roof(m, s, s, x, y, z, h, wall, roofCol, 0, mat, ridge)
+	B.roof(m, s, s, x, y, z, h, wall, roofCol, math.pi / 2, mat, ridge)
 end
 -- pináculo: agulha fina com bola dourada na ponta
 function B.spire(m: Instance, x: number, y: number, z: number, h: number, color: Color3 | string?)

@@ -141,7 +141,7 @@ BUILD.hq = function(m, x, z, w, d, lvl)
 	local top = body(m, bw, bh, bd, x, ty0, zc, P.cream, M.Limestone, P.white, P.creamD)
 	B.box(m, bw + 0.2, 0.35, bd + 0.2, x, ty0 + bh * 0.52, zc, P.white, M.SmoothPlastic)
 	pilasters(m, bw, bd, bh, x, ty0, zc, P.white)
-	B.roof(m, bw + 0.2, bd + 0.2, x, top, zc, 3, P.cream, P.blue, 0)
+	B.roof(m, bw + 0.2, bd + 0.2, x, top, zc, 3, P.cream, P.blue, 0, M.Slate, P.white)
 	for _, sx in { -1, 1 } do
 		windowRow(m, x + sx * 4.1, zc, bd / 2 + 0.08, 3.2, ty0 + bh * 0.28, 2, 0, 1.1, 1.7)
 		windowRow(m, x + sx * 4.1, zc, bd / 2 + 0.08, 3.2, ty0 + bh * 0.76, 2, 0, 1.1, 1.7)
@@ -155,7 +155,7 @@ BUILD.hq = function(m, x, z, w, d, lvl)
 		B.cyl(m, 0.95, bh - 0.5, x - 2.55 + i * 1.7, ty0, pz, P.white, M.Marble)
 	end
 	B.box(m, 7, 0.9, 3.4, x, ty0 + bh - 0.5, pz - 0.9, "#ece5d2", M.Marble)
-	B.roof(m, 3.6, 7.4, x, ty0 + bh + 0.4, pz - 0.9, 2.3, P.white, P.blue, math.pi / 2)
+	B.roof(m, 3.6, 7.4, x, ty0 + bh + 0.4, pz - 0.9, 2.3, P.white, P.blue, math.pi / 2, M.Slate, P.white)
 	if t >= 4 then
 		B.part(m, Vector3.new(0.3, 1.5, 1.5), CFrame.new(x, ty0 + bh + 1.2, pz + 0.95) * CFrame.Angles(0, math.pi / 2, 0), P.gold, M.Foil, Enum.PartType.Cylinder)
 	end
@@ -179,7 +179,7 @@ BUILD.hq = function(m, x, z, w, d, lvl)
 		B.spire(m, x, peak, tz, 2)
 		peak += 2
 	else
-		B.crossRoof(m, ts + 0.6, x, tTop, tz, 3.4, P.cream, P.blue)
+		B.crossRoof(m, ts + 0.6, x, tTop, tz, 3.4, P.cream, P.blue, M.Slate, P.white)
 		peak = tTop + 3.6
 	end
 	B.natFlag(m, x, peak, tz, 5, "#8b3a2b")
@@ -190,7 +190,7 @@ BUILD.hq = function(m, x, z, w, d, lvl)
 			local wx = x + sx * (bw / 2 + ww / 2)
 			local wz = zc + 0.5
 			local wTop = body(m, ww, wh, wd, wx, ty0, wz, P.cream, M.Limestone, P.white, P.creamD)
-			B.roof(m, wd + 0.2, ww + 0.2, wx, wTop, wz, 2.4, P.cream, P.blue, math.pi / 2)
+			B.roof(m, wd + 0.2, ww + 0.2, wx, wTop, wz, 2.4, P.cream, P.blue, math.pi / 2, M.Slate, P.white)
 			windowRow(m, wx, wz, wd / 2 + 0.08, 3, ty0 + wh * 0.3, 2, 0, 1, 1.6)
 			B.banner(m, CFrame.new(wx, wTop - 0.6, wz + wd / 2 + 0.08), 1.3, wh * 0.38, "#b8322b", P.gold, true)
 			if sx > 0 then
@@ -240,58 +240,68 @@ BUILD.hq = function(m, x, z, w, d, lvl)
 end
 
 -- ===================== Fortificação (muralha) =====================
--- casamata de concreto com rampa blindada, camuflagem, torre de canhão girando, sacos de areia
+-- baluarte de arenito igual à muralha (ameias, estandarte azul), torre de canhão girando no topo,
+-- sacos de areia e arame farpado; holofote (2+), torreão redondo (3+), antiaéreo (4+)
+local SAND, SAND_DK, SAND_BASE = "#d9b382", "#c39a66", "#a8946f"
 BUILD.defense = function(m, x, z, w, d, lvl)
 	local t = tier(lvl)
 	pad(m, x, z, w, d, "#8f8a7c")
-	-- casamata com rampa blindada virada para +X
-	local bw, bd, bh = w * 0.62, d * 0.56, 3.4
-	local bx = x - w * 0.06
-	body(m, bw, bh, bd, bx, 1.1, z, "#8d8b78", M.Concrete, "#6f6d5e", "#5f5d52")
-	B.wedge(m, Vector3.new(bd, bh, 1.8), CFrame.new(bx + bw / 2 + 0.9, 1.1 + bh / 2, z) * CFrame.Angles(0, -math.pi / 2, 0), "#7f7d6b", M.Concrete)
-	B.box(m, 0.25, 0.55, bd * 0.6, bx + bw / 2 + 0.05, 1.1 + bh - 1.1, z, "#16181a", M.SmoothPlastic)
-	-- manchas de camuflagem
-	B.box(m, bw * 0.5, 0.12, bd * 0.35, bx - bw * 0.15, 1.1 + bh + 0.5, z - bd * 0.2, "#5d6b3e", M.Fabric)
-	B.box(m, bw * 0.4, 0.12, bd * 0.3, bx + bw * 0.2, 1.1 + bh + 0.5, z + bd * 0.28, "#7a6a45", M.Fabric)
+	local bw, bd, bh = w * 0.66, d * 0.6, 4 + t * 0.3
+	local bx = x - w * 0.08
+	local top = body(m, bw, bh, bd, bx, 1.1, z, SAND, M.Sandstone, SAND_DK, SAND_BASE, "#8f8a7c")
+	B.merlons(m, bw + 0.4, bd + 0.4, bx, top, z, SAND, M.Sandstone, 2.4)
+	-- portão escuro e estandarte azul na face +X
+	local fx = bx + bw / 2 + 0.08
+	door(m, CFrame.new(fx, 1.1, z + bd * 0.2) * CFrame.Angles(0, math.pi / 2, 0), 1.8, 2.4, "#3a2a1e", SAND_DK)
+	B.banner(m, CFrame.new(fx, top - 0.7, z - bd * 0.18) * CFrame.Angles(0, math.pi / 2, 0), 1.5, bh * 0.5, "#2f5d9a", P.gold)
+	-- seteira na frente (+Z)
+	B.box(m, 1.6, 0.5, 0.2, bx, 1.1 + bh * 0.62, z + bd / 2 + 0.02, "#16181a", M.SmoothPlastic)
 	-- sacos de areia na frente
 	for i = -1, 1 do
 		B.sandbags(m, d * 0.26, x + w * 0.43, 1.1, z + i * d * 0.31, math.pi / 2)
 	end
 	-- torre de canhão que gira devagar
 	local tx, tz = bx, z - d * 0.04
-	local ty = 1.1 + bh + 0.5
-	local base = B.cyl(m, 4.4, 1.2, tx, ty, tz, "#56603e", M.Metal)
-	local ring = B.cyl(m, 4.7, 0.3, tx, ty + 1.2, tz, P.gold, M.Metal)
-	local dome = B.part(m, Vector3.new(3.8, 2.6, 3.8), CFrame.new(tx, ty + 1.6, tz), "#5c6b4a", M.Metal, Enum.PartType.Ball)
-	local star = B.part(m, Vector3.new(0.9, 0.9, 0.1), CFrame.new(tx, ty + 1.9, tz + 1.85) * CFrame.Angles(0, 0, math.pi / 4), P.red, M.SmoothPlastic)
-	star.CastShadow = false
+	local ty = top
+	local base = B.cyl(m, 4.2, 1.2, tx, ty, tz, "#56603e", M.Metal)
+	local ring = B.cyl(m, 4.5, 0.3, tx, ty + 1.2, tz, P.gold, M.Metal)
+	local dome = B.part(m, Vector3.new(3.6, 2.5, 3.6), CFrame.new(tx, ty + 1.6, tz), "#5c6b4a", M.Metal, Enum.PartType.Ball)
 	local guns = {}
 	for i = 1, (t >= 3 and 2 or 1) do
 		local off = t >= 3 and (i == 1 and -0.5 or 0.5) or 0
 		table.insert(guns, B.cylH(m, 0.45, 4.5 + t * 0.4, CFrame.new(tx + 3, ty + 1.8, tz + off), "#2a2a2a", M.Metal))
 	end
 	local piv = CFrame.new(tx, ty, tz)
-	for _, p in { base, ring, dome, star, table.unpack(guns) } do
+	for _, p in { base, ring, dome, table.unpack(guns) } do
 		Anim.sway(p, piv, 0.6, 0.3, 1)
 	end
-	-- holofote (estágio 2+) e arame farpado
-	if t >= 2 then
-		local lx, lz = x - w * 0.3, z + d * 0.38
-		B.cyl(m, 0.4, 5.4, lx, 1.1, lz, "#3a3a36", M.Metal)
-		B.box(m, 1.6, 0.3, 1.6, lx, 6.5, lz, "#3a3a36", M.Metal)
-		local l = B.part(m, Vector3.new(1, 1, 1.4), CFrame.new(lx, 7.4, lz), "#fff2c2", M.Neon)
-		Anim.sway(l, CFrame.new(lx, 7.4, lz), 1.4, 0.5)
-	end
+	-- arame farpado
 	for i = 0, 3 do
 		B.cyl(m, 0.25, 2.2, x + w * 0.48, 1.1, z - d * 0.45 + i * d * 0.3, "#5a4a3a", M.Wood)
 	end
 	local wire = B.box(m, 0.12, 0.12, d * 0.92, x + w * 0.48, 2.6, z, "#9a9a9a", M.Metal)
 	wire.CastShadow = false
-	-- bandeira no canto de trás
-	B.natFlag(m, x - w * 0.36, 1.1, z - d * 0.4, 7 + t, "#8b3a2b")
+	-- holofote (estágio 2+)
+	if t >= 2 then
+		local lx, lz = x - w * 0.32, z + d * 0.4
+		B.cyl(m, 0.4, 5.4, lx, 1.1, lz, "#3a3a36", M.Metal)
+		B.box(m, 1.6, 0.3, 1.6, lx, 6.5, lz, "#3a3a36", M.Metal)
+		local l = B.part(m, Vector3.new(1, 1, 1.4), CFrame.new(lx, 7.4, lz), "#fff2c2", M.Neon)
+		Anim.sway(l, CFrame.new(lx, 7.4, lz), 1.4, 0.5)
+	end
+	-- torreão redondo de arenito com bandeira (estágio 3+)
+	if t >= 3 then
+		local rx, rz = bx + bw / 2, z - bd / 2
+		B.cyl(m, 3.2, bh + 2.2, rx, 1.1, rz, SAND, M.Sandstone)
+		B.cyl(m, 3.8, 0.7, rx, 1.1 + bh + 1.8, rz, SAND_DK, M.Sandstone)
+		B.natFlag(m, rx, 1.1 + bh + 2.5, rz, 5, "#8b3a2b")
+	else
+		B.natFlag(m, x - w * 0.36, 1.1, z - d * 0.42, 7 + t, "#8b3a2b")
+	end
+	-- antiaéreo no fundo (estágio 4+)
 	if t >= 4 then
-		B.cyl(m, 3, 0.6, x - w * 0.12, ty, z - d * 0.36, "#4f5a3a", M.Metal)
-		B.cylH(m, 0.35, 3, CFrame.new(x - w * 0.12 + 1.4, ty + 1.3, z - d * 0.36) * CFrame.Angles(0, 0, math.rad(35)), "#2a2a2a", M.Metal)
+		B.cyl(m, 2.6, 0.6, bx - bw * 0.2, ty, z - d * 0.22, "#4f5a3a", M.Metal)
+		B.cylH(m, 0.35, 3, CFrame.new(bx - bw * 0.2 + 1.3, ty + 1.3, z - d * 0.22) * CFrame.Angles(0, 0, math.rad(35)), "#2a2a2a", M.Metal)
 	end
 end
 
@@ -563,7 +573,7 @@ BUILD.barracks = function(m, x, z, w, d, lvl)
 		local lw, ld = w * 0.52, 3.8
 		B.box(m, lw, 2.8, ld, hx, 0.9, hz, "#8a6a42", M.WoodPlanks)
 		B.box(m, lw + 0.3, 0.55, ld + 0.3, hx, 0.9, hz, P.stoneD, M.Slate)
-		B.roof(m, lw + 0.3, ld + 0.3, hx, 3.7, hz, 1.6, "#8a6a42", "#56703e", 0, M.Slate, "#3f5530")
+		B.roof(m, lw + 0.3, ld + 0.3, hx, 3.7, hz, 1.6, "#8a6a42", "#56703e", 0, M.Slate, "#e9dfc2")
 		windowRow(m, hx, hz, ld / 2 + 0.08, lw * 0.7, 2.3, 2, 0, 0.9, 1, P.white)
 		door(m, CFrame.new(hx + lw / 2 + 0.05, 0.9, hz) * CFrame.Angles(0, math.pi / 2, 0), 1.2, 2, "#4a3420", P.white)
 	end
@@ -593,8 +603,12 @@ BUILD.barracks = function(m, x, z, w, d, lvl)
 		B.box(m, 2.6, 0.9, 2.6, vx, 6.9, vz, "#8a6a42", M.WoodPlanks)
 		B.roof(m, 2.8, 2.8, vx, 8.8, vz, 1.1, "#8a6a42", "#56703e", 0)
 	end
+	-- palanque do comandante com estandarte (estágio 4+)
 	if t >= 4 then
-		B.tent(m, x - w * 0.12, z + d * 0.36, 0)
+		local px, pz = x + w * 0.45, z + d * 0.1
+		B.box(m, 1.4, 1.2, 3, px, 0.9, pz, "#8a6a42", M.WoodPlanks)
+		B.box(m, 0.2, 0.9, 3, px - 0.6, 2.1, pz, "#6b4a2a", M.Wood)
+		B.banner(m, CFrame.new(px + 0.72, 2, pz) * CFrame.Angles(0, math.pi / 2, 0), 1.2, 0.9, "#b8322b", P.gold, true)
 	end
 	if t >= 5 then
 		for i = 0, 2 do
@@ -747,8 +761,11 @@ BUILD.hospital = function(m, x, z, w, d, lvl)
 	end
 	amb:PivotTo(CFrame.new(x + w * 0.3, 1.1 + B.lift, z + d * 0.36) * CFrame.Angles(0, math.pi / 2, 0))
 	amb.Parent = m
+	-- canteiro com sebe e bandeira branca (estágio 2+)
 	if t >= 2 then
-		B.tent(m, x - w * 0.34, z + d * 0.33, math.pi / 2)
+		B.box(m, 3.6, 0.8, 1.6, x - w * 0.34, 1.1, z + d * 0.4, P.green, M.Grass)
+		B.ball(m, 1.2, x - w * 0.42, 2.3, z + d * 0.4, "#3f6f3a", M.Grass)
+		B.flag(m, x - w * 0.42, 1.1, z + d * 0.2, 7, "#fbfbf8")
 	end
 end
 
