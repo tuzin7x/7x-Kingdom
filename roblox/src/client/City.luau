@@ -26,6 +26,7 @@ local slotsFolder = Instance.new("Folder")
 slotsFolder.Name = "Edificios"
 slotsFolder.Parent = root
 
+local paradeDot: Frame? = nil -- aviso do desfile liberado (placa da tribuna)
 City.onSlot = nil :: ((string) -> ())?
 City.onCollect = nil :: ((string) -> ())?
 City.onCollected = nil :: ((string, number, Vector3) -> ())? -- recurso, quantidade, posição (ícones voando para o topo)
@@ -369,6 +370,9 @@ end
 
 local natShown: any = nil
 function City.update(s)
+	if paradeDot then
+		paradeDot.Visible = G.paradeReady(s) > 0 and G.sumTroops(s.troops) >= Data.PARADE_MIN
+	end
 	updateStatue(s)
 	updateDecor(s)
 	-- bandeiras da base nas cores da nação escolhida
@@ -643,12 +647,32 @@ local function floatSign(name: string, pos: Vector3, text: string, color: string
 	btn.Parent = b
 	btn.Activated:Connect(onTap)
 	TweenService:Create(b, TweenInfo.new(1.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { StudsOffsetWorldSpace = Vector3.new(0, 7, 0) }):Play()
+	return btn
 end
-floatSign("ParadeSign", Scene.TRIBUNE + Vector3.new(0, 19, 0), "🎺 Desfile", "#8a1f1f", function()
-	if City.onParade then
-		City.onParade()
-	end
-end)
+do
+	local btn = floatSign("ParadeSign", Scene.TRIBUNE + Vector3.new(0, 19, 0), "🎺 Desfile", "#8a1f1f", function()
+		if City.onParade then
+			City.onParade()
+		end
+	end)
+	-- bolinha vermelha quando o desfile do dia está liberado
+	local dot = Instance.new("Frame")
+	dot.Name = "Dot"
+	dot.AnchorPoint = Vector2.new(0.5, 0.5)
+	dot.Position = UDim2.new(1, -2, 0, 2)
+	dot.Size = UDim2.fromOffset(14, 14)
+	dot.BackgroundColor3 = Color3.fromHex("#e0392b")
+	dot.Visible = false
+	local dc = Instance.new("UICorner")
+	dc.CornerRadius = UDim.new(1, 0)
+	dc.Parent = dot
+	local ds = Instance.new("UIStroke")
+	ds.Color = Color3.new(1, 1, 1)
+	ds.Thickness = 1.5
+	ds.Parent = dot
+	dot.Parent = btn
+	paradeDot = dot
+end
 floatSign("MuseumSign", Scene.MUSEUM + Vector3.new(0, 22, 4), "🏛️ Museu", "#5a4a2a", function()
 	if City.onMuseum then
 		City.onMuseum()
