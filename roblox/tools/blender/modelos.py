@@ -64,11 +64,13 @@ def canhao():
 MODELOS = {"tanque": tanque, "torre_castelo": torre_castelo, "canhao": canhao}
 
 # prédios da cidade: cada predios/<grupo>.py tem um dicionário MODELOS com nomes "predio_<tipo>"
-for arq in sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), "predios", "*.py"))):
+# objetos do mapa-múndi: cada mapa/<grupo>.py tem um MODELOS com nomes "mapa_<tipo>"
+AQUI = os.path.dirname(os.path.abspath(__file__))
+for arq in sorted(glob.glob(os.path.join(AQUI, "predios", "*.py")) + glob.glob(os.path.join(AQUI, "mapa", "*.py"))):
     nome = os.path.splitext(os.path.basename(arq))[0]
     if nome.startswith("_"):
         continue
-    spec = importlib.util.spec_from_file_location("predios_" + nome, arq)
+    spec = importlib.util.spec_from_file_location(os.path.basename(os.path.dirname(arq)) + "_" + nome, arq)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     MODELOS.update(mod.MODELOS)

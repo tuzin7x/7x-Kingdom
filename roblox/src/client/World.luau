@@ -13,6 +13,7 @@ local Pets = require(script.Parent:WaitForChild("Pets"))
 local Anim = require(script.Parent:WaitForChild("Anim"))
 local WorldDecor = require(script.Parent:WaitForChild("WorldDecor"))
 local Art = require(script.Parent:WaitForChild("WorldArt"))
+local Models3D = require(script.Parent:WaitForChild("Models3D"))
 local TweenService = game:GetService("TweenService")
 
 local World = {}
@@ -370,7 +371,21 @@ end
 
 local M = Enum.Material
 local KIND = {}
+-- modelo do Blender (quando já foi enviado ao Roblox): centro da base em p, cabendo em "largura" studs.
+-- Devolve true se colocou; senão quem chamou monta as peças por código.
+local function blender(m: Instance, nome: string, p: Vector3, largura: number, rot: number?): boolean
+	local mdl = Models3D.place(nome, CFrame.new(p.X, B.lift, p.Z) * CFrame.Angles(0, rot or 0, 0), largura)
+	if mdl then
+		mdl.Parent = m
+		return true
+	end
+	return false
+end
+World.blender = blender
 KIND.node = function(m, p, o)
+	if blender(m, "mapa_node_" .. tostring(o.res), p, 15) then
+		return
+	end
 	if o.res ~= "gems" then
 		Art.node(m, p, o.res)
 	else
@@ -405,6 +420,11 @@ KIND.mon = function(m, p, o)
 	if G.airOn(o) > 0 and AirFx then
 		AirFx.craters(m, p)
 	end
+	-- modelo do Blender do acampamento inimigo, com a bandeirola vermelha por cima
+	if blender(m, "mapa_mon_" .. kind, p, kind == "colossus" and 18 or 15) then
+		Art.pennant(m, p.X - 6, p.Z - 5.4, 8, "#b3261e")
+		return
+	end
 	-- chão queimado com aro vermelho: inimigo reconhecível de longe
 	Art.threat(m, p, kind == "colossus" and 18 or 15)
 	if kind == "militia" then
@@ -438,6 +458,12 @@ KIND.mon = function(m, p, o)
 end
 -- Trem Blindado (chefão do dia): locomotiva blindada, vagão de artilharia e vagão antiaéreo sobre os trilhos
 KIND.boss = function(m, p, _o)
+	-- trem blindado do Blender (comprido no eixo X), do tamanho do chefão
+	if blender(m, "mapa_boss", p, 72) then
+		local fp = p + Vector3.new(10, 0, -2.4)
+		B.flag(m, fp.X, 13, fp.Z, 5, "#8a2a24")
+		return
+	end
 	local base = CFrame.new(p)
 	local function bx(sx: number, sy: number, sz: number, lx: number, ly: number, lz: number, col: string, mat: Enum.Material?): Part
 		return B.part(m, Vector3.new(sx, sy, sz), base * CFrame.new(lx, ly + sy / 2, lz), col, mat or M.Metal)
@@ -535,6 +561,14 @@ KIND.boss = function(m, p, _o)
 end
 KIND.ai = function(m, p, o)
 	-- nações rivais: castelo na cor da nação, crescendo com o nível
+	local lv = math.clamp(o.lvl or 4, 1, 25)
+	local sz = WT * (2.2 + lv / 25 * 1.2)
+	if blender(m, "mapa_ai", p, sz) then
+		for _, c in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
+			Art.pennant(m, p.X + c[1] * sz * 0.42, p.Z + c[2] * sz * 0.42, 9 + lv * 0.2, o.color or "#c0392b")
+		end
+		return
+	end
 	Art.castle(m, p, math.clamp((o.lvl or 4) * 2, 5, 25), o.color or "#c0392b", false)
 end
 -- Marechal do Reino na Capital: estandartes da aliança no pórtico, tapete vermelho com guarda de
@@ -804,6 +838,22 @@ end
 KIND.fort = function(m, p, o)
 	local size = o.capital and WT * 7 or WT * 4.4
 	local col = o.owner == "you" and "#e9b949" or "#c0392b"
+	-- modelo do Blender: forte ou capital, com bandeirolas na cor do dono nas torres
+	if blender(m, o.capital and "mapa_capital" or "mapa_fort", p, size) then
+		local k = size * 0.46
+		for _, c in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
+			Art.pennant(m, p.X + c[1] * k, p.Z + c[2] * k, o.capital and 16 or 13, col)
+		end
+		if o.capital then
+			B.flag(m, p.X, 30, p.Z, 10, col)
+			capitalRegalia(m, p, size)
+			capitalFame(m, p, size)
+			capitalMonument(m, p, size)
+		else
+			B.flag(m, p.X, 18, p.Z, 7, col)
+		end
+		return
+	end
 	-- muralha alta com ameias, torres de telhado pontudo e portaria (portão para +Z)
 	Art.fortWalls(m, p, size, o.capital and 6 or 5, col, o.capital == true)
 	if o.capital then
