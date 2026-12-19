@@ -414,7 +414,8 @@ function D.vipChest(v: number)
 end
 
 -- ---------- Mapa-múndi ----------
-D.MAP = 72
+D.MAP = 216 -- 3x o mapa antigo de 72 casas
+D.MAP_K = D.MAP / 72 -- escala das distâncias do mapa antigo (anéis de spawn, Fortes, bases)
 D.NODE = {
 	food = { name = "Fazenda Abandonada", rate = 25 },
 	steel = { name = "Ferro-Velho", rate = 22 },
@@ -456,10 +457,10 @@ D.ALLIANCES = {
 -- Capturar dá bônus por TERRITORY_HOURS; depois a posição volta a ficar em disputa.
 D.TERRITORY_HOURS = 2
 D.FORTS = {
-	{ id = "fortN", name = "Forte Norte", dx = 0, dy = -13, lvl = 5, buff = { atk = 0.05 }, buffText = "+5% ataque" },
-	{ id = "fortL", name = "Forte Leste", dx = 13, dy = 0, lvl = 6, buff = { def = 0.05 }, buffText = "+5% defesa" },
-	{ id = "fortS", name = "Forte Sul", dx = 0, dy = 13, lvl = 7, buff = { prod = 0.08 }, buffText = "+8% produção" },
-	{ id = "fortO", name = "Forte Oeste", dx = -13, dy = 0, lvl = 8, buff = { gather = 0.1, march = 0.05 }, buffText = "+10% coleta e +5% marcha" },
+	{ id = "fortN", name = "Forte Norte", dx = 0, dy = -45, lvl = 5, buff = { atk = 0.05 }, buffText = "+5% ataque" },
+	{ id = "fortL", name = "Forte Leste", dx = 45, dy = 0, lvl = 6, buff = { def = 0.05 }, buffText = "+5% defesa" },
+	{ id = "fortS", name = "Forte Sul", dx = 0, dy = 45, lvl = 7, buff = { prod = 0.08 }, buffText = "+8% produção" },
+	{ id = "fortO", name = "Forte Oeste", dx = -45, dy = 0, lvl = 8, buff = { gather = 0.1, march = 0.05 }, buffText = "+10% coleta e +5% marcha" },
 	{ id = "capital", name = "Capital Central", dx = 0, dy = 0, lvl = 12, capital = true,
 		buff = { atk = 0.05, def = 0.05, prod = 0.1, build = 0.1, train = 0.1 }, buffText = "+5% ataque e defesa, +10% produção, construção e treino" },
 }
@@ -1155,7 +1156,7 @@ D.AIRDROP_LOOT = {
 
 -- ---------- Vilarejos do mapa-múndi (reconhecimento aéreo e tributo diário) ----------
 D.VIL_HQ = 4
-D.VIL_MIN_DC = 22 -- distância mínima (em casas) do centro do mapa
+D.VIL_MIN_DC = 66 -- distância mínima (em casas) do centro do mapa
 D.VIL_SEC_PER_TILE = 3 -- voo de reconhecimento: segundos por casa (ida)
 D.VIL_TRAVEL_MIN = 30
 D.VIL_TRAVEL_MAX = 300

@@ -1201,6 +1201,33 @@ local function flagsUpdate(s)
 	end
 end
 
+-- ---------- só monta pontos de coleta e acampamentos perto da câmera (o mapa é grande) ----------
+-- Fortes, Capital, nações rivais, bases e o trem ficam sempre montados.
+local cullAt: Vector3? = nil
+local cullH = 0
+local function camFocus(): (Vector3, number)
+	local ok, cf = pcall(function()
+		return workspace.CurrentCamera.CFrame
+	end)
+	if not ok or typeof(cf) ~= "CFrame" then
+		return O + Vector3.new(Data.MAP * WT / 2, 0, Data.MAP * WT / 2), 200
+	end
+	local lv = cf.LookVector
+	if lv.Y < -0.05 then
+		return cf.Position + lv * (-cf.Position.Y / lv.Y), cf.Position.Y
+	end
+	return cf.Position, cf.Position.Y
+end
+local function cullRadius(h: number): number
+	return math.clamp(h * 2.2, 260, 760)
+end
+local function nearCam(o, f: Vector3, r: number): boolean
+	if o.k ~= "node" and o.k ~= "mon" then
+		return true
+	end
+	local p = World.tilePos(o.x, o.y)
+	return (p.X - f.X) ^ 2 + (p.Z - f.Z) ^ 2 < r * r
+end
 function World.update(s)
 	if not s.world.objs then
 		return
@@ -1231,7 +1258,14 @@ function World.update(s)
 		homeView = { model = m, label = b, text = l, key = homeKey }
 	end
 	local seen = {}
+	local focus, camH = camFocus()
+	cullAt, cullH = focus, camH
+	local rIn = cullRadius(camH)
 	for _, o in s.world.objs do
+		-- longe da câmera: não monta (e desmonta com uma folga, para não piscar na borda)
+		if not nearCam(o, focus, views[o.id] and rIn + 80 or rIn) then
+			continue
+		end
 		seen[o.id] = true
 		local v = views[o.id]
 		local key = objKey(o)
@@ -1504,6 +1538,23 @@ local function lineBetween(line: Part, a: Vector3, b: Vector3)
 end
 
 World.state = nil :: any
+-- câmera andou bastante: monta o que entrou no raio e desmonta o que saiu
+local cullClock = 0
+RunService.Heartbeat:Connect(function(dt: number)
+	cullClock += dt
+	if cullClock < 0.4 then
+		return
+	end
+	cullClock = 0
+	local s = World.state
+	if not s or not root.Parent or not s.world or not s.world.objs or not cullAt then
+		return
+	end
+	local f, h = camFocus()
+	if (f - cullAt).Magnitude > 60 or math.abs(h - cullH) > 40 then
+		World.update(s)
+	end
+end)
 RunService.RenderStepped:Connect(function()
 	local s = World.state
 	if not s or not root.Parent then

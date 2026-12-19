@@ -39,7 +39,7 @@ function G.terrain(seed: number)
 		return terrainCache[seed]
 	end
 	local N, r = Data.MAP, U.rng(seed)
-	local g = 9
+	local g = 15 -- células do ruído: lagos, matas e serras do tamanho certo no mapa grande
 	local pts = {}
 	for i = 0, g + 1 do
 		pts[i] = {}
@@ -79,7 +79,7 @@ function G.terrain(seed: number)
 			-- campos abertos ao redor da Capital e dos Fortes
 			for _, fo in Data.FORTS do
 				local d = math.max(math.abs(x - (c + fo.dx)), math.abs(y - (c + fo.dy)))
-				if d <= (fo.capital and 4 or 2) then
+				if d <= (fo.capital and 5 or 3) then
 					t = 0
 				end
 			end
@@ -192,8 +192,8 @@ function G.migrate(s)
 	s.territory = s.territory or {}
 	s.unread = s.unread or 0
 	s.uid = s.uid or 0
-	if s.world and s.world.seed ~= Data.KINGDOM_SEED then
-		-- o mundo agora é compartilhado: devolve as marchas e recria o mapa no continente comum
+	if s.world and (s.world.seed ~= Data.KINGDOM_SEED or (s.world.n or 72) ~= Data.MAP) then
+		-- mundo compartilhado ou mapa de outro tamanho: devolve as marchas e recria o mapa no continente comum
 		for _, m in s.marches or {} do
 			for k, n in m.troops do
 				s.troops[k] = (s.troops[k] or 0) + n
@@ -1444,7 +1444,8 @@ local function randSpot(s, minD: number, maxD: number)
 end
 G.randSpot = randSpot
 local function spawnNode(s)
-	local p = randSpot(s, 5, 34)
+	local K = Data.MAP_K
+	local p = randSpot(s, 5 * K, 34 * K)
 	if not p then
 		return
 	end
@@ -1452,25 +1453,26 @@ local function spawnNode(s)
 	local d = math.sqrt((p.x - c) ^ 2 + (p.y - c) ^ 2)
 	local res = pick({ "food", "food", "steel", "steel", "oil", "gold" })
 	-- anel interno (perto da Capital) tem os recursos mais ricos
-	local lvl = math.clamp(math.floor(7 - d / 6 + rnd(-1, 1) + 0.5), 1, 6)
+	local lvl = math.clamp(math.floor(7 - d / (6 * K) + rnd(-1, 1) + 0.5), 1, 6)
 	table.insert(s.world.objs, { id = s.seq, k = "node", res = res, lvl = lvl, x = p.x, y = p.y, amt = 3000 * lvl + rint(0, 1000), busy = 0 })
 	s.seq += 1
 end
 local function spawnMonster(s)
-	local p = randSpot(s, 5, 34)
+	local K = Data.MAP_K
+	local p = randSpot(s, 5 * K, 34 * K)
 	if not p then
 		return
 	end
 	local c = Data.MAP / 2
 	local d = math.sqrt((p.x - c) ^ 2 + (p.y - c) ^ 2)
-	local lvl = math.clamp(math.floor(13 - d / 2.8 + rnd(-1.5, 1.5) + 0.5), 1, 12)
+	local lvl = math.clamp(math.floor(13 - d / (2.8 * K) + rnd(-1.5, 1.5) + 0.5), 1, 12)
 	table.insert(s.world.objs, { id = s.seq, k = "mon", lvl = lvl, x = p.x, y = p.y })
 	s.seq += 1
 end
 
 function genWorld(s, seed: number, uid: number?)
 	local c = Data.MAP / 2
-	local w = { seed = seed, objs = {}, home = { x = c, y = c } }
+	local w = { seed = seed, objs = {}, home = { x = c, y = c }, n = Data.MAP }
 	s.world = w
 	G.terrain(seed)
 	-- Capital e Fortes (posições fixas em volta do centro)
@@ -1484,7 +1486,7 @@ function genWorld(s, seed: number, uid: number?)
 	w.home = { x = -99, y = -99 }
 	for i = 0, 40 do
 		local a = a0 + i * 0.4
-		local d = 22 + ((i + (uid or 0)) % 9)
+		local d = (22 + ((i + (uid or 0)) % 9)) * Data.MAP_K
 		local x, y = math.floor(c + math.cos(a) * d + 0.5), math.floor(c + math.sin(a) * d + 0.5)
 		local ok = true
 		for dx = -2, 2 do
@@ -1500,12 +1502,12 @@ function genWorld(s, seed: number, uid: number?)
 		end
 	end
 	if w.home.x < 0 then
-		w.home = { x = math.floor(c + math.cos(a0) * 22), y = math.floor(c + math.sin(a0) * 22) }
+		w.home = { x = math.floor(c + math.cos(a0) * 22 * Data.MAP_K), y = math.floor(c + math.sin(a0) * 22 * Data.MAP_K) }
 	end
 	-- nações rivais
 	for i = 1, 6 do
 		local ang = i / 6 * math.pi * 2 + rnd(-0.3, 0.3)
-		local dist = rnd(17, 30)
+		local dist = rnd(17, 30) * Data.MAP_K
 		local p = freeSpot(s, math.floor(c + math.cos(ang) * dist + 0.5), math.floor(c + math.sin(ang) * dist + 0.5))
 		if p then
 			local lvl = rint(3, 8)
@@ -1513,10 +1515,11 @@ function genWorld(s, seed: number, uid: number?)
 			s.seq += 1
 		end
 	end
-	for _ = 1, 100 do
+	-- o mapa tem 9x a área do antigo: mais pontos e acampamentos (o cliente só monta os perto da câmera)
+	for _ = 1, 420 do
 		spawnNode(s)
 	end
-	for _ = 1, 46 do
+	for _ = 1, 190 do
 		spawnMonster(s)
 	end
 	return w
@@ -1598,7 +1601,8 @@ function G.bossSpot(s, day: number)
 		end
 		return true
 	end
-	for d = 9, 30 do
+	for dd = 9, 30 do
+		local d = dd * Data.MAP_K
 		for k = 0, 15 do
 			local aa = a + k * 0.39
 			local x, y = math.floor(c + math.cos(aa) * d + 0.5), math.floor(c + math.sin(aa) * d + 0.5)
@@ -1607,7 +1611,7 @@ function G.bossSpot(s, day: number)
 			end
 		end
 	end
-	return math.floor(c + math.cos(a) * 9 + 0.5), math.floor(c + math.sin(a) * 9 + 0.5)
+	return math.floor(c + math.cos(a) * 9 * Data.MAP_K + 0.5), math.floor(c + math.sin(a) * 9 * Data.MAP_K + 0.5)
 end
 -- o trem do dia no mapa (troca à meia-noite UTC)
 function G.bossEnsure(s)
@@ -2214,7 +2218,7 @@ function G.card(s)
 		ar = G.arenaCard(s),
 		bs = (s.boss and s.boss.day == G.dayNum() and s.boss.dmg > 0) and { d = s.boss.day, v = s.boss.dmg } or false,
 		base = G.baseLayout(s),
-		nat = s.nation or false,
+		nat = s.nation or false, n = Data.MAP,
 	}
 end
 -- coloca no seu mapa as bases de outros jogadores (lista de cartões)
@@ -2237,9 +2241,11 @@ function G.setRivals(s, cards)
 				s.seq += 1
 				s._rid[key] = id
 			end
-			local p = { x = c.x, y = c.y }
+			-- cartas de bases salvas no mapa antigo (72 casas): leva a posição para a escala atual
+			local kk = Data.MAP / (c.n or 72)
+			local p = { x = math.floor(c.x * kk + 0.5), y = math.floor(c.y * kk + 0.5) }
 			if occupied(s, p.x, p.y) or not G.walkable(s.world.seed, p.x, p.y) then
-				p = freeSpot(s, c.x, c.y) or p
+				p = freeSpot(s, p.x, p.y) or p
 			end
 			n += 1
 			keep[key] = true

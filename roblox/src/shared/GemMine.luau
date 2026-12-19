@@ -14,13 +14,14 @@ return function(G: any)
 	end
 	-- coloca uma jazida nova (mais perto da Capital = mais rica)
 	function G.spawnGemNode(s): boolean
-		local p = G.randSpot(s, 7, 30)
+		local K = Data.MAP_K
+		local p = G.randSpot(s, 7 * K, 30 * K)
 		if not p then
 			return false
 		end
 		local c = Data.MAP / 2
 		local d = math.sqrt((p.x - c) ^ 2 + (p.y - c) ^ 2)
-		local lvl = d < 14 and 3 or (d < 22 and 2 or 1)
+		local lvl = d < 14 * K and 3 or (d < 22 * K and 2 or 1)
 		table.insert(s.world.objs, { id = s.seq, k = "node", res = "gems", lvl = lvl, x = p.x, y = p.y, amt = Data.gemNodeAmt(lvl), busy = 0 })
 		s.seq += 1
 		s.worldVer = (s.worldVer or 0) + 1
