@@ -26,9 +26,11 @@ playerGui.ScreenOrientation = Enum.ScreenOrientation.LandscapeSensor
 
 local Net = require(script.Parent:WaitForChild("Net"))
 local Cam = require(script.Parent:WaitForChild("Cam"))
+local Sfx = require(script.Parent:WaitForChild("Sfx"))
 local City = require(script.Parent:WaitForChild("City"))
 local World = require(script.Parent:WaitForChild("World"))
 local UI = script.Parent:WaitForChild("UI")
+local K = require(UI:WaitForChild("Kit"))
 local Hud = require(UI:WaitForChild("Hud"))
 local Panels = require(UI:WaitForChild("Panels"))
 local Shop = require(UI:WaitForChild("Shop"))
@@ -57,6 +59,10 @@ Hud.init()
 Panels.init(Hud.root)
 Guide.init()
 Net.onToast = Hud.toast
+Net.onAct = Sfx.onAct
+K.onPress = function()
+	Sfx.play("click")
+end
 
 local view = "city"
 local function setView(v: string)
@@ -65,6 +71,7 @@ local function setView(v: string)
 	World.setVisible(v == "world")
 	Cam.set(v)
 	Hud.setView(v)
+	Sfx.music(v)
 	if v == "world" and Net.s then
 		local h = Net.s.world.home
 		Cam.focus(World.tilePos(h.x, h.y), true)
@@ -215,7 +222,13 @@ end
 -- ---------- estado vindo do servidor ----------
 local first = true
 local storyShownFor = 0
+local lastIncoming = 0
 Net.on(function(s, events)
+	Sfx.apply(s.settings)
+	if #s.incoming > lastIncoming then
+		Sfx.play("alarm")
+	end
+	lastIncoming = #s.incoming
 	World.state = s
 	City.update(s)
 	World.update(s)
@@ -226,6 +239,10 @@ Net.on(function(s, events)
 	if events then
 		for _, e in events do
 			Hud.toast(e.msg, e.kind)
+		end
+		local last = events[#events]
+		if last then
+			Sfx.play(last.kind == "bad" and "bad" or (last.kind == "good" and "good" or "tab"))
 		end
 	end
 	if first then

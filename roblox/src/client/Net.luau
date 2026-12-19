@@ -9,6 +9,7 @@ Net.rank = nil :: any
 Net.evRank = nil :: any
 Net.listeners = {} :: { (any, any?) -> () }
 Net.onToast = nil :: ((string, string?) -> ())?
+Net.onAct = nil :: ((string) -> ())? -- ação aceita pelo servidor (para tocar som)
 
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local ActionRF = remotes:WaitForChild("Action") :: RemoteFunction
@@ -69,6 +70,9 @@ function Net.act(name: string, args: { [string]: any }?): (boolean, any)
 	if err then
 		toast(err, "bad")
 		return false, nil
+	end
+	if Net.onAct then
+		Net.onAct(name)
 	end
 	return true, res
 end

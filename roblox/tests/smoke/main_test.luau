@@ -3,6 +3,9 @@
 local RunService = game:GetService("RunService")
 local UIS = game:GetService("UserInputService")
 
+-- música com IDs de teste (no jogo real ficam vazios até o dono escolher as faixas)
+local Sfx = require(scripts["Client/Sfx"])
+Sfx.MUSIC.city, Sfx.MUSIC.world = "rbxassetid://1", "rbxassetid://2"
 -- roda o LocalScript principal
 local ok, e = pcall(loaders["Client/Main"])
 if not ok then
@@ -14,6 +17,13 @@ local City = require(scripts["Client/City"])
 local World = require(scripts["Client/World"])
 local Hud = require(scripts["Client/UI/Hud"])
 local Panels = require(scripts["Client/UI/Panels"])
+
+-- liga e desliga som e música
+for _, v in { false, true } do
+	Net.act("setting", { key = "music", value = v })
+	Net.act("setting", { key = "sound", value = v })
+end
+Sfx.play("boom")
 
 local function frames(n)
 	for _ = 1, n do

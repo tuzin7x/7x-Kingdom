@@ -6360,9 +6360,11 @@ playerGui.ScreenOrientation = Enum.ScreenOrientation.LandscapeSensor
 
 local Net = require(script.Parent:WaitForChild("Net"))
 local Cam = require(script.Parent:WaitForChild("Cam"))
+local Sfx = require(script.Parent:WaitForChild("Sfx"))
 local City = require(script.Parent:WaitForChild("City"))
 local World = require(script.Parent:WaitForChild("World"))
 local UI = script.Parent:WaitForChild("UI")
+local K = require(UI:WaitForChild("Kit"))
 local Hud = require(UI:WaitForChild("Hud"))
 local Panels = require(UI:WaitForChild("Panels"))
 local Shop = require(UI:WaitForChild("Shop"))
@@ -6391,6 +6393,10 @@ Hud.init()
 Panels.init(Hud.root)
 Guide.init()
 Net.onToast = Hud.toast
+Net.onAct = Sfx.onAct
+K.onPress = function()
+	Sfx.play("click")
+end
 
 local view = "city"
 local function setView(v: string)
@@ -6399,6 +6405,7 @@ local function setView(v: string)
 	World.setVisible(v == "world")
 	Cam.set(v)
 	Hud.setView(v)
+	Sfx.music(v)
 	if v == "world" and Net.s then
 		local h = Net.s.world.home
 		Cam.focus(World.tilePos(h.x, h.y), true)
@@ -6549,7 +6556,13 @@ end
 -- ---------- estado vindo do servidor ----------
 local first = true
 local storyShownFor = 0
+local lastIncoming = 0
 Net.on(function(s, events)
+	Sfx.apply(s.settings)
+	if #s.incoming > lastIncoming then
+		Sfx.play("alarm")
+	end
+	lastIncoming = #s.incoming
 	World.state = s
 	City.update(s)
 	World.update(s)
@@ -6560,6 +6573,10 @@ Net.on(function(s, events)
 	if events then
 		for _, e in events do
 			Hud.toast(e.msg, e.kind)
+		end
+		local last = events[#events]
+		if last then
+			Sfx.play(last.kind == "bad" and "bad" or (last.kind == "good" and "good" or "tab"))
 		end
 	end
 	if first then
@@ -6618,6 +6635,7 @@ Net.rank = nil :: any
 Net.evRank = nil :: any
 Net.listeners = {} :: { (any, any?) -> () }
 Net.onToast = nil :: ((string, string?) -> ())?
+Net.onAct = nil :: ((string) -> ())? -- ação aceita pelo servidor (para tocar som)
 
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local ActionRF = remotes:WaitForChild("Action") :: RemoteFunction
@@ -6679,6 +6697,9 @@ function Net.act(name: string, args: { [string]: any }?): (boolean, any)
 		toast(err, "bad")
 		return false, nil
 	end
+	if Net.onAct then
+		Net.onAct(name)
+	end
 	return true, res
 end
 
@@ -6721,11 +6742,175 @@ return Net
 ]]></string>
           </Properties>
         </Item>
-        <Item class="Folder" referent="23">
+        <Item class="ModuleScript" referent="23">
+          <Properties>
+            <string name="Name">Sfx</string>
+            <string name="Source"><![CDATA[-- 7x Kingdom — efeitos sonoros e música
+-- Os efeitos usam só sons que já vêm dentro do Roblox (rbxasset://sounds/...), então funcionam sem enviar áudio.
+-- A música é opcional: escolha faixas na Creator Store (Áudio → Música; as faixas licenciadas pelo próprio
+-- Roblox podem ser usadas em qualquer jogo) e cole o ID abaixo, por exemplo "rbxassetid://1234567890".
+-- Sem ID, o jogo fica só com os efeitos.
+local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
+
+local Sfx = {}
+
+Sfx.MUSIC = {
+	city = "", -- base (tema calmo)
+	world = "", -- mapa-múndi (tema de marcha)
+	battle = "", -- tela de batalha/ataque em grupo (opcional)
+}
+
+-- nome → { som, volume, velocidade (tom) }
+local LIB = {
+	click = { "rbxasset://sounds/clickfast.wav", 0.35, 1.1 },
+	tab = { "rbxasset://sounds/switch.wav", 0.3, 1.2 },
+	open = { "rbxasset://sounds/switch.wav", 0.25, 0.9 },
+	coin = { "rbxasset://sounds/electronicpingshort.wav", 0.35, 1.35 },
+	good = { "rbxasset://sounds/electronicpingshort.wav", 0.4, 1 },
+	bad = { "rbxasset://sounds/collide.wav", 0.35, 0.7 },
+	build = { "rbxasset://sounds/snap.wav", 0.5, 0.8 },
+	drill = { "rbxasset://sounds/action_footsteps_plastic.mp3", 0.5, 1.4 },
+	march = { "rbxasset://sounds/unsheath.wav", 0.45, 0.9 },
+	cannon = { "rbxasset://sounds/Rocket shot.wav", 0.45, 0.8 },
+	boom = { "rbxasset://sounds/collide.wav", 0.6, 0.5 },
+	fanfare = { "rbxasset://sounds/victory.wav", 0.45, 1 },
+	reward = { "rbxasset://sounds/electronicpingshort.wav", 0.45, 1.6 },
+	alarm = { "rbxasset://sounds/switch.wav", 0.6, 0.6 },
+}
+
+-- som que cada ação bem-sucedida faz
+local ON_ACT = {
+	build = "build", collect = "coin", collectAll = "coin", train = "drill", heal = "good", research = "good",
+	march = "march", recruit = "fanfare", campaign = "cannon", buyItem = "coin", useItem = "good",
+	claimQuest = "reward", claimDaily = "reward", claimDailyChest = "reward", claimAch = "fanfare", claimEvent = "fanfare",
+	claimMail = "reward", claimAllMail = "reward", claimGift = "reward", claimLogin = "reward", claimVipChest = "reward",
+	speedItem = "good", speedGems = "good", freeFinish = "good", heroXp = "good", starUp = "fanfare", talent = "good", equip = "build", recall = "march",
+	askHelp = "tab", joinAlliance = "fanfare",
+}
+
+local folder = Instance.new("SoundGroup")
+folder.Name = "Efeitos"
+folder.Volume = 1
+folder.Parent = SoundService
+local musicGroup = Instance.new("SoundGroup")
+musicGroup.Name = "Musica"
+musicGroup.Volume = 0.5
+musicGroup.Parent = SoundService
+
+Sfx.enabled = true
+Sfx.musicOn = true
+local pool: { [string]: Sound } = {}
+local lastAt: { [string]: number } = {}
+
+local function get(name: string): Sound?
+	local def = LIB[name]
+	if not def then
+		return nil
+	end
+	local s = pool[name]
+	if not s then
+		s = Instance.new("Sound")
+		s.Name = name
+		s.SoundId = def[1]
+		s.Volume = def[2]
+		s.PlaybackSpeed = def[3]
+		s.SoundGroup = folder
+		s.Parent = folder
+		pool[name] = s
+	end
+	return s
+end
+
+function Sfx.play(name: string)
+	if not Sfx.enabled then
+		return
+	end
+	-- evita metralhar o mesmo som
+	local t = os.clock()
+	if lastAt[name] and t - lastAt[name] < 0.06 then
+		return
+	end
+	lastAt[name] = t
+	local s = get(name)
+	if s then
+		-- leve variação de tom para não cansar
+		local def = LIB[name]
+		s.PlaybackSpeed = def[3] * (0.95 + math.random() * 0.1)
+		s.TimePosition = 0
+		s:Play()
+	end
+end
+
+function Sfx.onAct(name: string)
+	local snd = ON_ACT[name]
+	if snd then
+		Sfx.play(snd)
+	end
+end
+
+-- ---------- música ----------
+local current: Sound? = nil
+local currentKey = ""
+function Sfx.music(key: string)
+	if key == currentKey then
+		return
+	end
+	currentKey = key
+	local old = current
+	if old then
+		local tw = TweenService:Create(old, TweenInfo.new(1.2), { Volume = 0 })
+		tw:Play()
+		task.delay(1.3, function()
+			old:Destroy()
+		end)
+	end
+	current = nil
+	local id = Sfx.MUSIC[key]
+	if not id or id == "" or not Sfx.musicOn then
+		return
+	end
+	local s = Instance.new("Sound")
+	s.Name = "Musica_" .. key
+	s.SoundId = id
+	s.Looped = true
+	s.Volume = 0
+	s.SoundGroup = musicGroup
+	s.Parent = musicGroup
+	s:Play()
+	TweenService:Create(s, TweenInfo.new(2), { Volume = 0.6 }):Play()
+	current = s
+end
+
+-- aplica as configurações salvas do jogador
+function Sfx.apply(settings)
+	if not settings then
+		return
+	end
+	Sfx.enabled = settings.sound ~= false
+	local m = settings.music ~= false
+	if m ~= Sfx.musicOn then
+		Sfx.musicOn = m
+		local k = currentKey
+		currentKey = ""
+		if m then
+			Sfx.music(k)
+		else
+			Sfx.music("")
+			currentKey = k
+		end
+	end
+end
+
+return Sfx
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="Folder" referent="24">
           <Properties>
             <string name="Name">UI</string>
           </Properties>
-          <Item class="ModuleScript" referent="24">
+          <Item class="ModuleScript" referent="25">
             <Properties>
               <string name="Name">Ally</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — painel da aliança de jogadores: geral, membros, ajuda, chat e ataque em grupo
@@ -7147,7 +7332,7 @@ return A
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="25">
+          <Item class="ModuleScript" referent="26">
             <Properties>
               <string name="Name">Guide</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — tutorial: seta que mostra onde tocar para cumprir cada missão inicial
@@ -7367,7 +7552,7 @@ return Guide
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="26">
+          <Item class="ModuleScript" referent="27">
             <Properties>
               <string name="Name">Hud</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — HUD: perfil, recursos, filas, missão, atalhos (Loja, Ofertas, VIP, Campanha, Login), menu e avisos
@@ -7748,7 +7933,7 @@ return H
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="27">
+          <Item class="ModuleScript" referent="28">
             <Properties>
               <string name="Name">Kit</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — kit de interface (cores, fontes e componentes reutilizáveis)
@@ -7780,6 +7965,7 @@ K.BOLD = Enum.Font.BuilderSansBold
 
 -- registro de alvos do tutorial (nome → GuiObject)
 K.tags = {}
+K.onPress = nil :: ((GuiButton) -> ())? -- som/animação ao apertar botões
 function K.tag(name: string, obj: any): any
 	K.tags[name] = obj
 	return obj
@@ -7893,6 +8079,9 @@ function K.button(parent: Instance?, text: string, style: string?, onClick: (() 
 			if busy then
 				return
 			end
+			if K.onPress then
+				K.onPress(b)
+			end
 			busy = true
 			task.spawn(function()
 				onClick()
@@ -7982,7 +8171,7 @@ return K
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="28">
+          <Item class="ModuleScript" referent="29">
             <Properties>
               <string name="Name">Missions</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — missões (principal, diárias, conquistas), correio e ranking
@@ -8230,7 +8419,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="29">
+          <Item class="ModuleScript" referent="30">
             <Properties>
               <string name="Name">Panels</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — painéis (janela central com rolagem) de todas as telas do jogo
@@ -9319,7 +9508,7 @@ function P.profilePanel(c, s)
 	end
 	local sc = K.card(c)
 	K.h(sc, "Configurações", 17)
-	for _, opt in { { "music", "Música" }, { "tutorial", "Seta do tutorial" } } do
+	for _, opt in { { "sound", "Efeitos sonoros" }, { "music", "Música" }, { "tutorial", "Seta do tutorial" } } do
 		local on = s.settings[opt[1]]
 		K.button(sc, opt[2] .. ": " .. (on and "ligado" or "desligado"), on and "green" or "ghost", function()
 			act("setting", { key = opt[1], value = not on })
@@ -9334,7 +9523,7 @@ return P
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="30">
+          <Item class="ModuleScript" referent="31">
             <Properties>
               <string name="Name">Portrait</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — retratos estilizados dos comandantes, feitos só com Frames
@@ -9486,7 +9675,7 @@ return P
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="31">
+          <Item class="ModuleScript" referent="32">
             <Properties>
               <string name="Name">Shop</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Loja (Robux): Diamantes, Ofertas do QG, VIP 0–15 e Campanha do Deserto (Lawrence)
@@ -9697,7 +9886,7 @@ return S
             </Properties>
           </Item>
         </Item>
-        <Item class="ModuleScript" referent="32">
+        <Item class="ModuleScript" referent="33">
           <Properties>
             <string name="Name">World</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — mapa-múndi 3D (Capital Central, 4 Fortes, nações rivais, recursos, inimigos e marchas)
@@ -10152,7 +10341,7 @@ return World
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="33">
+  <Item class="Workspace" referent="34">
     <Properties>
       <string name="Name">Workspace</string>
       <float name="Gravity">196.2</float>

@@ -27,6 +27,7 @@ K.BOLD = Enum.Font.BuilderSansBold
 
 -- registro de alvos do tutorial (nome → GuiObject)
 K.tags = {}
+K.onPress = nil :: ((GuiButton) -> ())? -- som/animação ao apertar botões
 function K.tag(name: string, obj: any): any
 	K.tags[name] = obj
 	return obj
@@ -139,6 +140,9 @@ function K.button(parent: Instance?, text: string, style: string?, onClick: (() 
 		b.Activated:Connect(function()
 			if busy then
 				return
+			end
+			if K.onPress then
+				K.onPress(b)
 			end
 			busy = true
 			task.spawn(function()
