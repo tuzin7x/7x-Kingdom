@@ -178,7 +178,11 @@ function build(node, parentEl, parentLayout) {
     t.style.alignItems = { Top: 'flex-start', Center: 'center', Bottom: 'flex-end' }[p.TextYAlignment || 'Center'];
     t.style.textAlign = (p.TextXAlignment || 'Center').toLowerCase();
     let fs = p.TextSize || 14;
-    if (p.TextScaled) fs = Math.max(8, (size[3] || 20) * 0.75);
+    const tsc = find(node, 'UITextSizeConstraint');
+    if (p.TextScaled) {
+      fs = Math.max(8, (size[3] || 20) * 0.75);
+      if (tsc) { fs = Math.min(fs, tsc.p.MaxTextSize || 100); t.dataset.fit = tsc.p.MinTextSize || 1; }
+    }
     t.style.fontSize = fs + 'px';
     const font = p.Font || 'BuilderSans';
     t.style.fontFamily = FONTS[font] || FONTS.BuilderSans;
@@ -231,6 +235,11 @@ function render(data) {
     layer.style.cssText = `left:0;top:0;width:${data.w}px;height:${data.h}px;z-index:${(sg.p.DisplayOrder || 0) + 1};`;
     stage.appendChild(layer);
     for (const k of sg.k) build(k, layer, null);
+  }
+  // TextScaled com UITextSizeConstraint: diminui até caber, como o Roblox faz
+  for (const t of stage.querySelectorAll('[data-fit]')) {
+    let fs = parseFloat(t.style.fontSize), min = parseFloat(t.dataset.fit);
+    while (fs > min && (t.scrollHeight > t.clientHeight + 1 || t.scrollWidth > t.clientWidth + 1)) { fs -= 0.5; t.style.fontSize = fs + 'px'; }
   }
 }
 window.render = render;

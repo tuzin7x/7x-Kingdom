@@ -1777,31 +1777,78 @@ function P.opsPanel(c, s, st)
 	K.label(c, string.format("Chance = %s / %s / %s pela dificuldade + %s por raridade + %s por estrela + %s por nível (entre %s e %s). Na falha, a equipe volta com um quarto do ouro.", pct(Data.OPS_BASE[1]), pct(Data.OPS_BASE[2]), pct(Data.OPS_BASE[3]), pct(Data.OPS_RAR), pct(Data.OPS_STAR), pct(Data.OPS_LVL), pct(Data.OPS_MIN), pct(Data.OPS_MAX)), 12, { TextColor3 = K.C.dim })
 end
 
--- Central de Atividades: todos os sistemas da base num lugar, com status e bolinha
+-- Central de Atividades: todos os sistemas da base num lugar, com status e bolinha.
+-- Ordem: prontas primeiro, depois as abertas e por fim as bloqueadas (cartões menores).
 function P.hubPanel(c, s)
-	K.label(c, "Tudo o que a sua base oferece, num lugar só. A bolinha vermelha mostra onde há algo para fazer.", 14, { TextColor3 = K.C.khaki })
-	local grid = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
-	K.new("UIGridLayout", { CellSize = UDim2.new(0.2, -7, 0, 150), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }, grid)
-	for i, a in G.activities(s) do
-		local cell = K.new("TextButton", { BackgroundColor3 = a.open and Color3.fromHex("#2a3222") or Color3.fromHex("#1e2218"), Text = "", AutoButtonColor = a.open, LayoutOrder = i }, grid)
-		K.corner(cell, 12)
-		K.stroke(cell, a.ready and K.C.gold or K.C.khaki, a.ready and 2.5 or 1.2, a.open and 0 or 0.6)
-		K.tag("btn:hub-" .. a.id, cell)
-		K.new("TextLabel", { Position = UDim2.new(0, 0, 0, 10), Size = UDim2.new(1, 0, 0, 52), BackgroundTransparency = 1, Text = a.ic, TextSize = 44, TextTransparency = a.open and 0 or 0.55 }, cell)
-		K.new("TextLabel", { Position = UDim2.new(0, 6, 0, 66), Size = UDim2.new(1, -12, 0, 40), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 15, TextWrapped = true, TextColor3 = a.open and K.C.paper or K.C.dim, Text = a.name }, cell)
-		K.new("TextLabel", { Position = UDim2.new(0, 6, 0, 108), Size = UDim2.new(1, -12, 0, 34), BackgroundTransparency = 1, Font = K.BODY, TextSize = 12, TextWrapped = true, TextColor3 = a.open and (a.ready and K.C.gold or K.C.khaki) or K.C.dim, Text = a.open and a.text or ("🔒 Libera no QG " .. a.hq) }, cell)
-		if a.ready then
-			local dot = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -10, 0, 10), Size = UDim2.fromOffset(16, 16), BackgroundColor3 = K.C.red, ZIndex = 3 }, cell)
-			K.round(dot)
-			K.stroke(dot, K.C.paper, 1.5, 0)
+	local ready, open, locked = {}, {}, {}
+	for _, a in G.activities(s) do
+		table.insert(if not a.open then locked elseif a.ready then ready else open, a)
+	end
+	table.sort(locked, function(x, y)
+		if x.hq ~= y.hq then
+			return x.hq < y.hq
 		end
-		if a.open then
-			cell.Activated:Connect(function()
-				if P.hooks.go then
-					P.hooks.go(a.id)
-				end
-			end)
+		return x.name < y.name
+	end)
+	local sum = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 30) })
+	K.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), VerticalAlignment = Enum.VerticalAlignment.Center }, sum)
+	local function chip(txt: string, col: Color3)
+		local f = K.new("TextLabel", { BackgroundColor3 = col, BackgroundTransparency = 0.15, Size = UDim2.fromOffset(0, 28), AutomaticSize = Enum.AutomaticSize.X, Font = K.BOLD, TextSize = 14, TextColor3 = K.C.paper, Text = "  " .. txt .. "  ", RichText = true }, sum)
+		K.corner(f, 14)
+	end
+	chip("⚡ " .. #ready .. " para fazer agora", if #ready > 0 then K.C.red else Color3.fromHex("#3a4030"))
+	chip("✅ " .. #open .. " em andamento", Color3.fromHex("#3a4a2e"))
+	if #locked > 0 then
+		chip("🔒 " .. #locked .. " a liberar", Color3.fromHex("#2a2e26"))
+	end
+	local function head(txt: string)
+		K.label(c, txt, 15, { Font = K.BOLD, TextColor3 = K.C.gold })
+	end
+	local function grid(list, small: boolean)
+		local g = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
+		K.new("UIGridLayout", { CellSize = if small then UDim2.new(1 / 7, -7, 0, 92) else UDim2.new(1 / 6, -7, 0, 132), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }, g)
+		for i, a in list do
+			local cell = K.new("TextButton", { BackgroundColor3 = a.open and Color3.fromHex("#2a3222") or Color3.fromHex("#1e2218"), Text = "", AutoButtonColor = a.open, LayoutOrder = i }, g)
+			K.corner(cell, 12)
+			K.stroke(cell, a.ready and K.C.gold or K.C.khaki, a.ready and 2.5 or 1.2, a.open and 0 or 0.6)
+			K.tag("btn:hub-" .. a.id, cell)
+			if small then
+				K.new("TextLabel", { Position = UDim2.new(0, 0, 0, 6), Size = UDim2.new(1, 0, 0, 34), BackgroundTransparency = 1, Text = a.ic, TextSize = 28, TextTransparency = 0.5 }, cell)
+				K.new("TextLabel", { Position = UDim2.new(0, 4, 0, 40), Size = UDim2.new(1, -8, 0, 30), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 12, TextWrapped = true, TextColor3 = K.C.dim, Text = a.name }, cell)
+				K.new("TextLabel", { Position = UDim2.new(0, 4, 0, 70), Size = UDim2.new(1, -8, 0, 18), BackgroundTransparency = 1, Font = K.BODY, TextSize = 11, TextColor3 = K.C.khaki, Text = "🔒 QG " .. a.hq }, cell)
+			else
+				local disc = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8), Size = UDim2.fromOffset(50, 50), BackgroundColor3 = if a.ready then K.C.gold else K.C.paper, BackgroundTransparency = if a.ready then 0.7 else 0.85 }, cell)
+				K.round(disc)
+				K.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = a.ic, TextSize = 34 }, disc)
+				K.new("TextLabel", { Position = UDim2.new(0, 5, 0, 60), Size = UDim2.new(1, -10, 0, 36), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 14, TextWrapped = true, TextColor3 = K.C.paper, Text = a.name }, cell)
+				local st = K.new("TextLabel", { Position = UDim2.new(0, 5, 0, 96), Size = UDim2.new(1, -10, 0, 32), BackgroundTransparency = 1, Font = K.BODY, TextScaled = true, TextWrapped = true, TextColor3 = a.ready and K.C.gold or K.C.khaki, Text = a.text }, cell)
+				K.new("UITextSizeConstraint", { MaxTextSize = 12, MinTextSize = 8 }, st)
+			end
+			if a.ready then
+				local dot = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -10, 0, 10), Size = UDim2.fromOffset(16, 16), BackgroundColor3 = K.C.red, ZIndex = 3 }, cell)
+				K.round(dot)
+				K.stroke(dot, K.C.paper, 1.5, 0)
+			end
+			if a.open then
+				cell.Activated:Connect(function()
+					if P.hooks.go then
+						P.hooks.go(a.id)
+					end
+				end)
+			end
 		end
+	end
+	if #ready > 0 then
+		head("⚡ Prontas para agora")
+		grid(ready, false)
+	end
+	if #open > 0 then
+		head("✅ Em andamento")
+		grid(open, false)
+	end
+	if #locked > 0 then
+		head("🔒 Próximas liberações (suba o QG)")
+		grid(locked, true)
 	end
 end
 
