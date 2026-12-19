@@ -52,11 +52,12 @@ end
 local function push()
 	local snap = {}
 	for k, v in s do
-		if k ~= "receipts" and k ~= "_ev" then
+		if k ~= "receipts" and k ~= "_ev" and k ~= "_out" and k ~= "_rid" then
 			snap[k] = v
 		end
 	end
 	snap = netcopy(snap, "s")
+	snap.rank = { list = { { uid = 9, name = "Rival", power = 123456, tag = "ABC" }, { uid = 0, name = s.name, power = 1000, tag = "" } }, me = 2 }
 	snap.serverTime = os.time()
 	snap.studio = true
 	snap.saving = false

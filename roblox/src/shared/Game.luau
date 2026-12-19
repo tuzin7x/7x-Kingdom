@@ -106,7 +106,7 @@ G.newHero = newHero
 
 local genWorld -- definido abaixo
 
-function G.newState(name: string?)
+function G.newState(name: string?, uid: number?)
 	local t = G.now()
 	local s = {
 		v = 2, name = name or "Comandante", created = t, last = t,
@@ -126,7 +126,8 @@ function G.newState(name: string?)
 	s.b.farm1.acc = 400
 	s.b.steel1.acc = 400
 	G.migrate(s)
-	s.world = genWorld(s, math.random(1, 2 ^ 30))
+	s.uid = uid or 0
+	s.world = genWorld(s, Data.KINGDOM_SEED, uid)
 	return s
 end
 
@@ -149,11 +150,133 @@ function G.migrate(s)
 	s.gear = s.gear or {}
 	s.territory = s.territory or {}
 	s.unread = s.unread or 0
+	s.uid = s.uid or 0
+	if s.world and s.world.seed ~= Data.KINGDOM_SEED then
+		-- o mundo agora é compartilhado: devolve as marchas e recria o mapa no continente comum
+		for _, m in s.marches or {} do
+			for k, n in m.troops do
+				s.troops[k] = (s.troops[k] or 0) + n
+			end
+		end
+		s.marches, s.incoming, s.territory = {}, {}, {}
+		genWorld(s, Data.KINGDOM_SEED, s.uid ~= 0 and s.uid or nil)
+	end
+	s.daily = s.daily or { day = -1, prog = {}, done = {}, chests = {} }
+	s.ach = s.ach or {}
+	if not s.mail then
+		s.mail = {}
+		G.mail(s, "Bem-vindo, Comandante!", "A Fenda do Tempo juntou líderes de três épocas em um só continente. Construa sua base, recrute comandantes e conquiste os Fortes. Aqui chegam recompensas e avisos do Estado-Maior.", { gems = 100, items = { sp15 = 2 } })
+	end
 	for _, h in s.heroes do
 		h.talents = h.talents or { atk = 0, def = 0, log = 0 }
 		h.gear = h.gear or {}
 	end
 	return s
+end
+
+-- ======================================================================
+-- Correio, missões diárias e conquistas
+-- ======================================================================
+function G.mail(s, title: string, text: string, rew)
+	s.mail = s.mail or {}
+	s.mailSeq = (s.mailSeq or 0) + 1
+	table.insert(s.mail, 1, { id = s.mailSeq, t = G.now(), title = title, text = text, rew = rew or false, claimed = false, read = false })
+	while #s.mail > Data.MAIL_MAX do
+		table.remove(s.mail)
+	end
+end
+function G.mailUnread(s): number
+	local n = 0
+	for _, m in s.mail or {} do
+		if not m.read or (m.rew and not m.claimed) then
+			n += 1
+		end
+	end
+	return n
+end
+
+local function dailyReset(s)
+	local d = G.dayNum()
+	if s.daily.day ~= d then
+		s.daily = { day = d, prog = {}, done = {}, chests = {} }
+	end
+end
+-- conta progresso das missões diárias (e dos eventos)
+function G.track(s, key: string, n: number?)
+	n = n or 1
+	dailyReset(s)
+	if Data.DAILY_BY_ID[key] then
+		s.daily.prog[key] = (s.daily.prog[key] or 0) + n
+	end
+	if G.eventTrack then
+		G.eventTrack(s, key, n)
+	end
+end
+function G.dailyPts(s): number
+	local p = 0
+	for id in s.daily.done do
+		local d = Data.DAILY_BY_ID[id]
+		if d then
+			p += d.pts
+		end
+	end
+	return p
+end
+function G.achValue(s, id: string): number
+	local a = Data.ACH_BY_ID[id]
+	if not a then
+		return 0
+	end
+	local st = a.stat
+	if st == "hq" then
+		return G.castle(s)
+	elseif st == "power" then
+		return G.power(s)
+	elseif st == "heroes" then
+		return #s.heroes
+	elseif st == "research" then
+		local n = 0
+		for _, v in s.research do
+			n += v
+		end
+		return n
+	end
+	return s.stats[st] or 0
+end
+-- próximo degrau de uma conquista (nil = completa)
+function G.achNext(s, id: string): number?
+	local a = Data.ACH_BY_ID[id]
+	local done = s.ach[id] or 0
+	if done >= #a.tiers then
+		return nil
+	end
+	return done + 1
+end
+function G.achReady(s): number
+	local n = 0
+	for _, a in Data.ACHIEVEMENTS do
+		local i = G.achNext(s, a.id)
+		if i and G.achValue(s, a.id) >= a.tiers[i] then
+			n += 1
+		end
+	end
+	return n
+end
+function G.dailyReady(s): number
+	dailyReset(s)
+	local n = 0
+	for _, d in Data.DAILY do
+		if not s.daily.done[d.id] and (s.daily.prog[d.id] or 0) >= d.n then
+			n += 1
+		end
+	end
+	local pts = G.dailyPts(s)
+	for i, c in Data.DAILY_CHESTS do
+		if pts >= c.pts and not s.daily.chests["c" .. i] then
+			n += 1
+		end
+	end
+	return n
 end
 
 -- ======================================================================
@@ -880,7 +1003,7 @@ local function spawnMonster(s)
 	s.seq += 1
 end
 
-function genWorld(s, seed: number)
+function genWorld(s, seed: number, uid: number?)
 	local c = Data.MAP / 2
 	local w = { seed = seed, objs = {}, home = { x = c, y = c } }
 	s.world = w
@@ -891,12 +1014,12 @@ function genWorld(s, seed: number)
 		table.insert(w.objs, { id = s.seq, k = "fort", fid = fo.id, x = c + fo.dx, y = c + fo.dy, lvl = fo.lvl, capital = fo.capital or nil, owner = pick(names), troops = G.fortTroops(fo) })
 		s.seq += 1
 	end
-	-- sua base: no anel externo, num setor aleatório
-	local a0 = rnd(0, math.pi * 2)
+	-- sua base: no anel externo, num setor que depende da conta (o mesmo para todos verem)
+	local a0 = uid and ((uid * 2654435761) % 4294967296) / 4294967296 * math.pi * 2 or rnd(0, math.pi * 2)
 	w.home = { x = -99, y = -99 }
 	for i = 0, 40 do
 		local a = a0 + i * 0.4
-		local d = 22 + (i % 5)
+		local d = 22 + ((i + (uid or 0)) % 9)
 		local x, y = math.floor(c + math.cos(a) * d + 0.5), math.floor(c + math.sin(a) * d + 0.5)
 		local ok = true
 		for dx = -2, 2 do
@@ -993,6 +1116,17 @@ function G.sendMarch(s, targetId: number, heroId: string, troops, mtype: string)
 	if target.k == "fort" and (s.territory[target.fid] or 0) > G.now() then
 		return "Esta posição já é sua"
 	end
+	if target.k == "pl" then
+		if G.castle(s) < Data.PVP_MIN_HQ then
+			return "Ataques a outros comandantes liberam no QG " .. Data.PVP_MIN_HQ
+		end
+		if (target.shield or 0) > G.now() then
+			return "Esta base está protegida por escudo"
+		end
+		if s.alliance and target.tag ~= "" and target.tag == s.alliance then
+			return "Não dá para atacar alguém da sua aliança"
+		end
+	end
 	local hd = G.heroData(s, heroId)
 	if not hd then
 		return "Escolha um comandante"
@@ -1023,6 +1157,7 @@ function G.sendMarch(s, targetId: number, heroId: string, troops, mtype: string)
 	s.seq += 1
 	if mtype == "gather" then
 		s.stats.gathers += 1
+		G.track(s, "gather")
 	end
 	return nil
 end
@@ -1172,6 +1307,7 @@ local function arrive(s, m)
 			local up = G.addXp(s, hd, xp)
 			table.insert(lines, "XP do comandante: +" .. xp .. (up > 0 and (" (subiu " .. up .. " nível!)") or ""))
 			s.stats.kills += 1
+			G.track(s, "kill")
 			if kind.kind == "colossus" then
 				s.stats.bossKills += 1
 			end
@@ -1182,6 +1318,50 @@ local function arrive(s, m)
 			emit(s, "Derrota contra " .. kind.name .. " Nv " .. lvl .. ".", "bad")
 		end
 		report(s, { title = (r.win and "Vitória" or "Derrota") .. " · " .. kind.name .. " Nv " .. lvl, win = r.win, lines = lines, loot = m.load })
+	elseif o.k == "pl" then
+		-- base de outro jogador (cópia pública dele: tropas, comandante, bônus e recursos saqueáveis)
+		if (o.shield or 0) > G.now() then
+			emit(s, o.name .. " ativou um escudo. Marcha retornando.")
+			goBack()
+			return
+		end
+		local r = G.battle({ troops = m.troops, hero = hd, mods = mods }, { troops = o.troops, hero = o.hero, mods = o.mods or {} })
+		local dead, wounded = splitCasualties(r.att.lost, 0.4)
+		m.troops, m.wounded = r.att.left, wounded
+		o.troops = r.def.left
+		local lines = { "Comandante: " .. heroName, "Suas perdas: " .. fmtT(dead) .. " mortos, " .. fmtT(wounded) .. " feridos", "Perdas de " .. o.name .. ": " .. fmtT(r.def.lost), "Rodadas: " .. r.rounds }
+		for _, l in r.log do
+			table.insert(lines, l)
+		end
+		local loot = {}
+		if r.win then
+			local cap = 0
+			for k, n in m.troops do
+				cap += n * Data.troopDef(k).load
+			end
+			local tot = 0
+			for _, x in Data.RES do
+				tot += o.stash[x] or 0
+			end
+			tot = math.max(1, tot)
+			for _, x in Data.RES do
+				local g = math.floor(math.min(o.stash[x] or 0, cap * (o.stash[x] or 0) / tot))
+				loot[x] = g
+				m.load[x] = g
+				o.stash[x] = (o.stash[x] or 0) - g
+			end
+			s.stats.pvpWins += 1
+			G.track(s, "pvp")
+			G.addXp(s, hd, 300 * o.lvl)
+			emit(s, "Você venceu a batalha contra " .. o.name .. "!", "good")
+		else
+			emit(s, "Seu ataque contra " .. o.name .. " falhou.", "bad")
+		end
+		-- avisa o defensor (o servidor entrega na caixa de entrada dele, em qualquer servidor)
+		s._out = s._out or {}
+		table.insert(s._out, { kind = "attacked", to = o.uid, from = s.uid, fromName = s.name, fromTag = s.alliance or "", win = r.win, loot = loot, lost = r.def.lost, killed = r.att.lost, at = G.now() })
+		report(s, { title = (r.win and "Vitória" or "Derrota") .. " · " .. o.name, win = r.win, lines = lines, loot = m.load })
+		s.worldVer = (s.worldVer or 0) + 1
 	elseif o.k == "ai" or o.k == "fort" then
 		local isFort = o.k == "fort"
 		local fo = isFort and U.find(Data.FORTS, function(f)
@@ -1332,6 +1512,136 @@ local function resolveRaid(s, inc)
 		emit(s, "Sua base repeliu o ataque de " .. inc.name .. "!", "good")
 	end
 	report(s, { title = (r.win and "Defesa falhou" or "Defesa vitoriosa") .. " · " .. inc.name, win = not r.win, lines = lines, loot = {} })
+end
+
+-- ======================================================================
+-- Reino compartilhado: cartão público, bases rivais e caixa de entrada
+-- ======================================================================
+-- tempo até o fim da proteção (escudo comprado ou de iniciante)
+function G.pvpShield(s): number
+	if G.castle(s) < Data.PVP_MIN_HQ then
+		return G.now() + 365 * 86400
+	end
+	return s.shieldUntil or 0
+end
+function G.lootable(s)
+	local prot = Data.protectCap(G.lvl(s, "depot"))
+	local out = {}
+	for _, x in Data.RES do
+		out[x] = math.floor(math.max(0, s.res[x] - prot) * Data.PVP_LOOT_SHARE)
+	end
+	return out
+end
+-- o que os outros jogadores veem de você (salvo no DataStore público a cada minuto)
+function G.card(s)
+	local best = nil
+	for _, h in s.heroes do
+		if not G.heroBusy(s, h.id) and (not best or h.lvl * (h.stars + 1) > best.lvl * (best.stars + 1)) then
+			best = h
+		end
+	end
+	local mods = battleMods(s)
+	mods.def += G.lvl(s, "defense") * 0.03
+	return {
+		uid = s.uid, name = s.name, hq = G.castle(s), power = G.power(s), tag = s.alliance or "",
+		x = s.world.home.x, y = s.world.home.y, troops = U.copy(s.troops),
+		hero = best and { id = best.id, lvl = best.lvl, stars = best.stars, talents = U.copy(best.talents), gear = U.copy(best.gear) } or false,
+		mods = mods, stash = G.lootable(s), shield = G.pvpShield(s), seen = G.now(),
+	}
+end
+-- coloca no seu mapa as bases de outros jogadores (lista de cartões)
+function G.setRivals(s, cards)
+	s._rid = s._rid or {}
+	local keep = {}
+	for i = #s.world.objs, 1, -1 do
+		local o = s.world.objs[i]
+		if o.k == "pl" then
+			table.remove(s.world.objs, i)
+		end
+	end
+	local n = 0
+	for _, c in cards do
+		if c.uid ~= s.uid and n < Data.MAX_RIVALS and G.now() - (c.seen or 0) < Data.RIVAL_DAYS * 86400 then
+			local key = tostring(c.uid)
+			local id = s._rid[key]
+			if not id then
+				id = s.seq
+				s.seq += 1
+				s._rid[key] = id
+			end
+			local p = { x = c.x, y = c.y }
+			if occupied(s, p.x, p.y) or not G.walkable(s.world.seed, p.x, p.y) then
+				p = freeSpot(s, c.x, c.y) or p
+			end
+			n += 1
+			keep[key] = true
+			table.insert(s.world.objs, {
+				id = id, k = "pl", uid = c.uid, name = c.name, lvl = c.hq, power = c.power, tag = c.tag or "",
+				troops = c.troops or {}, hero = c.hero or nil, mods = c.mods or {}, stash = c.stash or {},
+				shield = c.shield or 0, x = p.x, y = p.y,
+			})
+		end
+	end
+	s.worldVer = (s.worldVer or 0) + 1
+	return n
+end
+-- aplica um evento vindo de outro jogador (ataque sofrido, ajuda, presente…)
+function G.applyInbox(s, ev)
+	if type(ev) ~= "table" then
+		return
+	end
+	if ev.kind == "attacked" then
+		local lines = { "Atacante: " .. tostring(ev.fromName) .. (ev.fromTag ~= "" and (" [" .. ev.fromTag .. "]") or "") }
+		-- tropas perdidas: viram feridos (limitado ao que você tem agora)
+		local lost = {}
+		for k, n in ev.lost or {} do
+			local have = s.troops[k] or 0
+			local x = math.min(have, math.max(0, math.floor(n)))
+			if x > 0 then
+				s.troops[k] = have - x
+				lost[k] = x
+			end
+		end
+		local over = toHospital(s, lost)
+		table.insert(lines, "Seus feridos: " .. fmtT(lost) .. (over > 0 and (" (" .. over .. " morreram, hospital cheio)") or ""))
+		table.insert(lines, "Perdas do atacante: " .. fmtT(ev.killed or {}))
+		if ev.win then
+			local prot = Data.protectCap(G.lvl(s, "depot"))
+			local parts = {}
+			for _, x in Data.RES do
+				local want = math.max(0, math.floor((ev.loot or {})[x] or 0))
+				local g = math.min(want, math.max(0, s.res[x] - prot))
+				s.res[x] -= g
+				table.insert(parts, U.fmt(g) .. " " .. Data.RES_NAME[x])
+			end
+			table.insert(lines, "Recursos saqueados: " .. table.concat(parts, ", "))
+			emit(s, tostring(ev.fromName) .. " atacou e saqueou sua base!", "bad")
+		else
+			emit(s, "Sua base repeliu o ataque de " .. tostring(ev.fromName) .. "!", "good")
+		end
+		report(s, { title = (ev.win and "Defesa falhou" or "Defesa vitoriosa") .. " · " .. tostring(ev.fromName), win = not ev.win, lines = lines, loot = {} })
+	elseif ev.kind == "mail" then
+		G.mail(s, tostring(ev.title or "Mensagem"), tostring(ev.text or ""), ev.rew or nil)
+	elseif G.inboxHandlers and G.inboxHandlers[ev.kind] then
+		G.inboxHandlers[ev.kind](s, ev)
+	end
+end
+-- cópia para salvar: sem campos temporários nem bases de outros jogadores
+function G.saveCopy(s)
+	local out = {}
+	for k, v in s do
+		if k ~= "_ev" and k ~= "_out" and k ~= "_rid" and k ~= "rank" then
+			out[k] = v
+		end
+	end
+	local objs = {}
+	for _, o in s.world.objs do
+		if o.k ~= "pl" then
+			table.insert(objs, o)
+		end
+	end
+	out.world = { seed = s.world.seed, home = s.world.home, objs = objs }
+	return out
 end
 
 -- ======================================================================
@@ -1587,6 +1897,7 @@ function G.tick(s)
 	local dt = math.clamp(t - s.last, 0, 8 * 3600)
 	s.last = t
 	dailyLogin(s, t)
+	dailyReset(s)
 	-- produção (guarda até 30 min no edifício)
 	for _, sl in Data.SLOTS do
 		local b = s.b[sl.id]
@@ -2046,6 +2357,120 @@ A.storySeen = function(s, a)
 	s.storySeen = math.max(s.storySeen, a.n)
 	return nil
 end
+A.claimDaily = function(s, a)
+	dailyReset(s)
+	local d = isStr(a.id) and Data.DAILY_BY_ID[a.id]
+	if not d then
+		return "Inválido"
+	end
+	if s.daily.done[d.id] then
+		return "Já resgatada"
+	end
+	if (s.daily.prog[d.id] or 0) < d.n then
+		return "Missão ainda não cumprida"
+	end
+	s.daily.done[d.id] = true
+	emit(s, "Missão diária: +" .. d.pts .. " pontos de atividade", "good")
+	return nil
+end
+A.claimDailyChest = function(s, a)
+	dailyReset(s)
+	if not isInt(a.i, 1, #Data.DAILY_CHESTS) then
+		return "Inválido"
+	end
+	local c = Data.DAILY_CHESTS[a.i]
+	local key = "c" .. a.i
+	if s.daily.chests[key] then
+		return "Já aberto"
+	end
+	if G.dailyPts(s) < c.pts then
+		return "Pontos de atividade insuficientes"
+	end
+	s.daily.chests[key] = true
+	G.give(s, c.rew)
+	emit(s, "Baú de atividade aberto!", "good")
+	return nil, { rew = c.rew }
+end
+A.claimAch = function(s, a)
+	local ac = isStr(a.id) and Data.ACH_BY_ID[a.id]
+	if not ac then
+		return "Inválido"
+	end
+	local i = G.achNext(s, ac.id)
+	if not i then
+		return "Conquista completa"
+	end
+	if G.achValue(s, ac.id) < ac.tiers[i] then
+		return "Ainda não alcançada"
+	end
+	s.ach[ac.id] = i
+	s.gems += ac.gems[i]
+	emit(s, "Conquista " .. ac.name .. " " .. i .. ": +" .. ac.gems[i] .. " Diamantes", "good")
+	return nil
+end
+local function mailById(s, id)
+	for i, m in s.mail do
+		if m.id == id then
+			return m, i
+		end
+	end
+	return nil, nil
+end
+A.readMail = function(s, a)
+	if not isInt(a.id, 1, 1e9) then
+		return "Inválido"
+	end
+	local m = mailById(s, a.id)
+	if m then
+		m.read = true
+	end
+	return nil
+end
+A.claimMail = function(s, a)
+	if not isInt(a.id, 1, 1e9) then
+		return "Inválido"
+	end
+	local m = mailById(s, a.id)
+	if not m or not m.rew then
+		return "Nada para resgatar"
+	end
+	if m.claimed then
+		return "Já resgatado"
+	end
+	m.claimed, m.read = true, true
+	G.give(s, m.rew)
+	emit(s, "Recompensa do correio resgatada", "good")
+	return nil
+end
+A.claimAllMail = function(s)
+	local n = 0
+	for _, m in s.mail do
+		m.read = true
+		if m.rew and not m.claimed then
+			m.claimed = true
+			G.give(s, m.rew)
+			n += 1
+		end
+	end
+	if n > 0 then
+		emit(s, n .. " recompensa(s) do correio resgatada(s)", "good")
+	end
+	return nil
+end
+A.delMail = function(s, a)
+	if not isInt(a.id, 1, 1e9) then
+		return "Inválido"
+	end
+	local m, i = mailById(s, a.id)
+	if not m then
+		return nil
+	end
+	if m.rew and not m.claimed then
+		return "Resgate a recompensa antes de apagar"
+	end
+	table.remove(s.mail, i)
+	return nil
+end
 A.setting = function(s, a)
 	if not (a.key == "sound" or a.key == "music" or a.key == "tutorial") or type(a.value) ~= "boolean" then
 		return "Inválido"
@@ -2059,6 +2484,7 @@ A.readReports = function(s)
 end
 
 -- Executa uma ação. Retorna (erro, resultado).
+local TRACK = { collect = "collect", collectAll = "collect", build = "build", train = "train", research = "research", recruit = "recruit", speedItem = "speed", speedGems = "speed", askHelp = "help", campaign = "camp", heal = nil }
 function G.act(s, name: string, args)
 	local f = type(name) == "string" and A[name]
 	if not f then
@@ -2069,6 +2495,12 @@ function G.act(s, name: string, args)
 	end
 	G.tick(s)
 	local err, res = f(s, args)
+	if not err then
+		local tk = TRACK[name]
+		if tk then
+			G.track(s, tk, name == "speedItem" and (tonumber(args.n) or 1) or 1)
+		end
+	end
 	G.tick(s)
 	return err, res
 end

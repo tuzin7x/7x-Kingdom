@@ -19,6 +19,7 @@ local profileName, profilePower, vipBadge, avatarBox
 local resLabels = {}
 local queuesFrame, questBox, questTitle, questText, questPulse
 local offersBtn, offersTime, vipBtn, loginDot, repDot, navViewText, navViewIcon
+local missionDot, mailDot
 local toastsFrame, alertFrame, alertText, worldHud, coordsLabel
 local avatarId = ""
 
@@ -134,6 +135,18 @@ function H.init()
 		fire("login")
 	end)
 	loginDot = ld
+	local mb, _, _, md = navButton(side, "🎯", "Missões", function()
+		fire("missions")
+	end)
+	missionDot = md
+	K.tag("side:missions", mb)
+	local _, _, _, mld = navButton(side, "✉️", "Correio", function()
+		fire("mail")
+	end)
+	mailDot = mld
+	navButton(side, "🏆", "Ranking", function()
+		fire("rank")
+	end)
 
 	-- menu inferior
 	local nav = K.new("Frame", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -8, 1, -8), Size = UDim2.fromOffset(0, 56), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1 }, root)
@@ -327,6 +340,8 @@ function H.update(s)
 	end
 	loginDot.Visible = s.login.gift == true
 	repDot.Visible = (s.unread or 0) > 0
+	missionDot.Visible = G.dailyReady(s) + G.achReady(s) > 0
+	mailDot.Visible = G.mailUnread(s) > 0
 	H.tickTimers()
 end
 

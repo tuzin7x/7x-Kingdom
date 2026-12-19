@@ -19,15 +19,11 @@ local function key(userId: number): string
 	return "player_" .. userId
 end
 
--- remove campos temporários antes de salvar
+-- remove campos temporários (e as bases de outros jogadores) antes de salvar
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local G = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Game"))
 local function clean(s)
-	local out = {}
-	for k, v in s do
-		if k ~= "_ev" then
-			out[k] = v
-		end
-	end
-	return out
+	return G.saveCopy(s)
 end
 
 -- Carrega o save e pega a trava. Retorna (estado ou nil, erro ou nil)

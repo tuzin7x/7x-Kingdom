@@ -6,7 +6,7 @@ mods = {
   'Shared/Data': 'shared/Data.luau', 'Shared/Util': 'shared/Util.luau', 'Shared/Game': 'shared/Game.luau', 'Shared/Products': 'shared/Products.luau',
   'Client/Net': 'client/Net.luau', 'Client/UI/Kit': 'client/UI/Kit.luau', 'Client/UI/Portrait': 'client/UI/Portrait.luau',
   'Client/Cam': 'client/Cam.luau', 'Client/Build3D': 'client/Build3D.luau', 'Client/City': 'client/City.luau', 'Client/World': 'client/World.luau', 'Client/Main': 'client/Main.client.luau',
-  'Client/UI/Panels': 'client/UI/Panels.luau', 'Client/UI/Shop': 'client/UI/Shop.luau', 'Client/UI/Hud': 'client/UI/Hud.luau', 'Client/UI/Guide': 'client/UI/Guide.luau',
+  'Client/UI/Panels': 'client/UI/Panels.luau', 'Client/UI/Missions': 'client/UI/Missions.luau', 'Client/UI/Shop': 'client/UI/Shop.luau', 'Client/UI/Hud': 'client/UI/Hud.luau', 'Client/UI/Guide': 'client/UI/Guide.luau',
 }
 out = [open(os.path.join(here, 'mock.luau')).read()]
 out.append('''

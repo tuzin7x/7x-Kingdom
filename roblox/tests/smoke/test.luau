@@ -6,6 +6,7 @@ local Panels = require(scripts["Client/UI/Panels"])
 local Shop = require(scripts["Client/UI/Shop"])
 local Guide = require(scripts["Client/UI/Guide"])
 local K = require(scripts["Client/UI/Kit"])
+local Missions = require(scripts["Client/UI/Missions"])
 
 Hud.init()
 Panels.init(Hud.root)
@@ -136,6 +137,11 @@ local function allPanels(deep)
 		table.insert(list, { "shop", "Loja", Shop.shopPanel, tab })
 	end
 	table.insert(list, { "login", "x", Shop.loginPanel })
+	for _, tab in { "main", "daily", "ach" } do
+		table.insert(list, { "quests", "x", Missions.questsPanel, tab })
+	end
+	table.insert(list, { "mail", "x", Missions.mailPanel })
+	table.insert(list, { "rank", "x", Missions.rankPanel })
 	for _, spec in list do
 		exercise(spec, deep)
 	end
@@ -191,6 +197,25 @@ for _, o in s.world.objs do
 		end
 	end
 end
+-- bases de outros jogadores: uma atacável e uma protegida
+local rivalA = G.newState("Rival Forte", 777)
+for _, sl in Data.SLOTS do
+	rivalA.b[sl.id] = rivalA.b[sl.id] or { lvl = 0, acc = 0 }
+	rivalA.b[sl.id].lvl = 8
+end
+rivalA.res.food = 900000
+local rivalB = G.newState("Novato", 778)
+G.setRivals(s, { G.card(rivalA), G.card(rivalB) })
+for _, o in s.world.objs do
+	if o.k == "pl" and o.name == "Rival Forte" then
+		G.act(s, "march", { target = o.id, hero = s.heroes[#s.heroes].id, troops = { tnk1 = 500 }, type = "attack" })
+	end
+end
+for i = 1, 3 do
+	G.mail(s, "Carta " .. i, "Texto da carta " .. i, i == 1 and { gems = 10 } or nil)
+end
+s.daily.prog.collect = 9
+s.daily.prog.kill = 5
 G.tick(s)
 for _, k in { "hq_5", "vip_1", "law_1", "gems_100" } do
 	G.grantProduct(s, k, "r-" .. k)

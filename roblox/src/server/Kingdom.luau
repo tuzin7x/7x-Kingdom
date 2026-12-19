@@ -1,0 +1,273 @@
+-- 7x Kingdom — reino compartilhado entre todos os servidores:
+--  • cartão público de cada jogador (o que os outros veem e atacam);
+--  • ranking global de poder (OrderedDataStore);
+--  • lista de jogadores ativos para colocar bases rivais no mapa;
+--  • caixa de entrada entre servidores (DataStore + MessagingService):
+--    ataques sofridos, cartas, ajudas e presentes chegam mesmo com o jogador em outro servidor.
+-- Tudo em pcall: sem acesso à API (Studio), o jogo continua com os jogadores do próprio servidor.
+local DataStoreService = game:GetService("DataStoreService")
+local MessagingService = game:GetService("MessagingService")
+local UserService = game:GetService("UserService")
+
+local Kingdom = {}
+Kingdom.onPing = nil :: ((number) -> ())? -- alguém mandou algo para este jogador
+Kingdom.onBroadcast = nil :: ((string, any) -> ())? -- mensagens de outros servidores (aliança, ataque em grupo…)
+
+local INBOX_MAX = 50
+local CARD_TTL = 120 -- segundos que um cartão lido fica em cache
+local RANK_EVERY = 60
+local ACTIVE_EVERY = 120
+
+local cardsDS, inboxDS, powerODS, activeODS
+local ok = pcall(function()
+	cardsDS = DataStoreService:GetDataStore("7x_cards_v1")
+	inboxDS = DataStoreService:GetDataStore("7x_inbox_v1")
+	powerODS = DataStoreService:GetOrderedDataStore("7x_power_v1")
+	activeODS = DataStoreService:GetOrderedDataStore("7x_active_v1")
+end)
+Kingdom.available = ok and cardsDS ~= nil
+
+local localCards: { [number]: any } = {} -- jogadores deste servidor (sempre frescos)
+local cardCache: { [number]: { card: any, at: number } } = {}
+local rank = { list = {}, at = -999 }
+local active = { uids = {} :: { number }, at = -999 }
+local names: { [number]: string } = {}
+
+local function warnOnce(msg: string)
+	if not Kingdom._warned then
+		Kingdom._warned = true
+		warn("[7x] Reino: " .. msg)
+	end
+end
+
+-- ---------- cartões ----------
+function Kingdom.setLocal(uid: number, card)
+	localCards[uid] = card
+	names[uid] = card.name
+end
+function Kingdom.removeLocal(uid: number)
+	localCards[uid] = nil
+end
+
+-- salva o cartão público e as posições nos rankings (chamado junto com o save)
+function Kingdom.publish(uid: number, card)
+	Kingdom.setLocal(uid, card)
+	if not Kingdom.available then
+		return
+	end
+	local okc, err = pcall(function()
+		cardsDS:SetAsync(tostring(uid), card)
+		powerODS:SetAsync(tostring(uid), math.floor(card.power))
+		activeODS:SetAsync(tostring(uid), math.floor(os.time() / 60))
+	end)
+	if not okc then
+		warnOnce(tostring(err))
+	end
+end
+
+local function getCard(uid: number)
+	if localCards[uid] then
+		return localCards[uid]
+	end
+	local c = cardCache[uid]
+	if c and os.clock() - c.at < CARD_TTL then
+		return c.card
+	end
+	if not Kingdom.available then
+		return nil
+	end
+	local okg, res = pcall(function()
+		return cardsDS:GetAsync(tostring(uid))
+	end)
+	if okg and type(res) == "table" then
+		cardCache[uid] = { card = res, at = os.clock() }
+		names[uid] = res.name
+		return res
+	end
+	cardCache[uid] = { card = c and c.card or nil, at = os.clock() }
+	return c and c.card or nil
+end
+Kingdom.getCard = getCard
+
+-- ---------- ranking ----------
+local function refreshRank()
+	if not Kingdom.available or os.clock() - rank.at < RANK_EVERY then
+		return
+	end
+	rank.at = os.clock()
+	local okr, err = pcall(function()
+		local page = powerODS:GetSortedAsync(false, 100):GetCurrentPage()
+		local list, missing = {}, {}
+		for _, e in page do
+			local uid = tonumber(e.key)
+			if uid then
+				table.insert(list, { uid = uid, power = e.value })
+				if not names[uid] then
+					table.insert(missing, uid)
+				end
+			end
+		end
+		if #missing > 0 then
+			local okn, infos = pcall(function()
+				return UserService:GetUserInfosByUserIdsAsync(missing)
+			end)
+			if okn then
+				for _, info in infos do
+					names[info.Id] = info.DisplayName
+				end
+			end
+		end
+		for _, e in list do
+			e.name = names[e.uid] or ("Comandante " .. e.uid)
+			local c = localCards[e.uid] or (cardCache[e.uid] and cardCache[e.uid].card)
+			e.tag = c and c.tag or ""
+		end
+		rank.list = list
+	end)
+	if not okr then
+		warnOnce(tostring(err))
+	end
+end
+
+-- ranking como o cliente vê (lista + sua posição)
+function Kingdom.rankFor(uid: number)
+	local list = rank.list
+	if #list == 0 then
+		-- sem DataStore: ranking só com quem está neste servidor
+		list = {}
+		for u, c in localCards do
+			table.insert(list, { uid = u, name = c.name, power = c.power, tag = c.tag })
+		end
+		table.sort(list, function(a, b)
+			return a.power > b.power
+		end)
+	end
+	local me = false
+	for i, e in list do
+		if e.uid == uid then
+			me = i
+		end
+	end
+	return { list = list, me = me }
+end
+
+-- ---------- bases rivais ----------
+local function refreshActive()
+	if not Kingdom.available or os.clock() - active.at < ACTIVE_EVERY then
+		return
+	end
+	active.at = os.clock()
+	local oka, err = pcall(function()
+		local page = activeODS:GetSortedAsync(false, 40):GetCurrentPage()
+		local uids = {}
+		for _, e in page do
+			local u = tonumber(e.key)
+			if u then
+				table.insert(uids, u)
+			end
+		end
+		active.uids = uids
+	end)
+	if not oka then
+		warnOnce(tostring(err))
+	end
+end
+
+-- cartões de outros jogadores para pôr no mapa deste jogador
+function Kingdom.rivalsFor(uid: number)
+	local out, seen = {}, {}
+	for u, c in localCards do
+		if u ~= uid then
+			table.insert(out, c)
+			seen[u] = true
+		end
+	end
+	for _, u in active.uids do
+		if u ~= uid and not seen[u] then
+			local c = getCard(u)
+			if c then
+				table.insert(out, c)
+				seen[u] = true
+			end
+		end
+	end
+	return out
+end
+
+-- ---------- caixa de entrada entre servidores ----------
+-- entrega um evento para outro jogador: direto, se ele estiver aqui; senão, no DataStore + aviso
+function Kingdom.send(toUid: number, ev, deliverLocal: (number, any) -> boolean)
+	if deliverLocal(toUid, ev) then
+		return true
+	end
+	if not Kingdom.available then
+		return false
+	end
+	local okw, err = pcall(function()
+		inboxDS:UpdateAsync(tostring(toUid), function(old)
+			old = type(old) == "table" and old or {}
+			table.insert(old, ev)
+			while #old > INBOX_MAX do
+				table.remove(old, 1)
+			end
+			return old
+		end)
+	end)
+	if not okw then
+		warnOnce(tostring(err))
+		return false
+	end
+	pcall(function()
+		MessagingService:PublishAsync("7x_inbox", { to = toUid })
+	end)
+	return true
+end
+
+-- retira tudo o que chegou para este jogador (retorna a lista de eventos)
+function Kingdom.drain(uid: number)
+	if not Kingdom.available then
+		return {}
+	end
+	local got = {}
+	local okd, err = pcall(function()
+		inboxDS:UpdateAsync(tostring(uid), function(old)
+			if type(old) ~= "table" or #old == 0 then
+				return nil -- nada para retirar: não grava
+			end
+			got = old
+			return {}
+		end)
+	end)
+	if not okd then
+		warnOnce(tostring(err))
+	end
+	return got
+end
+
+-- mensagem para todos os servidores (tópico livre)
+function Kingdom.broadcast(topic: string, data)
+	pcall(function()
+		MessagingService:PublishAsync("7x_" .. topic, data)
+	end)
+end
+function Kingdom.subscribe(topic: string, fn: (any) -> ())
+	pcall(function()
+		MessagingService:SubscribeAsync("7x_" .. topic, function(msg)
+			fn(msg.Data)
+		end)
+	end)
+end
+
+Kingdom.subscribe("inbox", function(data)
+	if type(data) == "table" and type(data.to) == "number" and Kingdom.onPing then
+		Kingdom.onPing(data.to)
+	end
+end)
+
+-- manutenção periódica (chamada pelo laço do servidor)
+function Kingdom.step()
+	task.spawn(refreshRank)
+	task.spawn(refreshActive)
+end
+
+return Kingdom

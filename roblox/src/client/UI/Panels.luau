@@ -808,6 +808,27 @@ function P.objPanel(c, s, st, id: number)
 		K.button(c, "Atacar e saquear", "red", function()
 			P.open("march", "Marcha de ataque", P.marchPanel, id, "attack")
 		end)
+	elseif o.k == "pl" then
+		P.retitle("🏰 " .. o.name)
+		K.label(c, "Comandante real" .. (o.tag ~= "" and (" · aliança [" .. o.tag .. "]") or "") .. " · QG " .. o.lvl .. " · poder <b>" .. U.fmt(o.power or 0) .. "</b>", 15)
+		K.label(c, "Defesa estimada: <b>" .. U.fmt(G.sumTroops(o.troops)) .. "</b> tropas (" .. G.fmtTroops(o.troops) .. ")", 14)
+		if o.hero then
+			K.label(c, "Defensor: " .. Data.heroById(o.hero.id).name .. " Nv " .. o.hero.lvl .. " " .. string.rep("★", o.hero.stars or 0), 14, { TextColor3 = K.C.khaki })
+		end
+		K.label(c, "Saque possível: " .. K.rewardText(o.stash), 14)
+		local shield = (o.shield or 0) - G.now()
+		if shield > 0 then
+			K.label(c, shield > 300 * 86400 and "🛡 Protegido (iniciante, QG abaixo de " .. Data.PVP_MIN_HQ .. ")" or ("🛡 Escudo ativo por " .. U.fmtTime(shield)), 15, { TextColor3 = K.C.gold })
+		elseif G.castle(s) < Data.PVP_MIN_HQ then
+			K.label(c, "Ataques a outros comandantes liberam no QG " .. Data.PVP_MIN_HQ .. ".", 15, { TextColor3 = K.C.gold })
+		elseif s.alliance and o.tag ~= "" and o.tag == s.alliance then
+			K.label(c, "Membro da sua aliança.", 15, { TextColor3 = K.C.green })
+		else
+			K.label(c, "Ao vencer, você leva parte dos recursos desprotegidos. As tropas dele vão para o hospital.", 14, { TextColor3 = K.C.khaki })
+			K.tag("btn:attack-pl", K.button(c, "Atacar base", "red", function()
+				P.open("march", "Marcha de ataque", P.marchPanel, id, "attack")
+			end))
+		end
 	elseif o.k == "fort" then
 		local fo = U.find(Data.FORTS, function(f)
 			return f.id == o.fid

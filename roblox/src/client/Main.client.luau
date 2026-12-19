@@ -33,6 +33,7 @@ local Hud = require(UI:WaitForChild("Hud"))
 local Panels = require(UI:WaitForChild("Panels"))
 local Shop = require(UI:WaitForChild("Shop"))
 local Guide = require(UI:WaitForChild("Guide"))
+local Missions = require(UI:WaitForChild("Missions"))
 
 -- ---------- tela de carregamento ----------
 local loading = Instance.new("ScreenGui")
@@ -106,7 +107,16 @@ Hud.handlers.login = function()
 	Panels.open("login", "Login diário", Shop.loginPanel)
 end
 Hud.handlers.quests = function()
-	Panels.open("quests", "Missões", Panels.questsPanel)
+	Panels.open("quests", "Missões", Missions.questsPanel, "main")
+end
+Hud.handlers.missions = function()
+	Panels.open("quests", "Missões", Missions.questsPanel, "daily")
+end
+Hud.handlers.mail = function()
+	Panels.open("mail", "Correio", Missions.mailPanel)
+end
+Hud.handlers.rank = function()
+	Panels.open("rank", "Ranking", Missions.rankPanel)
 end
 Hud.handlers.toggleView = function()
 	Panels.close()

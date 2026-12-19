@@ -221,6 +221,24 @@ KIND.fort = function(m, p, o)
 		B.flag(m, p.X, 8, p.Z, 10, col)
 	end
 end
+KIND.pl = function(m, p, o)
+	-- base de outro jogador: cresce com o QG
+	local lvl = o.lvl or 1
+	local size = WT * (2 + math.min(lvl, 25) / 25)
+	local col = (o.tag ~= "" and o.tag == ((World.state and World.state.alliance) or "")) and "#4f86c6" or "#8a3a2a"
+	walls(m, p, size, "#6e6a5c", 2.6 + lvl * 0.06)
+	B.box(m, 8, 6 + lvl * 0.25, 7, p.X, 0, p.Z, "#9a8f78", Enum.Material.Brick)
+	B.gable(m, 8, 7, p.X, 6 + lvl * 0.25, p.Z, col, Enum.Material.Slate)
+	if lvl >= 10 then
+		B.box(m, 3.5, 10 + lvl * 0.3, 3.5, p.X + 5, 0, p.Z - 4, "#8a8274", Enum.Material.Cobblestone)
+	end
+	B.flag(m, p.X - 5, 0, p.Z + 5, 10, col)
+	if (o.shield or 0) > G.now() then
+		local dome = B.part(m, Vector3.new(size * 1.15, size * 0.8, size * 1.15), CFrame.new(p.X, 0, p.Z), "#7fd6ff", Enum.Material.ForceField, Enum.PartType.Ball)
+		dome.Transparency = 0.35
+		dome.CastShadow = false
+	end
+end
 local function homeModel(m, p)
 	walls(m, p, WT * 3, "#56603e", 3)
 	B.box(m, 10, 8, 8, p.X, 0, p.Z, "#8b3a2b", Enum.Material.Brick)
@@ -237,6 +255,9 @@ local function objKey(o): string
 	if o.k == "fort" then
 		return "fort|" .. tostring(o.owner) .. "|" .. o.lvl
 	end
+	if o.k == "pl" then
+		return "pl|" .. o.lvl .. "|" .. tostring((o.shield or 0) > G.now()) .. "|" .. tostring(o.tag)
+	end
 	return o.k .. "|" .. tostring(o.lvl) .. "|" .. tostring(o.res)
 end
 local function objText(s, o): (string, string)
@@ -246,6 +267,9 @@ local function objText(s, o): (string, string)
 		return Data.monsterKind(o.lvl).name .. " Nv " .. o.lvl, "#ff8a7a"
 	elseif o.k == "ai" then
 		return o.name .. " · Nv " .. o.lvl, "#ffb3a7"
+	elseif o.k == "pl" then
+		local ally = o.tag ~= "" and o.tag == (s.alliance or "")
+		return ((o.shield or 0) > G.now() and "🛡 " or "🏰 ") .. (o.tag ~= "" and ("[" .. o.tag .. "] ") or "") .. o.name .. " · QG " .. o.lvl, ally and "#9cc8ff" or "#ffd0a0"
 	elseif o.k == "fort" then
 		local fo = U.find(Data.FORTS, function(f)
 			return f.id == o.fid
@@ -265,7 +289,8 @@ local function makeObj(s, o): View
 	m:SetAttribute("Tap", "obj:" .. o.id)
 	local p = World.tilePos(o.x, o.y)
 	-- base invisível para facilitar o toque
-	local hit = B.part(m, Vector3.new(WT * (o.k == "fort" and (o.capital and 7 or 4) or (o.k == "ai" and 2.6 or 1.4)), 6, WT * (o.k == "fort" and (o.capital and 7 or 4) or (o.k == "ai" and 2.6 or 1.4))), CFrame.new(p + Vector3.new(0, 3, 0)), "#ffffff")
+	local hs = o.k == "fort" and (o.capital and 7 or 4) or ((o.k == "ai" or o.k == "pl") and 2.6 or 1.4)
+	local hit = B.part(m, Vector3.new(WT * hs, 6, WT * hs), CFrame.new(p + Vector3.new(0, 3, 0)), "#ffffff")
 	hit.Transparency = 1
 	hit.CastShadow = false
 	local fn = KIND[o.k]
@@ -274,8 +299,8 @@ local function makeObj(s, o): View
 	end
 	m.Parent = objFolder
 	local txt, col = objText(s, o)
-	local offY = o.k == "fort" and (o.capital and 24 or 14) or (o.k == "ai" and 14 or 8)
-	local b, l = label(hit, txt, col, offY, o.k == "fort" and 210 or (o.k == "ai" and 170 or 150))
+	local offY = o.k == "fort" and (o.capital and 24 or 14) or ((o.k == "ai" or o.k == "pl") and 14 or 8)
+	local b, l = label(hit, txt, col, offY, o.k == "fort" and 210 or ((o.k == "ai" or o.k == "pl") and 190 or 150))
 	return { model = m, label = b, text = l, key = objKey(o) }
 end
 

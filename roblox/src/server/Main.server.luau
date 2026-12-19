@@ -11,6 +11,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local G = require(Shared:WaitForChild("Game"))
 local Products = require(Shared:WaitForChild("Products"))
 local Store = require(script.Parent:WaitForChild("Store"))
+local Kingdom = require(script.Parent:WaitForChild("Kingdom"))
 
 G.now = function()
 	return workspace:GetServerTimeNow()
@@ -31,20 +32,30 @@ StateRE.Parent = remotes
 remotes.Parent = ReplicatedStorage
 
 -- ---------- Sessões ----------
-type Session = { s: any, dirty: boolean, lastSave: number, sentWorld: number, sentWorldAt: number, calls: number, callsAt: number, ready: boolean }
+type Session = { s: any, dirty: boolean, lastSave: number, sentWorld: number, sentWorldAt: number, calls: number, callsAt: number, ready: boolean, lastSync: number, uid: number }
 local sessions: { [Player]: Session } = {}
+
+local function sessionByUid(uid: number): (Player?, Session?)
+	for p, sess in sessions do
+		if sess.uid == uid and sess.ready then
+			return p, sess
+		end
+	end
+	return nil, nil
+end
 
 local function snapshot(sess: Session, withWorld: boolean)
 	local s = sess.s
 	local out = {}
 	for k, v in s do
-		if k ~= "receipts" and k ~= "_ev" and k ~= "world" then
+		if k ~= "receipts" and k ~= "_ev" and k ~= "_out" and k ~= "_rid" and k ~= "world" then
 			out[k] = v
 		end
 	end
 	out.world = { seed = s.world.seed, home = s.world.home }
 	if withWorld then
 		out.world.objs = s.world.objs
+		out.rank = Kingdom.rankFor(sess.uid)
 	end
 	out.serverTime = workspace:GetServerTimeNow()
 	out.studio = RunService:IsStudio()
@@ -81,13 +92,21 @@ local function onJoin(player: Player)
 	end
 	local s
 	if data and data.world then
+		data.uid = player.UserId
 		s = G.migrate(data)
 	else
-		s = G.newState(player.DisplayName)
+		s = G.newState(player.DisplayName, player.UserId)
 	end
 	s.name = player.DisplayName
+	s.uid = player.UserId
 	G.tick(s) -- produção e filas do tempo offline (até 8 h)
-	sessions[player] = { s = s, dirty = true, lastSave = os.clock(), sentWorld = -1, sentWorldAt = 0, calls = 0, callsAt = os.clock(), ready = true }
+	-- o que chegou enquanto estava fora (ataques, cartas, ajudas)
+	for _, ev in Kingdom.drain(player.UserId) do
+		pcall(G.applyInbox, s, ev)
+	end
+	Kingdom.setLocal(player.UserId, G.card(s))
+	G.setRivals(s, Kingdom.rivalsFor(player.UserId))
+	sessions[player] = { s = s, dirty = true, lastSave = os.clock(), sentWorld = -1, sentWorldAt = 0, calls = 0, callsAt = os.clock(), ready = true, lastSync = os.clock(), uid = player.UserId }
 	if not Store.available then
 		G.emit(s, "Modo de teste: o progresso não está sendo salvo (DataStore desligado no Studio).", "bad")
 	end
@@ -100,6 +119,8 @@ local function onLeave(player: Player)
 	if sess and sess.ready then
 		G.tick(sess.s)
 		Store.save(player.UserId, sess.s, true)
+		Kingdom.publish(player.UserId, G.card(sess.s))
+		Kingdom.removeLocal(player.UserId)
 	end
 end
 
@@ -200,20 +221,79 @@ MarketplaceService.ProcessReceipt = function(info)
 	return Enum.ProductPurchaseDecision.PurchaseGranted
 end
 
+-- ---------- Reino compartilhado ----------
+-- entrega direta quando o destinatário está neste servidor
+local function deliverLocal(uid: number, ev): boolean
+	local p, sess = sessionByUid(uid)
+	if not p or not sess then
+		return false
+	end
+	pcall(G.tick, sess.s)
+	local okA, err = pcall(G.applyInbox, sess.s, ev)
+	if not okA then
+		warn("[7x] evento recebido com erro: " .. tostring(err))
+	end
+	sess.dirty = true
+	push(p, true)
+	return true
+end
+Kingdom.deliverLocal = deliverLocal
+-- eventos que o jogador gerou para outros (ataques PvP…)
+local function flushOut(sess: Session)
+	local out = sess.s._out
+	if out and #out > 0 then
+		sess.s._out = nil
+		for _, ev in out do
+			if type(ev.to) == "number" then
+				task.spawn(Kingdom.send, ev.to, ev, deliverLocal)
+			end
+		end
+	end
+end
+local function drainFor(player: Player, sess: Session)
+	local evs = Kingdom.drain(sess.uid)
+	if #evs > 0 and sessions[player] == sess then
+		for _, ev in evs do
+			pcall(G.applyInbox, sess.s, ev)
+		end
+		sess.dirty = true
+		push(player, true)
+	end
+end
+Kingdom.onPing = function(uid: number)
+	local p, sess = sessionByUid(uid)
+	if p and sess then
+		task.spawn(drainFor, p, sess)
+	end
+end
+-- a cada 30 s: cartão atualizado, bases rivais no mapa e caixa de entrada
+local function sync(player: Player, sess: Session)
+	sess.lastSync = os.clock()
+	Kingdom.setLocal(sess.uid, G.card(sess.s))
+	G.setRivals(sess.s, Kingdom.rivalsFor(sess.uid))
+	task.spawn(drainFor, player, sess)
+end
+
 -- ---------- Relógio do jogo ----------
 task.spawn(function()
 	while true do
 		task.wait(1)
+		Kingdom.step()
 		for player, sess in sessions do
 			if sess.ready then
 				local ok, err = pcall(G.tick, sess.s)
 				if not ok then
 					warn("[7x] erro no tick: " .. tostring(err))
 				end
+				flushOut(sess)
+				if os.clock() - sess.lastSync > 30 then
+					sync(player, sess)
+				end
 				push(player)
 				if os.clock() - sess.lastSave > 60 then
 					sess.lastSave = os.clock()
 					task.spawn(Store.save, player.UserId, sess.s, false)
+					task.spawn(Kingdom.publish, player.UserId, G.card(sess.s))
 				end
 			end
 		end

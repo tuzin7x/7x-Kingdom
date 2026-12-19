@@ -507,4 +507,62 @@ D.STORY = {
 			"Pode ser o caminho de volta para casa dos comandantes ou a chave para unir as sete potências. A história continua…" } },
 }
 
+-- ======================================================================
+-- Missões diárias (renovam à meia-noite UTC) e baús de atividade
+-- ======================================================================
+D.DAILY = {
+	{ id = "collect", text = "Colete recursos nos edifícios", n = 5, pts = 10 },
+	{ id = "build", text = "Comece 2 construções ou melhorias", n = 2, pts = 15 },
+	{ id = "train", text = "Treine tropas 2 vezes", n = 2, pts = 15 },
+	{ id = "research", text = "Comece 1 pesquisa", n = 1, pts = 10 },
+	{ id = "recruit", text = "Recrute 1 comandante", n = 1, pts = 10 },
+	{ id = "kill", text = "Derrote 3 inimigos no mapa", n = 3, pts = 20 },
+	{ id = "gather", text = "Envie 2 marchas de coleta", n = 2, pts = 15 },
+	{ id = "camp", text = "Lute 3 vezes na Campanha", n = 3, pts = 15 },
+	{ id = "speed", text = "Use 3 acelerações", n = 3, pts = 10 },
+	{ id = "help", text = "Peça ou dê ajuda na aliança", n = 1, pts = 5 },
+}
+D.DAILY_BY_ID = {}
+for _, d in D.DAILY do
+	D.DAILY_BY_ID[d.id] = d
+end
+D.DAILY_CHESTS = {
+	{ pts = 20, rew = { food = 3000, steel = 3000, items = { sp5 = 2 } } },
+	{ pts = 40, rew = { oil = 1500, gold = 800, items = { sp15 = 2 } } },
+	{ pts = 60, rew = { gems = 30, items = { xp1 = 3, sp15 = 1 } } },
+	{ pts = 80, rew = { gems = 50, items = { sp60 = 1, xp5 = 1 } } },
+	{ pts = 100, rew = { gems = 100, items = { token = 1, sp60 = 1 } } },
+}
+
+-- ======================================================================
+-- Conquistas (para sempre): cada degrau dá Diamantes
+-- ======================================================================
+D.ACHIEVEMENTS = {
+	{ id = "hq", name = "Quartel-General", text = "Leve o QG ao nível %d", stat = "hq", tiers = { 5, 10, 15, 20, 25 }, gems = { 30, 60, 120, 200, 400 } },
+	{ id = "power", name = "Potência Militar", text = "Alcance %s de poder", stat = "power", tiers = { 10000, 50000, 200000, 1000000, 5000000 }, gems = { 30, 60, 120, 250, 500 } },
+	{ id = "built", name = "Engenheiro", text = "Termine %d construções", stat = "built", tiers = { 10, 50, 150, 400 }, gems = { 20, 50, 100, 200 } },
+	{ id = "trained", name = "Instrutor", text = "Treine %s soldados", stat = "trained", tiers = { 500, 5000, 50000, 250000 }, gems = { 20, 50, 100, 200 } },
+	{ id = "kills", name = "Caçador", text = "Derrote %d inimigos no mapa", stat = "kills", tiers = { 10, 50, 200, 1000 }, gems = { 20, 50, 100, 250 } },
+	{ id = "bossKills", name = "Quebra-Colossos", text = "Destrua %d Colossos Blindados", stat = "bossKills", tiers = { 1, 5, 20, 100 }, gems = { 50, 100, 200, 400 } },
+	{ id = "gathers", name = "Logística", text = "Envie %d marchas de coleta", stat = "gathers", tiers = { 10, 50, 200, 1000 }, gems = { 20, 50, 100, 200 } },
+	{ id = "camp", name = "Veterano de Campanha", text = "Lute %d vezes na Campanha", stat = "camp", tiers = { 10, 50, 200, 1000 }, gems = { 20, 50, 100, 200 } },
+	{ id = "forts", name = "Conquistador", text = "Capture %d Fortes ou a Capital", stat = "forts", tiers = { 1, 5, 20, 100 }, gems = { 50, 100, 200, 400 } },
+	{ id = "pvpWins", name = "Invasor", text = "Vença %d ataques contra bases", stat = "pvpWins", tiers = { 1, 10, 50, 200 }, gems = { 30, 60, 120, 250 } },
+	{ id = "heroes", name = "Estado-Maior", text = "Tenha %d comandantes", stat = "heroes", tiers = { 3, 6, 10, 15, 19 }, gems = { 20, 50, 100, 200, 400 } },
+	{ id = "research", name = "Ciência de Guerra", text = "Some %d níveis de pesquisa", stat = "research", tiers = { 5, 20, 50, 100 }, gems = { 20, 50, 100, 200 } },
+}
+D.ACH_BY_ID = {}
+for _, a in D.ACHIEVEMENTS do
+	D.ACH_BY_ID[a.id] = a
+end
+D.MAIL_MAX = 60
+
+-- ======================================================================
+-- Reino compartilhado (multiplayer)
+-- ======================================================================
+D.KINGDOM_SEED = 19141991 -- todos os jogadores no mesmo continente
+D.PVP_MIN_HQ = 6 -- abaixo disso: proteção de iniciante (não ataca nem é atacado)
+D.PVP_LOOT_SHARE = 0.25 -- parte dos recursos desprotegidos que pode ser saqueada
+D.RIVAL_DAYS = 7 -- bases de quem não entra há mais tempo somem do mapa
+D.MAX_RIVALS = 30
 return D

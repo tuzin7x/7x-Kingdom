@@ -147,9 +147,9 @@ end
 local food0 = s.res.food
 err = act(s, "march", { target = node.id, hero = "mascarenhas", troops = { inf1 = 50 }, type = "gather" })
 ok(err == nil, "marcha de coleta")
-adv(31)
+adv(s.marches[1].travel + 0.5)
 G.tick(s)
-ok(s.marches[1] and s.marches[1].phase == "gather", "coletando")
+ok(s.marches[1] and s.marches[1].phase == "gather", "coletando " .. tostring(s.marches[1] and s.marches[1].phase) .. " viagem " .. tostring(s.marches[1] and s.marches[1].travel) .. " n=" .. #s.marches)
 adv(400)
 G.tick(s)
 adv(31)
@@ -268,6 +268,136 @@ ok(#s.incoming == 0, "ataque resolvido")
 s._ev = nil
 local good, where = jsonSafe(s, "s")
 ok(good, "estado salvável no DataStore " .. tostring(where))
+
+-- missões diárias, conquistas e correio
+do
+	local s2 = G.newState("Diário")
+	ok(#s2.mail == 1 and s2.mail[1].rew and G.mailUnread(s2) == 1, "carta de boas-vindas com presente")
+	local g0 = s2.gems
+	ok(act(s2, "claimMail", { id = s2.mail[1].id }) == nil and s2.gems == g0 + 100, "resgata presente do correio")
+	ok(act(s2, "claimMail", { id = s2.mail[1].id }) ~= nil, "não resgata duas vezes")
+	act(s2, "collect", { slot = "farm1" })
+	ok((s2.daily.prog.collect or 0) == 1, "coletar conta na diária")
+	ok(act(s2, "claimDaily", { id = "collect" }) ~= nil, "diária incompleta não resgata")
+	for _ = 1, 4 do
+		G.track(s2, "collect")
+	end
+	ok(act(s2, "claimDaily", { id = "collect" }) == nil and G.dailyPts(s2) == 10, "diária resgatada dá pontos")
+	ok(act(s2, "claimDaily", { id = "collect" }) ~= nil, "diária não repete")
+	ok(act(s2, "claimDailyChest", { i = 1 }) ~= nil, "baú precisa de pontos")
+	G.track(s2, "kill", 3)
+	act(s2, "claimDaily", { id = "kill" })
+	local f0 = s2.res.food
+	ok(act(s2, "claimDailyChest", { i = 1 }) == nil and s2.res.food > f0, "baú de 20 pontos abre")
+	ok(act(s2, "claimDailyChest", { i = 1 }) ~= nil, "baú não abre duas vezes")
+	ok(act(s2, "claimDailyChest", { i = 99 }) == "Inválido", "baú inexistente recusado")
+	adv(86400)
+	G.tick(s2)
+	ok(G.dailyPts(s2) == 0 and next(s2.daily.prog) == nil, "diárias renovam no dia seguinte")
+	-- conquistas
+	ok(act(s2, "claimAch", { id = "hq" }) ~= nil, "conquista não alcançada")
+	s2.b.hq.lvl = 5
+	local g1 = s2.gems
+	ok(G.achReady(s2) >= 1 and act(s2, "claimAch", { id = "hq" }) == nil and s2.gems == g1 + 30, "conquista do QG 5 dá Diamantes")
+	ok(act(s2, "claimAch", { id = "hq" }) ~= nil, "próximo degrau ainda não")
+	ok(act(s2, "claimAch", { id = "naoexiste" }) == "Inválido", "conquista inválida")
+	-- correio cheio e apagar
+	for i = 1, 70 do
+		G.mail(s2, "teste " .. i, "x")
+	end
+	ok(#s2.mail == Data.MAIL_MAX, "correio limitado")
+	ok(act(s2, "delMail", { id = s2.mail[1].id }) == nil and #s2.mail == Data.MAIL_MAX - 1, "apaga carta")
+	G.mail(s2, "prêmio", "x", { gems = 5 })
+	ok(act(s2, "delMail", { id = s2.mail[1].id }) ~= nil, "não apaga carta com prêmio não resgatado")
+	act(s2, "claimAllMail", {})
+	ok(G.mailUnread(s2) == 0, "resgatar tudo zera o correio")
+	s2._ev = nil
+	local good2, where2 = jsonSafe(s2, "s2")
+	ok(good2, "estado com diário/correio salvável " .. tostring(where2))
+end
+
+-- multiplayer: bases de outros jogadores, ataque e caixa de entrada
+do
+	local A = G.newState("Ana", 1001)
+	local Bs = G.newState("Beto", 2002)
+	ok(A.world.seed == Data.KINGDOM_SEED and Bs.world.seed == Data.KINGDOM_SEED, "todos no mesmo continente")
+	local A2 = G.newState("Ana", 1001)
+	ok(A2.world.home.x == A.world.home.x and A2.world.home.y == A.world.home.y, "posição da base depende só da conta")
+	-- iniciante protegido
+	local cb = G.card(Bs)
+	ok(cb.shield > G.now() + 86400, "iniciante tem proteção")
+	for _, st in { A, Bs } do
+		for _, sl in Data.SLOTS do
+			st.b[sl.id] = st.b[sl.id] or { lvl = 0, acc = 0 }
+			st.b[sl.id].lvl = math.max(st.b[sl.id].lvl, 6)
+		end
+	end
+	Bs.res.food = 500000
+	Bs.troops = { inf1 = 50 }
+	A.troops.tnk1 = 3000
+	A.troops.inf1 = 3000
+	cb = G.card(Bs)
+	ok(cb.shield <= G.now() and cb.stash.food > 0, "QG 6 sem escudo e com saque disponível")
+	ok(G.setRivals(A, { cb, G.card(A) }) == 1, "rival aparece no mapa (sem você mesmo)")
+	local rival
+	for _, o in A.world.objs do
+		if o.k == "pl" then
+			rival = o
+		end
+	end
+	ok(rival and rival.uid == 2002 and rival.name == "Beto", "base do Beto no mapa da Ana")
+	local rid = rival.id
+	G.setRivals(A, { cb })
+	local again
+	for _, o in A.world.objs do
+		if o.k == "pl" then
+			again = o
+		end
+	end
+	ok(again.id == rid, "id do rival estável entre atualizações")
+	local hero = A.heroes[1].id
+	local lead = G.leadership(A, G.heroData(A, hero))
+	local err = G.act(A, "march", { target = rid, hero = hero, troops = { tnk1 = math.floor(lead / 2), inf1 = lead - math.floor(lead / 2) }, type = "attack" })
+	ok(err == nil, "ataque PvP enviado " .. tostring(err))
+	for _ = 1, 40 do
+		adv(1)
+		G.tick(A)
+	end
+	ok(A._out and #A._out == 1 and A._out[1].to == 2002, "evento de ataque gerado para o defensor")
+	local ev = A._out[1]
+	ok(ev.win == true and (ev.loot.food or 0) > 0, "atacante venceu e saqueou")
+	local f0 = Bs.res.food
+	G.applyInbox(Bs, ev)
+	ok(Bs.res.food < f0 and Bs.reports[1] and Bs.reports[1].title:find("Defesa falhou"), "defensor perde recursos e recebe relatório")
+	ok(Bs.res.food >= Data.protectCap(G.lvl(Bs, "depot")), "depósito protege o mínimo")
+	-- escudo impede ataque
+	Bs.shieldUntil = G.now() + 3600
+	G.setRivals(A, { G.card(Bs) })
+	ok(G.act(A, "march", { target = rid, hero = A.heroes[1].id, troops = { inf1 = 10 }, type = "attack" }) ~= nil, "escudo bloqueia ataque")
+	-- salvar sem rivais nem temporários
+	local sc = G.saveCopy(A)
+	local hasPl = false
+	for _, o in sc.world.objs do
+		if o.k == "pl" then
+			hasPl = true
+		end
+	end
+	ok(not hasPl and sc._out == nil and sc._rid == nil, "save sem bases de outros jogadores")
+	local good3, where3 = jsonSafe(sc, "save")
+	ok(good3, "save PvP salvável " .. tostring(where3))
+	-- correio entre jogadores
+	G.applyInbox(Bs, { kind = "mail", title = "Oi", text = "Teste" })
+	ok(Bs.mail[1].title == "Oi", "carta de outro jogador chega")
+	G.applyInbox(Bs, "lixo")
+	ok(true, "evento inválido ignorado")
+	-- migração de mundo antigo para o continente comum
+	local old = G.newState("Velho", 3003)
+	old.world.seed = 12345
+	table.insert(old.marches, { troops = { inf1 = 7 } })
+	local inf0 = old.troops.inf1
+	G.migrate(old)
+	ok(old.world.seed == Data.KINGDOM_SEED and old.troops.inf1 == inf0 + 7 and #old.marches == 0, "mundo antigo migrado e tropas devolvidas")
+end
 
 -- todos os produtos válidos
 for _, p in P.list do

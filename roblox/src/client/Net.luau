@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Net = {}
 Net.s = nil :: any -- último estado recebido
 Net.world = nil :: any -- objetos do mapa (chegam com menos frequência)
+Net.rank = nil :: any
 Net.listeners = {} :: { (any, any?) -> () }
 Net.onToast = nil :: ((string, string?) -> ())?
 
@@ -23,6 +24,12 @@ StateRE.OnClientEvent:Connect(function(snap, events)
 	end
 	if Net.world then
 		snap.world.objs = Net.world
+	end
+	-- o ranking chega a cada poucos segundos: guarda o último
+	if snap.rank then
+		Net.rank = snap.rank
+	else
+		snap.rank = Net.rank
 	end
 	Net.s = snap
 	for _, fn in Net.listeners do
