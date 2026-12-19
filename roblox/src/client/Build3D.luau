@@ -153,6 +153,41 @@ function B.tent(m: Instance, x: number, z: number, rotY: number?)
 	B.box(m, 5.6, 0.2, 7, x, 0, z, "#6f6a52", Enum.Material.Fabric, rotY)
 	B.gable(m, 7, 5.6, x, 0.2, z, "#5e6b45", Enum.Material.Fabric, (rotY or 0) + math.pi / 2)
 end
+-- bomba de petróleo com o cavalo balançando (y0 = altura do chão)
+function B.pumpjack(m: Instance, x: number, z: number, s: number, y0: number?)
+	local y = y0 or 0
+	B.box(m, 4.5 * s, 0.6, 1.6 * s, x, y, z, "#3a3a36", Enum.Material.Metal)
+	B.box(m, 0.4, 3.6 * s, 0.4, x - 0.4 * s, y + 0.6, z - 0.5 * s, "#5b5f63", Enum.Material.Metal)
+	B.box(m, 0.4, 3.6 * s, 0.4, x - 0.4 * s, y + 0.6, z + 0.5 * s, "#5b5f63", Enum.Material.Metal)
+	local piv = CFrame.new(x - 0.4 * s, y + 0.6 + 3.6 * s, z)
+	local beam = B.part(m, Vector3.new(5.4 * s, 0.6 * s, 0.6 * s), piv * CFrame.new(0.3 * s, 0.3 * s, 0), "#c8322b", Enum.Material.Metal)
+	local head = B.part(m, Vector3.new(0.8 * s, 2 * s, 0.9 * s), piv * CFrame.new(3 * s, -0.3 * s, 0), "#c8322b", Enum.Material.Metal)
+	local cw = B.part(m, Vector3.new(1.2 * s, 1.4 * s, 1 * s), piv * CFrame.new(-2.2 * s, -0.8 * s, 0), "#3a3a36", Enum.Material.Metal)
+	local ph = math.random() * 6
+	for _, p in { beam, head, cw } do
+		Anim.rock(p, piv, 0.32, 1.8, ph)
+	end
+	B.cyl(m, 0.5, 1.4 * s, x + 2.5 * s, y, z, "#2a2a2a", Enum.Material.Metal)
+end
+-- fogueira com fogo de verdade (efeito Fire do Roblox)
+function B.campfire(m: Instance, x: number, z: number)
+	for i = 0, 4 do
+		local a = i / 5 * math.pi * 2
+		B.box(m, 0.5, 0.5, 0.5, x + math.cos(a) * 0.9, 0, z + math.sin(a) * 0.9, "#6b6b66", Enum.Material.Slate)
+	end
+	local logs = B.box(m, 1.4, 0.4, 0.4, x, 0, z, "#5a3a22", Enum.Material.Wood, 0.6)
+	local f = Instance.new("Fire")
+	f.Size = 3
+	f.Heat = 6
+	f.Color = Color3.fromHex("#ff8a2a")
+	f.SecondaryColor = Color3.fromHex("#ffd36b")
+	f.Parent = logs
+	local l = Instance.new("PointLight")
+	l.Color = Color3.fromHex("#ffb35a")
+	l.Range = 12
+	l.Brightness = 1.2
+	l.Parent = logs
+end
 function B.tree(m: Instance, x: number, z: number, h: number, pine: boolean?)
 	B.cyl(m, 0.8, h * 0.4, x, 0, z, "#6b4a2a", Enum.Material.Wood)
 	if pine then

@@ -291,19 +291,7 @@ end
 
 -- ===================== Poço de petróleo =====================
 local function pumpjack(m, x, z, s)
-	B.box(m, 4.5 * s, 0.6, 1.6 * s, x, 1.1, z, "#3a3a36", M.Metal)
-	-- cavalete
-	B.box(m, 0.4, 3.6 * s, 0.4, x - 0.4 * s, 1.7, z - 0.5 * s, "#5b5f63", M.Metal)
-	B.box(m, 0.4, 3.6 * s, 0.4, x - 0.4 * s, 1.7, z + 0.5 * s, "#5b5f63", M.Metal)
-	local piv = CFrame.new(x - 0.4 * s, 1.7 + 3.6 * s, z)
-	local beam = B.part(m, Vector3.new(5.4 * s, 0.6 * s, 0.6 * s), piv * CFrame.new(0.3 * s, 0.3 * s, 0), "#c8322b", M.Metal)
-	local head = B.part(m, Vector3.new(0.8 * s, 2 * s, 0.9 * s), piv * CFrame.new(3 * s, -0.3 * s, 0), "#c8322b", M.Metal)
-	local cw = B.part(m, Vector3.new(1.2 * s, 1.4 * s, 1 * s), piv * CFrame.new(-2.2 * s, -0.8 * s, 0), "#3a3a36", M.Metal)
-	local ph = math.random() * 6
-	for _, p in { beam, head, cw } do
-		Anim.rock(p, piv, 0.32, 1.8, ph)
-	end
-	B.cyl(m, 0.5, 1.4 * s, x + 2.5 * s, 1.1, z, "#2a2a2a", M.Metal)
+	B.pumpjack(m, x, z, s, 1.1)
 end
 BUILD.oilwell = function(m, x, z, w, d, lvl)
 	local t = tier(lvl)

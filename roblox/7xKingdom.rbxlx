@@ -5882,6 +5882,41 @@ function B.tent(m: Instance, x: number, z: number, rotY: number?)
 	B.box(m, 5.6, 0.2, 7, x, 0, z, "#6f6a52", Enum.Material.Fabric, rotY)
 	B.gable(m, 7, 5.6, x, 0.2, z, "#5e6b45", Enum.Material.Fabric, (rotY or 0) + math.pi / 2)
 end
+-- bomba de petróleo com o cavalo balançando (y0 = altura do chão)
+function B.pumpjack(m: Instance, x: number, z: number, s: number, y0: number?)
+	local y = y0 or 0
+	B.box(m, 4.5 * s, 0.6, 1.6 * s, x, y, z, "#3a3a36", Enum.Material.Metal)
+	B.box(m, 0.4, 3.6 * s, 0.4, x - 0.4 * s, y + 0.6, z - 0.5 * s, "#5b5f63", Enum.Material.Metal)
+	B.box(m, 0.4, 3.6 * s, 0.4, x - 0.4 * s, y + 0.6, z + 0.5 * s, "#5b5f63", Enum.Material.Metal)
+	local piv = CFrame.new(x - 0.4 * s, y + 0.6 + 3.6 * s, z)
+	local beam = B.part(m, Vector3.new(5.4 * s, 0.6 * s, 0.6 * s), piv * CFrame.new(0.3 * s, 0.3 * s, 0), "#c8322b", Enum.Material.Metal)
+	local head = B.part(m, Vector3.new(0.8 * s, 2 * s, 0.9 * s), piv * CFrame.new(3 * s, -0.3 * s, 0), "#c8322b", Enum.Material.Metal)
+	local cw = B.part(m, Vector3.new(1.2 * s, 1.4 * s, 1 * s), piv * CFrame.new(-2.2 * s, -0.8 * s, 0), "#3a3a36", Enum.Material.Metal)
+	local ph = math.random() * 6
+	for _, p in { beam, head, cw } do
+		Anim.rock(p, piv, 0.32, 1.8, ph)
+	end
+	B.cyl(m, 0.5, 1.4 * s, x + 2.5 * s, y, z, "#2a2a2a", Enum.Material.Metal)
+end
+-- fogueira com fogo de verdade (efeito Fire do Roblox)
+function B.campfire(m: Instance, x: number, z: number)
+	for i = 0, 4 do
+		local a = i / 5 * math.pi * 2
+		B.box(m, 0.5, 0.5, 0.5, x + math.cos(a) * 0.9, 0, z + math.sin(a) * 0.9, "#6b6b66", Enum.Material.Slate)
+	end
+	local logs = B.box(m, 1.4, 0.4, 0.4, x, 0, z, "#5a3a22", Enum.Material.Wood, 0.6)
+	local f = Instance.new("Fire")
+	f.Size = 3
+	f.Heat = 6
+	f.Color = Color3.fromHex("#ff8a2a")
+	f.SecondaryColor = Color3.fromHex("#ffd36b")
+	f.Parent = logs
+	local l = Instance.new("PointLight")
+	l.Color = Color3.fromHex("#ffb35a")
+	l.Range = 12
+	l.Brightness = 1.2
+	l.Parent = logs
+end
 function B.tree(m: Instance, x: number, z: number, h: number, pine: boolean?)
 	B.cyl(m, 0.8, h * 0.4, x, 0, z, "#6b4a2a", Enum.Material.Wood)
 	if pine then
@@ -5914,7 +5949,7 @@ Cam.WORLD_ORIGIN = Vector3.new(3000, 0, 0)
 -- configuração por vista
 local VIEWS = {
 	city = { focus = Vector3.new(88, 0, 92), dist = 190, minD = 70, maxD = 330, yaw = math.rad(45), pitch = math.rad(52), lo = Vector3.new(-40, 0, -40), hi = Vector3.new(220, 0, 220) },
-	world = { focus = Vector3.new(3360, 0, 360), dist = 240, minD = 90, maxD = 560, yaw = math.rad(0), pitch = math.rad(62), lo = Vector3.new(3000, 0, 0), hi = Vector3.new(3720, 0, 720) },
+	world = { focus = Vector3.new(3360, 0, 360), dist = 175, minD = 90, maxD = 560, yaw = math.rad(0), pitch = math.rad(62), lo = Vector3.new(3000, 0, 0), hi = Vector3.new(3720, 0, 720) },
 }
 Cam.view = "city"
 Cam.onTap = nil :: ((BasePart?, Vector3?) -> ())?
@@ -6733,19 +6768,7 @@ end
 
 -- ===================== Poço de petróleo =====================
 local function pumpjack(m, x, z, s)
-	B.box(m, 4.5 * s, 0.6, 1.6 * s, x, 1.1, z, "#3a3a36", M.Metal)
-	-- cavalete
-	B.box(m, 0.4, 3.6 * s, 0.4, x - 0.4 * s, 1.7, z - 0.5 * s, "#5b5f63", M.Metal)
-	B.box(m, 0.4, 3.6 * s, 0.4, x - 0.4 * s, 1.7, z + 0.5 * s, "#5b5f63", M.Metal)
-	local piv = CFrame.new(x - 0.4 * s, 1.7 + 3.6 * s, z)
-	local beam = B.part(m, Vector3.new(5.4 * s, 0.6 * s, 0.6 * s), piv * CFrame.new(0.3 * s, 0.3 * s, 0), "#c8322b", M.Metal)
-	local head = B.part(m, Vector3.new(0.8 * s, 2 * s, 0.9 * s), piv * CFrame.new(3 * s, -0.3 * s, 0), "#c8322b", M.Metal)
-	local cw = B.part(m, Vector3.new(1.2 * s, 1.4 * s, 1 * s), piv * CFrame.new(-2.2 * s, -0.8 * s, 0), "#3a3a36", M.Metal)
-	local ph = math.random() * 6
-	for _, p in { beam, head, cw } do
-		Anim.rock(p, piv, 0.32, 1.8, ph)
-	end
-	B.cyl(m, 0.5, 1.4 * s, x + 2.5 * s, 1.1, z, "#2a2a2a", M.Metal)
+	B.pumpjack(m, x, z, s, 1.1)
 end
 BUILD.oilwell = function(m, x, z, w, d, lvl)
 	local t = tier(lvl)
@@ -7454,6 +7477,9 @@ Panels.init(Hud.root)
 Guide.init()
 Net.onToast = Hud.toast
 Net.onAct = Sfx.onAct
+World.onBoom = function()
+	Sfx.play("boom")
+end
 K.onPress = function()
 	Sfx.play("click")
 end
@@ -10958,6 +10984,8 @@ local Data = require(Shared:WaitForChild("Data"))
 local U = require(Shared:WaitForChild("Util"))
 local G = require(Shared:WaitForChild("Game"))
 local B = require(script.Parent:WaitForChild("Build3D"))
+local Anim = require(script.Parent:WaitForChild("Anim"))
+local TweenService = game:GetService("TweenService")
 
 local World = {}
 local WT = 10 -- studs por quadrado do mapa
@@ -11094,82 +11122,139 @@ local function label(adornee: BasePart, text: string, color: string, offY: numbe
 	return b, l
 end
 
-local function walls(m: Instance, p: Vector3, size: number, color: string, h: number)
+local M = Enum.Material
+-- muralha quadrada com torres redondas nos cantos
+local function walls(m: Instance, p: Vector3, size: number, color: string, h: number, tower: string?)
 	for _, sd in { { 0, -1 }, { 0, 1 }, { -1, 0 }, { 1, 0 } } do
 		local horiz = sd[1] == 0
-		B.box(m, horiz and size or 1.2, h, horiz and 1.2 or size, p.X + sd[1] * size / 2, 0, p.Z + sd[2] * size / 2, color, Enum.Material.Cobblestone)
+		B.box(m, horiz and size or 1.4, h, horiz and 1.4 or size, p.X + sd[1] * size / 2, 0, p.Z + sd[2] * size / 2, color, M.Concrete)
 	end
+	for _, c in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
+		B.cyl(m, h * 1.15, h * 1.5, p.X + c[1] * size / 2, 0, p.Z + c[2] * size / 2, tower or color, M.Concrete)
+	end
+end
+-- bloco com telhado de duas águas colorido (casa principal das bases)
+local function keep(m: Instance, x: number, z: number, w: number, h: number, d: number, wall: string, roof: string)
+	B.box(m, w, h, d, x, 0, z, wall, M.Limestone)
+	B.box(m, w + 0.5, 0.4, d + 0.5, x, h, z, "#8f8a7c", M.Concrete)
+	B.gable(m, w + 0.4, d + 0.4, x, h + 0.4, z, roof, M.Slate)
 end
 
 local KIND = {}
 KIND.node = function(m, p, o)
 	if o.res == "food" then
+		-- trigal com fardos de feno e um celeiro
+		B.box(m, 8, 0.5, 6, p.X - 0.5, 0, p.Z + 0.5, "#d4b04a", M.Grass)
 		for i = 0, 2 do
-			B.cyl(m, 2.2, 2.6, p.X - 2.5 + i * 2.5, 0, p.Z + (i % 2) * 1.5, "#d9a43a", Enum.Material.Grass)
+			B.cyl(m, 1.6, 1.4, p.X - 3 + i * 2.2, 0.5, p.Z + 2.6, "#e2c25a", M.Grass)
+			B.ball(m, 1.6, p.X - 3 + i * 2.2, 1.9, p.Z + 2.6, "#e2c25a", M.Grass)
 		end
-		B.box(m, 3, 2.4, 3, p.X + 2, 0, p.Z - 2.5, "#9b2f24", Enum.Material.WoodPlanks)
+		B.box(m, 3.2, 2.6, 3.4, p.X + 2.6, 0, p.Z - 2.4, "#9b2f24", M.WoodPlanks)
+		B.gable(m, 3.2, 3.4, p.X + 2.6, 2.6, p.Z - 2.4, "#4f3b2c", M.WoodPlanks)
 	elseif o.res == "steel" then
-		for i = 0, 5 do
-			B.part(m, Vector3.new(2.6, 1, 1.6), CFrame.new(p.X - 2 + (i % 3) * 2, 0.6 + math.floor(i / 3) * 0.9, p.Z - 1 + math.floor(i / 3)) * CFrame.Angles(0, i * 0.9, 0.2), i % 2 == 0 and "#8a5a44" or "#7d858d", Enum.Material.CorrodedMetal)
+		-- mina de ferro: rochas, entrada escorada, trilhos e vagonete
+		B.part(m, Vector3.new(7, 4.4, 5), CFrame.new(p.X - 0.8, 1.6, p.Z - 1.6) * CFrame.Angles(0.15, 0.5, 0.1), "#7d7468", M.Rock)
+		B.part(m, Vector3.new(4, 3, 3.4), CFrame.new(p.X + 2.8, 1, p.Z - 2.4) * CFrame.Angles(0.2, -0.4, 0.2), "#8a6a54", M.Rock)
+		B.box(m, 2.4, 2.4, 0.4, p.X - 0.4, 0, p.Z + 0.9, "#141414", M.SmoothPlastic)
+		B.box(m, 0.4, 2.8, 0.4, p.X - 1.7, 0, p.Z + 1.1, "#6b4a2a", M.Wood)
+		B.box(m, 0.4, 2.8, 0.4, p.X + 0.9, 0, p.Z + 1.1, "#6b4a2a", M.Wood)
+		B.box(m, 3.2, 0.4, 0.5, p.X - 0.4, 2.8, p.Z + 1.1, "#6b4a2a", M.Wood)
+		for _, sx in { -0.5, 0.5 } do
+			B.box(m, 0.2, 0.2, 5, p.X - 0.4 + sx, 0, p.Z + 3.4, "#5b5f63", M.Metal)
 		end
+		B.box(m, 1.6, 1.2, 2, p.X - 0.4, 0.3, p.Z + 4, "#4a4e52", M.Metal)
+		B.box(m, 1.3, 0.5, 1.7, p.X - 0.4, 1.5, p.Z + 4, "#8a5a44", M.Slate)
 	elseif o.res == "oil" then
-		B.box(m, 0.6, 8, 0.6, p.X, 0, p.Z, "#2a2a2a", Enum.Material.Metal)
-		B.box(m, 2.6, 0.4, 2.6, p.X, 6, p.Z, "#2a2a2a", Enum.Material.Metal)
-		B.cyl(m, 2.2, 2.6, p.X + 2.6, 0, p.Z + 1.8, "#22252a", Enum.Material.Metal)
-		B.cyl(m, 2.2, 2.6, p.X - 2.6, 0, p.Z + 1.8, "#22252a", Enum.Material.Metal)
+		B.cyl(m, 5, 0.12, p.X, 0, p.Z, "#1a1a1c", M.Slate)
+		B.pumpjack(m, p.X - 0.6, p.Z - 1, 0.9, 0.1)
+		B.cyl(m, 2.6, 3, p.X + 2.6, 0, p.Z + 2.4, "#d9d5ca", M.Metal)
+		B.cyl(m, 2.7, 0.4, p.X + 2.6, 1.3, p.Z + 2.4, "#c8322b", M.SmoothPlastic)
 	else
-		B.part(m, Vector3.new(6, 3.4, 5), CFrame.new(p.X, 1.4, p.Z) * CFrame.Angles(0.2, 0.6, 0.1), "#7a6a5a", Enum.Material.Rock)
+		-- mina de ouro com pepitas brilhando
+		B.part(m, Vector3.new(6, 3.4, 5), CFrame.new(p.X, 1.4, p.Z) * CFrame.Angles(0.2, 0.6, 0.1), "#7a6a5a", M.Rock)
+		B.part(m, Vector3.new(3.4, 2.4, 3), CFrame.new(p.X + 3, 0.9, p.Z + 1.5) * CFrame.Angles(-0.2, 0.2, 0.3), "#6f6152", M.Rock)
 		for i = 0, 3 do
-			B.ball(m, 1.1, p.X - 1.5 + i, 2.8 + (i % 2) * 0.6, p.Z - 1.6, "#ffd84a", Enum.Material.Foil)
+			local n = B.ball(m, 1.1, p.X - 1.5 + i, 2.9 + (i % 2) * 0.6, p.Z - 1.6, "#ffd84a", M.Foil)
+			if i == 1 then
+				local sp = Instance.new("Sparkles")
+				sp.SparkleColor = Color3.fromHex("#ffe69a")
+				sp.Parent = n
+			end
 		end
+		B.box(m, 1.4, 0.8, 1.4, p.X - 3, 0, p.Z + 2.6, "#6b4a2a", M.WoodPlanks)
 	end
 end
 KIND.mon = function(m, p, o)
 	local kind = Data.monsterKind(o.lvl).kind
 	if kind == "militia" then
-		B.gable(m, 4, 4, p.X - 2, 0, p.Z, "#7a6a4a", Enum.Material.Fabric)
-		B.gable(m, 4, 4, p.X + 3, 0, p.Z + 2, "#6b5f48", Enum.Material.Fabric, 0.8)
-		B.cyl(m, 1.2, 0.6, p.X, 0, p.Z + 3.5, "#ff7a2a", Enum.Material.Neon)
-		B.soldier(m, CFrame.new(p.X + 1.5, 0, p.Z - 2), "#6b5f48")
+		-- acampamento rebelde com fogueira
+		B.tent(m, p.X - 2.4, p.Z - 1, 0.3)
+		B.tent(m, p.X + 2.8, p.Z + 1.4, -0.5)
+		B.campfire(m, p.X - 0.2, p.Z + 3.2)
+		B.soldier(m, CFrame.new(p.X + 1.6, 0, p.Z - 2.6), "#6b5f48")
+		B.soldier(m, CFrame.new(p.X - 1.4, 0, p.Z + 4.4), "#6b5f48")
 	elseif kind == "convoy" then
 		for i = 0, 1 do
-			local cf = CFrame.new(p.X - 3 + i * 6, 0.4, p.Z) * CFrame.Angles(0, 0.3, 0)
-			B.part(m, Vector3.new(5, 2.6, 2.6), cf * CFrame.new(0, 1.5, 0), "#5a4a3a", Enum.Material.Fabric)
-			B.part(m, Vector3.new(1.8, 2, 2.4), cf * CFrame.new(3.2, 1.2, 0), "#3d3d38", Enum.Material.Metal)
+			local tr = B.truck(m, "#5a4a3a")
+			tr:PivotTo(CFrame.new(p.X - 2.6 + i * 5.2, 0, p.Z + i * 1.5) * CFrame.Angles(0, 0.4, 0))
 		end
+		B.crates(m, p.X - 3.4, p.Z + 3.6, 3, 7)
 	elseif kind == "bunker" then
-		B.part(m, Vector3.new(9, 9, 9), CFrame.new(p.X, -1.5, p.Z), "#8d8d86", Enum.Material.Concrete, Enum.PartType.Ball)
-		B.box(m, 4, 0.5, 0.3, p.X, 1.6, p.Z - 4.1, "#111111")
-		B.sandbags(m, 9, p.X, 0, p.Z + 5, 0)
+		B.part(m, Vector3.new(10, 10, 10), CFrame.new(p.X, -2, p.Z), "#8d8d86", M.Concrete, Enum.PartType.Ball)
+		B.box(m, 4, 0.6, 0.3, p.X, 1.4, p.Z + 4.5, "#111111", M.SmoothPlastic)
+		local gun = B.cylH(m, 0.6, 4, CFrame.new(p.X, 2.6, p.Z) * CFrame.Angles(0, math.pi / 2, 0) * CFrame.new(-4.4, 0, 0), "#2a2a2a", M.Metal)
+		Anim.sway(gun, CFrame.new(p.X, 2.6, p.Z), 0.7, 0.4)
+		B.sandbags(m, 9, p.X, 0, p.Z + 6, 0)
+		B.flag(m, p.X - 3.5, 2.6, p.Z - 2.5, 5, "#5a2a24")
 	else
+		-- colosso: tanque gigante com a torre girando
 		B.tank(m, CFrame.new(p.X, 0, p.Z) * CFrame.Angles(0, 0.5, 0), "#5a2a24", 2.2)
+		B.campfire(m, p.X + 4.5, p.Z + 4)
 	end
 end
 KIND.ai = function(m, p, o)
-	walls(m, p, WT * 2.6, "#8d8d86", 2.6)
-	B.box(m, 8, 7, 7, p.X, 0, p.Z, "#b8b0a0", Enum.Material.Brick)
-	B.gable(m, 8, 7, p.X, 7, p.Z, o.color or "#c0392b", Enum.Material.Slate)
-	B.flag(m, p.X + 6, 0, p.Z + 6, 12, o.color or "#c0392b")
-	B.box(m, 4, 4, 4, p.X - 6, 0, p.Z + 5, "#a09888", Enum.Material.Brick)
+	local col = o.color or "#c0392b"
+	walls(m, p, WT * 2.4, "#9a9284", 2.4, "#8a8274")
+	keep(m, p.X, p.Z - 1, 8, 5, 6, "#cfc3a6", col)
+	B.box(m, 3, 9, 3, p.X - 5, 0, p.Z + 4, "#b8ab8a", M.Limestone)
+	B.box(m, 3.6, 0.6, 3.6, p.X - 5, 9, p.Z + 4, col, M.Slate)
+	B.flag(m, p.X + 6, 2.4, p.Z + 6, 9, col)
+	B.box(m, 3, 3, 3, p.X + 4.5, 0, p.Z + 4.5, "#a09888", M.Brick)
 end
 KIND.fort = function(m, p, o)
 	local size = o.capital and WT * 7 or WT * 4.4
 	local col = o.owner == "you" and "#e9b949" or "#c0392b"
-	walls(m, p, size, "#9a9284", o.capital and 5 or 3.6)
+	local h = o.capital and 5 or 3.6
+	walls(m, p, size, "#9a9284", h, "#8a8274")
+	-- portão para +Z
+	B.box(m, 8, h + 2.6, 3, p.X, 0, p.Z + size / 2, "#8a8274", M.Concrete)
+	B.box(m, 4, h, 3.2, p.X, 0, p.Z + size / 2, "#2a2420", M.Wood)
 	for _, c in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
-		B.part(m, Vector3.new(7, o.capital and 9 or 6, 7), CFrame.new(p.X + c[1] * size / 2, (o.capital and 4.5 or 3), p.Z + c[2] * size / 2) * CFrame.Angles(0, math.pi / 4, 0), "#8a8274", Enum.Material.Cobblestone)
+		B.flag(m, p.X + c[1] * size / 2, h * 1.5, p.Z + c[2] * size / 2, 6, col)
 	end
 	if o.capital then
-		B.box(m, 22, 12, 18, p.X, 0, p.Z, "#d8d0bb", Enum.Material.Marble)
-		B.cyl(m, 10, 6, p.X, 12, p.Z, "#d8d0bb", Enum.Material.Marble)
-		B.ball(m, 11, p.X, 18, p.Z, "#e9b949", Enum.Material.Foil)
-		for _, c in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
-			B.cyl(m, 4, 16, p.X + c[1] * 14, 0, p.Z + c[2] * 12, "#cfc8b4", Enum.Material.Marble)
+		-- palácio com colunata e cúpula dourada
+		B.box(m, 30, 1.2, 24, p.X, 0, p.Z, "#cfc8b4", M.Marble)
+		B.box(m, 22, 12, 16, p.X, 1.2, p.Z - 1, "#e6dfcc", M.Marble)
+		B.box(m, 23, 1, 17, p.X, 13.2, p.Z - 1, "#cfc8b4", M.Marble)
+		for i = 0, 7 do
+			B.cyl(m, 1.6, 11, p.X - 10.5 + i * 3, 1.2, p.Z + 8.5, "#f8f4ea", M.Marble)
 		end
-		B.flag(m, p.X, 23, p.Z, 12, col)
+		B.box(m, 25, 1.2, 3, p.X, 12.2, p.Z + 8.5, "#e6dfcc", M.Marble)
+		B.cyl(m, 12, 5, p.X, 14.2, p.Z - 1, "#e6dfcc", M.Marble)
+		B.part(m, Vector3.new(12, 12, 12), CFrame.new(p.X, 19.2, p.Z - 1), "#e9b949", M.Foil, Enum.PartType.Ball)
+		B.flag(m, p.X, 25, p.Z - 1, 10, col)
+		for _, sx in { -1, 1 } do
+			B.cyl(m, 5, 20, p.X + sx * 13, 1.2, p.Z - 7, "#e6dfcc", M.Marble)
+			B.part(m, Vector3.new(5.6, 5.6, 5.6), CFrame.new(p.X + sx * 13, 21.2, p.Z - 7), "#5f8f7a", M.Metal, Enum.PartType.Ball)
+		end
 	else
-		B.box(m, 10, 8, 10, p.X, 0, p.Z, "#8a8274", Enum.Material.Cobblestone)
-		B.flag(m, p.X, 8, p.Z, 10, col)
+		-- torre de menagem
+		B.box(m, 11, 7, 11, p.X, 0, p.Z, "#8a8274", M.Concrete)
+		B.box(m, 12, 0.8, 12, p.X, 7, p.Z, "#6f6b62", M.Concrete)
+		B.cyl(m, 5, 6, p.X, 7.8, p.Z, "#9a9284", M.Concrete)
+		B.flag(m, p.X, 13.8, p.Z, 8, col)
+		B.box(m, 4, 0.2, 0.5, p.X, 4, p.Z + 5.6, "#1b1d1f", M.SmoothPlastic)
 	end
 end
 KIND.pl = function(m, p, o)
@@ -11177,25 +11262,35 @@ KIND.pl = function(m, p, o)
 	local lvl = o.lvl or 1
 	local size = WT * (2 + math.min(lvl, 25) / 25)
 	local col = (o.tag ~= "" and o.tag == ((World.state and World.state.alliance) or "")) and "#4f86c6" or "#8a3a2a"
-	walls(m, p, size, "#6e6a5c", 2.6 + lvl * 0.06)
-	B.box(m, 8, 6 + lvl * 0.25, 7, p.X, 0, p.Z, "#9a8f78", Enum.Material.Brick)
-	B.gable(m, 8, 7, p.X, 6 + lvl * 0.25, p.Z, col, Enum.Material.Slate)
+	walls(m, p, size, "#7d786a", 2.4 + lvl * 0.06, "#6e6a5c")
+	keep(m, p.X, p.Z - 1, 8, 5 + lvl * 0.2, 6, "#bdb19a", col)
 	if lvl >= 10 then
-		B.box(m, 3.5, 10 + lvl * 0.3, 3.5, p.X + 5, 0, p.Z - 4, "#8a8274", Enum.Material.Cobblestone)
+		B.cyl(m, 3.4, 9 + lvl * 0.3, p.X + 5, 0, p.Z - 4, "#9a9284", M.Concrete)
+		B.part(m, Vector3.new(3.6, 3.6, 3.6), CFrame.new(p.X + 5, 9 + lvl * 0.3, p.Z - 4), col, M.Metal, Enum.PartType.Ball)
 	end
 	B.flag(m, p.X - 5, 0, p.Z + 5, 10, col)
 	if (o.shield or 0) > G.now() then
-		local dome = B.part(m, Vector3.new(size * 1.15, size * 0.8, size * 1.15), CFrame.new(p.X, 0, p.Z), "#7fd6ff", Enum.Material.ForceField, Enum.PartType.Ball)
+		local dome = B.part(m, Vector3.new(size * 1.2, size * 1.2, size * 1.2), CFrame.new(p.X, 0, p.Z), "#7fd6ff", M.ForceField, Enum.PartType.Ball)
 		dome.Transparency = 0.35
 		dome.CastShadow = false
 	end
 end
+-- sua base no mapa: miniatura da base de verdade
 local function homeModel(m, p)
-	walls(m, p, WT * 3, "#56603e", 3)
-	B.box(m, 10, 8, 8, p.X, 0, p.Z, "#8b3a2b", Enum.Material.Brick)
-	B.box(m, 4, 12, 4, p.X, 0, p.Z, "#7a3326", Enum.Material.Brick)
-	B.flag(m, p.X, 12, p.Z, 9, "#e9b949")
-	B.cyl(m, 5, 2, p.X + 9, 0, p.Z + 9, "#c9a43a", Enum.Material.Grass)
+	walls(m, p, WT * 3, "#8f8a7c", 3, "#8a857a")
+	B.box(m, WT * 3 - 1, 0.3, WT * 3 - 1, p.X, 0, p.Z, "#a3916a", M.Ground)
+	B.box(m, 10, 6, 6, p.X, 0.3, p.Z - 1, "#d6c7a5", M.Limestone)
+	B.box(m, 10.5, 0.5, 6.5, p.X, 6.3, p.Z - 1, "#a8987a", M.Concrete)
+	for i = 0, 3 do
+		B.cyl(m, 0.8, 5.6, p.X - 3 + i * 2, 0.3, p.Z + 2.4, "#f1ecdf", M.Marble)
+	end
+	B.box(m, 3.6, 6, 3.6, p.X, 6.8, p.Z - 1.5, "#d6c7a5", M.Limestone)
+	B.part(m, Vector3.new(3.6, 3.6, 3.6), CFrame.new(p.X, 13.4, p.Z - 1.5), "#5f8f7a", M.Metal, Enum.PartType.Ball)
+	B.flag(m, p.X, 15, p.Z - 1.5, 6, "#e9b949")
+	B.box(m, 4, 3, 4, p.X - 9, 0.3, p.Z + 8, "#7d4a3a", M.Brick)
+	B.cyl(m, 1.2, 7, p.X - 10, 3.3, p.Z + 7, "#7a4a36", M.Brick)
+	B.cyl(m, 3.6, 3, p.X + 9, 0.3, p.Z + 9, "#c9c6bb", M.Metal)
+	B.box(m, 5, 0.3, 4, p.X + 8, 0.3, p.Z - 8, "#d4b04a", M.Grass)
 end
 
 type View = { model: Model, label: BillboardGui?, text: TextLabel?, key: string }
@@ -11304,8 +11399,35 @@ function World.update(s)
 	end
 end
 
+-- ---------- efeitos de batalha ----------
+World.onBoom = nil :: (() -> ())?
+function World.boom(pos: Vector3)
+	if World.onBoom then
+		World.onBoom()
+	end
+	local fire = B.part(marchFolder, Vector3.new(2, 2, 2), CFrame.new(pos + Vector3.new(0, 2, 0)), "#ffb347", M.Neon, Enum.PartType.Ball)
+	fire.CastShadow = false
+	TweenService:Create(fire, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(14, 14, 14), Transparency = 1, Color = Color3.fromHex("#ff5a2a") }):Play()
+	local smk = B.part(marchFolder, Vector3.new(4, 4, 4), CFrame.new(pos + Vector3.new(0, 3, 0)), "#5a5a5a", M.SmoothPlastic, Enum.PartType.Ball)
+	smk.CastShadow = false
+	smk.Transparency = 0.2
+	TweenService:Create(smk, TweenInfo.new(2.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(16, 16, 16), Transparency = 1, Position = pos + Vector3.new(0, 12, 0) }):Play()
+	for i = 1, 6 do
+		local a = i / 6 * math.pi * 2
+		local bit = B.box(marchFolder, 0.8, 0.8, 0.8, pos.X, 1, pos.Z, "#3a3a36", M.Metal)
+		TweenService:Create(bit, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = pos + Vector3.new(math.cos(a) * 8, 5 + (i % 3) * 2, math.sin(a) * 8), Transparency = 1 }):Play()
+		task.delay(0.9, function()
+			bit:Destroy()
+		end)
+	end
+	task.delay(2.3, function()
+		fire:Destroy()
+		smk:Destroy()
+	end)
+end
+
 -- ---------- marchas (posição calculada a cada quadro) ----------
-type MView = { model: Model, line: Part, kind: string }
+type MView = { model: Model, line: Part, kind: string, phase: string? }
 local mviews: { [number]: MView } = {}
 local function marchModel(enemy: boolean): Model
 	local m = Instance.new("Model")
@@ -11352,6 +11474,11 @@ RunService.RenderStepped:Connect(function()
 		local look = (dest - p).Magnitude > 0.1 and CFrame.lookAt(p, dest) or CFrame.new(p)
 		v.model:PivotTo(look * CFrame.Angles(0, math.pi / 2, 0))
 		lineBetween(v.line, p, dest)
+		-- chegou no alvo de ataque: explosão
+		if v.phase == "out" and m.phase ~= "out" and m.type ~= "gather" then
+			World.boom(target)
+		end
+		v.phase = m.phase
 		v.line.Transparency = m.phase == "gather" and 1 or 0.25
 	end
 	for _, inc in s.incoming do

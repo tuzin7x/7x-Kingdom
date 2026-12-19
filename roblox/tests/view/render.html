@@ -82,7 +82,7 @@ for (const o of S.terrain) {
   if (o.m === 'Air') continue; // no Roblox, Air apaga terreno
   const col = tcol[o.m] || '888888';
   const mat = material(col, o.m === 'Water' ? 'Water' : o.m, o.m === 'Water' ? 0.25 : 0, 0);
-  if (o.k === 'block') add(GEO.box, mat, matrixOf(o.c, o.s[0], o.s[1], o.s[2], 'Block'), false);
+  if (o.k === 'block') { const c2 = o.c.slice(); if (o.m === 'Water') c2[1] -= 0.6; add(GEO.box, mat, matrixOf(c2, o.s[0], o.s[1], o.s[2], 'Block'), false); }
   else { const M = new THREE.Matrix4().makeTranslation(o.p[0], o.p[1], o.p[2]).multiply(new THREE.Matrix4().makeScale(o.r * 2, o.r * 2, o.r * 2)); add(GEO.ball, mat, M, o.m !== 'Water'); }
 }
 const c = S.cam.c;

@@ -11,7 +11,7 @@ Cam.WORLD_ORIGIN = Vector3.new(3000, 0, 0)
 -- configuração por vista
 local VIEWS = {
 	city = { focus = Vector3.new(88, 0, 92), dist = 190, minD = 70, maxD = 330, yaw = math.rad(45), pitch = math.rad(52), lo = Vector3.new(-40, 0, -40), hi = Vector3.new(220, 0, 220) },
-	world = { focus = Vector3.new(3360, 0, 360), dist = 240, minD = 90, maxD = 560, yaw = math.rad(0), pitch = math.rad(62), lo = Vector3.new(3000, 0, 0), hi = Vector3.new(3720, 0, 720) },
+	world = { focus = Vector3.new(3360, 0, 360), dist = 175, minD = 90, maxD = 560, yaw = math.rad(0), pitch = math.rad(62), lo = Vector3.new(3000, 0, 0), hi = Vector3.new(3720, 0, 720) },
 }
 Cam.view = "city"
 Cam.onTap = nil :: ((BasePart?, Vector3?) -> ())?

@@ -60,6 +60,9 @@ Panels.init(Hud.root)
 Guide.init()
 Net.onToast = Hud.toast
 Net.onAct = Sfx.onAct
+World.onBoom = function()
+	Sfx.play("boom")
+end
 K.onPress = function()
 	Sfx.play("click")
 end
