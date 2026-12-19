@@ -9,6 +9,7 @@ local K = require(script.Parent:WaitForChild("Kit"))
 local Portrait = require(script.Parent:WaitForChild("Portrait"))
 local Net = require(script.Parent.Parent:WaitForChild("Net"))
 local CityBuild = require(script.Parent.Parent:WaitForChild("CityBuild"))
+local Figure = require(script.Parent.Parent:WaitForChild("Figure"))
 local RunService = game:GetService("RunService")
 
 local P = {}
@@ -46,27 +47,43 @@ function P.init(root: Frame)
 end
 
 -- prévia 3D do edifício (guardada entre redesenhos para não remontar a cada segundo)
-local preview: { key: string?, vpf: ViewportFrame?, cam: Camera?, center: Vector3, dist: number } = { center = Vector3.zero, dist = 40 }
+local preview: { key: string?, vpf: ViewportFrame?, cam: Camera?, center: Vector3, dist: number, swing: boolean } = { center = Vector3.zero, dist = 40, swing = false }
+-- janela 3D reaproveitada (uma por vez): build monta o modelo; swing = balança em vez de girar
+local function viewport3D(parent: Instance, key: string, build: (Model) -> (), center: Vector3, dist: number, swing: boolean?, bg: { string }?): ViewportFrame?
+	if preview.key ~= key or not preview.vpf then
+		if preview.vpf then
+			preview.vpf:Destroy()
+		end
+		local colors = bg or { "#cfe3f2", "#6f8f5a" }
+		local vpf = K.new("ViewportFrame", { Name = "Previa3D", BackgroundColor3 = Color3.new(1, 1, 1), Ambient = Color3.fromHex("#9a9a9a"), LightColor = Color3.fromHex("#fff4dc"), LightDirection = Vector3.new(-1, -2, -0.6) }) :: ViewportFrame
+		K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex(colors[1]), Color3.fromHex(colors[2])) }, vpf)
+		K.corner(vpf, 10)
+		local world = K.new("WorldModel", {}, vpf)
+		local m = Instance.new("Model")
+		local ok = pcall(build, m)
+		if not ok then
+			vpf:Destroy()
+			return nil
+		end
+		m.Parent = world
+		local cam = Instance.new("Camera")
+		cam.FieldOfView = 40
+		cam.Parent = vpf
+		vpf.CurrentCamera = cam
+		preview.key, preview.vpf, preview.cam = key, vpf, cam
+		preview.center, preview.dist, preview.swing = center, dist, swing == true
+	end
+	local vpf = preview.vpf :: ViewportFrame
+	vpf.Parent = parent
+	return vpf
+end
 local function buildingPreview(parent: Instance, btype: string, w: number, d: number, lvl: number): ViewportFrame?
 	local fn = (CityBuild :: any)[btype]
 	if not fn then
 		return nil
 	end
-	local key = btype .. ":" .. lvl
-	if preview.key ~= key or not preview.vpf then
-		if preview.vpf then
-			preview.vpf:Destroy()
-		end
-		local vpf = K.new("ViewportFrame", { Name = "Previa3D", BackgroundColor3 = Color3.fromHex("#8fb3cf"), Ambient = Color3.fromHex("#9a9a9a"), LightColor = Color3.fromHex("#fff4dc"), LightDirection = Vector3.new(-1, -2, -0.6) }) :: ViewportFrame
-		K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#cfe3f2"), Color3.fromHex("#6f8f5a")) }, vpf)
-		K.corner(vpf, 10)
-		local world = K.new("WorldModel", {}, vpf)
-		local m = Instance.new("Model")
-		local ok = pcall(fn, m, 0, 0, w, d, lvl)
-		if not ok then
-			vpf:Destroy()
-			return nil
-		end
+	return viewport3D(parent, btype .. ":" .. lvl, function(m)
+		fn(m, 0, 0, w, d, lvl)
 		local ground = Instance.new("Part")
 		ground.Anchored = true
 		ground.Size = Vector3.new(w + 14, 0.4, d + 14)
@@ -74,24 +91,20 @@ local function buildingPreview(parent: Instance, btype: string, w: number, d: nu
 		ground.Color = Color3.fromHex("#6f8f45")
 		ground.Material = Enum.Material.Grass
 		ground.Parent = m
-		m.Parent = world
-		local cam = Instance.new("Camera")
-		cam.FieldOfView = 40
-		cam.Parent = vpf
-		vpf.CurrentCamera = cam
-		preview.key, preview.vpf, preview.cam = key, vpf, cam
-		preview.center = Vector3.new(0, math.max(w, d) * 0.28, 0)
-		preview.dist = math.max(w, d) * 1.9 + 8
-	end
-	local vpf = preview.vpf :: ViewportFrame
-	vpf.Parent = parent
-	return vpf
+	end, Vector3.new(0, math.max(w, d) * 0.28, 0), math.max(w, d) * 1.9 + 8)
+end
+-- estátua 3D do comandante
+local function heroPreview(parent: Instance, heroId: string): ViewportFrame?
+	return viewport3D(parent, "hero:" .. heroId, function(m)
+		Figure.build(m, heroId)
+	end, Vector3.new(0, 3.9, 0), 11.5, true, { "#3b4a5e", "#14181f" })
 end
 RunService.RenderStepped:Connect(function()
 	local vpf, cam = preview.vpf, preview.cam
 	if vpf and cam and vpf.Parent and modal and modal.Visible then
-		local a = os.clock() * 0.35
-		local eye = preview.center + Vector3.new(math.sin(a) * preview.dist, preview.dist * 0.55, math.cos(a) * preview.dist)
+		local a = preview.swing and math.sin(os.clock() * 0.8) * 0.55 or os.clock() * 0.35
+		local up = preview.swing and 0.12 or 0.55
+		local eye = preview.center + Vector3.new(math.sin(a) * preview.dist, preview.dist * up, math.cos(a) * preview.dist)
 		cam.CFrame = CFrame.lookAt(eye, preview.center)
 	end
 end)
@@ -568,9 +581,19 @@ function P.heroPanel(c, s, st, id: string)
 	local h = Data.heroById(id)
 	local hd = G.heroData(s, id)
 	local top = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 150) })
-	local pic = K.new("Frame", { Size = UDim2.fromOffset(140, 140), BackgroundTransparency = 1 }, top)
-	Portrait.make(pic, id)
-	local info = K.new("Frame", { Position = UDim2.fromOffset(152, 0), Size = UDim2.new(1, -152, 1, 0), BackgroundTransparency = 1 }, top)
+	local vpf = heroPreview(top, id)
+	if vpf then
+		vpf.Size = UDim2.fromOffset(120, 150)
+		vpf.Position = UDim2.fromOffset(0, 0)
+		if not vpf:FindFirstChildOfClass("UIStroke") then
+			K.stroke(vpf, K.hex(Data.RARITY[h.rarity].color), 2)
+		end
+		vpf.ImageTransparency = hd and 0 or 0.35
+	else
+		local pic = K.new("Frame", { Size = UDim2.fromOffset(140, 140), BackgroundTransparency = 1 }, top)
+		Portrait.make(pic, id)
+	end
+	local info = K.new("Frame", { Position = UDim2.fromOffset(132, 0), Size = UDim2.new(1, -132, 1, 0), BackgroundTransparency = 1 }, top)
 	K.list(info, 2)
 	K.label(info, "<b>" .. h.name .. "</b>", 20, { Font = K.HEAD })
 	K.label(info, string.format('<font color="%s">%s</font> · %s · %s', Data.RARITY[h.rarity].color, Data.RARITY[h.rarity].name, Data.ERAS[h.era], h.role), 14)
@@ -703,18 +726,55 @@ function P.reveal(heroId: string, dup: boolean?, medals: number?)
 	local glow = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(0, 0), BackgroundColor3 = col, BackgroundTransparency = 0.35, ZIndex = 72 }, center)
 	K.round(glow)
 	K.tween(glow, 0.45, { Size = UDim2.fromOffset(190, 190) }, Enum.EasingStyle.Back)
-	local pic = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(150, 150), BackgroundTransparency = 1, ZIndex = 73 }, center)
-	Portrait.make(pic, h.id)
-	for _, d in pic:GetDescendants() do
-		if d:IsA("GuiObject") then
-			d.ZIndex = 73 + (d.ZIndex or 1)
+	-- estátua 3D girando para dentro; se não der, o retrato 2D
+	local spin: RBXScriptConnection? = nil
+	local vpf = K.new("ViewportFrame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(160, 190), BackgroundTransparency = 1, Ambient = Color3.fromHex("#a8a8a8"), LightColor = Color3.fromHex("#fff4dc"), LightDirection = Vector3.new(-1, -1.5, -1), ZIndex = 73 }, center) :: ViewportFrame
+	local wm = K.new("WorldModel", {}, vpf)
+	local okFig = pcall(Figure.build, wm, h.id)
+	if okFig then
+		local cam = Instance.new("Camera")
+		cam.FieldOfView = 40
+		cam.Parent = vpf
+		vpf.CurrentCamera = cam
+		local t0 = os.clock()
+		local function place()
+			local t = os.clock() - t0
+			local a
+			if t < 1.1 then
+				local k = 1 - (1 - t / 1.1) ^ 3
+				a = (1 - k) * math.pi * 2
+			else
+				a = math.sin((t - 1.1) * 0.8) * 0.45
+			end
+			local eye = Vector3.new(0, 3.9, 0) + Vector3.new(math.sin(a) * 11.5, 1.4, math.cos(a) * 11.5)
+			cam.CFrame = CFrame.lookAt(eye, Vector3.new(0, 3.9, 0))
 		end
+		place()
+		spin = RunService.RenderStepped:Connect(function()
+			if not vpf.Parent then
+				if spin then
+					spin:Disconnect()
+				end
+				return
+			end
+			place()
+		end)
+		K.pop(vpf, 0.1, 0.55)
+	else
+		vpf:Destroy()
+		local pic = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(150, 150), BackgroundTransparency = 1, ZIndex = 73 }, center)
+		Portrait.make(pic, h.id)
+		for _, d in pic:GetDescendants() do
+			if d:IsA("GuiObject") then
+				d.ZIndex = 73 + (d.ZIndex or 1)
+			end
+		end
+		K.stroke(pic:FindFirstChild("Retrato") or pic, col, 4, 0)
+		K.pop(pic, 0.1, 0.55)
 	end
-	K.stroke(pic:FindFirstChild("Retrato") or pic, col, 4, 0)
-	K.pop(pic, 0.1, 0.55)
-	local name = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.45, 92), Size = UDim2.new(1, 0, 0, 40), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 34, TextColor3 = K.C.paper, Text = h.name, TextTransparency = 1, ZIndex = 74 }, ov)
+	local name = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.45, 98), Size = UDim2.new(1, 0, 0, 40), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 34, TextColor3 = K.C.paper, Text = h.name, TextTransparency = 1, ZIndex = 74 }, ov)
 	K.new("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 2, Transparency = 0.3 }, name)
-	local sub = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.45, 132), Size = UDim2.new(1, 0, 0, 24), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 18, TextColor3 = col, RichText = true,
+	local sub = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.45, 136), Size = UDim2.new(1, 0, 0, 24), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 18, TextColor3 = col, RichText = true,
 		Text = string.rep("★", h.rarity + 1) .. "  " .. rar.name .. "  ·  " .. h.role .. (dup and ("  ·  repetido: +" .. tostring(medals or 0) .. " insígnias") or "  ·  NOVO!"), TextTransparency = 1, ZIndex = 74 }, ov)
 	local hint = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16), Size = UDim2.new(1, 0, 0, 20), BackgroundTransparency = 1, Font = K.BODY, TextSize = 14, TextColor3 = K.C.khaki, Text = "Toque para continuar", TextTransparency = 1, ZIndex = 74 }, ov)
 	task.delay(0.35, function()
@@ -734,6 +794,9 @@ function P.reveal(heroId: string, dup: boolean?, medals: number?)
 		K.tween(ov, 0.2, { BackgroundTransparency = 1 })
 		K.tween(K.scale(center), 0.2, { Scale = 0 })
 		task.delay(0.22, function()
+			if spin then
+				spin:Disconnect()
+			end
 			ov:Destroy()
 		end)
 	end)

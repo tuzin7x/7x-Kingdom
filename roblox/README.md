@@ -86,7 +86,7 @@ As faixas de preço seguem as dos jogos do gênero: US$ 0,99 ≈ 80 R$, 4,99 ≈
 | Alianças reais | Criar (300 💎) ou entrar, cargos (líder, oficial, membro), chat filtrado pelo TextService, pedidos de ajuda nas filas, presentes, ataque em grupo contra Fortes e a Capital, bônus de Forte para todos os membros |
 | Eventos semanais | 5 eventos em rodízio (Esforço de Guerra, Mobilização Geral, Caçada no Front, Corrida Logística, Semana dos Comandantes). Troca toda segunda 00:00 UTC. Pontos por atividade, 5 baús por faixa e prêmios por posição no ranking do reino, entregues pelo correio |
 | Campanha | 4 caminhos (Trincheiras, Blindado, Artilharia, Logística) com 8 fases cada; energia de 60; o primeiro clear de cada fase dá uma peça do conjunto do caminho |
-| Comandantes | 18 líderes históricos + Lawrence (exclusivo VIP), com XP, estrelas, 3 árvores de talento (Ataque, Defesa, Logística) e 4 espaços de equipamento com bônus de conjunto (2 e 4 peças) |
+| Comandantes | 18 líderes históricos + Lawrence (exclusivo VIP), cada um com retrato e estátua 3D (quepe, bigode, óculos, medalhas, uniforme da época) que gira na ficha e na revelação, com XP, estrelas, 3 árvores de talento (Ataque, Defesa, Logística) e 4 espaços de equipamento com bônus de conjunto (2 e 4 peças) |
 | Combate | Simulação por rodadas no servidor, com vantagem de tipo, bônus do comandante, habilidade a cada 3 rodadas e recuo abaixo de 30% |
 | Nações rivais | 6 IAs que crescem e atacam a partir do QG 4, com aviso de 30 s |
 | Economia | Construção, treino, hospital, pesquisa, acelerações, ajuda de aliança, itens, missões diárias, conquistas, login diário, correio e capítulos de história |
@@ -159,7 +159,7 @@ O teste de fumaça (`tests/smoke`) roda o cliente inteiro fora do Studio, com um
 cd roblox/tests/view
 npm install three playwright        # uma vez
 THREE_DIR=node_modules/three VIEW_W=844 VIEW_H=390 VIEW_SCALE=2 bash render.sh /tmp/7x   # base, mapa, visão geral, Forte e marchas em 3D (three.js); VIEWS=city,world escolhe
-BG_CITY=/tmp/7x/city.png BG_WORLD=/tmp/7x/world.png bash ui.sh /tmp/7x                       # telas com a interface por cima
+THREE_DIR=node_modules/three BG_CITY=/tmp/7x/city.png BG_WORLD=/tmp/7x/world.png bash ui.sh /tmp/7x   # telas com a interface por cima (com THREE_DIR, as janelas 3D também aparecem)
 ```
 
 O resultado fica perto do Studio, mas não é igual: o terreno sai em blocos e as fontes são outras. Exemplos em `docs/`.

@@ -7,9 +7,10 @@ import * as THREE from 'three';
 const q = new URLSearchParams(location.search);
 const view = q.get('view') || 'city';
 const W = +(q.get('w') || 1280), H = +(q.get('h') || 600);
-const scene = await (await fetch('/scene.json')).json();
+const scene = await (await fetch('/scene.json?' + Date.now())).json();
 const S = scene[view];
-const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+const clear = q.get('bg') === 'none';
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: clear });
 renderer.setSize(W, H);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -19,6 +20,7 @@ document.body.appendChild(renderer.domElement);
 const world = new THREE.Scene();
 world.background = new THREE.Color(q.get('sky') || '#9cc3e6');
 world.fog = new THREE.Fog(world.background, 600, 1600);
+if (clear) { world.background = null; world.fog = null; document.documentElement.style.background = 'transparent'; document.body.style.background = 'transparent'; }
 const hex = (h) => new THREE.Color('#' + h);
 const MAT = {
   Grass: { r: 0.95 }, LeafyGrass: { r: 0.95 }, Ground: { r: 1 }, Sand: { r: 1 }, Rock: { r: 0.9 }, Slate: { r: 0.85 }, Snow: { r: 0.8 },

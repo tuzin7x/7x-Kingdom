@@ -108,6 +108,38 @@ local function node(o): string?
 			end
 		end
 	end
+	-- janela 3D: exporta as peças e a câmera para o three.js desenhar (ui.mjs)
+	local vp = ""
+	if cl == "ViewportFrame" then
+		local parts = {}
+		local function walk(x)
+			for _, d in rawget(x, "_kids") do
+				local dc = rawget(d, "_c")
+				local pp = rawget(d, "_p")
+				if (dc == "Part" or dc == "WedgePart") and pp.CFrame and pp.Size then
+					local x0, y0, z0, r00, r01, r02, r10, r11, r12, r20, r21, r22 = pp.CFrame:GetComponents()
+					local c = pp.Color or Color3.new(0.64, 0.64, 0.64)
+					local shape = dc == "WedgePart" and "Wedge" or (pp.Shape and pp.Shape.Name or "Block")
+					local cs = {}
+					for _, v in { x0, y0, z0, r00, r01, r02, r10, r11, r12, r20, r21, r22 } do
+						table.insert(cs, num(v))
+					end
+					table.insert(parts, string.format('{"s":[%s,%s,%s],"c":[%s],"col":"%s","m":"%s","sh":"%s","t":%s,"n":%s}', num(pp.Size.X), num(pp.Size.Y), num(pp.Size.Z), table.concat(cs, ","),
+						c:ToHex(), pp.Material and pp.Material.Name or "Plastic", shape, num(pp.Transparency or 0), (pp.Material and pp.Material.Name == "Neon") and "1" or "0"))
+				end
+				walk(d)
+			end
+		end
+		walk(o)
+		local cam = rawget(o, "_p").CurrentCamera
+		if cam and cam.CFrame and #parts > 0 then
+			local cs = {}
+			for _, v in { cam.CFrame:GetComponents() } do
+				table.insert(cs, num(v))
+			end
+			vp = ',"vp":{"parts":[' .. table.concat(parts, ",") .. '],"terrain":[],"tcol":{},"cam":{"c":[' .. table.concat(cs, ",") .. '],"fov":' .. num(cam.FieldOfView or 70) .. "}}"
+		end
+	end
 	local kids = {}
 	for _, c in rawget(o, "_kids") do
 		local sn = node(c)
@@ -115,7 +147,7 @@ local function node(o): string?
 			table.insert(kids, sn)
 		end
 	end
-	return '{"c":"' .. cl .. '","n":"' .. esc(tostring(rawget(o, "_p").Name or "")) .. '","p":{' .. table.concat(props, ",") .. '},"k":[' .. table.concat(kids, ",") .. "]}"
+	return '{"c":"' .. cl .. '","n":"' .. esc(tostring(rawget(o, "_p").Name or "")) .. '","p":{' .. table.concat(props, ",") .. "}" .. vp .. ',"k":[' .. table.concat(kids, ",") .. "]}"
 end
 
 local gui = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
@@ -175,6 +207,10 @@ local screens = {
 	end },
 	{ "lawrence", function() H.shop("lawrence") end },
 	{ "comandantes", function() H.heroes() end },
+	{ "heroi", function()
+		local h = Data.heroById(s.heroes[1].id)
+		Panels.open("hero", h.name, Panels.heroPanel, h.id)
+	end },
 	{ "exercito", function() H.army() end },
 	{ "alianca", function() H.alliance() end },
 	{ "evento", function() H.event() end },

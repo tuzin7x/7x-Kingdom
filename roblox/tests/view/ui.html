@@ -203,12 +203,20 @@ function build(node, parentEl, parentLayout) {
     }
   }
   if (node.c === 'ViewportFrame') {
-    inner.style.background = 'radial-gradient(circle at 50% 40%, #8a9a70, #3a4530)';
+    if (node.vp) {
+      // desenhada depois pelo three.js (ui.mjs); sem THREE_DIR fica só o fundo
+      window.__vps = window.__vps || [];
+      inner.dataset.vp = String(window.__vps.length);
+      window.__vps.push(node.vp);
+    } else {
+      inner.style.background = 'radial-gradient(circle at 50% 40%, #8a9a70, #3a4530)';
+    }
   }
   for (const k of node.k) build(k, inner, layout);
 }
 
 function render(data) {
+  window.__vps = [];
   const stage = document.getElementById('stage');
   stage.innerHTML = '';
   stage.style.width = data.w + 'px';
