@@ -2336,6 +2336,29 @@ do
 	end
 	ok(fight("cunha") >= fight("ourico"), "Cunha causa mais perdas que o Ouriço")
 end
+-- Títulos do Reino
+do
+	local now = 1e9
+	local cur = { list = {} }
+	local e = G.titleAssign(cur, 1, "guerra", 1, "Eu", now)
+	ok(e ~= nil, "Marechal não se nomeia")
+	e = G.titleAssign(cur, 1, "xyz", 2, "Rui", now)
+	ok(e == "Cargo inválido", "cargo desconhecido recusado")
+	local e2, nv = G.titleAssign(cur, 1, "guerra", 2, "Rui", now)
+	ok(e2 == nil and nv.list.guerra.uid == 2 and nv.list.guerra.exp == now + Data.TITLE_HOURS * 3600, "nomeação dura 24 h")
+	ok(G.titleAssign(cur, 1, "defesa", 2, "Rui", now) ~= nil, "um cargo por jogador")
+	ok(G.titleAssign(cur, 1, "guerra", 3, "Leo", now + 60) ~= nil, "troca do cargo espera")
+	ok(G.titleAssign(cur, 1, "guerra", 0, "", now + Data.TITLE_CD) == nil and cur.list.guerra.uid == 0, "Marechal pode deixar o cargo vago")
+	ok(G.titleAssign(cur, 1, "defesa", 2, "Rui", now + Data.TITLE_CD) == nil, "com o cargo anterior vago, pode receber outro")
+	local st = G.newState("Ministro", 77)
+	local t0 = G.terr(st, "prod")
+	G.setTitles(st, { list = { industria = { uid = 77, name = "Ministro", exp = G.now() + 100, at = 0 } } })
+	ok(G.myTitle(st) == "industria" and math.abs(G.terr(st, "prod") - t0 - 0.10) < 1e-9, "Ministro da Indústria: +10% produção")
+	st._titles.list.industria.exp = G.now() - 1
+	ok(G.myTitle(st) == nil and G.terr(st, "prod") == t0, "nomeação vencida não vale mais")
+	ok(G.saveCopy(st)._titles == nil, "títulos não são salvos")
+end
+
 -- Telégrafo Morse
 do
 	local realNow = G.now

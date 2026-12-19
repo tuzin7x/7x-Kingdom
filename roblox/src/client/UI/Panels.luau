@@ -3020,6 +3020,10 @@ function P.objPanel(c, s, st, id: number)
 		end)
 		P.retitle(fo.name)
 		K.label(c, "<b>Bônus de território:</b> " .. fo.buffText .. " por " .. Data.TERRITORY_HOURS .. " h após a captura.", 15, { TextColor3 = K.C.gold })
+		if fo.capital and P.hooks.titlesButton then
+			K.label(c, "👑 O líder da aliança que domina a Capital vira <b>Marechal do Reino</b> e nomeia quatro ministros com bônus para todo o reino.", 14, { TextColor3 = K.C.khaki })
+			P.hooks.titlesButton(c)
+		end
 		if o.owner == "you" then
 			K.label(c, "Sob seu controle por mais " .. U.fmtTime((s.territory[o.fid] or 0) - G.now()) .. ".", 15)
 		else

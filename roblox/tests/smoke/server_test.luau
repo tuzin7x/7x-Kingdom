@@ -208,7 +208,11 @@ game:GetService("DataStoreService").GetDataStore = function(_, _name)
 			if storeFail then
 				error("DataStore fora do ar")
 			end
-			store[key] = deep(fn(deep(store[key])))
+			local nv = fn(deep(store[key]))
+			if nv == nil then
+				return nil -- como o Roblox: devolver nil cancela a gravação
+			end
+			store[key] = deep(nv)
 			return deep(store[key])
 		end,
 	}
@@ -247,6 +251,42 @@ Chron.flush()
 ok(store.global.prog == 65, "contribuição guardada e gravada na tentativa seguinte")
 local e1, r1 = G.act(cs, "chronClaim", { key = "all" })
 ok(e1 == nil and r1.rew.gems == Data.CHRON[1].rew.gems, "jogador resgata o prêmio da etapa vencida")
+
+-- Títulos do Reino: só o Marechal (líder da aliança que domina a Capital) nomeia
+local Titles = require(scripts["Server/Titles"])
+local tnow = G.now()
+Titles.clock = function()
+	return tnow
+end
+Titles.init({
+	Kingdom = Kingdom,
+	Alliance = A,
+	sessionByUid = function(uid)
+		return sessions[uid] and {} or nil, sessions[uid]
+	end,
+	allSessions = function()
+		local out = {}
+		for _, se in sessions do
+			table.insert(out, se)
+		end
+		return out
+	end,
+})
+ok(Titles.set(a, { title = "guerra", uid = 2 }) ~= nil, "sem a Capital, ninguém nomeia")
+A.fortTaken("capital", "ACO", {}, "Ana")
+ok(Titles.view().marshal and Titles.view().marshal.uid == 1, "líder da aliança da Capital é o Marechal")
+ok(Titles.set(b, { title = "guerra", uid = 1 }) ~= nil, "membro comum não nomeia")
+ok(Titles.set(a, { title = "guerra", uid = 1 }) ~= nil, "Marechal não nomeia a si mesmo")
+local et = Titles.set(a, { title = "guerra", uid = 2 })
+ok(et == nil and store.cur and store.cur.list.guerra.uid == 2, "nomeação gravada para todos os servidores (" .. tostring(et) .. ")")
+ok(G.myTitle(b.s) == "guerra" and G.titleBonus(b.s, "atk") == 0.05, "ministro recebe o bônus")
+ok(G.myTitle(a.s) == nil and G.titleBonus(c.s, "atk") == 0, "os outros não")
+ok(Titles.set(a, { title = "defesa", uid = 2 }) ~= nil, "um cargo por jogador")
+ok(Titles.set(a, { title = "guerra", uid = 3 }) ~= nil, "troca do mesmo cargo espera 1 h")
+tnow += Data.TITLE_CD + 1
+ok(Titles.set(a, { title = "guerra", uid = 3 }) == nil and G.myTitle(c.s) == "guerra" and G.myTitle(b.s) == nil, "depois da espera, o cargo troca de dono")
+ok(Titles.set(a, { title = "industria", uid = 999 }) ~= nil, "jogador desconhecido recusado")
+ok(G.saveCopy(c.s)._titles == nil, "títulos não vão para o save")
 
 print(oks .. " ok, " .. fails .. " falhas (servidor)")
 if fails > 0 then

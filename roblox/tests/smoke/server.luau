@@ -55,6 +55,10 @@ local function netcopy(v, path)
 end
 
 local function push()
+	-- Títulos do Reino: no teste, você é o Marechal (a sua aliança domina a Capital)
+	if s._titles == nil then
+		s._titles = { marshal = { uid = s.uid, name = s.name, tag = "ACO" }, list = {} }
+	end
 	local snap = {}
 	for k, v in s do
 		if k ~= "receipts" and k ~= "_ev" and k ~= "_out" and k ~= "_rid" then
@@ -62,7 +66,7 @@ local function push()
 		end
 	end
 	snap = netcopy(snap, "s")
-	snap.rank = { list = { { uid = 9, name = "Rival", power = 123456, tag = "ABC" }, { uid = 0, name = s.name, power = 1000, tag = "" } }, me = 2 }
+	snap.rank = snap.rank or { list = { { uid = 9, name = "Rival", power = 123456, tag = "ABC" }, { uid = 0, name = s.name, power = 1000, tag = "" } }, me = 2 }
 	snap.evRank = { wk = G.weekNum(), list = { { uid = 9, name = "Rival", pts = 5000 }, { uid = 0, name = s.name, pts = s.event and s.event.pts or 0 } }, me = 2 }
 	snap.serverTime = os.time()
 	snap.studio = true
@@ -180,6 +184,27 @@ ALLY.assist = function(a)
 		return err
 	end
 	return nil, { got = r.got, res = r.res }
+end
+ALLY.titleSet = function(a)
+	local v = s._titles or { list = {} }
+	if not v.marshal or v.marshal.uid ~= s.uid then
+		return "Só o Marechal do Reino (líder da aliança que domina a Capital) nomeia ministros"
+	end
+	local name = ""
+	for _, e in (s.rank and s.rank.list) or {} do
+		if e.uid == a.uid then
+			name = e.name
+		end
+	end
+	if a.uid ~= 0 and name == "" then
+		return "Jogador não encontrado no reino"
+	end
+	local err = G.titleAssign(v, s.uid, a.title, a.uid, name, os.time())
+	if err then
+		return err
+	end
+	G.setTitles(s, v)
+	return nil, { title = a.title, uid = a.uid }
 end
 -- Chat do Reino
 local kchat = {

@@ -468,6 +468,14 @@ OPS.assist = function(player, sess, args)
 	return nil, { got = r.got, res = r.res }
 end
 
+-- Títulos do Reino: o Marechal nomeia ministros (lógica em server/Titles.luau)
+OPS.titleSet = function(player, sess, args)
+	if not ctx or not ctx.Titles then
+		return "Indisponível"
+	end
+	return ctx.Titles.set(sess, args)
+end
+
 OPS.list = function()
 	return { list = getIndex() }
 end
@@ -1165,6 +1173,20 @@ function A.init(c)
 end
 function A.forts()
 	return forts
+end
+-- quem domina a Capital Central: aliança e líder (o Marechal do Reino)
+function A.capital()
+	loadForts()
+	local f = forts and forts.capital
+	if type(f) ~= "table" or type(f.tag) ~= "string" then
+		return nil
+	end
+	local d = getDoc(f.tag)
+	if not d or not d.leader then
+		return nil
+	end
+	local m = d.members[tostring(d.leader)]
+	return { tag = f.tag, uid = d.leader, name = m and m.name or "?" }
 end
 
 return A

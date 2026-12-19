@@ -102,6 +102,7 @@ As faixas de preço seguem as dos jogos do gênero: US$ 0,99 ≈ 80 R$, 4,99 ≈
 | Roblox social | Placar na lista de jogadores do Roblox (**Poder** e **QG**, atualizado a cada 30 s), 12 **Emblemas do Roblox** entregues pelo servidor (seção no Perfil com os cumpridos acesos) e botão **👥 Convidar** no Perfil, que abre a janela oficial de convite do Roblox (sem prêmio pelo convite) |
 | Apoio Aéreo | Na janela de um acampamento inimigo (QG 6+): **✈️ Bombardear** manda uma esquadrilha (Hurricane, Il-2, P-47, Stuka, B-25) que abate 10% a 25% das tropas do acampamento (sobe com o QG) antes do seu ataque. Vale por 15 min ou até a próxima batalha ali; uma missão a cada 30 min. No mapa, três aviões em V saem da sua base, soltam bombas com explosões e o alvo fica com crateras em chamas e o selo "💥 -X%". Atalho na Central de Atividades leva ao acampamento mais perto. Calculado no servidor |
 | Formações de combate | Na marcha de ataque: ➖ **Linha** (equilibrada), 🔺 **Cunha** (QG 4: +8% ataque, −5% defesa), 🦔 **Ouriço** (QG 4: +8% defesa, −5% ataque) e 🦀 **Pinça** (QG 8: +5% ataque e +5% vida, só com os três tipos de tropa, 15% de cada). Cada uma com a história real da tática; a última escolhida vira o padrão. No mapa-múndi, a coluna se arruma no formato escolhido (ponta de lança, blocos em pares ou duas pontas). Aplicada na batalha pelo servidor |
+| Títulos do Reino | O líder da aliança que domina a **Capital Central** vira 👑 **Marechal do Reino** e, no Gabinete do Marechal, nomeia quatro ministros do ranking por 24 h: ⚔️ Guerra (+5% ataque), 🛡️ Defesa (+5% defesa), 🏭 Indústria (+10% produção) e 🚚 Transportes (+10% coleta, +5% marcha). Um cargo por comandante, sem autonomeação, troca do mesmo cargo a cada 1 h. O registro fica num DataStore global e vale em todos os servidores (aviso pelo MessagingService); quem confere e grava é o servidor |
 | Espionagem | Batedores (jipe com antena) revelam tropas, comandante e recursos de um alvo por 15 min. Custa ouro, no máximo 2 ao mesmo tempo; o jogador espionado recebe aviso. Sem espionar, o alvo mostra "?" |
 | Território | Capturar um Forte ou a Capital dá um bônus de território por 2 h, além de Diamantes e uma peça de equipamento |
 | Transferência de Base | Toque num lugar vazio do mapa-múndi: abre um radar 15 × 15 com o terreno e tudo o que há por perto (Fortes, nações rivais, jogadores, inimigos, recursos) e mostra o espaço que a base ocupa. Dá para levar a base inteira para lá: a primeira vez é grátis com QG abaixo de 6, depois usa o item Transferência de Base (loja) ou 1.000 diamantes. Precisa de terreno firme 5 × 5 livre e de todas as marchas em casa; o servidor confere tudo |
@@ -195,6 +196,7 @@ src/shared/Assist.luau        Posto de Intendência (remessas entre membros da a
 src/shared/Badges.luau        metas dos Emblemas do Roblox
 src/shared/Air.luau           Apoio Aéreo (bombardeio antes do ataque)
 src/shared/Forms.luau         Formações de combate das marchas
+src/shared/Titles.luau        Títulos do Reino: leitura do cargo, bônus e regras da nomeação
 src/shared/AllyGift.luau      Presentes da Aliança (compra de um membro → caixa para todos)
 src/shared/Herald.luau        avisos do Estado-Maior para o Chat do Reino (lendário, QG 10/15/20/25, Corrida Espacial, Forte tomado)
 src/shared/Mines.luau         Sapadores: campo minado conferido no servidor (as minas ficam em s._mines, fora do que vai ao cliente)
@@ -206,6 +208,7 @@ src/server/Store.luau         DataStore com trava de sessão e novas tentativas
 src/server/Kingdom.luau       reino compartilhado: cartões dos jogadores, ranking, PvP, ranking do evento
 src/server/Alliance.luau      alianças: membros, chat, ajuda, ataque em grupo, Fortes
 src/server/Chronicle.luau     Crônica da Guerra: registro global no DataStore, somado por todos os servidores
+src/server/Titles.luau        Títulos do Reino: registro global no DataStore, só o Marechal nomeia
 src/server/Badges.luau        entrega dos Emblemas (BadgeService) e placar (leaderstats)
 src/client/Main.client.luau   liga tudo no cliente
 src/client/Net.luau           recebe o estado e pede ações ao servidor
@@ -235,7 +238,7 @@ Com o [Luau](https://github.com/luau-lang/luau/releases) instalado:
 
 ```bash
 cd roblox
-luau tests/run.luau          # 1132 testes da lógica do jogo
+luau tests/run.luau          # 1143 testes da lógica do jogo
 tests/smoke/run.sh           # interface: abre todos os painéis e clica em todos os botões num Roblox simulado
 ```
 

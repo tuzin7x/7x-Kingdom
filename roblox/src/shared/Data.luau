@@ -1651,4 +1651,18 @@ for _, f in D.FORMS do
 	D.FORM_BY_ID[f.id] = f
 end
 
+-- ---------- Títulos do Reino: o líder da aliança que domina a Capital nomeia ministros ----------
+D.TITLES = {
+	{ id = "guerra", ic = "⚔️", name = "Ministro da Guerra", buff = { atk = 0.05 }, text = "+5% ataque" },
+	{ id = "defesa", ic = "🛡️", name = "Ministro da Defesa", buff = { def = 0.05 }, text = "+5% defesa" },
+	{ id = "industria", ic = "🏭", name = "Ministro da Indústria", buff = { prod = 0.10 }, text = "+10% produção" },
+	{ id = "transportes", ic = "🚚", name = "Ministro dos Transportes", buff = { gather = 0.10, march = 0.05 }, text = "+10% coleta · +5% marcha" },
+}
+D.TITLE_BY_ID = {}
+for _, t in D.TITLES do
+	D.TITLE_BY_ID[t.id] = t
+end
+D.TITLE_HOURS = 24 -- quanto dura uma nomeação
+D.TITLE_CD = 3600 -- espera para trocar o mesmo cargo
+
 return D

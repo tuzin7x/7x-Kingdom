@@ -2462,7 +2462,7 @@ end
 function G.saveCopy(s)
 	local out = {}
 	for k, v in s do
-		if k ~= "_ev" and k ~= "_out" and k ~= "_rid" and k ~= "rank" and k ~= "kforts" and k ~= "_chron" then
+		if k ~= "_ev" and k ~= "_out" and k ~= "_rid" and k ~= "rank" and k ~= "kforts" and k ~= "_chron" and k ~= "_titles" then
 			out[k] = v
 		end
 	end
@@ -5300,5 +5300,7 @@ local Air = if script then require(script.Parent.Air) else require("./Air")
 Air(G)
 local Forms = if script then require(script.Parent.Forms) else require("./Forms")
 Forms(G)
+local Titles = if script then require(script.Parent.Titles) else require("./Titles")
+Titles(G)
 
 return G

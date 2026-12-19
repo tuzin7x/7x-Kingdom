@@ -131,6 +131,7 @@ require(UI:WaitForChild("Codes"))
 require(UI:WaitForChild("Social"))
 local AirUI = require(UI:WaitForChild("Air"))
 require(UI:WaitForChild("Forms"))
+local TitlesUI = require(UI:WaitForChild("Titles"))
 
 -- ---------- tela de carregamento ----------
 
@@ -427,6 +428,10 @@ Hud.handlers.air = function()
 	else
 		Hud.toast("Nenhum acampamento inimigo no mapa agora.", "info")
 	end
+end
+-- Títulos do Reino: abre o Gabinete do Marechal
+Hud.handlers.titles = function()
+	TitlesUI.open()
 end
 -- atalhos do painel "Bem-vindo de volta"
 Panels.hooks.go = function(go: string, tab: string?)

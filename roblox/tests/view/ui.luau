@@ -941,6 +941,39 @@ local screens = {
 			end
 		end
 	end },
+	{ "gabinete", function()
+		local names = { "Kowalski", "Marechal_BR", "Ivanova", "Dubois", "Schmidt", "Tanaka", "Rossi" }
+		local list = {}
+		for i, n in names do
+			table.insert(list, { uid = 1000 + i, name = n, tag = i % 3 == 0 and "BRA" or (i % 3 == 1 and "FRN" or ""), power = math.floor(2.4e6 / i) })
+		end
+		table.insert(list, 3, { uid = s.uid, name = s.name, tag = "ACO", power = 1.1e6 })
+		s.rank = { list = list, me = 3 }
+		local now = os.time()
+		s._titles = { marshal = { uid = s.uid, name = s.name, tag = "ACO" }, list = {
+			guerra = { uid = 1001, name = "Kowalski", exp = now + 20 * 3600, at = now - 4 * 3600 },
+			industria = { uid = 1003, name = "Ivanova", exp = now + 3 * 3600, at = now - 600 },
+		} }
+		push()
+		Panels.open("titles", "Gabinete do Marechal", require(scripts["Client/UI/Titles"]).panel)
+		Panels.cur.st.pick = "defesa"
+		Panels.refresh()
+		for _, d in Hud.root:GetDescendants() do
+			if rawget(d, "_c") == "ScrollingFrame" and d.Parent and d.Parent.Name == "Sheet" then
+				d.CanvasPosition = Vector2.new(0, 300)
+			end
+		end
+	end },
+	{ "gabinete_ministro", function()
+		s.uid = 4242
+		local now = os.time()
+		s._titles = { marshal = { uid = 1002, name = "Marechal_BR", tag = "BRA" }, list = {
+			guerra = { uid = 1001, name = "Kowalski", exp = now + 20 * 3600, at = now - 4 * 3600 },
+			transportes = { uid = s.uid, name = s.name, exp = now + 15 * 3600, at = now - 9 * 3600 },
+		} }
+		push()
+		Panels.open("titles", "Gabinete do Marechal", require(scripts["Client/UI/Titles"]).panel)
+	end },
 	{ "codigos", function()
 		local G = require(scripts["Shared/Game"])
 		local bk = G.codeBook(s)
