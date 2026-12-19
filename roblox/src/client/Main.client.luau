@@ -128,6 +128,7 @@ local Bonds = require(UI:WaitForChild("Bonds"))
 local Chron = require(UI:WaitForChild("Chron"))
 require(UI:WaitForChild("Featured"))
 require(UI:WaitForChild("Codes"))
+require(UI:WaitForChild("Social"))
 
 -- ---------- tela de carregamento ----------
 

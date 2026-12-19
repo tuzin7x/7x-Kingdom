@@ -5286,5 +5286,7 @@ local Codes = if script then require(script.Parent.Codes) else require("./Codes"
 Codes(G)
 local Assist = if script then require(script.Parent.Assist) else require("./Assist")
 Assist(G)
+local Badges = if script then require(script.Parent.Badges) else require("./Badges")
+Badges(G)
 
 return G

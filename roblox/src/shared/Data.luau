@@ -917,7 +917,7 @@ D.ACHIEVEMENTS = {
 	{ id = "kills", name = "Caçador", text = "Derrote %d inimigos no mapa", stat = "kills", tiers = { 10, 50, 200, 1000 }, gems = { 20, 50, 100, 250 } },
 	{ id = "bossKills", name = "Quebra-Colossos", text = "Destrua %d Colossos Blindados", one = "Destrua 1 Colosso Blindado", stat = "bossKills", tiers = { 1, 5, 20, 100 }, gems = { 50, 100, 200, 400 } },
 	{ id = "gathers", name = "Logística", text = "Envie %d marchas de coleta", stat = "gathers", tiers = { 10, 50, 200, 1000 }, gems = { 20, 50, 100, 200 } },
-	{ id = "camp", name = "Veterano de Campanha", text = "Lute %d vezes na Campanha", stat = "camp", tiers = { 10, 50, 200, 1000 }, gems = { 20, 50, 100, 200 } },
+	{ id = "camp", name = "Veterano", text = "Lute %d vezes na Campanha", stat = "camp", tiers = { 10, 50, 200, 1000 }, gems = { 20, 50, 100, 200 } },
 	{ id = "forts", name = "Conquistador", text = "Capture %d Fortes ou a Capital", one = "Capture 1 Forte ou a Capital", stat = "forts", tiers = { 1, 5, 20, 100 }, gems = { 50, 100, 200, 400 } },
 	{ id = "pvpWins", name = "Invasor", text = "Vença %d ataques contra bases", one = "Vença 1 ataque contra uma base", stat = "pvpWins", tiers = { 1, 10, 50, 200 }, gems = { 30, 60, 120, 250 } },
 	{ id = "heroes", name = "Estado-Maior", text = "Tenha %d comandantes", stat = "heroes", tiers = { 3, 6, 10, 15, 19 }, gems = { 20, 50, 100, 200, 400 } },
@@ -1601,5 +1601,21 @@ D.ASSIST_LOG = 12 -- remessas guardadas no histórico
 function D.assistCap(hq: number): number
 	return 40000 * hq -- limite diário (em peso) do que se pode enviar
 end
+
+-- ---------- Emblemas do Roblox (Badges) ----------
+D.BADGES = {
+	{ key = "start", ic = "🎖️", name = "Primeiro Comando", desc = "Suba o QG ao nível 2" },
+	{ key = "hq5", ic = "🏛️", name = "Base Fortificada", desc = "QG nível 5" },
+	{ key = "hq10", ic = "🏰", name = "Quartel-General", desc = "QG nível 10" },
+	{ key = "hq15", ic = "⭐", name = "Estado-Maior", desc = "QG nível 15" },
+	{ key = "hq20", ic = "🌟", name = "Alto Comando", desc = "QG nível 20" },
+	{ key = "hq25", ic = "👑", name = "Marechal", desc = "QG nível 25" },
+	{ key = "legend", ic = "🃏", name = "Lenda da Guerra", desc = "Tenha um lendário" },
+	{ key = "ally", ic = "🤝", name = "Irmãos de Armas", desc = "Entre numa aliança" },
+	{ key = "fort", ic = "🚩", name = "Conquistador", desc = "Tome um Forte" },
+	{ key = "boss", ic = "🦾", name = "Caça-Colossos", desc = "Derrote um chefão" },
+	{ key = "arena", ic = "🏟️", name = "Gladiador", desc = "10 vitórias na Arena" },
+	{ key = "camp", ic = "🗺️", name = "Veterano", desc = "16 fases da Campanha" },
+}
 
 return D

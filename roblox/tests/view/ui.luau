@@ -924,6 +924,17 @@ local screens = {
 		push()
 		Panels.open("profile", "Perfil", Panels.profilePanel)
 	end },
+	{ "perfil_emblemas", function()
+		s.b.hq.lvl = math.max(s.b.hq.lvl, 10)
+		s.stats.forts, s.stats.bossKills = 2, 1
+		push()
+		Panels.open("profile", "Perfil", Panels.profilePanel)
+		for _, d in Hud.root:GetDescendants() do
+			if rawget(d, "_c") == "ScrollingFrame" and d.Parent and d.Parent.Name == "Sheet" then
+				d.CanvasPosition = Vector2.new(0, 290)
+			end
+		end
+	end },
 	{ "novos_recursos", function()
 		s.b.hq.lvl = 2
 		push()

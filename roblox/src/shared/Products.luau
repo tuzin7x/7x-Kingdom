@@ -15,6 +15,13 @@ P.PRODUCT_IDS = {
 	-- gems_100 = 123456789,
 }
 
+-- Emblemas (Badges) do Roblox: crie cada emblema no Creator Hub e cole o ID aqui (chave = id do
+-- emblema em Data.BADGES). Enquanto o ID for 0, o emblema não é entregue (o jogo continua contando:
+-- quando o ID for colado, quem já cumpriu a meta recebe na próxima visita).
+P.BADGE_IDS = {
+	-- hq5 = 123456789,
+}
+
 -- Pontos VIP por compra: 1,25 por Robux (≈ 100 pontos por US$ 1)
 P.VIP_PER_ROBUX = 1.25
 function P.vipPoints(robux: number)

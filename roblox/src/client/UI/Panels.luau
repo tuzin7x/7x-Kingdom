@@ -3867,6 +3867,9 @@ function P.profilePanel(c, s)
 		if P.hooks.codesButton then
 			P.hooks.codesButton(nr)
 		end
+		if P.hooks.inviteButton then
+			P.hooks.inviteButton(nr)
+		end
 	end
 	local pills = K.frame(info, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 30) })
 	K.list(pills, 8, true)
@@ -3900,6 +3903,9 @@ function P.profilePanel(c, s)
 		K.new("TextLabel", { Position = UDim2.fromOffset(0, 6), Size = UDim2.new(1, 0, 0, 26), BackgroundTransparency = 1, Text = x[1], TextSize = 22 }, tile)
 		K.new("TextLabel", { Position = UDim2.fromOffset(0, 32), Size = UDim2.new(1, 0, 0, 24), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 22, TextColor3 = K.C.gold, Text = U.fmt(x[2] or 0) }, tile)
 		K.new("TextLabel", { Position = UDim2.fromOffset(4, 58), Size = UDim2.new(1, -8, 0, 18), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 11, TextColor3 = K.C.khaki, TextTruncate = Enum.TextTruncate.AtEnd, Text = x[3] }, tile)
+	end
+	if P.hooks.badgesRow then
+		P.hooks.badgesRow(c, s)
 	end
 	-- território
 	K.h(c, "Território", 18)

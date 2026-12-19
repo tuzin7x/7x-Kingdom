@@ -40,6 +40,12 @@ Todas as compras passam pelo servidor (`ProcessReceipt`). Cada recibo é entregu
 
 Enquanto um ID estiver em `0`, aquela compra só funciona no **Studio, em MODO DE TESTE**: nada é cobrado e aparece um aviso. Em servidores publicados, a compra fica bloqueada até você colocar o ID.
 
+### Emblemas (Badges) do Roblox
+
+Crie no Creator Hub (**Engajamento → Emblemas**) um emblema para cada chave abaixo e cole os IDs em `BADGE_IDS`, também em `src/shared/Products.luau` (ex.: `hq5 = 1234567890,`). O servidor confere as metas a cada 30 s e entrega pelo `BadgeService`. Emblema sem ID não é entregue, mas o progresso conta: quem já cumpriu a meta recebe quando o ID for colado.
+
+`start` (QG 2) · `hq5` · `hq10` · `hq15` · `hq20` · `hq25` · `legend` (comandante lendário) · `ally` (aliança de jogadores) · `fort` (tomar um Forte) · `boss` (derrotar um chefão) · `arena` (10 vitórias na Arena) · `camp` (16 fases da Campanha)
+
 | Chave | Robux | O que é |
 |---|---|---|
 | `gems_100` … `gems_13000` | 80, 400, 800, 1.700, 4.500, 10.000 | Pacotes de Diamantes (a primeira compra de cada um vem em dobro) |
@@ -93,6 +99,7 @@ As faixas de preço seguem as dos jogos do gênero: US$ 0,99 ≈ 80 R$, 4,99 ≈
 | Jazidas de Diamantes | A partir do QG 4 surgem no mapa-múndi até 3 jazidas (uma nova a cada 10 min): rocha de basalto com cristais azuis brilhando, lampião aceso e acampamento de garimpo. Coleta como qualquer recurso (taxa menor); a carga volta como 💎 Diamantes. Nível 3 perto da base rende mais. Surgimento e coleta no servidor |
 | Códigos de Resgate | Botão **🎟️ Códigos** no Perfil abre um bilhete da Intendência para digitar o código (espaços, traços e acentos não importam). Cada código vale uma vez por conta; alguns pedem nível do QG e os de datas históricas só valem no mês da data (Vitória na Europa, Dia D, Pouso na Lua, Armistício, Queda do Muro, Trégua de Natal), voltando todo ano. Cinco erros seguidos pedem 1 minuto de espera. Lista dos resgatados com a história de cada código. Conferido no servidor |
 | Posto de Intendência | Na aba Membros da aliança (QG 5+): **📦 Enviar recursos** a outro membro — escolha Comida, Aço, Petróleo ou Ouro e a quantidade (10%, 25%, 50% ou o máximo); 15% ficam no transporte. Limite diário de 40.000 × nível do QG (Petróleo pesa 2,5× e Ouro 8×). Quem recebe é avisado mesmo offline, e as últimas remessas aparecem no topo da aba. O servidor confere que os dois são da mesma aliança, cobra e entrega pela caixa de eventos; se a entrega falhar, devolve tudo. Na base, dois caminhões carregados com caixotes da cor do recurso saem pelo portão (ou entram com a bandeira da aliança, ao receber) e a cancela sobe para eles passarem |
+| Roblox social | Placar na lista de jogadores do Roblox (**Poder** e **QG**, atualizado a cada 30 s), 12 **Emblemas do Roblox** entregues pelo servidor (seção no Perfil com os cumpridos acesos) e botão **👥 Convidar** no Perfil, que abre a janela oficial de convite do Roblox (sem prêmio pelo convite) |
 | Espionagem | Batedores (jipe com antena) revelam tropas, comandante e recursos de um alvo por 15 min. Custa ouro, no máximo 2 ao mesmo tempo; o jogador espionado recebe aviso. Sem espionar, o alvo mostra "?" |
 | Território | Capturar um Forte ou a Capital dá um bônus de território por 2 h, além de Diamantes e uma peça de equipamento |
 | Transferência de Base | Toque num lugar vazio do mapa-múndi: abre um radar 15 × 15 com o terreno e tudo o que há por perto (Fortes, nações rivais, jogadores, inimigos, recursos) e mostra o espaço que a base ocupa. Dá para levar a base inteira para lá: a primeira vez é grátis com QG abaixo de 6, depois usa o item Transferência de Base (loja) ou 1.000 diamantes. Precisa de terreno firme 5 × 5 livre e de todas as marchas em casa; o servidor confere tudo |
@@ -183,6 +190,7 @@ src/shared/Featured.luau      Convocação Especial (lendário da semana, chance
 src/shared/GemMine.luau       Jazidas de Diamantes no mapa-múndi
 src/shared/Codes.luau         Códigos de Resgate (validade, datas e limite de tentativas)
 src/shared/Assist.luau        Posto de Intendência (remessas entre membros da aliança)
+src/shared/Badges.luau        metas dos Emblemas do Roblox
 src/shared/AllyGift.luau      Presentes da Aliança (compra de um membro → caixa para todos)
 src/shared/Herald.luau        avisos do Estado-Maior para o Chat do Reino (lendário, QG 10/15/20/25, Corrida Espacial, Forte tomado)
 src/shared/Mines.luau         Sapadores: campo minado conferido no servidor (as minas ficam em s._mines, fora do que vai ao cliente)
@@ -194,6 +202,7 @@ src/server/Store.luau         DataStore com trava de sessão e novas tentativas
 src/server/Kingdom.luau       reino compartilhado: cartões dos jogadores, ranking, PvP, ranking do evento
 src/server/Alliance.luau      alianças: membros, chat, ajuda, ataque em grupo, Fortes
 src/server/Chronicle.luau     Crônica da Guerra: registro global no DataStore, somado por todos os servidores
+src/server/Badges.luau        entrega dos Emblemas (BadgeService) e placar (leaderstats)
 src/client/Main.client.luau   liga tudo no cliente
 src/client/Net.luau           recebe o estado e pede ações ao servidor
 src/client/Cam.luau           câmera de estratégia (arrastar, pinça, roda, toque)
@@ -222,7 +231,7 @@ Com o [Luau](https://github.com/luau-lang/luau/releases) instalado:
 
 ```bash
 cd roblox
-luau tests/run.luau          # 1091 testes da lógica do jogo
+luau tests/run.luau          # 1107 testes da lógica do jogo
 tests/smoke/run.sh           # interface: abre todos os painéis e clica em todos os botões num Roblox simulado
 ```
 

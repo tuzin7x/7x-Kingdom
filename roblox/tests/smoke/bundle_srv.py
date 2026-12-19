@@ -8,6 +8,7 @@ mods = dict(shared)
 mods['Server/Kingdom'] = 'server/Kingdom.luau'
 mods['Server/Alliance'] = 'server/Alliance.luau'
 mods['Server/Chronicle'] = 'server/Chronicle.luau'
+mods['Server/Badges'] = 'server/Badges.luau'
 out = [open(os.path.join(here, 'mock.luau')).read()]
 out.append('''
 local RS = game:GetService("ReplicatedStorage")

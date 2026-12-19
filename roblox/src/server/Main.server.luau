@@ -12,6 +12,7 @@ local G = require(Shared:WaitForChild("Game"))
 local Products = require(Shared:WaitForChild("Products"))
 local Store = require(script.Parent:WaitForChild("Store"))
 local Kingdom = require(script.Parent:WaitForChild("Kingdom"))
+local Badges = require(script.Parent:WaitForChild("Badges"))
 local Alliance = require(script.Parent:WaitForChild("Alliance"))
 local Chronicle = require(script.Parent:WaitForChild("Chronicle"))
 task.spawn(Chronicle.init)
@@ -140,6 +141,7 @@ local function onJoin(player: Player)
 	G.chronDelta(s, chronBase)
 	s._chron = Chronicle.view()
 	sessions[player] = { s = s, dirty = true, lastSave = os.clock(), sentWorld = -1, sentWorldAt = 0, calls = 0, callsAt = os.clock(), ready = true, lastSync = os.clock(), uid = player.UserId, chronBase = chronBase }
+	pcall(Badges.leaderstats, player, s)
 	if not Store.available then
 		G.emit(s, "Modo de teste: o progresso não está sendo salvo (DataStore desligado no Studio).", "bad")
 	end
@@ -363,6 +365,13 @@ local function sync(player: Player, sess: Session)
 	G.setRivals(sess.s, Kingdom.rivalsFor(sess.uid))
 	task.spawn(drainFor, player, sess)
 	task.spawn(Alliance.touch, sess)
+	pcall(Badges.leaderstats, player, sess.s)
+	task.spawn(function()
+		if Badges.step(sess.uid, sess.s) > 0 then
+			sess.dirty = true
+			push(player, true)
+		end
+	end)
 end
 
 Alliance.init({

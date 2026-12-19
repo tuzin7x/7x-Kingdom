@@ -163,6 +163,28 @@ ok(A.handle(P, a, "assist", { to = 3, res = "steel", amt = 10000 }) ~= nil and a
 ok(A.handle(P, a, "assist", { to = 1, res = "steel", amt = 10000 }) ~= nil, "não manda para si mesmo")
 ok(A.handle(P, c, "assist", { to = 1, res = "steel", amt = 10000 }) ~= nil, "sem aliança não manda")
 
+-- Emblemas do Roblox e placar da lista de jogadores
+local Badges = require(scripts["Server/Badges"])
+local Products = require(scripts["Shared/Products"])
+local awarded = {}
+Badges.service = {
+	UserHasBadgeAsync = function(_, uid, id)
+		return awarded[uid .. ":" .. id] == true
+	end,
+	AwardBadge = function(_, uid, id)
+		awarded[uid .. ":" .. id] = true
+		return true
+	end,
+}
+local bs = G.newState("Medalhista", 4242)
+bs.b.hq.lvl = 6
+ok(Badges.step(4242, bs) == 0, "sem IDs configurados nenhum emblema é entregue")
+Products.BADGE_IDS.hq5 = 555
+Products.BADGE_IDS.start = 556
+ok(Badges.step(4242, bs) == 2 and awarded["4242:555"] and bs.badges.hq5 ~= nil, "emblemas configurados entregues")
+ok(Badges.step(4242, bs) == 0, "emblema não é entregue duas vezes")
+Products.BADGE_IDS.hq5, Products.BADGE_IDS.start = nil, nil
+
 -- Crônica da Guerra: registro global num DataStore falso, somado por vários servidores
 local store = {}
 local storeFail = false

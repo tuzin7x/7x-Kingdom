@@ -2222,6 +2222,29 @@ do
 	ok(G.assistLeft(a) == Data.assistCap(6), "limite renova a cada dia")
 	ok(a.stats.assistSent == 1, "estatística das remessas")
 end
+-- Emblemas do Roblox
+do
+	local st = G.newState("Emblemas", 1950)
+	local due = G.badgesDue(st)
+	ok(#due == 0 or (#due == 1 and due[1] == "legend"), "conta nova sem emblemas de progresso")
+	st.b.hq.lvl = 10
+	st.stats.forts = 1
+	local set = {}
+	for _, k in G.badgesDue(st) do
+		set[k] = true
+	end
+	ok(set.start and set.hq5 and set.hq10 and not set.hq15 and set.fort, "metas cumpridas pelo QG e pelos Fortes")
+	G.badgeGot(st, "hq5")
+	local again = {}
+	for _, k in G.badgesDue(st) do
+		again[k] = true
+	end
+	ok(not again.hq5 and again.hq10, "emblema entregue sai da lista")
+	ok(type(st.badges.hq5) == "number", "guarda quando foi entregue")
+	for _, b in Data.BADGES do
+		ok(G.badgeCheck[b.key] ~= nil, "emblema " .. b.key .. " tem meta")
+	end
+end
 -- Telégrafo Morse
 do
 	local realNow = G.now
