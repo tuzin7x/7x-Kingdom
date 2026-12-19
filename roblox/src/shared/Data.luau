@@ -1490,4 +1490,7 @@ D.ALLY_CREATE_GEMS = 300
 D.ALLY_MAX = 50
 D.RALLY_WAIT = 60 -- segundos para os membros entrarem antes da partida
 D.RALLY_GARRISON = 1.35 -- Forte tomado por uma aliança fica mais forte
+-- ---------- Comandante da Guarnição: quem defende a base (escolhido pelo jogador) ----------
+D.GUARD_XP = 60 -- XP por nível do QG a cada ataque repelido
+
 return D

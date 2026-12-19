@@ -123,6 +123,7 @@ local Missions = require(UI:WaitForChild("Missions"))
 local Ally = require(UI:WaitForChild("Ally"))
 local Chat = require(UI:WaitForChild("Chat"))
 local Atw = require(UI:WaitForChild("Atw"))
+require(UI:WaitForChild("Guard"))
 
 -- ---------- tela de carregamento ----------
 

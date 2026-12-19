@@ -1905,6 +1905,45 @@ do
 	ok(st.daily.prog.camp == 1, "luta na Muralha conta como luta do dia")
 	ok(Data.DAILY_BY_ID.mini ~= nil, "missão diária de minijogo existe")
 end
+-- Comandante da Guarnição
+do
+	local realNow = G.now
+	local t = 9e8
+	G.now = function()
+		return t
+	end
+	local st = G.newState("Guarda", 1941)
+	table.insert(st.heroes, G.newHero("patton"))
+	table.insert(st.heroes, G.newHero("zhukov"))
+	st.heroes[2].lvl = 1
+	st.heroes[3].lvl = 20
+	ok(G.guardHero(st).id == "zhukov", "sem escolha: defende o comandante mais forte")
+	ok(G.act(st, "setGuard", { hero = "nada" }) ~= nil, "não escolhe comandante que não tem")
+	ok(G.act(st, "setGuard", { hero = "patton" }) == nil and st.guard == "patton", "escolhe o defensor")
+	ok(G.guardHero(st).id == "patton", "o escolhido defende mesmo sendo mais fraco")
+	ok(G.act(st, "setGuard", { hero = "patton" }) ~= nil, "já é o defensor")
+	ok(G.card(st).hero.id == "patton", "cartão público (PvP) usa o defensor escolhido")
+	table.insert(st.marches, { id = 77, hero = "patton", troops = {}, phase = "out" })
+	ok(G.guardAway(st) and G.guardHero(st).id == "zhukov", "defensor fora numa marcha: o substituto defende")
+	st.marches = {}
+	-- ataque repelido dá XP ao defensor
+	st.b.hq.lvl = 6
+	st.shieldUntil = 0
+	st.shield = 0
+	st.troops.inf3 = 200000
+	st.nextRaid = t - 1
+	G.tick(st)
+	ok(#st.incoming == 1, "ofensiva rival chega")
+	st.incoming[1].troops = { inf1 = 10 }
+	local xp0 = st.heroes[2].xp + st.heroes[2].lvl * 1e6
+	t += 31
+	G.tick(st)
+	ok(st.heroes[2].xp + st.heroes[2].lvl * 1e6 > xp0, "defensor ganha XP ao repelir o ataque")
+	local rep = st.reports[1]
+	ok(rep and string.find(table.concat(rep.lines, " "), "XP defendendo", 1, true) ~= nil, "relatório cita o XP do defensor")
+	ok(G.act(st, "setGuard", { hero = false }) == nil and st.guard == nil, "volta ao automático")
+	G.now = realNow
+end
 -- Telégrafo Morse
 do
 	local realNow = G.now

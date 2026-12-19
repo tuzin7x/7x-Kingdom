@@ -792,6 +792,22 @@ local screens = {
 		push()
 		Panels.open("atw", "Muralha do Atlântico", require(scripts["Client/UI/Atw"]).panel)
 	end },
+	{ "predio_defesa", function() Panels.open("slot", "Fortificações", Panels.slotPanel, "defense") end },
+	{ "guarnicao", function()
+		local G = require(scripts["Shared/Game"])
+		for i, id in { "zhukov", "patton", "montgomery", "degaulle", "konev" } do
+			if Data.heroById(id) and not G.heroData(s, id) then
+				local h = G.newHero(id)
+				h.lvl = 30 - i * 4
+				h.stars = i % 3
+				table.insert(s.heroes, h)
+			end
+		end
+		s.guard = "patton"
+		table.insert(s.marches, { id = 991, hero = "zhukov", troops = { inf1 = 10 }, type = "gather", tx = 1, ty = 1, phase = "out", start = G.now() - 5, arrive = G.now() + 500, travel = 505, load = {}, wounded = {} })
+		push()
+		Panels.open("guard", "Comandante da Guarnição", require(scripts["Client/UI/Guard"]).panel)
+	end },
 	{ "novos_recursos", function()
 		s.b.hq.lvl = 2
 		push()

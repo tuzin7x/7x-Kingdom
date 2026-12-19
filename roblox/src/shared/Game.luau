@@ -2139,12 +2139,7 @@ local function resolveRaid(s, inc)
 		emit(s, "Seu Cessar-Fogo bloqueou o ataque de " .. inc.name .. ".", "good")
 		return
 	end
-	local idle = nil
-	for _, h in s.heroes do
-		if not G.heroBusy(s, h.id) and (not idle or h.lvl > idle.lvl) then
-			idle = h
-		end
-	end
+	local idle = G.guardHero(s)
 	local mods = battleMods(s)
 	mods.def += G.lvl(s, "defense") * 0.03
 	local r = G.battle({ troops = inc.troops, hero = { id = pick(Data.HEROES).id, lvl = 10, stars = 0, talents = {}, gear = {} }, mods = {} }, { troops = U.copy(s.troops), hero = idle, mods = mods })
@@ -2166,6 +2161,11 @@ local function resolveRaid(s, inc)
 		table.insert(lines, "A base pegou fogo: -" .. math.floor(Data.FIRE_PROD * 100) .. "% de produção até apagar o incêndio")
 		emit(s, inc.name .. " venceu e saqueou sua base! Apague o incêndio.", "bad", "lose", { t = "siege", def = false, tier = tierOf(inc.troops), foe = inc.name })
 	else
+		if idle then
+			local xp = Data.GUARD_XP * G.castle(s)
+			G.addXp(s, idle, xp)
+			table.insert(lines, Data.heroById(idle.id).name .. " ganhou " .. U.fmt(xp) .. " de XP defendendo a base")
+		end
 		emit(s, "Sua base repeliu o ataque de " .. inc.name .. "!", "good", "win", { t = "siege", def = true, tier = tierOf(inc.troops), foe = inc.name })
 	end
 	report(s, { title = (r.win and "Defesa falhou" or "Defesa vitoriosa") .. " · " .. inc.name, win = not r.win, lines = lines, loot = {}, tl = r.tl, mix = r.mix, swap = true, me = idle and idle.id or nil, foe = inc.name })
@@ -2191,12 +2191,7 @@ function G.lootable(s)
 end
 -- o que os outros jogadores veem de você (salvo no DataStore público a cada minuto)
 function G.card(s)
-	local best = nil
-	for _, h in s.heroes do
-		if not G.heroBusy(s, h.id) and (not best or h.lvl * (h.stars + 1) > best.lvl * (best.stars + 1)) then
-			best = h
-		end
-	end
+	local best = G.guardHero(s)
 	local mods = battleMods(s)
 	mods.def += G.lvl(s, "defense") * 0.03
 	return {
@@ -5270,5 +5265,7 @@ local AllyGift = if script then require(script.Parent.AllyGift) else require("./
 AllyGift(G)
 local Atw = if script then require(script.Parent.Atw) else require("./Atw")
 Atw(G)
+local Guard = if script then require(script.Parent.Guard) else require("./Guard")
+Guard(G)
 
 return G

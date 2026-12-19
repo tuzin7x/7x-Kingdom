@@ -369,6 +369,9 @@ function P.slotPanel(c, s, st, id: string)
 			K.label(info, "Protege <b>" .. U.fmt(Data.protectCap(lvl)) .. "</b> de cada recurso contra saques.", 15)
 		elseif sl.type == "defense" then
 			K.label(info, "Defesa da guarnição: <b>+" .. lvl * 3 .. "%</b>", 15)
+			if P.hooks.guardCard then
+				P.hooks.guardCard(info, s)
+			end
 		elseif sl.type == "hq" then
 			K.label(info, "Marchas simultâneas: <b>" .. G.maxMarches(s) .. "</b> · Poder: <b>" .. U.fmt(G.power(s)) .. "</b>", 15)
 			K.button(info, "Ofertas especiais do QG", "gem", function()
@@ -832,6 +835,9 @@ function P.heroPanel(c, s, st, id: string)
 		if n <= 0 then
 			K.disable(b)
 		end
+	end
+	if P.hooks.guardButton then
+		P.hooks.guardButton(c, s, id)
 	end
 	-- estrelas
 	local stc = K.card(c)
