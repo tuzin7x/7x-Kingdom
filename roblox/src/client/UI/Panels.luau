@@ -2299,6 +2299,53 @@ end
 -- ======================================================================
 -- Campanha
 -- ======================================================================
+-- relatório da fase escolhida: história, inimigo e botão de ataque
+local function campFight(st, pi: number, si: number)
+	local name = Data.CAMPAIGN[pi].stages[si]
+	local ok, res = Net.act("campaign", { path = pi, stage = si, hero = st.hero })
+	if ok and res then
+		st.result = res
+		st.pick = nil
+		local newRelic = type(res.relic) == "table" and res.relic.new and res.relic.id or nil
+		if res.tl then
+			P.replay({ tl = res.tl, mix = res.mix, win = res.win, me = st.hero, foe = name, foeHero = res.foeHero, after = newRelic and function()
+				P.relicReveal(newRelic)
+			end or nil })
+		elseif newRelic then
+			P.relicReveal(newRelic)
+		end
+	end
+	P.refresh()
+end
+local function campBriefing(c, s, st, pi: number, si: number)
+	local path = Data.CAMPAIGN[pi]
+	local info = Data.CAMP_INFO[path.id] and Data.CAMP_INFO[path.id][si]
+	local prog = s.camp.prog[path.id] or 0
+	local card = K.card(c, Color3.fromHex("#efe5c8"))
+	K.stroke(card, Color3.fromHex(Data.ERA_COLOR[path.era]), 3, 0)
+	K.label(card, "📜  RELATÓRIO DE INTELIGÊNCIA  ·  " .. Data.ERA_SHORT[path.era] .. "  ·  fase " .. si .. " de 8", 13, { Font = K.BOLD, TextColor3 = Color3.fromHex("#8a1f1f") })
+	K.label(card, path.stages[si] .. (info and ("  ·  " .. info.y) or ""), 24, { Font = Enum.Font.Merriweather, TextColor3 = Color3.fromHex("#2a2418") })
+	if info then
+		K.label(card, info.x, 15, { Font = Enum.Font.Merriweather, TextColor3 = Color3.fromHex("#4a3e2a") })
+	end
+	local enemy = Data.campEnemy(pi, si)
+	local hd = st.hero and G.heroData(s, st.hero)
+	local lead = hd and G.leadership(s, hd) or 0
+	K.label(card, string.format("⚔️ Inimigo: <b>%s</b> tropas  ·  🎖 liderança do seu comandante: <b>%s</b>", U.fmt(G.sumTroops(enemy)), U.fmt(lead)), 14, { TextColor3 = Color3.fromHex("#3a3020") })
+	K.label(card, si > prog and ("1ª vitória: peça do conjunto <b>" .. Data.SETS[path.set].name .. "</b>") or "Fase já vencida: dá para lutar de novo pelas recompensas.", 13, { TextColor3 = Color3.fromHex("#3e5a2a") })
+	local row = K.row(card, 8)
+	local go = K.button(row, string.format("⚔️  Atacar  (⚡ %d)", Data.CAMP_COST), "red", function()
+		campFight(st, pi, si)
+	end)
+	K.tag("btn:campGo", go)
+	if G.campEnergy(s) < Data.CAMP_COST then
+		K.disable(go, "⚡ Sem energia")
+	end
+	K.button(row, "Fechar", "ghost", function()
+		st.pick = nil
+		P.refresh()
+	end)
+end
 function P.campaignPanel(c, s, st)
 	local energy = G.campEnergy(s)
 	K.label(c, string.format("⚡ Energia: <b>%d</b>/%d (cada batalha gasta %d; recarrega 1 por minuto)", energy, Data.CAMP_ENERGY_MAX, Data.CAMP_COST), 15)
@@ -2376,20 +2423,13 @@ function P.campaignPanel(c, s, st)
 				K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(x, 0, 0, 54), Size = UDim2.new(1 / n, -4, 0, 30), BackgroundTransparency = 1, Font = nextOne and K.BOLD or K.BODY, TextSize = 12, TextWrapped = true,
 					TextColor3 = (cleared or nextOne) and K.C.paper or K.C.dim, Text = si .. ". " .. name, ZIndex = 2 }, track)
 				b:SetAttribute("Enemy", G.sumTroops(enemy))
+				if st.pick and st.pick.pi == pi and st.pick.si == si then
+					K.stroke(b, Color3.new(1, 1, 1), 3, 0)
+				end
 				if si <= prog + 1 then
+					-- escolhe a fase: o relatório aparece logo abaixo do caminho
 					b.Activated:Connect(function()
-						local ok, res = Net.act("campaign", { path = pi, stage = si, hero = st.hero })
-						if ok and res then
-							st.result = res
-							local newRelic = type(res.relic) == "table" and res.relic.new and res.relic.id or nil
-							if res.tl then
-								P.replay({ tl = res.tl, mix = res.mix, win = res.win, me = st.hero, foe = name, foeHero = res.foeHero, after = newRelic and function()
-									P.relicReveal(newRelic)
-								end or nil })
-							elseif newRelic then
-								P.relicReveal(newRelic)
-							end
-						end
+						st.pick = { pi = pi, si = si }
 						P.refresh()
 					end)
 				end
@@ -2397,6 +2437,10 @@ function P.campaignPanel(c, s, st)
 					K.tag("btn:camp1", b)
 				end
 			end
+		end
+		local pk = st.pick
+		if pk and pk.pi == pi and not locked and pk.si <= prog + 1 then
+			campBriefing(c, s, st, pi, pk.si)
 		end
 	end
 end

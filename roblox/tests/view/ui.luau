@@ -483,6 +483,19 @@ local screens = {
 	end },
 	{ "evento", function() H.event() end },
 	{ "campanha", function() H.campaign() end },
+	{ "campanha_relatorio", function()
+		s.camp.prog.p1 = 8
+		s.camp.prog.p2 = 5
+		push()
+		H.campaign()
+		Panels.cur.st.pick = { pi = 2, si = 6 }
+		Panels.refresh()
+		for _, d in game:GetService("Players").LocalPlayer.PlayerGui:GetDescendants() do
+			if d:IsA("ScrollingFrame") and d.Parent and d.Parent.Name == "Sheet" then
+				d.CanvasPosition = Vector2.new(0, 330)
+			end
+		end
+	end },
 	{ "missoes", function() H.missions() end },
 	{ "conquistas", function()
 		Panels.open("quests", "Missões", require(scripts["Client/UI/Missions"]).questsPanel, "ach")

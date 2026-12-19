@@ -113,7 +113,7 @@ local function step(s, idx: number)
 			return o.k == "node" and (o.busy or 0) == 0
 		end, "Colete este recurso", "btn:gather")
 	elseif idx == 8 then
-		return gui("btn:camp1", "Lute na 1ª fase") or (not pname and gui("side:camp", "Abra a Campanha")) or gui("close", "Feche esta janela")
+		return gui("btn:campGo", "Ataque!") or gui("btn:camp1", "Escolha a 1ª fase") or (not pname and gui("side:camp", "Abra a Campanha")) or gui("close", "Feche esta janela")
 	elseif idx == 9 then
 		return build("oil1")
 	elseif idx == 10 then

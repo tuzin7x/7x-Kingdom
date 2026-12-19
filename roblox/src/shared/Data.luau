@@ -564,6 +564,49 @@ D.CAMPAIGN = {
 	{ id = "p4", name = "Caminho da Cortina de Ferro", era = "cold", set = "logistics", hq = 7,
 		stages = { "Ponte Aérea de Berlim", "Canal de Suez", "Baía dos Porcos", "Crise dos Mísseis", "Muro de Berlim", "Ofensiva do Tet", "Praga", "Queda do Muro" } },
 }
+-- relatório histórico de cada fase (mostrado antes da batalha)
+D.CAMP_INFO = {
+	p1 = {
+		{ y = "1916", x = "De 1º de julho a 18 de novembro de 1916, britânicos e franceses atacaram as linhas alemãs junto ao rio Somme, na França. Foi uma das batalhas mais sangrentas da guerra, e ali os tanques entraram em combate pela primeira vez, em setembro." },
+		{ y = "1916", x = "De fevereiro a dezembro de 1916, franceses e alemães lutaram em volta da cidade fortificada de Verdun. Foi a batalha mais longa da Primeira Guerra Mundial." },
+		{ y = "1915", x = "A cidade belga de Ypres foi palco de cinco batalhas. Na segunda, em abril de 1915, o exército alemão usou gás cloro em grande escala pela primeira vez na frente ocidental." },
+		{ y = "1915", x = "De abril de 1915 a janeiro de 1916, tropas aliadas, com muitos australianos e neozelandeses, desembarcaram na península de Galípoli, no Império Otomano. A campanha terminou com a retirada aliada." },
+		{ y = "1914", x = "Em setembro de 1914, franceses e britânicos pararam o avanço alemão perto de Paris, no rio Marne. Parte dos reforços franceses chegou à frente em táxis de Paris." },
+		{ y = "1917", x = "Em outubro de 1917, forças austro-húngaras e alemãs romperam a frente italiana em Caporetto, hoje Kobarid, na Eslovênia, e o exército italiano recuou até o rio Piave." },
+		{ y = "1917", x = "Em novembro de 1917, os britânicos atacaram em Cambrai, na França, com mais de 400 tanques reunidos, um dos primeiros usos de tanques em massa." },
+		{ y = "1918", x = "Em 11 de novembro de 1918, às 11 horas, entrou em vigor o armistício assinado num vagão de trem na floresta de Compiègne, e os combates da Primeira Guerra terminaram." },
+	},
+	p2 = {
+		{ y = "1940", x = "Em maio de 1940, colunas blindadas alemãs atravessaram a floresta das Ardenas, considerada difícil para tanques, e chegaram ao Canal da Mancha em poucos dias." },
+		{ y = "1941", x = "Em 1941, o porto líbio de Tobruk resistiu por cerca de oito meses ao cerco das forças do Eixo, defendido principalmente por tropas australianas." },
+		{ y = "1942", x = "Entre outubro e novembro de 1942, o 8º Exército britânico, comandado por Montgomery, venceu as forças de Rommel em El Alamein, no Egito." },
+		{ y = "1943", x = "Em julho de 1943, perto de Kursk, na União Soviética, aconteceu uma das maiores batalhas de tanques da história. A ofensiva alemã foi detida." },
+		{ y = "1944", x = "Em 6 de junho de 1944, o Dia D, tropas aliadas desembarcaram em cinco praias da Normandia, na França, na maior operação anfíbia da história." },
+		{ y = "1945", x = "Em 21 de fevereiro de 1945, depois de várias tentativas, a Força Expedicionária Brasileira conquistou Monte Castello, nos Apeninos, na Itália." },
+		{ y = "1944", x = "Em dezembro de 1944, durante a Batalha das Ardenas, a 101ª Divisão Aerotransportada americana resistiu cercada na cidade belga de Bastogne até ser socorrida." },
+		{ y = "1945", x = "Entre abril e maio de 1945, o Exército Vermelho cercou e tomou Berlim. A guerra na Europa terminou com a rendição alemã, em 8 de maio." },
+	},
+	p3 = {
+		{ y = "1941–1944", x = "Leningrado, hoje São Petersburgo, ficou cercada por quase 900 dias, de setembro de 1941 a janeiro de 1944. No inverno, suprimentos chegavam pelo lago Ladoga congelado, a \"Estrada da Vida\"." },
+		{ y = "1942–1943", x = "De agosto de 1942 a fevereiro de 1943, soviéticos e alemães lutaram rua por rua em Stalingrado. Cercado, o 6º Exército alemão se rendeu." },
+		{ y = "1944", x = "De janeiro a maio de 1944, os aliados lutaram para romper a Linha Gustav em Monte Cassino, na Itália. O mosteiro no alto do monte foi destruído por bombardeios." },
+		{ y = "1945", x = "De abril a junho de 1945, forças americanas lutaram pela ilha de Okinawa, no Japão, numa das batalhas mais longas da guerra no Pacífico." },
+		{ y = "1950", x = "Em setembro de 1950, na Guerra da Coreia, tropas da ONU comandadas por MacArthur desembarcaram em Inchon, atrás das linhas norte-coreanas, e logo retomaram Seul." },
+		{ y = "1950", x = "Entre novembro e dezembro de 1950, tropas da ONU cercadas perto do reservatório de Chosin, na Coreia do Norte, lutaram sob frio intenso até chegar ao litoral." },
+		{ y = "1954", x = "De março a maio de 1954, forças do Viet Minh cercaram a base francesa de Dien Bien Phu, no Vietnã. A derrota levou ao fim da presença francesa na Indochina." },
+		{ y = "1968", x = "Em 1968, a base dos fuzileiros navais americanos em Khe Sanh, no Vietnã, ficou cercada por cerca de 77 dias e foi abastecida por avião." },
+	},
+	p4 = {
+		{ y = "1948–1949", x = "De junho de 1948 a maio de 1949, com as estradas para Berlim Ocidental bloqueadas pela União Soviética, aviões americanos e britânicos levaram comida e carvão para a cidade." },
+		{ y = "1956", x = "Em 1956, depois que o Egito nacionalizou o Canal de Suez, Israel, Reino Unido e França atacaram. A pressão dos Estados Unidos e da União Soviética levou à retirada." },
+		{ y = "1961", x = "Em abril de 1961, exilados cubanos treinados pela CIA desembarcaram na Baía dos Porcos, em Cuba. A invasão fracassou em três dias." },
+		{ y = "1962", x = "Em outubro de 1962, os Estados Unidos descobriram mísseis nucleares soviéticos em Cuba. Durante 13 dias o mundo temeu uma guerra nuclear, até um acordo para retirar os mísseis." },
+		{ y = "1961", x = "Na madrugada de 13 de agosto de 1961, a Alemanha Oriental começou a fechar a fronteira em Berlim com arame farpado; logo depois veio o muro de concreto." },
+		{ y = "1968", x = "Em janeiro de 1968, durante o ano-novo lunar, forças norte-vietnamitas e vietcongues atacaram dezenas de cidades do Vietnã do Sul ao mesmo tempo." },
+		{ y = "1968", x = "Em agosto de 1968, tropas do Pacto de Varsóvia entraram na Tchecoslováquia e puseram fim às reformas da Primavera de Praga." },
+		{ y = "1989", x = "Em 9 de novembro de 1989, a Alemanha Oriental abriu as passagens do Muro de Berlim. Multidões atravessaram e começaram a derrubá-lo." },
+	},
+}
 function D.campEnemy(pathIdx: number, stage: number)
 	local g = (pathIdx - 1) * 8 + stage -- dificuldade global 1..32
 	local n = math.floor(70 * 1.17 ^ (g - 1) + 0.5)
