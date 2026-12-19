@@ -3760,12 +3760,12 @@ P.flagIcon = flagIcon
 function P.nationPanel(c, s)
 	local first = not s.nation
 	if first then
-		K.label(c, "Escolha a nação que você vai representar. Cada uma dá um bônus permanente, pinta as bandeiras da sua base e dá um comandante de presente (ou " .. Data.NATION_GIFT_MEDALS .. " insígnias dele, se você já o tiver). Dá para trocar depois por " .. U.fmt(Data.NATION_CHANGE_GEMS) .. " 💎.", 15)
+		K.label(c, "Escolha a nação que você vai representar. Cada uma tem uma vantagem e uma desvantagem permanentes, pinta as bandeiras da sua base e dá um comandante de presente (ou " .. Data.NATION_GIFT_MEDALS .. " insígnias dele, se você já o tiver). Dá para trocar depois por " .. U.fmt(Data.NATION_CHANGE_GEMS) .. " 💎.", 15)
 	else
 		local cur = Data.NATION_BY_ID[s.nation]
 		K.label(c, "Você representa <b>" .. (cur and cur.name or "?") .. "</b>. Trocar de nação custa " .. U.fmt(Data.NATION_CHANGE_GEMS) .. " 💎 (o presente é só na primeira escolha).", 15)
 	end
-	local grid = gridOf(c, 5, 304, 8)
+	local grid = gridOf(c, 5, 378, 8)
 	for i, na in Data.NATIONS do
 		local mine = s.nation == na.id
 		local card = K.new("Frame", { LayoutOrder = i, BackgroundColor3 = Color3.fromHex(na.c1):Lerp(Color3.fromHex("#1d2117"), 0.72) }, grid)
@@ -3774,12 +3774,25 @@ function P.nationPanel(c, s)
 		local fl = flagIcon(card, na, 70, 44, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 10) })
 		K.pop(fl, 0.6, 0.3)
 		K.new("TextLabel", { Position = UDim2.fromOffset(4, 58), Size = UDim2.new(1, -8, 0, 22), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 18, TextColor3 = K.C.paper, TextScaled = true, Text = na.name }, card)
-		K.new("TextLabel", { Position = UDim2.fromOffset(6, 82), Size = UDim2.new(1, -12, 0, 34), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 13, TextColor3 = Color3.fromHex("#9be07a"), TextWrapped = true, Text = na.text }, card)
-		local pic = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 118), Size = UDim2.fromOffset(52, 52), BackgroundTransparency = 1 }, card)
+		-- vantagem (verde) e desvantagem (vermelha) da nação
+		local function line(y: number, h: number, txt: string, col: string, size: number, font)
+			return K.new("TextLabel", { Position = UDim2.fromOffset(6, y), Size = UDim2.new(1, -12, 0, h), BackgroundTransparency = 1, Font = font or K.BOLD, TextSize = size, TextColor3 = Color3.fromHex(col), TextWrapped = true, RichText = true, TextYAlignment = Enum.TextYAlignment.Top, Text = txt }, card)
+		end
+		line(80, 32, "▲ " .. na.text, "#9be07a", 13)
+		line(112, 18, "▼ " .. (na.bad or ""), "#ff8a7a", 13)
+		line(130, 44, na.why or "", "#b89a8a", 10, K.BODY)
+		-- comandante que vem com a nação
+		local box = K.new("Frame", { Position = UDim2.fromOffset(6, 176), Size = UDim2.new(1, -12, 0, 124), BackgroundColor3 = Color3.fromHex("#0f120c"), BackgroundTransparency = 0.35 }, card)
+		K.corner(box, 8)
+		K.stroke(box, K.C.gold, 1, 0.55)
+		local pic = K.new("Frame", { Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(44, 44), BackgroundTransparency = 1 }, box)
 		Portrait.make(pic, na.hero)
 		local hd = Data.heroById(na.hero)
-		K.new("TextLabel", { Position = UDim2.fromOffset(4, 172), Size = UDim2.new(1, -8, 0, 16), BackgroundTransparency = 1, Font = K.BODY, TextSize = 11, TextColor3 = K.C.khaki, TextScaled = true, Text = "🎁 " .. (hd and hd.name or na.hero) }, card)
-		K.new("TextLabel", { Position = UDim2.fromOffset(6, 190), Size = UDim2.new(1, -12, 0, 70), BackgroundTransparency = 1, Font = K.BODY, TextSize = 11, TextColor3 = K.C.dim, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Text = na.lore }, card)
+		K.new("TextLabel", { Position = UDim2.fromOffset(52, 4), Size = UDim2.new(1, -56, 0, 14), BackgroundTransparency = 1, Font = K.BODY, TextSize = 10, TextColor3 = K.C.khaki, TextXAlignment = Enum.TextXAlignment.Left, Text = "🎁 Comandante" }, box)
+		K.new("TextLabel", { Position = UDim2.fromOffset(52, 18), Size = UDim2.new(1, -56, 0, 30), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 12, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = K.C.paper, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, Text = hd and hd.name or na.hero }, box)
+		K.new("TextLabel", { Position = UDim2.fromOffset(4, 50), Size = UDim2.new(1, -8, 0, 72), BackgroundTransparency = 1, Font = K.BODY, TextSize = 11, TextColor3 = Color3.fromHex("#e6d7a8"), TextWrapped = true, RichText = true, TextYAlignment = Enum.TextYAlignment.Top, TextXAlignment = Enum.TextXAlignment.Left,
+			Text = hd and (bonusText(hd.bonus) .. '<br/><font color="#f2c418">⚡ ' .. hd.skill.name .. "</font>") or "" }, box)
+		K.new("TextLabel", { Position = UDim2.fromOffset(6, 304), Size = UDim2.new(1, -12, 0, 30), BackgroundTransparency = 1, Font = K.BODY, TextSize = 10, TextColor3 = K.C.dim, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Text = na.lore }, card)
 		local b = K.new("TextButton", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -6), Size = UDim2.new(1, -12, 0, 30), BackgroundColor3 = mine and Color3.fromHex("#3a3a32") or K.C.gold,
 			Font = K.BOLD, TextSize = 14, TextColor3 = mine and K.C.dim or K.C.ink, Text = mine and "✔ Sua nação" or (first and "Escolher" or ("💎 " .. U.fmt(Data.NATION_CHANGE_GEMS))), AutoButtonColor = not mine }, card)
 		K.corner(b, 8)
@@ -3952,7 +3965,7 @@ function P.profilePanel(c, s)
 		K.list(nr, 8, true)
 		if na then
 			flagIcon(nr, na, 36, 24)
-			K.label(nr, "<b>" .. na.name .. "</b> · " .. na.text, 14, { Size = UDim2.new(0, 0, 0, 24), AutomaticSize = Enum.AutomaticSize.X, TextYAlignment = Enum.TextYAlignment.Center })
+			K.label(nr, "<b>" .. na.name .. "</b> · " .. na.text .. ' · <font color="#ff8a7a">' .. (na.bad or "") .. "</font>", 14, { Size = UDim2.new(0, 0, 0, 24), AutomaticSize = Enum.AutomaticSize.X, TextYAlignment = Enum.TextYAlignment.Center })
 		end
 		K.tag("btn:nation", K.button(nr, na and "Trocar nação" or "🏳️ Escolher nação", na and "ghost" or "gold", function()
 			P.open("nation", "Nação", P.nationPanel)

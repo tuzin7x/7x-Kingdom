@@ -776,6 +776,7 @@ local T: { [string]: string } = {
 	["Adote {} primeiro"] = "Adopt {} first",
 	["Afundado o Lusitânia"] = "Lusitania sunk",
 	["Agora você representa "] = "You now represent ",
+	["Agora você representa {}. {}, {}."] = "You now represent {}. {}, {}.",
 	["Agora você representa {}. {}."] = "You now represent {}. {}.",
 	["Aguarde o lote atual"] = "Wait for current batch",
 	["Aguarde um instante"] = "Wait a moment",
@@ -1143,6 +1144,5 @@ local T: { [string]: string } = {
 	["Cher Ami, o pombo-correio"] = "Cher Ami, the carrier pigeon",
 	["Chocolate do Halvorsen: 60 Diamantes"] = "Halvorsen's Chocolate: 60 Diamonds",
 	["Churchill assumiu em maio de 1940."] = "Churchill took office in May 1940.",
-	["Churchill no primeiro discurso como primeiro-ministro: só podia oferecer sangue, trabalho, lágrimas e suor"] = "Churchill in his first speech as prime minister: he could offer only blood, toil, tears and sweat",
 }
 return T

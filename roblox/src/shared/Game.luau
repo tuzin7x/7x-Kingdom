@@ -576,10 +576,6 @@ end
 function G.relicNote(s, res)
 	emit(s, G.relicText(res), "good", nil, res.new and { t = "relic", id = res.id } or nil)
 end
-function G.nationBonus(s, key: string): number
-	local na = s.nation and Data.NATION_BY_ID[s.nation]
-	return na and (na.bonus[key] or 0) or 0
-end
 -- bônus da tecnologia da aliança (só em aliança de jogadores)
 function G.allyTechBonus(s, key: string): number
 	if not G.realAlly(s) or type(s.allyTech) ~= "table" then
@@ -3720,39 +3716,6 @@ A.arenaClaim = function(s, _a)
 	G.give(s, rew)
 	emit(s, "Prêmio da temporada da Arena: Liga " .. Data.LEAGUES[li].name, "good")
 	return nil, { rew = rew }
-end
--- escolher a nação: a primeira vez é grátis e dá o comandante da nação; trocar custa Diamantes
-A.nationSet = function(s, a)
-	local na = isStr(a.id) and Data.NATION_BY_ID[a.id]
-	if not na then
-		return "Inválido"
-	end
-	if s.nation == na.id then
-		return "Você já é desta nação"
-	end
-	local first = not s.nation
-	if not first then
-		if s.gems < Data.NATION_CHANGE_GEMS then
-			return "Diamantes insuficientes"
-		end
-		s.gems -= Data.NATION_CHANGE_GEMS
-	end
-	s.nation = na.id
-	local out = { first = first }
-	if first then
-		local hd = G.heroData(s, na.hero)
-		if hd then
-			hd.medals += Data.NATION_GIFT_MEDALS
-			out.medals = Data.NATION_GIFT_MEDALS
-		elseif Data.heroById(na.hero) then
-			table.insert(s.heroes, newHero(na.hero))
-			out.hero = na.hero
-		end
-		emit(s, "Nação escolhida: " .. na.name .. "! " .. na.text .. ".", "good", na.name)
-	else
-		emit(s, "Agora você representa " .. na.name .. ". " .. na.text .. ".", "good")
-	end
-	return nil, out
 end
 A.honorBuy = function(s, a)
 	if not isInt(a.i, 1, #Data.HONOR_SHOP) then

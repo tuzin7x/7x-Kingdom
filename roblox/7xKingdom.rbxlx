@@ -1518,18 +1518,19 @@ end
 
 -- ---------- Nações (escolha do jogador, como as civilizações do gênero) ----------
 -- c1/c2: cores das bandeiras da base; hero: comandante de presente (ou insígnias, se já tiver)
-D.NATIONS = {
-	{ id = "br", name = "Brasil", c1 = "#1f8f3a", c2 = "#f2c418", hero = "mascarenhas", bonus = { gather = 0.10, prod = 0.03 }, text = "+10% coleta e +3% produção",
-		lore = "A Força Expedicionária Brasileira lutou na Itália em 1944–45, com destaque em Monte Castello." },
-	{ id = "us", name = "Estados Unidos", c1 = "#2a4a8a", c2 = "#c8322b", hero = "patton", bonus = { prod = 0.05, build = 0.05 }, text = "+5% produção e +5% construção",
-		lore = "A indústria americana virou o \"arsenal da democracia\" na Segunda Guerra." },
-	{ id = "su", name = "União Soviética", c1 = "#b3261e", c2 = "#e9b949", hero = "konev", bonus = { train = 0.10, def = 0.02 }, text = "+10% treino e +2% defesa",
-		lore = "O Exército Vermelho mobilizou milhões de soldados na frente oriental." },
-	{ id = "uk", name = "Reino Unido", c1 = "#1f3a7a", c2 = "#e8e4d4", hero = "montgomery", bonus = { def = 0.04, march = 0.05 }, text = "+4% defesa e +5% marcha",
-		lore = "A Marinha Real e a RAF defenderam as ilhas britânicas em 1940." },
-	{ id = "fr", name = "França", c1 = "#2a4a9a", c2 = "#d9342b", hero = "foch", bonus = { atk = 0.03, build = 0.05 }, text = "+3% ataque e +5% construção",
-		lore = "A França resistiu em Verdun (1916) e teve a Resistência na Segunda Guerra." },
-}
+-- bonus: vantagem permanente; malus: desvantagem permanente (subtrai do mesmo atributo); why: motivo histórico da desvantagem
+D.NATIONS = ({
+	{ id = "br", name = "Brasil", c1 = "#1f8f3a", c2 = "#f2c418", hero = "mascarenhas", bonus = { gather = 0.10, prod = 0.03 }, text = "+10% coleta e +3% produção", malus = { atk = 0.03 }, bad = "−3% ataque",
+		lore = "A Força Expedicionária Brasileira lutou na Itália em 1944–45, com destaque em Monte Castello.", why = "Por ser um exército pequeno e recém-mobilizado em 1944." },
+	{ id = "us", name = "Estados Unidos", c1 = "#2a4a8a", c2 = "#c8322b", hero = "patton", bonus = { prod = 0.05, build = 0.05 }, text = "+5% produção e +5% construção", malus = { march = 0.05 }, bad = "−5% marcha",
+		lore = "A indústria americana virou o \"arsenal da democracia\" na Segunda Guerra.", why = "Por lutar do outro lado do oceano, longe das próprias fábricas." },
+	{ id = "su", name = "União Soviética", c1 = "#b3261e", c2 = "#e9b949", hero = "konev", bonus = { train = 0.10, def = 0.02 }, text = "+10% treino e +2% defesa", malus = { hp = 0.03 }, bad = "−3% vida",
+		lore = "O Exército Vermelho mobilizou milhões de soldados na frente oriental.", why = "Pelas perdas enormes das primeiras batalhas de 1941." },
+	{ id = "uk", name = "Reino Unido", c1 = "#1f3a7a", c2 = "#e8e4d4", hero = "montgomery", bonus = { def = 0.04, march = 0.05 }, text = "+4% defesa e +5% marcha", malus = { gather = 0.05 }, bad = "−5% coleta",
+		lore = "A Marinha Real e a RAF defenderam as ilhas britânicas em 1940.", why = "Por ser uma ilha que dependia de comboios." },
+	{ id = "fr", name = "França", c1 = "#2a4a9a", c2 = "#d9342b", hero = "foch", bonus = { atk = 0.03, build = 0.05 }, text = "+3% ataque e +5% construção", malus = { def = 0.02 }, bad = "−2% defesa",
+		lore = "A França resistiu em Verdun (1916) e teve a Resistência na Segunda Guerra.", why = "Pela queda rápida da Linha Maginot em 1940." },
+} :: any)
 D.NATION_BY_ID = {}
 for _, n in D.NATIONS do
 	D.NATION_BY_ID[n.id] = n
@@ -4282,10 +4283,6 @@ end
 -- aviso da relíquia; peça nova abre a vitrine animada no cliente
 function G.relicNote(s, res)
 	emit(s, G.relicText(res), "good", nil, res.new and { t = "relic", id = res.id } or nil)
-end
-function G.nationBonus(s, key: string): number
-	local na = s.nation and Data.NATION_BY_ID[s.nation]
-	return na and (na.bonus[key] or 0) or 0
 end
 -- bônus da tecnologia da aliança (só em aliança de jogadores)
 function G.allyTechBonus(s, key: string): number
@@ -7428,39 +7425,6 @@ A.arenaClaim = function(s, _a)
 	emit(s, "Prêmio da temporada da Arena: Liga " .. Data.LEAGUES[li].name, "good")
 	return nil, { rew = rew }
 end
--- escolher a nação: a primeira vez é grátis e dá o comandante da nação; trocar custa Diamantes
-A.nationSet = function(s, a)
-	local na = isStr(a.id) and Data.NATION_BY_ID[a.id]
-	if not na then
-		return "Inválido"
-	end
-	if s.nation == na.id then
-		return "Você já é desta nação"
-	end
-	local first = not s.nation
-	if not first then
-		if s.gems < Data.NATION_CHANGE_GEMS then
-			return "Diamantes insuficientes"
-		end
-		s.gems -= Data.NATION_CHANGE_GEMS
-	end
-	s.nation = na.id
-	local out = { first = first }
-	if first then
-		local hd = G.heroData(s, na.hero)
-		if hd then
-			hd.medals += Data.NATION_GIFT_MEDALS
-			out.medals = Data.NATION_GIFT_MEDALS
-		elseif Data.heroById(na.hero) then
-			table.insert(s.heroes, newHero(na.hero))
-			out.hero = na.hero
-		end
-		emit(s, "Nação escolhida: " .. na.name .. "! " .. na.text .. ".", "good", na.name)
-	else
-		emit(s, "Agora você representa " .. na.name .. ". " .. na.text .. ".", "good")
-	end
-	return nil, out
-end
 A.honorBuy = function(s, a)
 	if not isInt(a.i, 1, #Data.HONOR_SHOP) then
 		return "Inválido"
@@ -9769,6 +9733,63 @@ end
       </Item>
       <Item class="ModuleScript" referent="33">
         <Properties>
+          <string name="Name">Nation</string>
+          <string name="Source"><![CDATA[-- 7x Kingdom — Nações (lógica pura): cada nação tem uma vantagem e uma desvantagem permanentes e dá
+-- um comandante de presente na primeira escolha. Fica fora do Game.luau pelo limite do verificador de tipos.
+local Data = if script then require(script.Parent.Data) else require("./Data")
+
+return function(G: any)
+	local A = G.actions
+	local emit = G.emit
+
+	-- soma da vantagem menos a desvantagem da nação no atributo pedido (atk, def, hp, build, train, prod, gather, march)
+	function G.nationBonus(s, key: string): number
+		local na = s.nation and Data.NATION_BY_ID[s.nation]
+		if not na then
+			return 0
+		end
+		return (na.bonus[key] or 0) - (na.malus[key] or 0)
+	end
+
+	-- escolher a nação: a primeira vez é grátis e dá o comandante da nação; trocar custa Diamantes
+	A.nationSet = function(s, a)
+		local na = type(a.id) == "string" and Data.NATION_BY_ID[a.id]
+		if not na then
+			return "Inválido"
+		end
+		if s.nation == na.id then
+			return "Você já é desta nação"
+		end
+		local first = not s.nation
+		if not first then
+			if s.gems < Data.NATION_CHANGE_GEMS then
+				return "Diamantes insuficientes"
+			end
+			s.gems -= Data.NATION_CHANGE_GEMS
+		end
+		s.nation = na.id
+		local out = { first = first }
+		if first then
+			local hd = G.heroData(s, na.hero)
+			if hd then
+				hd.medals += Data.NATION_GIFT_MEDALS
+				out.medals = Data.NATION_GIFT_MEDALS
+			elseif Data.heroById(na.hero) then
+				table.insert(s.heroes, G.newHero(na.hero))
+				out.hero = na.hero
+			end
+			emit(s, "Nação escolhida: " .. na.name .. "! " .. na.text .. ", " .. na.bad .. ".", "good", na.name)
+		else
+			emit(s, "Agora você representa " .. na.name .. ". " .. na.text .. ", " .. na.bad .. ".", "good")
+		end
+		return nil, out
+	end
+end
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="34">
+        <Properties>
           <string name="Name">NationWar</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Guerra das Nações (lógica pura): cada semana as nações disputam quem soma mais pontos
 -- de guerra, com as atividades de todos os jogadores de todos os servidores. Quem tem nação junta
@@ -9934,7 +9955,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="34">
+      <Item class="ModuleScript" referent="35">
         <Properties>
           <string name="Name">Ops</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Operações Especiais (lógica pura, chamada pelo Game: registra as funções e as ações)
@@ -10112,7 +10133,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="35">
+      <Item class="ModuleScript" referent="36">
         <Properties>
           <string name="Name">Products</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — catálogo de compras com Robux (Developer Products)
@@ -10256,7 +10277,7 @@ return P
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="36">
+      <Item class="ModuleScript" referent="37">
         <Properties>
           <string name="Name">Radar</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Radar de Alerta: quando outro comandante marcha contra a sua base, o radar avisa
@@ -10469,7 +10490,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="37">
+      <Item class="ModuleScript" referent="38">
         <Properties>
           <string name="Name">Ranks</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Ranking de Alianças (lógica pura): soma o poder dos membros de cada aliança que
@@ -10514,7 +10535,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="38">
+      <Item class="ModuleScript" referent="39">
         <Properties>
           <string name="Name">Reinf</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Reforços da Aliança (lógica pura): um membro manda tropas para guarnecer a base de
@@ -10848,7 +10869,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="39">
+      <Item class="ModuleScript" referent="40">
         <Properties>
           <string name="Name">Sea</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Caça aos Submarinos (lógica pura): a frota inimiga fica escondida num quadriculado de mar
@@ -11077,7 +11098,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="40">
+      <Item class="ModuleScript" referent="41">
         <Properties>
           <string name="Name">SeaData</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — dados da Caça aos Submarinos (fora do Data.luau para não pesar no verificador de tipos)
@@ -11103,13 +11124,15 @@ return SD
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="41">
+      <Item class="ModuleScript" referent="42">
         <Properties>
           <string name="Name">Systems</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — carregador dos sistemas mais novos: cada módulo recebe a tabela G e acrescenta ações,
 -- consultas e embrulhos. Fica fora do Game.luau porque o verificador de tipos tem limite por arquivo.
 -- A ordem importa (embrulhos de G.activities, G.track e G.terr vão se empilhando).
 return function(G: any)
+	local Nation = if script then require(script.Parent.Nation) else require("./Nation")
+	Nation(G)
 	local Titles = if script then require(script.Parent.Titles) else require("./Titles")
 	Titles(G)
 	local Radar = if script then require(script.Parent.Radar) else require("./Radar")
@@ -11142,7 +11165,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="42">
+      <Item class="ModuleScript" referent="43">
         <Properties>
           <string name="Name">Titles</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Títulos do Reino (lógica pura): o líder da aliança que domina a Capital Central
@@ -11234,7 +11257,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="43">
+      <Item class="ModuleScript" referent="44">
         <Properties>
           <string name="Name">Treasure</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Caça ao Tesouro (lógica pura): um mapa de esconderijo revela um ponto de escavação
@@ -11515,7 +11538,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="44">
+      <Item class="ModuleScript" referent="45">
         <Properties>
           <string name="Name">Util</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — utilidades compartilhadas (formatação, tabelas, RNG com semente)
@@ -11619,7 +11642,7 @@ return U
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="45">
+      <Item class="ModuleScript" referent="46">
         <Properties>
           <string name="Name">Visit</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — visitas a bases de outros jogadores (lógica pura, chamada pelo Game).
@@ -11746,7 +11769,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="46">
+      <Item class="ModuleScript" referent="47">
         <Properties>
           <string name="Name">Workshop</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Oficina de Blindados (lógica pura): a linha de montagem fabrica Peças com o tempo,
@@ -11985,15 +12008,15 @@ end
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="47">
+  <Item class="ServerScriptService" referent="48">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="48">
+    <Item class="Folder" referent="49">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="ModuleScript" referent="49">
+      <Item class="ModuleScript" referent="50">
         <Properties>
           <string name="Name">Alliance</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — alianças de jogadores (valem em todos os servidores)
@@ -13250,7 +13273,7 @@ return A
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="50">
+      <Item class="ModuleScript" referent="51">
         <Properties>
           <string name="Name">Badges</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — entrega dos Emblemas do Roblox (BadgeService) e o placar da lista de jogadores
@@ -13323,7 +13346,7 @@ return B
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="51">
+      <Item class="ModuleScript" referent="52">
         <Properties>
           <string name="Name">Chronicle</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Crônica da Guerra no servidor: um registro global no DataStore com a etapa atual e o
@@ -13437,7 +13460,7 @@ return C
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="52">
+      <Item class="ModuleScript" referent="53">
         <Properties>
           <string name="Name">Flags</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Território da Aliança no servidor: o registro global das bandeiras no DataStore.
@@ -13627,7 +13650,7 @@ return F
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="53">
+      <Item class="ModuleScript" referent="54">
         <Properties>
           <string name="Name">Kingdom</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — reino compartilhado entre todos os servidores:
@@ -14137,7 +14160,7 @@ return Kingdom
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="54">
+      <Item class="Script" referent="55">
         <Properties>
           <string name="Name">Main</string>
           <token name="RunContext">0</token>
@@ -14668,7 +14691,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="55">
+      <Item class="ModuleScript" referent="56">
         <Properties>
           <string name="Name">Monument</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Monumento da Vitória no servidor: o total de blocos da semana no DataStore (uma chave
@@ -14797,7 +14820,7 @@ return M
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="56">
+      <Item class="ModuleScript" referent="57">
         <Properties>
           <string name="Name">NationWar</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Guerra das Nações no servidor: o placar global da semana no DataStore (uma chave por
@@ -14959,7 +14982,7 @@ return N
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="57">
+      <Item class="ModuleScript" referent="58">
         <Properties>
           <string name="Name">Store</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — salvar e carregar o progresso no DataStore, com trava de sessão
@@ -15059,7 +15082,7 @@ return Store
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="58">
+      <Item class="ModuleScript" referent="59">
         <Properties>
           <string name="Name">Titles</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Títulos do Reino no servidor: um registro global no DataStore com quem ocupa cada
@@ -15236,29 +15259,29 @@ return T
       </Item>
     </Item>
   </Item>
-  <Item class="StarterGui" referent="59">
+  <Item class="StarterGui" referent="60">
     <Properties>
       <string name="Name">StarterGui</string>
       <bool name="ResetPlayerGuiOnSpawn">false</bool>
       <token name="ScreenOrientation">2</token>
     </Properties>
   </Item>
-  <Item class="StarterPlayer" referent="60">
+  <Item class="StarterPlayer" referent="61">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <float name="CameraMaxZoomDistance">400</float>
       <token name="DevComputerMovementMode">3</token>
       <token name="DevTouchMovementMode">5</token>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="61">
+    <Item class="StarterPlayerScripts" referent="62">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="62">
+      <Item class="Folder" referent="63">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="63">
+        <Item class="ModuleScript" referent="64">
           <Properties>
             <string name="Name">Activity</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — a base trabalhando: cenas que aparecem só enquanto a tarefa corre.
@@ -15496,7 +15519,7 @@ return Act
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="64">
+        <Item class="ModuleScript" referent="65">
           <Properties>
             <string name="Name">AirFx</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Apoio Aéreo no mapa-múndi: três aviões em V saem da sua base, soltam bombas sobre o
@@ -15597,7 +15620,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="65">
+        <Item class="ModuleScript" referent="66">
           <Properties>
             <string name="Name">Anim</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — animações das peças 3D (bandeiras, radares, bombas de petróleo, guindastes, veículos)
@@ -15783,7 +15806,7 @@ return Anim
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="66">
+        <Item class="ModuleScript" referent="67">
           <Properties>
             <string name="Name">Build3D</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — peças 3D reutilizáveis (caixas, cilindros, telhados, tanques, soldados, bandeiras)
@@ -16102,7 +16125,7 @@ return B
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="67">
+        <Item class="ModuleScript" referent="68">
           <Properties>
             <string name="Name">Cam</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — câmera de estratégia (vista de cima): arrastar, pinça/roda para zoom, toque para selecionar
@@ -16375,7 +16398,7 @@ return Cam
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="68">
+        <Item class="ModuleScript" referent="69">
           <Properties>
             <string name="Name">City</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — base 3D do jogador (montada no cliente a partir do estado)
@@ -18486,7 +18509,7 @@ return City
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="69">
+        <Item class="ModuleScript" referent="70">
           <Properties>
             <string name="Name">CityBuild</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — modelos 3D dos edifícios da base.
@@ -19129,7 +19152,7 @@ return BUILD
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="70">
+        <Item class="ModuleScript" referent="71">
           <Properties>
             <string name="Name">CityScene</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — cenário fixo da base: muralha com torres e portão, avenidas, praça do QG,
@@ -20133,7 +20156,7 @@ return Scene
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="71">
+        <Item class="ModuleScript" referent="72">
           <Properties>
             <string name="Name">Decor</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — modelos 3D das decorações da base (cada uma cabe num quadrado de ~7 studs)
@@ -20308,7 +20331,7 @@ return Decor
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="72">
+        <Item class="ModuleScript" referent="73">
           <Properties>
             <string name="Name">Figure</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — estátua 3D de um comandante (a partir do mesmo "look" dos retratos)
@@ -20482,7 +20505,7 @@ return Figure
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="73">
+        <Item class="ModuleScript" referent="74">
           <Properties>
             <string name="Name">Flak</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Defesa Antiaérea em 3D (cenário próprio, longe da base): canhão antiaéreo de dois canos
@@ -20901,7 +20924,7 @@ return Flak
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="74">
+        <Item class="ModuleScript" referent="75">
           <Properties>
             <string name="Name">Heli</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — helicóptero das Operações Especiais no heliponto da base.
@@ -21088,7 +21111,7 @@ return Heli
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="75">
+        <Item class="ModuleScript" referent="76">
           <Properties>
             <string name="Name">Lang</string>
             <string name="Source"><![CDATA[--!strict
@@ -21546,11 +21569,11 @@ return L
 ]]></string>
           </Properties>
         </Item>
-        <Item class="Folder" referent="76">
+        <Item class="Folder" referent="77">
           <Properties>
             <string name="Name">Locale</string>
           </Properties>
-          <Item class="ModuleScript" referent="77">
+          <Item class="ModuleScript" referent="78">
             <Properties>
               <string name="Name">EN1</string>
               <string name="Source"><![CDATA[--!strict
@@ -22331,6 +22354,7 @@ local T: { [string]: string } = {
 	["Adote {} primeiro"] = "Adopt {} first",
 	["Afundado o Lusitânia"] = "Lusitania sunk",
 	["Agora você representa "] = "You now represent ",
+	["Agora você representa {}. {}, {}."] = "You now represent {}. {}, {}.",
 	["Agora você representa {}. {}."] = "You now represent {}. {}.",
 	["Aguarde o lote atual"] = "Wait for current batch",
 	["Aguarde um instante"] = "Wait a moment",
@@ -22698,18 +22722,18 @@ local T: { [string]: string } = {
 	["Cher Ami, o pombo-correio"] = "Cher Ami, the carrier pigeon",
 	["Chocolate do Halvorsen: 60 Diamantes"] = "Halvorsen's Chocolate: 60 Diamonds",
 	["Churchill assumiu em maio de 1940."] = "Churchill took office in May 1940.",
-	["Churchill no primeiro discurso como primeiro-ministro: só podia oferecer sangue, trabalho, lágrimas e suor"] = "Churchill in his first speech as prime minister: he could offer only blood, toil, tears and sweat",
 }
 return T
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="78">
+          <Item class="ModuleScript" referent="79">
             <Properties>
               <string name="Name">EN2</string>
               <string name="Source"><![CDATA[--!strict
 -- Dicionário português → inglês (parte 2). Gerado a partir dos textos do jogo; veja Lang.luau.
 local T: { [string]: string } = {
+	["Churchill no primeiro discurso como primeiro-ministro: só podia oferecer sangue, trabalho, lágrimas e suor"] = "Churchill in his first speech as prime minister: he could offer only blood, toil, tears and sweat",
 	["Churchill sobre os pilotos da Batalha da Inglaterra"] = "Churchill on the pilots of the Battle of Britain",
 	["Chuva"] = "Rain",
 	["Chuva de papel para a Apollo 11"] = "Ticker-tape parade for Apollo 11",
@@ -23163,6 +23187,7 @@ local T: { [string]: string } = {
 	["Escolha a 1ª fase"] = "Pick stage 1",
 	["Escolha a nação que você vai representar. Cada uma dá um bônus permanente, pinta as bandeiras da sua base e dá um comandante de presente (ou "] = "Choose the nation you'll represent. Each gives a permanent bonus, colors your base's flags and gifts you a commander (or ",
 	["Escolha a nação que você vai representar. Cada uma dá um bônus permanente, pinta as bandeiras da sua base e dá um comandante de presente (ou {} insígnias dele, se você já o tiver). Dá para trocar depois por {} 💎."] = "Choose the nation you'll represent. Each gives a permanent bonus, colors your base's flags and gifts you a commander (or {} of their insignia if you already have them). You can switch later for {} 💎.",
+	["Escolha a nação que você vai representar. Cada uma tem uma vantagem e uma desvantagem permanentes, pinta as bandeiras da sua base e dá um comandante de presente (ou {} insígnias dele, se você já o tiver). Dá para trocar depois por {} 💎."] = "Choose the nation you'll represent. Each has a permanent advantage and a permanent drawback, colors your base's flags and gifts you a commander (or {} of their insignia if you already have them). You can switch later for {} 💎.",
 	["Escolha as tropas"] = "Choose troops",
 	["Escolha outro vice-comandante"] = "Choose another deputy commander",
 	["Escolha sua nação"] = "Choose your nation",
@@ -23605,6 +23630,17 @@ local T: { [string]: string } = {
 	["Manual de Tática (+600 XP)"] = "Tactics Manual (+600 XP)",
 	["Mapa"] = "Map",
 	["Mapa grátis de hoje esperando"] = "Today's free map is waiting",
+}
+return T
+]]></string>
+            </Properties>
+          </Item>
+          <Item class="ModuleScript" referent="80">
+            <Properties>
+              <string name="Name">EN3</string>
+              <string name="Source"><![CDATA[--!strict
+-- Dicionário português → inglês (parte 3). Gerado a partir dos textos do jogo; veja Lang.luau.
+local T: { [string]: string } = {
 	["Mapa-múndi"] = "World Map",
 	["Mapas do Esconderijo marcam um X no mapa-múndi: mande os sapadores cavar e abra o baú."] = "Hideout Maps mark an X on the World Map: send sappers to dig and open the chest.",
 	["Mapas guardados: "] = "Maps stored: ",
@@ -23617,17 +23653,6 @@ local T: { [string]: string } = {
 	["Marcha de {} voltou"] = "March of {} returned",
 	["Marcha não encontrada"] = "March not found",
 	["Marchas"] = "Marches",
-}
-return T
-]]></string>
-            </Properties>
-          </Item>
-          <Item class="ModuleScript" referent="79">
-            <Properties>
-              <string name="Name">EN3</string>
-              <string name="Source"><![CDATA[--!strict
--- Dicionário português → inglês (parte 3). Gerado a partir dos textos do jogo; veja Lang.luau.
-local T: { [string]: string } = {
 	["Marchas de coleta às vezes acham mapas"] = "Gathering marches sometimes find maps",
 	["Marchas simultâneas: <b>"] = "Simultaneous marches: <b>",
 	["Marchas simultâneas: <b>{}</b> · Poder: <b>{}</b>"] = "Simultaneous marches: <b>{}</b> · Power: <b>{}</b>",
@@ -23767,6 +23792,7 @@ local T: { [string]: string } = {
 	["Navios no mar"] = "Ships at sea",
 	["Nação"] = "Nation",
 	["Nação escolhida: "] = "Nation chosen: ",
+	["Nação escolhida: {}! {}, {}."] = "Nation chosen: {}! {}, {}.",
 	["Nação escolhida: {}! {}."] = "Nation chosen: {}! {}.",
 	["Nação rival · nível "] = "Rival nation · level ",
 	["Nação rival · nível {}"] = "Rival nation · level {}",
@@ -24082,6 +24108,8 @@ local T: { [string]: string } = {
 	["Pedir ajuda"] = "Ask for Help",
 	["Pedir ajuda em todas as filas"] = "Ask for help on all queues",
 	["Pedra Fundamental"] = "Cornerstone",
+	["Pela queda rápida da Linha Maginot em 1940."] = "The swift fall of the Maginot Line in 1940.",
+	["Pelas perdas enormes das primeiras batalhas de 1941."] = "Huge losses in the first battles of 1941.",
 	["Pelo Tratado de Brest-Litovsk (1918), qual país saiu da Primeira Guerra?"] = "Under the Treaty of Brest-Litovsk (1918), which country left World War I?",
 	["Pelo rádio, o imperador Hirohito anuncia ao povo japonês que o país aceita os termos de rendição dos aliados."] = "Over the radio, Emperor Hirohito tells the Japanese people that the country accepts the Allies' terms of surrender.",
 	["Penicilina"] = "Penicillin",
@@ -24141,6 +24169,9 @@ local T: { [string]: string } = {
 	["Pontos fortes fechados que resistem mesmo cercados, defesa usada no inverno de 1941–1942 na frente oriental."] = "Closed strongpoints that hold out even when surrounded, a defense used in the winter of 1941–1942 on the Eastern Front.",
 	["Pontuação: "] = "Score: ",
 	["Pontuação: {}"] = "Score: {}",
+	["Por lutar do outro lado do oceano, longe das próprias fábricas."] = "Fighting across the ocean, far from its own factories.",
+	["Por ser um exército pequeno e recém-mobilizado em 1944."] = "A small army, freshly mobilized in 1944.",
+	["Por ser uma ilha que dependia de comboios."] = "An island that depended on convoys.",
 	["Porta-Joias"] = "Jewel Box",
 	["Porto"] = "Port",
 	["Porto dos Comboios"] = "Convoy Harbor",
@@ -24606,6 +24637,17 @@ local T: { [string]: string } = {
 	["Toque num lugar livre do mapa-múndi para mudar a base"] = "Tap a free spot on the world map to move your base",
 	["Toque numa casa do mar para o destróier atirar!"] = "Tap a sea square to make the destroyer fire!",
 	["Toque numa casa para pôr ou tirar a bandeira."] = "Tap a square to place or remove a flag.",
+}
+return T
+]]></string>
+            </Properties>
+          </Item>
+          <Item class="ModuleScript" referent="81">
+            <Properties>
+              <string name="Name">EN4</string>
+              <string name="Source"><![CDATA[--!strict
+-- Dicionário português → inglês (parte 4). Gerado a partir dos textos do jogo; veja Lang.luau.
+local T: { [string]: string } = {
 	["Toque para assumir o cargo"] = "Tap to take the post",
 	["Toque para cavar. O número diz quantas minas há em volta."] = "Tap to dig. The number shows how many mines are nearby.",
 	["Toque para continuar"] = "Tap to continue",
@@ -24625,17 +24667,6 @@ local T: { [string]: string } = {
 	["Tratado de Tordesilhas"] = "Treaty of Tordesillas",
 	["Tratado de Utrecht"] = "Treaty of Utrecht",
 	["Tratado de Versalhes"] = "Treaty of Versailles",
-}
-return T
-]]></string>
-            </Properties>
-          </Item>
-          <Item class="ModuleScript" referent="80">
-            <Properties>
-              <string name="Name">EN4</string>
-              <string name="Source"><![CDATA[--!strict
--- Dicionário português → inglês (parte 4). Gerado a partir dos textos do jogo; veja Lang.luau.
-local T: { [string]: string } = {
 	["Treina artilharia. Nível 5 libera T2, nível 10 libera T3."] = "Trains artillery. Level 5 unlocks T2, level 10 unlocks T3.",
 	["Treina infantaria. Nível 5 libera T2 (2ª Guerra), nível 10 libera T3 (Guerra Fria)."] = "Trains infantry. Level 5 unlocks T2 (World War II), level 10 unlocks T3 (Cold War).",
 	["Treinados"] = "Trained",
@@ -25131,13 +25162,28 @@ local T: { [string]: string } = {
 	["— cargo vago —"] = "— post vacant —",
 	["• = ponto (sinal curto), – = traço (sinal longo). Termine uma letra e toque ▶ para a próxima. Repare: a luz vermelha do mastro de rádio da base pisca a palavra de hoje."] = "• = dot (short signal), – = dash (long signal). Finish a letter and tap ▶ for the next one. Tip: the red light on your base's radio mast blinks today's word.",
 	["← Museu"] = "← Museum",
+	["−2% defesa"] = "−2% defense",
+	["−3% ataque"] = "−3% attack",
+	["−3% vida"] = "−3% health",
+	["−5% coleta"] = "−5% gathering",
+	["−5% marcha"] = "−5% march",
 	["⏱ Viagem: "] = "⏱ Travel: ",
 	["⏱ Viagem: {}"] = "⏱ Travel: {}",
 	["⏱ termina em "] = "⏱ ends in ",
 	["⏱ termina em {}"] = "⏱ ends in {}",
 	["⏱ {}  (treinar do zero: {})"] = "⏱ {}  (train from scratch: {})",
 	["⏱ {} h  ·  Sucesso: 💰 {} + 💎 {}{}  ·  Falha: 💰 {}"] = "⏱ {} h  ·  Success: 💰 {} + 💎 {}{}  ·  Fail: 💰 {}",
+	["▲ +10% coleta e +3% produção"] = "▲ +10% gathering and +3% production",
+	["▲ +10% treino e +2% defesa"] = "▲ +10% training and +2% defense",
+	["▲ +3% ataque e +5% construção"] = "▲ +3% attack and +5% construction",
+	["▲ +4% defesa e +5% marcha"] = "▲ +4% defense and +5% march",
+	["▲ +5% produção e +5% construção"] = "▲ +5% production and +5% construction",
 	["▶ Ver batalha"] = "▶ Watch battle",
+	["▼ −2% defesa"] = "▼ −2% defense",
+	["▼ −3% ataque"] = "▼ −3% attack",
+	["▼ −3% vida"] = "▼ −3% health",
+	["▼ −5% coleta"] = "▼ −5% gathering",
+	["▼ −5% marcha"] = "▼ −5% march",
 	["★ COMPLETO ★"] = "★ COMPLETE ★",
 	["★ Estados Unidos"] = "★ United States",
 	["★ Já é da sua aliança"] = "★ Already your alliance's",
@@ -25272,6 +25318,7 @@ local T: { [string]: string } = {
 	["🎁  Pegar presente"] = "🎁  Get gift",
 	["🎁 Abrir baú VIP diário"] = "🎁 Open daily VIP chest",
 	["🎁 Abrir todas"] = "🎁 Open all",
+	["🎁 Comandante"] = "🎁 Commander",
 	["🎁 Etapas vencidas · prêmio liberado"] = "🎁 Stages won · prize unlocked",
 	["🎁 Prêmios"] = "🎁 Prizes",
 	["🎁 Resgatar baú "] = "🎁 Claim chest ",
@@ -25566,7 +25613,7 @@ return T
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="81">
+          <Item class="ModuleScript" referent="82">
             <Properties>
               <string name="Name">ES1</string>
               <string name="Source"><![CDATA[--!strict
@@ -26263,6 +26310,7 @@ local T: { [string]: string } = {
 	["Adote {} primeiro"] = "Adopta {} primero",
 	["Afundado o Lusitânia"] = "Hundido el Lusitania",
 	["Agora você representa "] = "Ahora representas a ",
+	["Agora você representa {}. {}, {}."] = "Ahora representas a {}. {}, {}.",
 	["Agora você representa {}. {}."] = "Ahora representas a {}. {}.",
 	["Aguarde o lote atual"] = "Espera el lote actual",
 	["Aguarde um instante"] = "Espera un momento",
@@ -26601,19 +26649,19 @@ local T: { [string]: string } = {
 	["Chocolate do Halvorsen: 60 Diamantes"] = "Chocolate de Halvorsen: 60 Diamantes",
 	["Churchill assumiu em maio de 1940."] = "Churchill asumió en mayo de 1940.",
 	["Churchill no primeiro discurso como primeiro-ministro: só podia oferecer sangue, trabalho, lágrimas e suor"] = "Churchill en su primer discurso como primer ministro: solo podía ofrecer sangre, trabajo, lágrimas y sudor",
-	["Churchill sobre os pilotos da Batalha da Inglaterra"] = "Churchill sobre los pilotos de la Batalla de Inglaterra",
-	["Chuva"] = "Lluvia",
 }
 return T
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="82">
+          <Item class="ModuleScript" referent="83">
             <Properties>
               <string name="Name">ES2</string>
               <string name="Source"><![CDATA[--!strict
 -- Dicionário português → espanhol (parte 2). Gerado a partir dos textos do jogo; veja Lang.luau.
 local T: { [string]: string } = {
+	["Churchill sobre os pilotos da Batalha da Inglaterra"] = "Churchill sobre los pilotos de la Batalla de Inglaterra",
+	["Chuva"] = "Lluvia",
 	["Chuva de papel para a Apollo 11"] = "Lluvia de papel para el Apolo 11",
 	["Ciclone"] = "Ciclón",
 	["Cinco anos depois do atentado de Sarajevo, a Alemanha assina o tratado de paz no Palácio de Versalhes, na França."] = "Cinco años después del atentado de Sarajevo, Alemania firma el tratado de paz en el Palacio de Versalles, en Francia.",
@@ -27005,6 +27053,7 @@ local T: { [string]: string } = {
 	["Escolha a 1ª fase"] = "Elige la 1ª fase",
 	["Escolha a nação que você vai representar. Cada uma dá um bônus permanente, pinta as bandeiras da sua base e dá um comandante de presente (ou "] = "Elige la nación que vas a representar. Cada una da un bono permanente, pinta las banderas de tu base y te regala un comandante (o ",
 	["Escolha a nação que você vai representar. Cada uma dá um bônus permanente, pinta as bandeiras da sua base e dá um comandante de presente (ou {} insígnias dele, se você já o tiver). Dá para trocar depois por {} 💎."] = "Elige la nación que vas a representar. Cada una da un bono permanente, pinta las banderas de tu base y te regala un comandante (o {} insignias suyas, si ya lo tienes). Puedes cambiarla después por {} 💎.",
+	["Escolha a nação que você vai representar. Cada uma tem uma vantagem e uma desvantagem permanentes, pinta as bandeiras da sua base e dá um comandante de presente (ou {} insígnias dele, se você já o tiver). Dá para trocar depois por {} 💎."] = "Elige la nación que vas a representar. Cada una tiene una ventaja y una desventaja permanentes, pinta las banderas de tu base y te regala un comandante (o {} insignias suyas, si ya lo tienes). Puedes cambiarla después por {} 💎.",
 	["Escolha as tropas"] = "Elige las tropas",
 	["Escolha outro vice-comandante"] = "Elige otro subcomandante",
 	["Escolha sua nação"] = "Elige tu nación",
@@ -27401,6 +27450,17 @@ local T: { [string]: string } = {
 	["Marcha de {} voltou"] = "La marcha de {} volvió",
 	["Marcha não encontrada"] = "Marcha no encontrada",
 	["Marchas de coleta às vezes acham mapas"] = "Las marchas de recolección a veces encuentran mapas",
+}
+return T
+]]></string>
+            </Properties>
+          </Item>
+          <Item class="ModuleScript" referent="84">
+            <Properties>
+              <string name="Name">ES3</string>
+              <string name="Source"><![CDATA[--!strict
+-- Dicionário português → espanhol (parte 3). Gerado a partir dos textos do jogo; veja Lang.luau.
+local T: { [string]: string } = {
 	["Marchas simultâneas: <b>"] = "Marchas simultáneas: <b>",
 	["Marchas simultâneas: <b>{}</b> · Poder: <b>{}</b>"] = "Marchas simultáneas: <b>{}</b> · Poder: <b>{}</b>",
 	["Marechal"] = "Mariscal",
@@ -27408,17 +27468,6 @@ local T: { [string]: string } = {
 	["Marechal do Reino: "] = "Mariscal del Reino: ",
 	["Marechal do Reino: {}"] = "Mariscal del Reino: {}",
 	["Marechal francês, comandante supremo aliado em 1918."] = "Mariscal francés, comandante supremo aliado en 1918.",
-}
-return T
-]]></string>
-            </Properties>
-          </Item>
-          <Item class="ModuleScript" referent="83">
-            <Properties>
-              <string name="Name">ES3</string>
-              <string name="Source"><![CDATA[--!strict
--- Dicionário português → espanhol (parte 3). Gerado a partir dos textos do jogo; veja Lang.luau.
-local T: { [string]: string } = {
 	["Marechal que comandou a Força Expedicionária Brasileira (FEB) na Itália, incluindo Monte Castello (1945)."] = "Mariscal que comandó la Fuerza Expedicionaria Brasileña (FEB) en Italia, incluido Monte Castello (1945).",
 	["Marechal soviético; atuou em Moscou, Stalingrado e Berlim."] = "Mariscal soviético; actuó en Moscú, Stalingrado y Berlín.",
 	["Marechal soviético; comandou frentes em Stalingrado e Kursk e comandou a Parada da Vitória em Moscou, em 1945."] = "Mariscal soviético; comandó frentes en Stalingrado y Kursk y dirigió el Desfile de la Victoria en Moscú, en 1945.",
@@ -27538,6 +27587,7 @@ local T: { [string]: string } = {
 	["Navios no mar"] = "Barcos en el mar",
 	["Nação"] = "Nación",
 	["Nação escolhida: "] = "Nación elegida: ",
+	["Nação escolhida: {}! {}, {}."] = "¡Nación elegida: {}! {}, {}.",
 	["Nação escolhida: {}! {}."] = "Nación elegida: ¡{}! {}.",
 	["Nação rival · nível "] = "Nación rival · nivel ",
 	["Nação rival · nível {}"] = "Nación rival · nivel {}",
@@ -27836,6 +27886,8 @@ local T: { [string]: string } = {
 	["Pedir ajuda"] = "Pedir ayuda",
 	["Pedir ajuda em todas as filas"] = "Pedir ayuda en todas las colas",
 	["Pedra Fundamental"] = "Primera Piedra",
+	["Pela queda rápida da Linha Maginot em 1940."] = "Por la rápida caída de la Línea Maginot en 1940.",
+	["Pelas perdas enormes das primeiras batalhas de 1941."] = "Por las enormes pérdidas de las primeras batallas de 1941.",
 	["Pelo Tratado de Brest-Litovsk (1918), qual país saiu da Primeira Guerra?"] = "Por el Tratado de Brest-Litovsk (1918), ¿qué país salió de la Primera Guerra?",
 	["Pelo rádio, o imperador Hirohito anuncia ao povo japonês que o país aceita os termos de rendição dos aliados."] = "Por radio, el emperador Hirohito anuncia al pueblo japonés que el país acepta los términos de rendición de los aliados.",
 	["Perdas de "] = "Bajas de ",
@@ -27884,6 +27936,9 @@ local T: { [string]: string } = {
 	["Pontos fortes fechados que resistem mesmo cercados, defesa usada no inverno de 1941–1942 na frente oriental."] = "Puntos fuertes cerrados que resisten incluso cercados, defensa usada en el invierno de 1941–1942 en el frente oriental.",
 	["Pontuação: "] = "Puntuación: ",
 	["Pontuação: {}"] = "Puntuación: {}",
+	["Por lutar do outro lado do oceano, longe das próprias fábricas."] = "Por luchar al otro lado del océano, lejos de sus propias fábricas.",
+	["Por ser um exército pequeno e recém-mobilizado em 1944."] = "Por ser un ejército pequeño y recién movilizado en 1944.",
+	["Por ser uma ilha que dependia de comboios."] = "Por ser una isla que dependía de convoyes.",
 	["Porta-Joias"] = "Joyero",
 	["Porto"] = "Puerto",
 	["Porto dos Comboios"] = "Puerto de los Convoyes",
@@ -28297,6 +28352,17 @@ local T: { [string]: string } = {
 	["Toque no "] = "Toca el ",
 	["Toque no Centro de Pesquisa"] = "Toca el Centro de Investigación",
 	["Toque no Gabinete de Guerra"] = "Toca el Gabinete de Guerra",
+}
+return T
+]]></string>
+            </Properties>
+          </Item>
+          <Item class="ModuleScript" referent="85">
+            <Properties>
+              <string name="Name">ES4</string>
+              <string name="Source"><![CDATA[--!strict
+-- Dicionário português → espanhol (parte 4). Gerado a partir dos textos do jogo; veja Lang.luau.
+local T: { [string]: string } = {
 	["Toque no Quartel"] = "Toca el Cuartel",
 	["Toque no céu um pouco À FRENTE dos aviões!"] = "¡Toca el cielo un poco POR DELANTE de los aviones!",
 	["Toque no {}"] = "Toca el {}",
@@ -28315,17 +28381,6 @@ local T: { [string]: string } = {
 	["Total: <b>{} 💎</b> · +{} pontos VIP"] = "Total: <b>{} 💎</b> · +{} puntos VIP",
 	["Transferência de Base"] = "Traslado de Base",
 	["Transmissão inválida"] = "Transmisión inválida",
-}
-return T
-]]></string>
-            </Properties>
-          </Item>
-          <Item class="ModuleScript" referent="84">
-            <Properties>
-              <string name="Name">ES4</string>
-              <string name="Source"><![CDATA[--!strict
--- Dicionário português → espanhol (parte 4). Gerado a partir dos textos do jogo; veja Lang.luau.
-local T: { [string]: string } = {
 	["Transmita a palavra do dia em pontos e traços."] = "Transmite la palabra del día en puntos y rayas.",
 	["Tratado contra testes nucleares"] = "Tratado contra pruebas nucleares",
 	["Tratado de Paris de 1856"] = "Tratado de París de 1856",
@@ -28777,13 +28832,22 @@ local T: { [string]: string } = {
 	["— cargo vago —"] = "— cargo vacante —",
 	["• = ponto (sinal curto), – = traço (sinal longo). Termine uma letra e toque ▶ para a próxima. Repare: a luz vermelha do mastro de rádio da base pisca a palavra de hoje."] = "• = punto (señal corta), – = raya (señal larga). Termina una letra y toca ▶ para la siguiente. Fíjate: la luz roja del mástil de radio de la base parpadea la palabra de hoy.",
 	["← Museu"] = "← Museo",
+	["−2% defesa"] = "−2% defensa",
+	["−5% coleta"] = "−5% recolección",
 	["⏱ Viagem: "] = "⏱ Viaje: ",
 	["⏱ Viagem: {}"] = "⏱ Viaje: {}",
 	["⏱ termina em "] = "⏱ termina en ",
 	["⏱ termina em {}"] = "⏱ termina en {}",
 	["⏱ {}  (treinar do zero: {})"] = "⏱ {}  (entrenar desde cero: {})",
 	["⏱ {} h  ·  Sucesso: 💰 {} + 💎 {}{}  ·  Falha: 💰 {}"] = "⏱ {} h  ·  Éxito: 💰 {} + 💎 {}{}  ·  Fallo: 💰 {}",
+	["▲ +10% coleta e +3% produção"] = "▲ +10% recolección y +3% producción",
+	["▲ +10% treino e +2% defesa"] = "▲ +10% entrenamiento y +2% defensa",
+	["▲ +3% ataque e +5% construção"] = "▲ +3% ataque y +5% construcción",
+	["▲ +4% defesa e +5% marcha"] = "▲ +4% defensa y +5% marcha",
+	["▲ +5% produção e +5% construção"] = "▲ +5% producción y +5% construcción",
 	["▶ Ver batalha"] = "▶ Ver batalla",
+	["▼ −2% defesa"] = "▼ −2% defensa",
+	["▼ −5% coleta"] = "▼ −5% recolección",
 	["★ Já é da sua aliança"] = "★ Ya es de tu alianza",
 	["★ Premium ativo"] = "★ Premium activo",
 	["★ Território"] = "★ Territorio",
@@ -29163,7 +29227,7 @@ return T
             </Properties>
           </Item>
         </Item>
-        <Item class="LocalScript" referent="85">
+        <Item class="LocalScript" referent="86">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — cliente: liga câmera, base 3D, mapa, HUD, painéis, loja e tutorial.
@@ -30209,7 +30273,7 @@ end)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="86">
+        <Item class="ModuleScript" referent="87">
           <Properties>
             <string name="Name">Net</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — rede do cliente: recebe o estado do servidor e pede ações.
@@ -30350,7 +30414,7 @@ return Net
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="87">
+        <Item class="ModuleScript" referent="88">
           <Properties>
             <string name="Name">Perf</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — medidor de desempenho: na primeira vez, mede os quadros por segundo por alguns
@@ -30404,7 +30468,7 @@ return Perf
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="88">
+        <Item class="ModuleScript" referent="89">
           <Properties>
             <string name="Name">Pets</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Mascotes de Guerra em 3D: cão, gato, cavalo e urso montados com peças,
@@ -30710,7 +30774,7 @@ return Pets
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="89">
+        <Item class="ModuleScript" referent="90">
           <Properties>
             <string name="Name">Range</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Campo de Tiro de Artilharia em 3D (cenário próprio, longe da base)
@@ -30957,7 +31021,7 @@ return Range
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="90">
+        <Item class="ModuleScript" referent="91">
           <Properties>
             <string name="Name">Sea</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Caça aos Submarinos em 3D (cenário próprio, longe da base): mar aberto com o quadriculado
@@ -31439,7 +31503,7 @@ return Sea
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="91">
+        <Item class="ModuleScript" referent="92">
           <Properties>
             <string name="Name">Sfx</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — efeitos sonoros e música
@@ -31603,7 +31667,7 @@ return Sfx
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="92">
+        <Item class="ModuleScript" referent="93">
           <Properties>
             <string name="Name">Siren</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — alerta na base: quando o radar vê uma ofensiva a caminho (IA ou outro comandante),
@@ -31682,7 +31746,7 @@ return Siren
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="93">
+        <Item class="ModuleScript" referent="94">
           <Properties>
             <string name="Name">Sky</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — ciclo de dia e noite suave (só visual, no cliente)
@@ -31800,11 +31864,11 @@ return Sky
 ]]></string>
           </Properties>
         </Item>
-        <Item class="Folder" referent="94">
+        <Item class="Folder" referent="95">
           <Properties>
             <string name="Name">UI</string>
           </Properties>
-          <Item class="ModuleScript" referent="95">
+          <Item class="ModuleScript" referent="96">
             <Properties>
               <string name="Name">Air</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Apoio Aéreo: botão de bombardeio na janela do acampamento inimigo e o atalho da
@@ -31854,7 +31918,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="96">
+          <Item class="ModuleScript" referent="97">
             <Properties>
               <string name="Name">Ally</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — painel da aliança de jogadores: geral, membros, ajuda, chat e ataque em grupo
@@ -32533,7 +32597,7 @@ return A
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="97">
+          <Item class="ModuleScript" referent="98">
             <Properties>
               <string name="Name">Antiair</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Defesa Antiaérea na interface: o painel (ondas de hoje, recorde, regras e prêmios), a
@@ -32680,7 +32744,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="98">
+          <Item class="ModuleScript" referent="99">
             <Properties>
               <string name="Name">Atw</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Muralha do Atlântico: painel da torre de 40 casamatas (a luta é resolvida no servidor)
@@ -32888,7 +32952,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="99">
+          <Item class="ModuleScript" referent="100">
             <Properties>
               <string name="Name">Bonds</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Títulos de Guerra: cofre 3D do Banco Nacional, cartaz de época, os três títulos
@@ -33080,7 +33144,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="100">
+          <Item class="ModuleScript" referent="101">
             <Properties>
               <string name="Name">Chat</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Chat do Reino: mensagens de todos os servidores e avisos do Estado-Maior.
@@ -33266,7 +33330,7 @@ return C
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="101">
+          <Item class="ModuleScript" referent="102">
             <Properties>
               <string name="Name">Chron</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Crônica da Guerra: linha do tempo das 8 etapas, etapa atual com o progresso de todos
@@ -33377,7 +33441,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="102">
+          <Item class="ModuleScript" referent="103">
             <Properties>
               <string name="Name">Codes</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Códigos de Resgate: um bilhete de racionamento para digitar o código e a lista dos já
@@ -33486,7 +33550,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="103">
+          <Item class="ModuleScript" referent="104">
             <Properties>
               <string name="Name">Featured</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Convocação Especial: faixa no topo do recrutamento com o comandante lendário da semana
@@ -33620,7 +33684,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="104">
+          <Item class="ModuleScript" referent="105">
             <Properties>
               <string name="Name">Flags</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Território da Aliança na interface: o cartão "🚩 Território" no painel de cada lugar
@@ -33771,7 +33835,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="105">
+          <Item class="ModuleScript" referent="106">
             <Properties>
               <string name="Name">Forge</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Forja de Campanha na interface: a grade dos 4 conjuntos × 4 encaixes com quantas peças
@@ -33911,7 +33975,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="106">
+          <Item class="ModuleScript" referent="107">
             <Properties>
               <string name="Name">Forms</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Formações de combate: escolha na marcha de ataque, com o bônus e a história de cada uma.
@@ -33949,7 +34013,7 @@ return {}
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="107">
+          <Item class="ModuleScript" referent="108">
             <Properties>
               <string name="Name">Guard</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Comandante da Guarnição: cartão nas Fortificações, botão na tela do comandante e
@@ -34055,7 +34119,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="108">
+          <Item class="ModuleScript" referent="109">
             <Properties>
               <string name="Name">Guide</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — tutorial: seta que mostra onde tocar para cumprir cada missão inicial
@@ -34275,7 +34339,7 @@ return Guide
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="109">
+          <Item class="ModuleScript" referent="110">
             <Properties>
               <string name="Name">Hud</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — HUD: perfil, recursos, filas, missão, atalhos (Loja, Ofertas, VIP, Campanha, Login), menu e avisos
@@ -35388,7 +35452,7 @@ return H
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="110">
+          <Item class="ModuleScript" referent="111">
             <Properties>
               <string name="Name">Kit</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — kit de interface (cores, fontes e componentes reutilizáveis)
@@ -35776,7 +35840,7 @@ return K
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="111">
+          <Item class="ModuleScript" referent="112">
             <Properties>
               <string name="Name">Missions</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — missões (principal, diárias, conquistas), correio e ranking
@@ -36873,7 +36937,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="112">
+          <Item class="ModuleScript" referent="113">
             <Properties>
               <string name="Name">Monument</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Monumento da Vitória na interface: o desenho do monumento subindo etapa por etapa
@@ -37124,7 +37188,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="113">
+          <Item class="ModuleScript" referent="114">
             <Properties>
               <string name="Name">NationWar</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Guerra das Nações na interface: o placar global da semana (barras nas cores de cada
@@ -37305,7 +37369,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="114">
+          <Item class="ModuleScript" referent="115">
             <Properties>
               <string name="Name">Overview</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Visão do Reino: mapa de pergaminho com a sua base, a Capital, os quatro Fortes,
@@ -37569,7 +37633,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="115">
+          <Item class="ModuleScript" referent="116">
             <Properties>
               <string name="Name">Panels</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — painéis (janela central com rolagem) de todas as telas do jogo
@@ -41334,12 +41398,12 @@ P.flagIcon = flagIcon
 function P.nationPanel(c, s)
 	local first = not s.nation
 	if first then
-		K.label(c, "Escolha a nação que você vai representar. Cada uma dá um bônus permanente, pinta as bandeiras da sua base e dá um comandante de presente (ou " .. Data.NATION_GIFT_MEDALS .. " insígnias dele, se você já o tiver). Dá para trocar depois por " .. U.fmt(Data.NATION_CHANGE_GEMS) .. " 💎.", 15)
+		K.label(c, "Escolha a nação que você vai representar. Cada uma tem uma vantagem e uma desvantagem permanentes, pinta as bandeiras da sua base e dá um comandante de presente (ou " .. Data.NATION_GIFT_MEDALS .. " insígnias dele, se você já o tiver). Dá para trocar depois por " .. U.fmt(Data.NATION_CHANGE_GEMS) .. " 💎.", 15)
 	else
 		local cur = Data.NATION_BY_ID[s.nation]
 		K.label(c, "Você representa <b>" .. (cur and cur.name or "?") .. "</b>. Trocar de nação custa " .. U.fmt(Data.NATION_CHANGE_GEMS) .. " 💎 (o presente é só na primeira escolha).", 15)
 	end
-	local grid = gridOf(c, 5, 304, 8)
+	local grid = gridOf(c, 5, 378, 8)
 	for i, na in Data.NATIONS do
 		local mine = s.nation == na.id
 		local card = K.new("Frame", { LayoutOrder = i, BackgroundColor3 = Color3.fromHex(na.c1):Lerp(Color3.fromHex("#1d2117"), 0.72) }, grid)
@@ -41348,12 +41412,25 @@ function P.nationPanel(c, s)
 		local fl = flagIcon(card, na, 70, 44, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 10) })
 		K.pop(fl, 0.6, 0.3)
 		K.new("TextLabel", { Position = UDim2.fromOffset(4, 58), Size = UDim2.new(1, -8, 0, 22), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 18, TextColor3 = K.C.paper, TextScaled = true, Text = na.name }, card)
-		K.new("TextLabel", { Position = UDim2.fromOffset(6, 82), Size = UDim2.new(1, -12, 0, 34), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 13, TextColor3 = Color3.fromHex("#9be07a"), TextWrapped = true, Text = na.text }, card)
-		local pic = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 118), Size = UDim2.fromOffset(52, 52), BackgroundTransparency = 1 }, card)
+		-- vantagem (verde) e desvantagem (vermelha) da nação
+		local function line(y: number, h: number, txt: string, col: string, size: number, font)
+			return K.new("TextLabel", { Position = UDim2.fromOffset(6, y), Size = UDim2.new(1, -12, 0, h), BackgroundTransparency = 1, Font = font or K.BOLD, TextSize = size, TextColor3 = Color3.fromHex(col), TextWrapped = true, RichText = true, TextYAlignment = Enum.TextYAlignment.Top, Text = txt }, card)
+		end
+		line(80, 32, "▲ " .. na.text, "#9be07a", 13)
+		line(112, 18, "▼ " .. (na.bad or ""), "#ff8a7a", 13)
+		line(130, 44, na.why or "", "#b89a8a", 10, K.BODY)
+		-- comandante que vem com a nação
+		local box = K.new("Frame", { Position = UDim2.fromOffset(6, 176), Size = UDim2.new(1, -12, 0, 124), BackgroundColor3 = Color3.fromHex("#0f120c"), BackgroundTransparency = 0.35 }, card)
+		K.corner(box, 8)
+		K.stroke(box, K.C.gold, 1, 0.55)
+		local pic = K.new("Frame", { Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(44, 44), BackgroundTransparency = 1 }, box)
 		Portrait.make(pic, na.hero)
 		local hd = Data.heroById(na.hero)
-		K.new("TextLabel", { Position = UDim2.fromOffset(4, 172), Size = UDim2.new(1, -8, 0, 16), BackgroundTransparency = 1, Font = K.BODY, TextSize = 11, TextColor3 = K.C.khaki, TextScaled = true, Text = "🎁 " .. (hd and hd.name or na.hero) }, card)
-		K.new("TextLabel", { Position = UDim2.fromOffset(6, 190), Size = UDim2.new(1, -12, 0, 70), BackgroundTransparency = 1, Font = K.BODY, TextSize = 11, TextColor3 = K.C.dim, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Text = na.lore }, card)
+		K.new("TextLabel", { Position = UDim2.fromOffset(52, 4), Size = UDim2.new(1, -56, 0, 14), BackgroundTransparency = 1, Font = K.BODY, TextSize = 10, TextColor3 = K.C.khaki, TextXAlignment = Enum.TextXAlignment.Left, Text = "🎁 Comandante" }, box)
+		K.new("TextLabel", { Position = UDim2.fromOffset(52, 18), Size = UDim2.new(1, -56, 0, 30), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 12, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = K.C.paper, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, Text = hd and hd.name or na.hero }, box)
+		K.new("TextLabel", { Position = UDim2.fromOffset(4, 50), Size = UDim2.new(1, -8, 0, 72), BackgroundTransparency = 1, Font = K.BODY, TextSize = 11, TextColor3 = Color3.fromHex("#e6d7a8"), TextWrapped = true, RichText = true, TextYAlignment = Enum.TextYAlignment.Top, TextXAlignment = Enum.TextXAlignment.Left,
+			Text = hd and (bonusText(hd.bonus) .. '<br/><font color="#f2c418">⚡ ' .. hd.skill.name .. "</font>") or "" }, box)
+		K.new("TextLabel", { Position = UDim2.fromOffset(6, 304), Size = UDim2.new(1, -12, 0, 30), BackgroundTransparency = 1, Font = K.BODY, TextSize = 10, TextColor3 = K.C.dim, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Text = na.lore }, card)
 		local b = K.new("TextButton", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -6), Size = UDim2.new(1, -12, 0, 30), BackgroundColor3 = mine and Color3.fromHex("#3a3a32") or K.C.gold,
 			Font = K.BOLD, TextSize = 14, TextColor3 = mine and K.C.dim or K.C.ink, Text = mine and "✔ Sua nação" or (first and "Escolher" or ("💎 " .. U.fmt(Data.NATION_CHANGE_GEMS))), AutoButtonColor = not mine }, card)
 		K.corner(b, 8)
@@ -41526,7 +41603,7 @@ function P.profilePanel(c, s)
 		K.list(nr, 8, true)
 		if na then
 			flagIcon(nr, na, 36, 24)
-			K.label(nr, "<b>" .. na.name .. "</b> · " .. na.text, 14, { Size = UDim2.new(0, 0, 0, 24), AutomaticSize = Enum.AutomaticSize.X, TextYAlignment = Enum.TextYAlignment.Center })
+			K.label(nr, "<b>" .. na.name .. "</b> · " .. na.text .. ' · <font color="#ff8a7a">' .. (na.bad or "") .. "</font>", 14, { Size = UDim2.new(0, 0, 0, 24), AutomaticSize = Enum.AutomaticSize.X, TextYAlignment = Enum.TextYAlignment.Center })
 		end
 		K.tag("btn:nation", K.button(nr, na and "Trocar nação" or "🏳️ Escolher nação", na and "ghost" or "gold", function()
 			P.open("nation", "Nação", P.nationPanel)
@@ -41686,7 +41763,7 @@ return P
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="116">
+          <Item class="ModuleScript" referent="117">
             <Properties>
               <string name="Name">Portrait</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — retratos estilizados dos comandantes, feitos só com Frames
@@ -41838,7 +41915,7 @@ return P
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="117">
+          <Item class="ModuleScript" referent="118">
             <Properties>
               <string name="Name">Reinf</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Reforços da Aliança: o quadro de guarnição (quem defende sua base e onde estão as
@@ -41986,7 +42063,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="118">
+          <Item class="ModuleScript" referent="119">
             <Properties>
               <string name="Name">SeaHunt</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Caça aos Submarinos na interface: o painel (caçadas de hoje, recorde, regras e prêmios),
@@ -42201,7 +42278,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="119">
+          <Item class="ModuleScript" referent="120">
             <Properties>
               <string name="Name">Shop</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Loja (Robux): Diamantes, Ofertas do QG, VIP 0–15 e Campanha do Deserto (Lawrence)
@@ -42763,7 +42840,7 @@ return S
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="120">
+          <Item class="ModuleScript" referent="121">
             <Properties>
               <string name="Name">Social</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Roblox social: os Emblemas no Perfil e o convite para amigos jogarem junto
@@ -42826,7 +42903,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="121">
+          <Item class="ModuleScript" referent="122">
             <Properties>
               <string name="Name">Titles</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Títulos do Reino: o Gabinete do Marechal. Mostra quem domina a Capital, os quatro
@@ -43090,7 +43167,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="122">
+          <Item class="ModuleScript" referent="123">
             <Properties>
               <string name="Name">Treasure</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Caça ao Tesouro na interface: o mapa velho com o X, o andamento da expedição dos
@@ -43316,7 +43393,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="123">
+          <Item class="ModuleScript" referent="124">
             <Properties>
               <string name="Name">Workshop</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Oficina de Blindados na interface: a linha de montagem (Peças prontas, coletar,
@@ -43569,7 +43646,7 @@ return M
             </Properties>
           </Item>
         </Item>
-        <Item class="ModuleScript" referent="124">
+        <Item class="ModuleScript" referent="125">
           <Properties>
             <string name="Name">Units</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — modelos 3D das tropas por tipo e nível (frente para +X, apoiados em y = 0)
@@ -43693,7 +43770,7 @@ return Units
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="125">
+        <Item class="ModuleScript" referent="126">
           <Properties>
             <string name="Name">Vehicles</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — blindados da Oficina em 3D (Jipe Willys MB, Mark V, T-34, M48 Patton).
@@ -43950,7 +44027,7 @@ return V
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="126">
+        <Item class="ModuleScript" referent="127">
           <Properties>
             <string name="Name">Weather</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — clima (só visual, no cliente): céu limpo, nublado, chuva com relâmpagos ou neve.
@@ -44208,7 +44285,7 @@ return Weather
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="127">
+        <Item class="ModuleScript" referent="128">
           <Properties>
             <string name="Name">World</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — mapa-múndi 3D (Capital Central, 4 Fortes, nações rivais, recursos, inimigos e marchas)
@@ -45902,7 +45979,7 @@ return World
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="128">
+        <Item class="ModuleScript" referent="129">
           <Properties>
             <string name="Name">WorldDecor</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — cenário vivo do mapa-múndi: bosques, plantações com fardos de feno, cercas vivas,
@@ -46305,7 +46382,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="129">
+        <Item class="ModuleScript" referent="130">
           <Properties>
             <string name="Name">WorldDig</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Caça ao Tesouro no mapa-múndi: o X vermelho do esconderijo com o facho de luz na cor
@@ -46573,7 +46650,7 @@ end
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="130">
+  <Item class="Workspace" referent="131">
     <Properties>
       <string name="Name">Workspace</string>
       <float name="Gravity">196.2</float>

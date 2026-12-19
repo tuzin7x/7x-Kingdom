@@ -2,6 +2,8 @@
 -- consultas e embrulhos. Fica fora do Game.luau porque o verificador de tipos tem limite por arquivo.
 -- A ordem importa (embrulhos de G.activities, G.track e G.terr vão se empilhando).
 return function(G: any)
+	local Nation = if script then require(script.Parent.Nation) else require("./Nation")
+	Nation(G)
 	local Titles = if script then require(script.Parent.Titles) else require("./Titles")
 	Titles(G)
 	local Radar = if script then require(script.Parent.Radar) else require("./Radar")

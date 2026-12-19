@@ -1,6 +1,8 @@
 --!strict
 -- Dicionário português → espanhol (parte 2). Gerado a partir dos textos do jogo; veja Lang.luau.
 local T: { [string]: string } = {
+	["Churchill sobre os pilotos da Batalha da Inglaterra"] = "Churchill sobre los pilotos de la Batalla de Inglaterra",
+	["Chuva"] = "Lluvia",
 	["Chuva de papel para a Apollo 11"] = "Lluvia de papel para el Apolo 11",
 	["Ciclone"] = "Ciclón",
 	["Cinco anos depois do atentado de Sarajevo, a Alemanha assina o tratado de paz no Palácio de Versalhes, na França."] = "Cinco años después del atentado de Sarajevo, Alemania firma el tratado de paz en el Palacio de Versalles, en Francia.",
@@ -392,6 +394,7 @@ local T: { [string]: string } = {
 	["Escolha a 1ª fase"] = "Elige la 1ª fase",
 	["Escolha a nação que você vai representar. Cada uma dá um bônus permanente, pinta as bandeiras da sua base e dá um comandante de presente (ou "] = "Elige la nación que vas a representar. Cada una da un bono permanente, pinta las banderas de tu base y te regala un comandante (o ",
 	["Escolha a nação que você vai representar. Cada uma dá um bônus permanente, pinta as bandeiras da sua base e dá um comandante de presente (ou {} insígnias dele, se você já o tiver). Dá para trocar depois por {} 💎."] = "Elige la nación que vas a representar. Cada una da un bono permanente, pinta las banderas de tu base y te regala un comandante (o {} insignias suyas, si ya lo tienes). Puedes cambiarla después por {} 💎.",
+	["Escolha a nação que você vai representar. Cada uma tem uma vantagem e uma desvantagem permanentes, pinta as bandeiras da sua base e dá um comandante de presente (ou {} insígnias dele, se você já o tiver). Dá para trocar depois por {} 💎."] = "Elige la nación que vas a representar. Cada una tiene una ventaja y una desventaja permanentes, pinta las banderas de tu base y te regala un comandante (o {} insignias suyas, si ya lo tienes). Puedes cambiarla después por {} 💎.",
 	["Escolha as tropas"] = "Elige las tropas",
 	["Escolha outro vice-comandante"] = "Elige otro subcomandante",
 	["Escolha sua nação"] = "Elige tu nación",
@@ -788,12 +791,5 @@ local T: { [string]: string } = {
 	["Marcha de {} voltou"] = "La marcha de {} volvió",
 	["Marcha não encontrada"] = "Marcha no encontrada",
 	["Marchas de coleta às vezes acham mapas"] = "Las marchas de recolección a veces encuentran mapas",
-	["Marchas simultâneas: <b>"] = "Marchas simultáneas: <b>",
-	["Marchas simultâneas: <b>{}</b> · Poder: <b>{}</b>"] = "Marchas simultáneas: <b>{}</b> · Poder: <b>{}</b>",
-	["Marechal"] = "Mariscal",
-	["Marechal de campo britânico; comandou o 8º Exército em El Alamein (1942)."] = "Mariscal de campo británico; comandó el 8º Ejército en El Alamein (1942).",
-	["Marechal do Reino: "] = "Mariscal del Reino: ",
-	["Marechal do Reino: {}"] = "Mariscal del Reino: {}",
-	["Marechal francês, comandante supremo aliado em 1918."] = "Mariscal francés, comandante supremo aliado en 1918.",
 }
 return T

@@ -1087,6 +1087,18 @@ do
 	local st2 = G.newState("Novo", 1917)
 	local _, r3 = G.act(st2, "nationSet", { id = "su" })
 	ok(r3.hero == "konev" and G.heroData(st2, "konev") ~= nil, "ganha o comandante da nação")
+	ok(math.abs(G.nationBonus(st2, "hp") + Data.NATION_BY_ID.su.malus.hp) < 1e-9, "desvantagem da URSS tira vida")
+	ok(math.abs(G.nationBonus(st, "march") + Data.NATION_BY_ID.us.malus.march) < 1e-9, "desvantagem dos EUA tira marcha")
+	-- toda nação tem vantagem, desvantagem com texto e motivo, e um comandante que existe
+	for _, na in Data.NATIONS do
+		local nm = 0
+		for k, v in na.malus or {} do
+			nm += 1
+			ok(v > 0 and v <= 0.1 and (na.bonus[k] == nil), na.id .. ": desvantagem pequena e em outro atributo (" .. k .. ")")
+		end
+		ok(nm >= 1 and type(na.bad) == "string" and na.bad ~= "" and type(na.why) == "string" and na.why ~= "", na.id .. ": tem desvantagem explicada")
+		ok(Data.heroById(na.hero) ~= nil and next(Data.heroById(na.hero).bonus) ~= nil, na.id .. ": comandante com bônus próprio")
+	end
 end
 
 -- relatório histórico em todas as fases da campanha

@@ -1,6 +1,7 @@
 --!strict
 -- Dicionário português → inglês (parte 2). Gerado a partir dos textos do jogo; veja Lang.luau.
 local T: { [string]: string } = {
+	["Churchill no primeiro discurso como primeiro-ministro: só podia oferecer sangue, trabalho, lágrimas e suor"] = "Churchill in his first speech as prime minister: he could offer only blood, toil, tears and sweat",
 	["Churchill sobre os pilotos da Batalha da Inglaterra"] = "Churchill on the pilots of the Battle of Britain",
 	["Chuva"] = "Rain",
 	["Chuva de papel para a Apollo 11"] = "Ticker-tape parade for Apollo 11",
@@ -454,6 +455,7 @@ local T: { [string]: string } = {
 	["Escolha a 1ª fase"] = "Pick stage 1",
 	["Escolha a nação que você vai representar. Cada uma dá um bônus permanente, pinta as bandeiras da sua base e dá um comandante de presente (ou "] = "Choose the nation you'll represent. Each gives a permanent bonus, colors your base's flags and gifts you a commander (or ",
 	["Escolha a nação que você vai representar. Cada uma dá um bônus permanente, pinta as bandeiras da sua base e dá um comandante de presente (ou {} insígnias dele, se você já o tiver). Dá para trocar depois por {} 💎."] = "Choose the nation you'll represent. Each gives a permanent bonus, colors your base's flags and gifts you a commander (or {} of their insignia if you already have them). You can switch later for {} 💎.",
+	["Escolha a nação que você vai representar. Cada uma tem uma vantagem e uma desvantagem permanentes, pinta as bandeiras da sua base e dá um comandante de presente (ou {} insígnias dele, se você já o tiver). Dá para trocar depois por {} 💎."] = "Choose the nation you'll represent. Each has a permanent advantage and a permanent drawback, colors your base's flags and gifts you a commander (or {} of their insignia if you already have them). You can switch later for {} 💎.",
 	["Escolha as tropas"] = "Choose troops",
 	["Escolha outro vice-comandante"] = "Choose another deputy commander",
 	["Escolha sua nação"] = "Choose your nation",
@@ -896,17 +898,5 @@ local T: { [string]: string } = {
 	["Manual de Tática (+600 XP)"] = "Tactics Manual (+600 XP)",
 	["Mapa"] = "Map",
 	["Mapa grátis de hoje esperando"] = "Today's free map is waiting",
-	["Mapa-múndi"] = "World Map",
-	["Mapas do Esconderijo marcam um X no mapa-múndi: mande os sapadores cavar e abra o baú."] = "Hideout Maps mark an X on the World Map: send sappers to dig and open the chest.",
-	["Mapas guardados: "] = "Maps stored: ",
-	["Mapas guardados: {}"] = "Maps stored: {}",
-	["Maquete do tanque Mark I"] = "Mark I tank model",
-	["Mar de Okhotsk"] = "Sea of Okhotsk",
-	["Marcha de "] = "March of ",
-	["Marcha de ataque"] = "Attack march",
-	["Marcha de coleta"] = "Gathering march",
-	["Marcha de {} voltou"] = "March of {} returned",
-	["Marcha não encontrada"] = "March not found",
-	["Marchas"] = "Marches",
 }
 return T

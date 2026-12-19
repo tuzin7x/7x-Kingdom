@@ -692,6 +692,7 @@ local T: { [string]: string } = {
 	["Adote {} primeiro"] = "Adopta {} primero",
 	["Afundado o Lusitânia"] = "Hundido el Lusitania",
 	["Agora você representa "] = "Ahora representas a ",
+	["Agora você representa {}. {}, {}."] = "Ahora representas a {}. {}, {}.",
 	["Agora você representa {}. {}."] = "Ahora representas a {}. {}.",
 	["Aguarde o lote atual"] = "Espera el lote actual",
 	["Aguarde um instante"] = "Espera un momento",
@@ -1030,7 +1031,5 @@ local T: { [string]: string } = {
 	["Chocolate do Halvorsen: 60 Diamantes"] = "Chocolate de Halvorsen: 60 Diamantes",
 	["Churchill assumiu em maio de 1940."] = "Churchill asumió en mayo de 1940.",
 	["Churchill no primeiro discurso como primeiro-ministro: só podia oferecer sangue, trabalho, lágrimas e suor"] = "Churchill en su primer discurso como primer ministro: solo podía ofrecer sangre, trabajo, lágrimas y sudor",
-	["Churchill sobre os pilotos da Batalha da Inglaterra"] = "Churchill sobre los pilotos de la Batalla de Inglaterra",
-	["Chuva"] = "Lluvia",
 }
 return T
