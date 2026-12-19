@@ -212,6 +212,25 @@ local function buildTerrain(seed: number)
 			terrain:FillBlock(CFrame.new(p.X + 1, -2, p.Z + 10), Vector3.new(14, 4.3, 6), Enum.Material.LeafyGrass)
 		end
 	end
+	-- nuvens passando (com sombra andando pelo chão); não bloqueiam toques
+	local W = size + 160
+	for i = 1, 9 do
+		local cx0, cz = rnd() * W, rnd() * size
+		local y = 62 + rnd() * 18
+		local speed = 3 + rnd() * 2.5
+		for j = 1, 4 do
+			local d = 10 + rnd() * 9
+			local off = Vector3.new((j - 2.5) * 8 + rnd() * 4, (j % 2) * 3, rnd() * 8 - 4)
+			local puff = B.part(m, Vector3.new(d, d, d), CFrame.new(), "#ffffff", Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+			puff.Transparency = 0.22
+			puff.CanQuery = false
+			puff.CanTouch = false
+			Anim.add(puff, function(t: number)
+				local x = (cx0 + t * speed) % W - 80
+				return CFrame.new(O.X + x + off.X, y + off.Y, O.Z + cz + off.Z)
+			end)
+		end
+	end
 	-- anéis dos setores (Capital e Fortes)
 	for _, r in { 9, 18 } do
 		local segs = r == 9 and 24 or 40
