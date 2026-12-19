@@ -90,6 +90,7 @@ As faixas de preço seguem as dos jogos do gênero: US$ 0,99 ≈ 80 R$, 4,99 ≈
 | Títulos de Guerra | No Banco Nacional (QG 5+) ou na Central de Atividades: aplique Ouro em títulos de 1 dia (+5%), 3 dias (+18%) ou 7 dias (+50%), com +3% nos juros por nível VIP. Até 3 títulos ao mesmo tempo e limite de 2.000 × nível do QG aplicados. Cofre 3D com as barras de ouro crescendo, cartaz de época e um fato histórico real sobre os títulos de guerra (EUA, Brasil, Reino Unido, Canadá) |
 | Crônica da Guerra | Metas coletivas de **todos os jogadores de todos os servidores** (como o Monumento do Rise of Kingdoms), na Central de Atividades a partir do QG 2: 8 etapas por temporada (Mobilização Geral, Esforço de Guerra, Limpeza do Front, Ofensiva de Verão, Torneio das Nações, Assalto aos Fortes, Produção Total, Rumo à Vitória), cada uma com até 3 dias. O progresso soma tropas treinadas, edifícios melhorados, inimigos derrotados, fases da Campanha, vitórias na Arena ou Fortes capturados, conforme a etapa. Meta batida = prêmio para todos; a tela mostra a linha do tempo, o progresso global, a sua contribuição e os prêmios liberados. A cada temporada as metas crescem 50%. O registro global fica num DataStore e cada servidor grava a soma dos seus jogadores a cada minuto (UpdateAsync, sem perder o que os outros gravaram) |
 | Convocação Especial | No topo da tela de recrutamento: a cada semana um comandante lendário fica em destaque (Stalin, Churchill, Kennedy e Khrushchev em rodízio), em 3D sobre um pedestal dourado com raios. Chances mostradas no painel: Lendário 3% (o destaque é metade disso, 1,5%), Épico 12%, Raro 30%, Comum 55%; o destaque sai **garantido** no 30º recrutamento sem ele (a garantia zera na troca de semana). 1× por 150 💎 ou 10× por 1.350 💎 (10 pelo preço de 9), com a grade de resultados e a revelação animada do melhor comandante. Sorteio no servidor |
+| Jazidas de Diamantes | A partir do QG 4 surgem no mapa-múndi até 3 jazidas (uma nova a cada 10 min): rocha de basalto com cristais azuis brilhando, lampião aceso e acampamento de garimpo. Coleta como qualquer recurso (taxa menor); a carga volta como 💎 Diamantes. Nível 3 perto da base rende mais. Surgimento e coleta no servidor |
 | Espionagem | Batedores (jipe com antena) revelam tropas, comandante e recursos de um alvo por 15 min. Custa ouro, no máximo 2 ao mesmo tempo; o jogador espionado recebe aviso. Sem espionar, o alvo mostra "?" |
 | Território | Capturar um Forte ou a Capital dá um bônus de território por 2 h, além de Diamantes e uma peça de equipamento |
 | Transferência de Base | Toque num lugar vazio do mapa-múndi: abre um radar 15 × 15 com o terreno e tudo o que há por perto (Fortes, nações rivais, jogadores, inimigos, recursos) e mostra o espaço que a base ocupa. Dá para levar a base inteira para lá: a primeira vez é grátis com QG abaixo de 6, depois usa o item Transferência de Base (loja) ou 1.000 diamantes. Precisa de terreno firme 5 × 5 livre e de todas as marchas em casa; o servidor confere tudo |
@@ -177,6 +178,7 @@ src/shared/Guard.luau         Comandante da Guarnição (quem defende a base)
 src/shared/Bonds.luau         Títulos de Guerra (Ouro aplicado com juros)
 src/shared/Chron.luau         Crônica da Guerra (regras das metas de todos os servidores)
 src/shared/Featured.luau      Convocação Especial (lendário da semana, chances e garantia)
+src/shared/GemMine.luau       Jazidas de Diamantes no mapa-múndi
 src/shared/AllyGift.luau      Presentes da Aliança (compra de um membro → caixa para todos)
 src/shared/Herald.luau        avisos do Estado-Maior para o Chat do Reino (lendário, QG 10/15/20/25, Corrida Espacial, Forte tomado)
 src/shared/Mines.luau         Sapadores: campo minado conferido no servidor (as minas ficam em s._mines, fora do que vai ao cliente)
@@ -216,7 +218,7 @@ Com o [Luau](https://github.com/luau-lang/luau/releases) instalado:
 
 ```bash
 cd roblox
-luau tests/run.luau          # 1041 testes da lógica do jogo
+luau tests/run.luau          # 1048 testes da lógica do jogo
 tests/smoke/run.sh           # interface: abre todos os painéis e clica em todos os botões num Roblox simulado
 ```
 

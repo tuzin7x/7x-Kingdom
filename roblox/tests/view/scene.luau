@@ -375,6 +375,17 @@ frames(3)
 local hp = World.tilePos(hx, hy)
 workspace.CurrentCamera.CFrame = CFrame.lookAt(hp + Vector3.new(10, 55, 60), hp + Vector3.new(4, 0, 6))
 dump("march")
+-- jazida de Diamantes de perto
+do
+	local gx, gy = hx + 9, hy - 7
+	table.insert(s.world.objs, { id = 9100, k = "node", res = "gems", lvl = 3, x = gx, y = gy, amt = 150, busy = 0 })
+	s.worldVer = (s.worldVer or 0) + 1
+	push()
+	frames(3)
+	local gp = World.tilePos(gx, gy)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(gp + Vector3.new(-16, 22, 30), gp + Vector3.new(0, 2, 0))
+	dump("jazida")
+end
 -- o mascote trotando ao lado da coluna
 do
 	local mx, my = G.marchPos(s, s.marches[#s.marches - 1], G.now())

@@ -2093,6 +2093,46 @@ do
 	st.feat.wk -= 1
 	ok(G.featPityLeft(st) == Data.FEAT_PITY, "garantia zera quando muda a semana")
 end
+-- Jazidas de Diamantes
+do
+	local realNow = G.now
+	local t = 9.3e8
+	G.now = function()
+		return t
+	end
+	local st = G.newState("Garimpo", 1946)
+	G.tick(st)
+	ok(G.gemNodes(st) == 0, "sem jazidas antes do QG 4")
+	st.b.hq.lvl = 4
+	G.tick(st)
+	ok(G.gemNodes(st) == 1, "primeira jazida aparece no QG 4")
+	G.tick(st)
+	ok(G.gemNodes(st) == 1, "a próxima espera o intervalo")
+	for _ = 1, 5 do
+		t += Data.GEM_NODE_EVERY
+		G.tick(st)
+	end
+	ok(G.gemNodes(st) == Data.GEM_NODES, "no máximo " .. Data.GEM_NODES .. " jazidas no mapa")
+	local node
+	for _, o in st.world.objs do
+		if o.k == "node" and o.res == "gems" then
+			node = o
+		end
+	end
+	ok(node.amt == Data.gemNodeAmt(node.lvl) and node.lvl >= 1 and node.lvl <= 3, "jazida com Diamantes pelo nível")
+	-- coleta e volta: Diamantes vão para o jogador
+	st.troops.inf1 = 5000
+	local hero = st.heroes[1].id
+	local err = G.act(st, "march", { target = node.id, type = "gather", hero = hero, troops = { inf1 = 200 } })
+	ok(err == nil, "marcha de coleta para a jazida (" .. tostring(err) .. ")")
+	local gems0 = st.gems
+	for _ = 1, 40 do
+		t += 600
+		G.tick(st)
+	end
+	ok(st.gems > gems0 and #st.marches == 0, "marcha volta com Diamantes (" .. (st.gems - gems0) .. ")")
+	G.now = realNow
+end
 -- Telégrafo Morse
 do
 	local realNow = G.now

@@ -355,6 +355,30 @@ KIND.node = function(m, p, o)
 		B.pumpjack(m, p.X - 0.6, p.Z - 1, 0.9, 0.1)
 		B.cyl(m, 2.6, 3, p.X + 2.6, 0, p.Z + 2.4, "#d9d5ca", M.Metal)
 		B.cyl(m, 2.7, 0.4, p.X + 2.6, 1.3, p.Z + 2.4, "#c8322b", M.SmoothPlastic)
+	elseif o.res == "gems" then
+		-- jazida de Diamantes: rocha escura com cristais azuis brilhando, lampião e barraca de garimpo
+		B.part(m, Vector3.new(6.4, 2.6, 5.4), CFrame.new(p.X, 1, p.Z) * CFrame.Angles(0.1, 0.4, 0.08), "#4a4a52", M.Basalt)
+		local CR = { { 0, 3.4, 0, 0.0, 1.0 }, { -1.6, 2.8, 0.8, 0.5, 0.8 }, { 1.5, 2.9, -0.6, -0.45, 0.85 }, { 0.6, 2.6, 1.6, 0.3, 0.6 }, { -0.9, 2.5, -1.4, -0.3, 0.65 } }
+		for i, c in CR do
+			local k = c[5]
+			local cr = B.part(m, Vector3.new(1.4 * k, 4.4 * k, 1.4 * k), CFrame.new(p.X + c[1], c[2] + 0.6, p.Z + c[3]) * CFrame.Angles(c[4], i * 0.7, c[4] * 0.6), i % 2 == 0 and "#38b6ff" or "#1e8fe0", M.Glass)
+			cr.Transparency = 0.05
+			cr.Reflectance = 0.25
+			B.part(m, Vector3.new(0.95 * k, 1.3 * k, 0.95 * k), cr.CFrame * CFrame.new(0, 2.6 * k, 0) * CFrame.Angles(0, math.pi / 4, 0), "#9fe6ff", M.Neon).CastShadow = false
+			if i == 1 then
+				local sp = Instance.new("Sparkles")
+				sp.SparkleColor = Color3.fromHex("#bff2ff")
+				sp.Parent = cr
+				local l = Instance.new("PointLight")
+				l.Color = Color3.fromHex("#7fd6ff")
+				l.Range = 12
+				l.Brightness = 1.4
+				l.Parent = cr
+			end
+		end
+		B.tent(m, p.X - 5, p.Z - 3.4, 0.4)
+		B.box(m, 0.2, 2.2, 0.2, p.X + 3, 0, p.Z + 2.4, "#5a4128", M.Wood)
+		B.lit(B.box(m, 0.6, 0.7, 0.6, p.X + 3, 2.2, p.Z + 2.4, "#ffd98a", M.Glass))
 	else
 		-- mina de ouro com pepitas brilhando
 		B.part(m, Vector3.new(6, 3.4, 5), CFrame.new(p.X, 1.4, p.Z) * CFrame.Angles(0.2, 0.6, 0.1), "#7a6a5a", M.Rock)

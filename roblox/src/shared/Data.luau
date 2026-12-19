@@ -416,7 +416,15 @@ D.NODE = {
 	steel = { name = "Ferro-Velho", rate = 22 },
 	oil = { name = "Campo de Petróleo", rate = 14 },
 	gold = { name = "Mina de Ouro", rate = 6 },
+	gems = { name = "Jazida de Diamantes", rate = 0.03 },
 }
+-- jazidas de Diamantes (raras): aparecem a partir do QG 4, no máximo 3 no mapa, uma a cada 10 min
+D.GEM_NODE_HQ = 4
+D.GEM_NODES = 3
+D.GEM_NODE_EVERY = 600
+function D.gemNodeAmt(lvl: number): number
+	return 60 + 30 * lvl
+end
 D.MONSTERS = {
 	{ min = 1, max = 3, name = "Milícia Rebelde", kind = "militia" },
 	{ min = 4, max = 6, name = "Comboio de Saqueadores", kind = "convoy" },

@@ -1442,6 +1442,7 @@ local function randSpot(s, minD: number, maxD: number)
 	end
 	return nil
 end
+G.randSpot = randSpot
 local function spawnNode(s)
 	local p = randSpot(s, 5, 34)
 	if not p then
@@ -2082,6 +2083,11 @@ local function home(s, m)
 			end
 			table.insert(got, U.fmt(v) .. " " .. Data.RES_NAME[r])
 		end
+	end
+	local gm = m.load.gems or 0
+	if gm > 0 then
+		s.gems += gm
+		table.insert(got, U.fmt(gm) .. " Diamantes")
 	end
 	local msg = "Marcha de " .. Data.heroById(m.hero).name .. " voltou"
 	if #got > 0 then
@@ -5274,5 +5280,7 @@ local Chron = if script then require(script.Parent.Chron) else require("./Chron"
 Chron(G)
 local Featured = if script then require(script.Parent.Featured) else require("./Featured")
 Featured(G)
+local GemMine = if script then require(script.Parent.GemMine) else require("./GemMine")
+GemMine(G)
 
 return G

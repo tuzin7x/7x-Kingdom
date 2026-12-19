@@ -2957,7 +2957,7 @@ function P.objPanel(c, s, st, id: number)
 	if o.k == "node" then
 		P.retitle(Data.NODE[o.res].name .. " Nv " .. o.lvl)
 		K.label(c, Data.RES_ICON[o.res] .. " Restante: <b>" .. U.fmt(o.amt) .. "</b> " .. Data.RES_NAME[o.res], 16)
-		K.label(c, "Envie tropas para coletar. Quanto mais carga as tropas levam, mais trazem.", 14, { TextColor3 = K.C.khaki })
+		K.label(c, o.res == "gems" and "Jazida rara: os Diamantes coletados vão direto para você quando a marcha voltar. Corra antes que outro comandante chegue!" or "Envie tropas para coletar. Quanto mais carga as tropas levam, mais trazem.", 14, { TextColor3 = o.res == "gems" and Color3.fromHex("#9fe8ff") or K.C.khaki })
 		local b = K.tag("btn:gather", K.button(c, "Coletar", "gold", function()
 			P.open("march", "Marcha de coleta", P.marchPanel, id, "gather")
 		end))
