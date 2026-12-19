@@ -2202,6 +2202,7 @@ function G.card(s)
 		ev = s.event and { wk = s.event.wk, pts = s.event.pts } or false,
 		ar = G.arenaCard(s),
 		bs = (s.boss and s.boss.day == G.dayNum() and s.boss.dmg > 0) and { d = s.boss.day, v = s.boss.dmg } or false,
+		base = G.baseLayout(s),
 	}
 end
 -- coloca no seu mapa as bases de outros jogadores (lista de cartões)
@@ -2233,7 +2234,7 @@ function G.setRivals(s, cards)
 			table.insert(s.world.objs, {
 				id = id, k = "pl", uid = c.uid, name = c.name, lvl = c.hq, power = c.power, tag = c.tag or "",
 				troops = c.troops or {}, hero = c.hero or nil, mods = c.mods or {}, stash = c.stash or {},
-				shield = c.shield or 0, x = p.x, y = p.y,
+				shield = c.shield or 0, x = p.x, y = p.y, base = c.base or nil,
 			})
 		end
 	end
@@ -5252,5 +5253,7 @@ local Mascots = if script then require(script.Parent.Mascots) else require("./Ma
 Mascots(G)
 local Ops = if script then require(script.Parent.Ops) else require("./Ops")
 Ops(G)
+local Visit = if script then require(script.Parent.Visit) else require("./Visit")
+Visit(G)
 
 return G

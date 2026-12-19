@@ -1574,6 +1574,34 @@ do
 	end
 	G.now = realNow
 end
+-- Visita à base de outro jogador
+do
+	local st = G.newState("Anfitrião", 4242)
+	st.b.hq.lvl = 9
+	st.b.farm1.lvl = 7
+	st.nation = Data.NATIONS[1].id
+	st.masc.own.stubby, st.masc.active = 5, "stubby"
+	st.decor.spots["2"] = Data.DECOR[1].id
+	local card = G.card(st)
+	ok(type(card.base) == "table" and card.base.b.hq == 9 and card.base.masc == "stubby" and card.base.mlv == 5, "cartão leva o resumo da base")
+	ok(jsonSafe(card, "card"), "cartão com a base continua salvável")
+	local me = G.newState("Visitante", 7)
+	G.setRivals(me, { card })
+	local pl
+	for _, o in me.world.objs do
+		if o.k == "pl" then
+			pl = o
+		end
+	end
+	ok(pl and pl.base and pl.base.b.farm1 == 7, "base chega no objeto do mapa")
+	local fs = G.visitState(pl)
+	ok(fs.visit and G.lvl(fs, "hq") == 9 and G.lvl(fs, "farm1") == 7, "estado da visita com os níveis dele")
+	ok(fs.nation == st.nation and fs.masc.active == "stubby" and fs.decor.spots["2"] == Data.DECOR[1].id, "nação, mascote e decorações")
+	ok(fs.heroes[1] and fs.heroes[1].id == card.hero.id, "estátua com o comandante dele")
+	local bad = G.visitState({ name = "x", uid = 1, base = { b = { hq = 999, farm1 = "a" }, nat = "zz", masc = "dragao", decor = { ["1"] = "nada" } } })
+	ok(G.lvl(bad, "hq") == 25 and G.lvl(bad, "farm1") == 0 and not bad.nation and bad.masc.active == "" and bad.decor.spots["1"] == nil, "dados estranhos são ignorados")
+	ok(G.lvl(G.visitState({ name = "y", uid = 2 }), "hq") == 0, "sem resumo, base vazia")
+end
 -- Telégrafo Morse
 do
 	local realNow = G.now

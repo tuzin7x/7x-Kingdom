@@ -311,6 +311,28 @@ do
 	dump("base_neve")
 	Weather.force("clear", 0)
 end
+-- visita à base de outro jogador (base menor, outra nação, cavalo como mascote)
+do
+	local Panels = require(scripts["Client/UI/Panels"])
+	local other = G.newState("Coronel Andrade", 99)
+	for _, sl in G.Data.SLOTS do
+		if (sl.unlock or 0) <= 6 then
+			other.b[sl.id] = { lvl = 6, acc = 0, at = G.now() }
+		end
+	end
+	other.nation = G.Data.NATIONS[3].id
+	other.masc.own.reckless, other.masc.active = 4, "reckless"
+	other.decor.spots["1"] = G.Data.DECOR[2].id
+	other.decor.spots["3"] = G.Data.DECOR[4].id
+	local card = G.card(other)
+	Panels.hooks.visit({ name = card.name, uid = 99, lvl = card.hq, base = card.base, hero = card.hero })
+	frames(12)
+	local camKeep = workspace.CurrentCamera.CFrame
+	workspace.CurrentCamera.CFrame = camSave
+	dump("visita")
+	workspace.CurrentCamera.CFrame = camKeep
+	Hud.visit(nil)
+end
 Hud.handlers.toggleView()
 frames(10)
 dump("world")

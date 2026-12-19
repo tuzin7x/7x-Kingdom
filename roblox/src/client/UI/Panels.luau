@@ -2918,6 +2918,11 @@ function P.objPanel(c, s, st, id: number)
 	elseif o.k == "pl" then
 		P.retitle("🏰 " .. o.name)
 		K.label(c, "Comandante real" .. (o.tag ~= "" and (" · aliança [" .. o.tag .. "]") or "") .. " · QG " .. o.lvl .. " · poder <b>" .. U.fmt(o.power or 0) .. "</b>", 15)
+		if type(o.base) == "table" and P.hooks.visit then
+			K.tag("btn:visit", K.button(c, "👁 Visitar a base", "ghost", function()
+				P.hooks.visit(o)
+			end))
+		end
 		local shield = (o.shield or 0) - G.now()
 		if shield > 0 then
 			K.label(c, shield > 300 * 86400 and "🛡 Protegido (iniciante, QG abaixo de " .. Data.PVP_MIN_HQ .. ")" or ("🛡 Escudo ativo por " .. U.fmtTime(shield)), 15, { TextColor3 = K.C.gold })

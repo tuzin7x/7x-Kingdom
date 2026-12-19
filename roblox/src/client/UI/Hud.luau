@@ -888,6 +888,33 @@ function H.photo(on: boolean, onSpin: (() -> ())?, onExit: (() -> ())?)
 	end, { BackgroundTransparency = 0.4 })
 	K.tag("btn:photoExit", ex)
 end
+-- visita à base de outro jogador: some o HUD e aparece só a faixa com o nome e o botão de voltar
+local visitGui: ScreenGui? = nil
+function H.visit(title: string?, onBack: (() -> ())?)
+	if screen then
+		screen.Enabled = title == nil
+	end
+	if visitGui then
+		visitGui:Destroy()
+		visitGui = nil
+	end
+	if not title then
+		return
+	end
+	local g = K.new("ScreenGui", { Name = "Visita", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 6 }, gui) :: ScreenGui
+	visitGui = g
+	local bar = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 10), Size = UDim2.fromOffset(0, 52), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = K.C.ink, BackgroundTransparency = 0.15 }, g)
+	K.corner(bar, 12)
+	K.stroke(bar, K.C.gold, 1.5, 0.2)
+	K.pad(bar, 6, 10)
+	K.list(bar, 10, true)
+	K.label(bar, "👁  Visitando a base de <b>" .. title .. "</b>", 17, { Size = UDim2.fromOffset(0, 40), AutomaticSize = Enum.AutomaticSize.X, TextWrapped = false, TextYAlignment = Enum.TextYAlignment.Center })
+	K.tag("btn:visitBack", K.button(bar, "🏰 Voltar à minha base", "gold", function()
+		if onBack then
+			onBack()
+		end
+	end))
+end
 function H.setView(v: string)
 	navViewText.Text = v == "world" and "Base" or "Mapa"
 	navViewIcon.Text = v == "world" and "🏰" or "🗺️"

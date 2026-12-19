@@ -170,7 +170,12 @@ K.onPress = function()
 end
 
 local view = "city"
+local visiting: any = nil -- objeto do jogador cuja base está sendo visitada
+local endVisit: () -> ()
 local function setView(v: string)
+	if visiting and v ~= "city" then
+		endVisit()
+	end
 	view = v
 	City.setVisible(v == "city")
 	World.setVisible(v == "world")
@@ -392,6 +397,37 @@ Panels.hooks.go = function(go: string, tab: string?)
 	end)
 end
 -- modo foto: interface escondida; "Giro" dá uma volta lenta em torno do ponto olhado
+-- visita à base de outro jogador: a base 3D é montada com o resumo do cartão dele
+endVisit = function()
+	if not visiting then
+		return
+	end
+	visiting = nil
+	Hud.visit(nil)
+	if Net.s then
+		table.clear(Data.equippedSkins)
+		for _, hd in Net.s.heroes do
+			if type(hd.skin) == "string" then
+				Data.equippedSkins[hd.id] = hd.skin
+			end
+		end
+		City.update(Net.s)
+	end
+end
+Panels.hooks.visit = function(o)
+	Panels.close()
+	local fs = G.visitState(o)
+	if view ~= "city" then
+		setView("city")
+	end
+	visiting = o
+	if type(o.hero) == "table" and type(o.hero.id) == "string" then
+		Data.equippedSkins[o.hero.id] = type(o.hero.skin) == "string" and o.hero.skin or nil
+	end
+	City.update(fs)
+	Cam.focus(Vector3.new(84, 0, 84))
+	Hud.visit(o.name .. " · QG " .. tostring(o.lvl or G.castle(fs)), endVisit)
+end
 Panels.hooks.photo = function()
 	Hud.photo(true, function()
 		local f = Cam.getFocus()
@@ -433,7 +469,7 @@ local function tapOf(inst: Instance?): string?
 end
 Cam.include = { City.root, World.root, workspace.Terrain }
 Cam.onTap = function(part, pos)
-	if Panels.isOpen() then
+	if Panels.isOpen() or visiting then
 		return
 	end
 	local t = tapOf(part)
@@ -536,7 +572,9 @@ Net.on(function(s, events)
 			Data.equippedSkins[hd.id] = hd.skin
 		end
 	end
-	City.update(s)
+	if not visiting then
+		City.update(s)
+	end
 	World.update(s)
 	Hud.minimap(s)
 	Hud.update(s)

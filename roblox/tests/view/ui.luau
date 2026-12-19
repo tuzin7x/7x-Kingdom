@@ -238,6 +238,19 @@ local screens = {
 		push()
 		Panels.open("quests", "Missões", require(scripts["Client/UI/Missions"]).questsPanel, "news")
 	end },
+	{ "jogador_visitar", function()
+		local other = G.newState("Coronel Andrade", 99)
+		other.b.hq.lvl = 12
+		local card = G.card(other)
+		card.x, card.y, card.seen = s.world.home.x + 5, s.world.home.y + 3, G.now()
+		G.setRivals(s, { card })
+		push()
+		for _, o in s.world.objs do
+			if o.k == "pl" then
+				Panels.open("obj", "Mapa", Panels.objPanel, o.id)
+			end
+		end
+	end },
 	{ "operacoes", function()
 		s.b.hq.lvl = math.max(s.b.hq.lvl, 6)
 		local offers = G.opsOffers(s)
