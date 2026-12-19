@@ -1250,6 +1250,9 @@ D.RANGE_GOLD = 150 -- ouro por ponto, por nível do QG
 D.RANGE_PERFECT_GEMS = 30 -- três tiros na mosca no mesmo dia
 D.RANGE_TEXT = "Na Primeira Guerra Mundial, a artilharia causou a maior parte das baixas. Os artilheiros quase nunca viam o alvo: observadores em trincheiras, balões e aviões avisavam por telefone ou rádio se o tiro caiu \"curto\" ou \"longo\", e a bateria corrigia o ângulo e a carga. O vento, a temperatura e até o desgaste do cano mudavam o ponto de queda."
 
+-- painel "Bem-vindo de volta": aparece se o jogador ficou fora pelo menos isso
+D.AWAY_MIN = 20 * 60
+
 -- ---------- Trégua de Natal (evento de fim de ano: 15/12 a 6/1, horário UTC) ----------
 D.XMAS_TEXT = "Na noite de 24 de dezembro de 1914, em vários trechos da frente ocidental, soldados britânicos e alemães pararam de atirar e cantaram canções de Natal. No dia seguinte, muitos saíram das trincheiras, trocaram presentes na terra de ninguém e enterraram seus mortos. Em alguns lugares houve até partidas de futebol. Os comandos dos dois lados proibiram novas tréguas nos anos seguintes."
 -- caixa de Natal diária (chances mostradas no painel)
@@ -4314,6 +4317,9 @@ end
 function G.tick(s)
 	local t = G.now()
 	local dt = math.clamp(t - s.last, 0, 8 * 3600)
+	if t - s.last >= Data.AWAY_MIN then
+		s.away = { sec = t - s.last, at = t }
+	end
 	s.last = t
 	dailyLogin(s, t)
 	dailyReset(s)
@@ -6038,6 +6044,85 @@ A.rangeFire = function(s, a)
 	local msg = miss < 0.05 and "🎯 Em cheio!" or (string.format("%s %s m", side == "curto" and "Curto" or "Longo", (string.gsub(string.format("%.1f", miss), "%.", ","))))
 	emit(s, "💥 " .. msg .. " · " .. label .. (pts > 0 and (" +" .. pts .. " pts") or ""), pts > 0 and "good" or "info", nil, { t = "range", angle = a.angle, power = a.power, wind = wind, x = x, dist = dist, T = T, pts = pts, label = label, msg = msg })
 	return nil, { x = x, miss = miss, pts = pts, side = side, rew = rew }
+end
+
+-- ---------- "Bem-vindo de volta": o que ficou pronto enquanto o jogador estava fora ----------
+-- devolve itens { ic, text, go, tab? } (go = atalho do HUD; tab = aba das Missões)
+function G.awayList(s)
+	local out = {}
+	local function add(ic: string, text: string, go: string, tab: string?)
+		table.insert(out, { ic = ic, text = text, go = go, tab = tab })
+	end
+	local free = 0
+	for _, q in s.builders do
+		if not q then
+			free += 1
+		end
+	end
+	if free > 0 then
+		add("🔨", free == 1 and "Um construtor está livre" or (free .. " construtores estão livres"), "none")
+	end
+	local acc = 0
+	for _, sl in Data.SLOTS do
+		local b = s.b[sl.id]
+		if b and Data.BUILDINGS[sl.type].prod then
+			acc += math.floor(b.acc or 0)
+		end
+	end
+	if acc > 0 then
+		add("🌾", U.fmt(acc) .. " recursos esperando nos prédios: toque nos ícones sobre eles", "none")
+	end
+	if s.airdrop and #s.airdrop.list > 0 then
+		add("📦", #s.airdrop.list .. " caixa(s) da Ponte Aérea no chão da base", "airdrop")
+	end
+	local back = 0
+	if G.castle(s) >= Data.CONVOY_HQ then
+		for i = 1, Data.CONVOY_SHIPS do
+			if G.convoyState(s, i) == "back" then
+				back += 1
+			end
+		end
+	end
+	if back > 0 then
+		add("⚓", back .. " navio(s) voltaram ao porto com carga", "convoy")
+	end
+	if s.vil and G.villageTributeReady(s) then
+		add("🏳️", "Tributo dos vilarejos libertados pronto", "villages")
+	end
+	if G.dailyReady(s) > 0 then
+		add("🎯", "Missões diárias com prêmio para pegar", "missions")
+	end
+	if G.achReady(s) > 0 then
+		add("🏆", "Conquistas com prêmio para pegar", "quests", "ach")
+	end
+	if s.range and G.rangeReady(s) > 0 then
+		add("💥", G.rangeReady(s) .. " tiro(s) no Campo de Tiro hoje", "quests", "range")
+	end
+	if G.cipherReady(s) > 0 then
+		add("🔐", "Mensagem cifrada nova na Sala de Criptografia", "quests", "cipher")
+	end
+	if G.quizReady(s) > 0 then
+		add("🎓", "Perguntas novas na Academia Militar", "quests", "quiz")
+	end
+	if G.wheelReady(s) > 0 then
+		add("🎡", "Giro grátis na Roleta", "wheel")
+	end
+	if G.mailUnread(s) > 0 then
+		add("✉️", G.mailUnread(s) .. " carta(s) no Correio", "mail")
+	end
+	if (s.unread or 0) > 0 then
+		add("📜", s.unread .. " relatório(s) novo(s)", "reports")
+	end
+	if s.boss and G.castle(s) >= Data.BOSS_HQ and G.bossHitsLeft(s) > 0 then
+		add("🚂", "Ataques disponíveis contra o Trem Blindado", "boss")
+	end
+	if G.xmasReady(s) > 0 then
+		add("🎄", "Presente de Natal esperando", "xmas")
+	end
+	if G.histReady(s) > 0 then
+		add("📅", "Hoje é uma data histórica: presente e bônus", "hist")
+	end
+	return out
 end
 
 -- ---------- Trégua de Natal ----------
@@ -13731,6 +13816,22 @@ Hud.handlers.boss = function()
 	end
 	Hud.toast("O trem do dia ainda está chegando…", "info")
 end
+-- atalhos do painel "Bem-vindo de volta"
+Panels.hooks.go = function(go: string, tab: string?)
+	Panels.close()
+	task.defer(function()
+		if go == "airdrop" then
+			if view ~= "city" then
+				setView("city")
+			end
+			Panels.open("airdrop", "Ponte Aérea", Panels.airdropPanel)
+		elseif go == "quests" and tab then
+			Panels.open("quests", "Missões", Missions.questsPanel, tab)
+		elseif Hud.handlers[go] then
+			Hud.handlers[go]()
+		end
+	end)
+end
 Hud.handlers.miniTap = function(x: number, y: number)
 	local p = World.tilePos(x, y)
 	Cam.focus(p)
@@ -13981,6 +14082,15 @@ Net.on(function(s, events)
 				end
 				if conn then
 					conn:Disconnect()
+				end
+			end)
+		end
+		-- voltou depois de um tempo fora: resumo do que ficou pronto
+		if s.away and G.now() - s.away.at < 120 and G.castle(s) >= 2 and #G.awayList(s) > 0 then
+			local wait = (s.settings == nil or s.settings.intro ~= false) and 4.6 or 1
+			task.delay(wait, function()
+				if not Panels.isOpen() then
+					Panels.open("welcome", "Bem-vindo de volta", Panels.welcomePanel)
 				end
 			end)
 		end
@@ -19105,6 +19215,36 @@ function P.villagePanel(c, s, st, id: number?)
 		K.disable(b, "Petróleo insuficiente")
 	end
 	villageOdds(c, s)
+end
+
+-- Bem-vindo de volta: resumo do que ficou pronto enquanto o jogador estava fora
+function P.welcomePanel(c, s, st)
+	local away = s.away and s.away.sec or 0
+	local head = K.card(c, Color3.fromHex("#ece4cf"))
+	K.stroke(head, Color3.fromHex("#5a4a2a"), 3, 0)
+	K.label(head, "📋  RELATÓRIO DO ESTADO-MAIOR", 15, { Font = K.BOLD, TextColor3 = Color3.fromHex("#5a4a2a") })
+	K.label(head, string.format("Comandante, você ficou fora por <b>%s</b>. Enquanto isso, a base continuou trabalhando:", U.fmtTime(away)), 15, { Font = Enum.Font.Merriweather, TextColor3 = Color3.fromHex("#2a2e36") })
+	local list = G.awayList(s)
+	if #list == 0 then
+		K.label(c, "Nada pendente: tudo em ordem na base.", 15, { TextColor3 = K.C.khaki })
+	end
+	for i, it in list do
+		local card = K.card(c, Color3.fromHex(i % 2 == 0 and "#2a2e26" or "#30352a"))
+		local row = K.row(card, 8)
+		K.label(row, it.ic .. "  " .. it.text, 15, { TextColor3 = K.C.paper, Size = UDim2.new(1, -90, 0, 0) })
+		if it.go ~= "none" then
+			local b = K.button(row, "Ir ▶", "gold", function()
+				if P.hooks.go then
+					P.hooks.go(it.go, it.tab)
+				end
+			end)
+			K.tag("btn:away_" .. it.go .. (it.tab or ""), b)
+		end
+	end
+	local ok = K.button(c, "Entendido", "ghost", function()
+		P.close()
+	end)
+	K.tag("btn:awayOk", ok)
 end
 
 -- Comboios do Atlântico: três navios, três rotas, risco de U-boat mostrado

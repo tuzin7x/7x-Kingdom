@@ -354,6 +354,22 @@ Hud.handlers.boss = function()
 	end
 	Hud.toast("O trem do dia ainda está chegando…", "info")
 end
+-- atalhos do painel "Bem-vindo de volta"
+Panels.hooks.go = function(go: string, tab: string?)
+	Panels.close()
+	task.defer(function()
+		if go == "airdrop" then
+			if view ~= "city" then
+				setView("city")
+			end
+			Panels.open("airdrop", "Ponte Aérea", Panels.airdropPanel)
+		elseif go == "quests" and tab then
+			Panels.open("quests", "Missões", Missions.questsPanel, tab)
+		elseif Hud.handlers[go] then
+			Hud.handlers[go]()
+		end
+	end)
+end
 Hud.handlers.miniTap = function(x: number, y: number)
 	local p = World.tilePos(x, y)
 	Cam.focus(p)
@@ -604,6 +620,15 @@ Net.on(function(s, events)
 				end
 				if conn then
 					conn:Disconnect()
+				end
+			end)
+		end
+		-- voltou depois de um tempo fora: resumo do que ficou pronto
+		if s.away and G.now() - s.away.at < 120 and G.castle(s) >= 2 and #G.awayList(s) > 0 then
+			local wait = (s.settings == nil or s.settings.intro ~= false) and 4.6 or 1
+			task.delay(wait, function()
+				if not Panels.isOpen() then
+					Panels.open("welcome", "Bem-vindo de volta", Panels.welcomePanel)
 				end
 			end)
 		end

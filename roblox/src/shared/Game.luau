@@ -2899,6 +2899,9 @@ end
 function G.tick(s)
 	local t = G.now()
 	local dt = math.clamp(t - s.last, 0, 8 * 3600)
+	if t - s.last >= Data.AWAY_MIN then
+		s.away = { sec = t - s.last, at = t }
+	end
 	s.last = t
 	dailyLogin(s, t)
 	dailyReset(s)
@@ -4623,6 +4626,85 @@ A.rangeFire = function(s, a)
 	local msg = miss < 0.05 and "🎯 Em cheio!" or (string.format("%s %s m", side == "curto" and "Curto" or "Longo", (string.gsub(string.format("%.1f", miss), "%.", ","))))
 	emit(s, "💥 " .. msg .. " · " .. label .. (pts > 0 and (" +" .. pts .. " pts") or ""), pts > 0 and "good" or "info", nil, { t = "range", angle = a.angle, power = a.power, wind = wind, x = x, dist = dist, T = T, pts = pts, label = label, msg = msg })
 	return nil, { x = x, miss = miss, pts = pts, side = side, rew = rew }
+end
+
+-- ---------- "Bem-vindo de volta": o que ficou pronto enquanto o jogador estava fora ----------
+-- devolve itens { ic, text, go, tab? } (go = atalho do HUD; tab = aba das Missões)
+function G.awayList(s)
+	local out = {}
+	local function add(ic: string, text: string, go: string, tab: string?)
+		table.insert(out, { ic = ic, text = text, go = go, tab = tab })
+	end
+	local free = 0
+	for _, q in s.builders do
+		if not q then
+			free += 1
+		end
+	end
+	if free > 0 then
+		add("🔨", free == 1 and "Um construtor está livre" or (free .. " construtores estão livres"), "none")
+	end
+	local acc = 0
+	for _, sl in Data.SLOTS do
+		local b = s.b[sl.id]
+		if b and Data.BUILDINGS[sl.type].prod then
+			acc += math.floor(b.acc or 0)
+		end
+	end
+	if acc > 0 then
+		add("🌾", U.fmt(acc) .. " recursos esperando nos prédios: toque nos ícones sobre eles", "none")
+	end
+	if s.airdrop and #s.airdrop.list > 0 then
+		add("📦", #s.airdrop.list .. " caixa(s) da Ponte Aérea no chão da base", "airdrop")
+	end
+	local back = 0
+	if G.castle(s) >= Data.CONVOY_HQ then
+		for i = 1, Data.CONVOY_SHIPS do
+			if G.convoyState(s, i) == "back" then
+				back += 1
+			end
+		end
+	end
+	if back > 0 then
+		add("⚓", back .. " navio(s) voltaram ao porto com carga", "convoy")
+	end
+	if s.vil and G.villageTributeReady(s) then
+		add("🏳️", "Tributo dos vilarejos libertados pronto", "villages")
+	end
+	if G.dailyReady(s) > 0 then
+		add("🎯", "Missões diárias com prêmio para pegar", "missions")
+	end
+	if G.achReady(s) > 0 then
+		add("🏆", "Conquistas com prêmio para pegar", "quests", "ach")
+	end
+	if s.range and G.rangeReady(s) > 0 then
+		add("💥", G.rangeReady(s) .. " tiro(s) no Campo de Tiro hoje", "quests", "range")
+	end
+	if G.cipherReady(s) > 0 then
+		add("🔐", "Mensagem cifrada nova na Sala de Criptografia", "quests", "cipher")
+	end
+	if G.quizReady(s) > 0 then
+		add("🎓", "Perguntas novas na Academia Militar", "quests", "quiz")
+	end
+	if G.wheelReady(s) > 0 then
+		add("🎡", "Giro grátis na Roleta", "wheel")
+	end
+	if G.mailUnread(s) > 0 then
+		add("✉️", G.mailUnread(s) .. " carta(s) no Correio", "mail")
+	end
+	if (s.unread or 0) > 0 then
+		add("📜", s.unread .. " relatório(s) novo(s)", "reports")
+	end
+	if s.boss and G.castle(s) >= Data.BOSS_HQ and G.bossHitsLeft(s) > 0 then
+		add("🚂", "Ataques disponíveis contra o Trem Blindado", "boss")
+	end
+	if G.xmasReady(s) > 0 then
+		add("🎄", "Presente de Natal esperando", "xmas")
+	end
+	if G.histReady(s) > 0 then
+		add("📅", "Hoje é uma data histórica: presente e bônus", "hist")
+	end
+	return out
 end
 
 -- ---------- Trégua de Natal ----------

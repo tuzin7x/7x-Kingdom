@@ -1161,6 +1161,9 @@ D.RANGE_GOLD = 150 -- ouro por ponto, por nível do QG
 D.RANGE_PERFECT_GEMS = 30 -- três tiros na mosca no mesmo dia
 D.RANGE_TEXT = "Na Primeira Guerra Mundial, a artilharia causou a maior parte das baixas. Os artilheiros quase nunca viam o alvo: observadores em trincheiras, balões e aviões avisavam por telefone ou rádio se o tiro caiu \"curto\" ou \"longo\", e a bateria corrigia o ângulo e a carga. O vento, a temperatura e até o desgaste do cano mudavam o ponto de queda."
 
+-- painel "Bem-vindo de volta": aparece se o jogador ficou fora pelo menos isso
+D.AWAY_MIN = 20 * 60
+
 -- ---------- Trégua de Natal (evento de fim de ano: 15/12 a 6/1, horário UTC) ----------
 D.XMAS_TEXT = "Na noite de 24 de dezembro de 1914, em vários trechos da frente ocidental, soldados britânicos e alemães pararam de atirar e cantaram canções de Natal. No dia seguinte, muitos saíram das trincheiras, trocaram presentes na terra de ninguém e enterraram seus mortos. Em alguns lugares houve até partidas de futebol. Os comandos dos dois lados proibiram novas tréguas nos anos seguintes."
 -- caixa de Natal diária (chances mostradas no painel)

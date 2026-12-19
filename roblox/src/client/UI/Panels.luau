@@ -1501,6 +1501,36 @@ function P.villagePanel(c, s, st, id: number?)
 	villageOdds(c, s)
 end
 
+-- Bem-vindo de volta: resumo do que ficou pronto enquanto o jogador estava fora
+function P.welcomePanel(c, s, st)
+	local away = s.away and s.away.sec or 0
+	local head = K.card(c, Color3.fromHex("#ece4cf"))
+	K.stroke(head, Color3.fromHex("#5a4a2a"), 3, 0)
+	K.label(head, "📋  RELATÓRIO DO ESTADO-MAIOR", 15, { Font = K.BOLD, TextColor3 = Color3.fromHex("#5a4a2a") })
+	K.label(head, string.format("Comandante, você ficou fora por <b>%s</b>. Enquanto isso, a base continuou trabalhando:", U.fmtTime(away)), 15, { Font = Enum.Font.Merriweather, TextColor3 = Color3.fromHex("#2a2e36") })
+	local list = G.awayList(s)
+	if #list == 0 then
+		K.label(c, "Nada pendente: tudo em ordem na base.", 15, { TextColor3 = K.C.khaki })
+	end
+	for i, it in list do
+		local card = K.card(c, Color3.fromHex(i % 2 == 0 and "#2a2e26" or "#30352a"))
+		local row = K.row(card, 8)
+		K.label(row, it.ic .. "  " .. it.text, 15, { TextColor3 = K.C.paper, Size = UDim2.new(1, -90, 0, 0) })
+		if it.go ~= "none" then
+			local b = K.button(row, "Ir ▶", "gold", function()
+				if P.hooks.go then
+					P.hooks.go(it.go, it.tab)
+				end
+			end)
+			K.tag("btn:away_" .. it.go .. (it.tab or ""), b)
+		end
+	end
+	local ok = K.button(c, "Entendido", "ghost", function()
+		P.close()
+	end)
+	K.tag("btn:awayOk", ok)
+end
+
 -- Comboios do Atlântico: três navios, três rotas, risco de U-boat mostrado
 function P.convoyPanel(c, s, st)
 	local lv = G.castle(s)

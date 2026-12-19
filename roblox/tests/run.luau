@@ -1416,6 +1416,35 @@ do
 	ok(e2 == nil and r2.side == (r2.x < dd and "curto" or "longo"), "observador diz curto ou longo")
 	G.now = realNow
 end
+-- Bem-vindo de volta
+do
+	local realNow = G.now
+	local t = 6000000
+	G.now = function()
+		return t
+	end
+	local st = G.newState("Ausente", 1918)
+	G.tick(st)
+	ok(st.away == nil, "sem ausência logo ao começar")
+	t += 600
+	G.tick(st)
+	ok(st.away == nil, "10 min fora não conta")
+	t += Data.AWAY_MIN + 5
+	G.tick(st)
+	ok(st.away and st.away.sec == Data.AWAY_MIN + 5 and st.away.at == t, "registra quanto tempo ficou fora")
+	st.b.hq.lvl = 6
+	st.airdrop.list = { { id = 1, spot = 1, at = t } }
+	st.unread = 2
+	local list = G.awayList(st)
+	local has = {}
+	for _, it in list do
+		has[it.go .. (it.tab or "")] = true
+		assert(type(it.text) == "string" and type(it.ic) == "string")
+	end
+	ok(has.airdrop and has.reports, "lista mostra caixas e relatórios")
+	ok(has.questsrange, "lista lembra do Campo de Tiro")
+	G.now = realNow
+end
 -- Sala de Criptografia
 do
 	ok(G.caesar("ABC XYZ", 3) == "DEF ABC", "cifra de César")

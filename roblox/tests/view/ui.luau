@@ -642,6 +642,15 @@ local screens = {
 		push()
 		Panels.open("quests", "Missões", require(scripts["Client/UI/Missions"]).questsPanel, "range")
 	end },
+	{ "bem_vindo", function()
+		s.b.hq.lvl = 7
+		local G = require(scripts["Shared/Game"])
+		s.away = { sec = 5 * 3600 + 12 * 60, at = G.now() }
+		s.airdrop.list = { { id = 1, spot = 1, at = 0 }, { id = 2, spot = 3, at = 0 } }
+		s.unread = 3
+		push()
+		Panels.open("welcome", "Bem-vindo de volta", Panels.welcomePanel)
+	end },
 	{ "data_historica", function()
 		local G = require(scripts["Shared/Game"])
 		local t = os.time({ year = 2027, month = 2, day = 21, hour = 12 })
