@@ -310,13 +310,22 @@ local function tapOf(inst: Instance?): string?
 	end
 	return nil
 end
-Cam.include = { City.root, World.root }
-Cam.onTap = function(part)
+Cam.include = { City.root, World.root, workspace.Terrain }
+Cam.onTap = function(part, pos)
 	if Panels.isOpen() then
 		return
 	end
 	local t = tapOf(part)
 	if not t then
+		-- chão vazio do mapa-múndi: informações do lugar e transferência de base
+		if Cam.view == "world" and pos and Net.s then
+			local x = math.floor((pos.X - World.O.X) / World.WT)
+			local y = math.floor((pos.Z - World.O.Z) / World.WT)
+			if x >= 0 and y >= 0 and x < Data.MAP and y < Data.MAP then
+				World.ping(World.tilePos(x, y))
+				Panels.open("tile", "Mapa-múndi", Panels.tilePanel, x, y)
+			end
+		end
 		return
 	end
 	local kind, arg = string.match(t, "^(%a+):(.+)$")
@@ -404,6 +413,11 @@ Net.on(function(s, events)
 			end
 			if e.fx and e.fx.t == "relic" then
 				Panels.relicReveal(e.fx.id)
+			end
+			if e.fx and e.fx.t == "tp" then
+				local p = World.tilePos(e.fx.x, e.fx.y)
+				Cam.focus(p)
+				World.ping(p)
 			end
 			if e.fx and e.fx.t == "parade" then
 				-- fecha o painel e leva a câmera até a tribuna para assistir

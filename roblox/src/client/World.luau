@@ -617,6 +617,12 @@ function World.update(s)
 	if builtSeed ~= s.world.seed then
 		buildTerrain(s.world.seed)
 	end
+	-- base transferida: remonta no lugar novo
+	local homeKey = "home:" .. s.world.home.x .. ":" .. s.world.home.y
+	if homeView and homeView.key ~= homeKey then
+		homeView.model:Destroy()
+		homeView = nil
+	end
 	if not homeView then
 		local m = Instance.new("Model")
 		m.Name = "MinhaBaseNoMapa"
@@ -627,7 +633,7 @@ function World.update(s)
 		homeModel(m, p)
 		m.Parent = objFolder
 		local b, l = label(hit, "🏰 " .. s.name .. " (você)", "#e9b949", 16, 170)
-		homeView = { model = m, label = b, text = l, key = "home" }
+		homeView = { model = m, label = b, text = l, key = homeKey }
 	end
 	local seen = {}
 	for _, o in s.world.objs do

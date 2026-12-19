@@ -530,6 +530,16 @@ local screens = {
 	end },
 	{ "predio_qg", function() Panels.open("slot", "QG", Panels.slotPanel, "hq") end },
 	{ "predio_fazenda", function() Panels.open("slot", "Fazenda", Panels.slotPanel, "farm1") end },
+	{ "transferencia", function()
+		local h = s.world.home
+		local G = require(scripts["Shared/Game"])
+		for d = 5, 30 do
+			if G.relocateCheck(s, h.x + d, h.y) == nil then
+				Panels.open("tile", "Mapa-múndi", Panels.tilePanel, h.x + d, h.y)
+				return
+			end
+		end
+	end },
 	{ "desfile", function()
 		Panels.open("parade", "Desfile Militar", Panels.paradePanel)
 	end },

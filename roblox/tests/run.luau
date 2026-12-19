@@ -1078,6 +1078,48 @@ do
 	ok(r3.hero == "konev" and G.heroData(st2, "konev") ~= nil, "ganha o comandante da nação")
 end
 
+-- Transferência de Base
+do
+	local st = G.newState("Nomade", 1917)
+	local h0 = { x = st.world.home.x, y = st.world.home.y }
+	-- acha um lugar livre perto da base
+	local tx, ty
+	for d = 6, 30 do
+		for _, v in { { d, 0 }, { -d, 0 }, { 0, d }, { 0, -d }, { d, d }, { -d, -d } } do
+			if not tx and G.relocateCheck(st, h0.x + v[1], h0.y + v[2]) == nil then
+				tx, ty = h0.x + v[1], h0.y + v[2]
+			end
+		end
+	end
+	ok(tx ~= nil, "existe lugar livre para a base")
+	ok(G.relocateCheck(st, h0.x, h0.y) ~= nil, "não muda para o mesmo lugar")
+	ok(G.relocateCheck(st, 0, 0) ~= nil, "fora do mapa: recusado")
+	local fort
+	for _, o in st.world.objs do
+		if o.k == "fort" then
+			fort = o
+		end
+	end
+	ok(G.relocateCheck(st, fort.x, fort.y) ~= nil, "em cima de um Forte: recusado")
+	-- primeira transferência grátis com QG baixo
+	ok(G.relocateCost(st) == "free", "primeira transferência grátis")
+	local g0 = st.gems
+	local err, res = G.act(st, "relocate", { x = tx, y = ty })
+	ok(err == nil and res.how == "free" and st.world.home.x == tx and st.world.home.y == ty and st.gems == g0, "base transferida de graça")
+	-- depois: item, e sem item, diamantes
+	st.items.tp = 1
+	ok(G.relocateCost(st) == "item", "segunda usa o item")
+	local back = G.act(st, "relocate", { x = h0.x, y = h0.y })
+	ok(back == nil and st.items.tp == 0 and st.world.home.x == h0.x, "transferência com item")
+	st.gems = Data.TP_GEMS - 1
+	ok(G.relocateCost(st) == "gems" and G.act(st, "relocate", { x = tx, y = ty }) ~= nil, "sem diamantes: recusado")
+	st.gems = Data.TP_GEMS
+	ok(G.act(st, "relocate", { x = tx, y = ty }) == nil and st.gems == 0, "transferência com diamantes")
+	-- com marcha fora não pode
+	table.insert(st.marches, { id = 999 })
+	ok(G.relocateCheck(st, h0.x, h0.y) ~= nil, "marcha fora: espere voltar")
+	table.remove(st.marches)
+end
 -- Desfile Militar
 do
 	local st = G.newState("Desfile", 1919)

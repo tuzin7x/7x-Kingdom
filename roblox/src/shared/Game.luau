@@ -3309,6 +3309,8 @@ A.useItem = function(s, a)
 		s.items[a.item] -= n
 		s.shieldUntil = math.max(G.now(), s.shieldUntil) + it.sec * n
 		s.incoming = {}
+	elseif it.kind == "tp" then
+		return "Toque num lugar livre do mapa-múndi para mudar a base"
 	else
 		return "Use este item no lugar certo (filas, comandantes ou recrutamento)"
 	end
@@ -3998,6 +4000,69 @@ A.relicUp = function(s, a)
 	emit(s, r.name .. " restaurada para o nível " .. (lv + 1) .. "!", "good")
 	return nil, { lvl = lv + 1 }
 end
+-- ---------- Transferência de Base ----------
+-- como a próxima transferência será paga: "free", "item" ou "gems"
+function G.relocateCost(s): string
+	if not s.tpFree and G.castle(s) < Data.TP_FREE_HQ then
+		return "free"
+	end
+	if (s.items.tp or 0) > 0 then
+		return "item"
+	end
+	return "gems"
+end
+-- erro (texto) se a base não pode ir para (x, y)
+function G.relocateCheck(s, x: number, y: number): string?
+	if not isInt(x, 3, Data.MAP - 4) or not isInt(y, 3, Data.MAP - 4) then
+		return "Fora do mapa"
+	end
+	if #s.marches > 0 then
+		return "Espere todas as marchas voltarem"
+	end
+	for dx = -2, 2 do
+		for dy = -2, 2 do
+			if not G.walkable(s.world.seed, x + dx, y + dy) then
+				return "Terreno impróprio (água ou montanha)"
+			end
+		end
+	end
+	local h = s.world.home
+	if h.x == x and h.y == y then
+		return "Sua base já está aqui"
+	end
+	-- olha só os outros objetos: a base atual sai do lugar
+	local saved = s.world.home
+	s.world.home = { x = -99, y = -99 }
+	local busy = occupied(s, x, y)
+	s.world.home = saved
+	if busy then
+		return "Lugar ocupado"
+	end
+	return nil
+end
+A.relocate = function(s, a)
+	local err = G.relocateCheck(s, a.x, a.y)
+	if err then
+		return err
+	end
+	local how = G.relocateCost(s)
+	if how == "free" then
+		s.tpFree = true
+	elseif how == "item" then
+		s.items.tp -= 1
+	else
+		if s.gems < Data.TP_GEMS then
+			return "Diamantes insuficientes"
+		end
+		s.gems -= Data.TP_GEMS
+	end
+	s.world.home = { x = a.x, y = a.y }
+	s.incoming = {}
+	s.worldVer = (s.worldVer or 0) + 1
+	emit(s, "Base transferida para X " .. a.x .. " · Y " .. a.y .. "!", "good", nil, { t = "tp", x = a.x, y = a.y })
+	return nil, { how = how }
+end
+
 -- ---------- Desfile Militar ----------
 function G.paradeOf(day: number)
 	return Data.PARADES[day % #Data.PARADES + 1]

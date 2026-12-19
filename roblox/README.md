@@ -87,6 +87,7 @@ As faixas de preço seguem as dos jogos do gênero: US$ 0,99 ≈ 80 R$, 4,99 ≈
 | Mapa por setores | 72×72 com a **Capital** no centro, **4 Fortes** e anéis de bases e recursos. Estradas de terra, trincheiras, crateras, vilarejos, postes de telégrafo e nuvens que passam fazendo sombra. Marchas curtas (5 a 30 s), com linha até o destino; a coluna mostra a mistura real de tropas (soldados, canhões rebocados e tanques) |
 | Espionagem | Batedores (jipe com antena) revelam tropas, comandante e recursos de um alvo por 15 min. Custa ouro, no máximo 2 ao mesmo tempo; o jogador espionado recebe aviso. Sem espionar, o alvo mostra "?" |
 | Território | Capturar um Forte ou a Capital dá um bônus de território por 2 h, além de Diamantes e uma peça de equipamento |
+| Transferência de Base | Toque num lugar vazio do mapa-múndi: abre um radar 15 × 15 com o terreno e tudo o que há por perto (Fortes, nações rivais, jogadores, inimigos, recursos) e mostra o espaço que a base ocupa. Dá para levar a base inteira para lá: a primeira vez é grátis com QG abaixo de 6, depois usa o item Transferência de Base (loja) ou 1.000 diamantes. Precisa de terreno firme 5 × 5 livre e de todas as marchas em casa; o servidor confere tudo |
 | Multiplayer | Bases de jogadores reais no mapa (de todos os servidores), ataque PvP com escudo de proteção, ranking de poder do reino |
 | Alianças reais | Criar (300 💎) ou entrar, cargos (líder, oficial, membro), chat filtrado pelo TextService, pedidos de ajuda nas filas, presentes, ataque em grupo contra Fortes e a Capital, bônus de Forte para todos os membros |
 | Tecnologia da Aliança | Aba 🔬 no painel da aliança: 7 tecnologias (produção, construção, treino, ataque, defesa, coleta, marcha) com 10 níveis que valem para todos os membros. Cada membro faz até 20 doações por dia (recursos conforme o QG), com crítico mostrado no painel (2% ×5, 10% ×2); ranking de doadores, aviso no chat quando uma tecnologia sobe e **Loja de Honra** (a Honra vem das doações) |
@@ -173,7 +174,7 @@ Com o [Luau](https://github.com/luau-lang/luau/releases) instalado:
 
 ```bash
 cd roblox
-luau tests/run.luau          # 652 testes da lógica do jogo
+luau tests/run.luau          # 663 testes da lógica do jogo
 tests/smoke/run.sh           # interface: abre todos os painéis e clica em todos os botões num Roblox simulado
 ```
 

@@ -398,7 +398,11 @@ D.ITEMS = {
 	token = { name = "Ordem de Convocação", kind = "token", price = 100, order = 12 },
 	shield = { name = "Cessar-Fogo (30 min)", kind = "shield", sec = 1800, price = 120, order = 13 },
 	shield8 = { name = "Cessar-Fogo (8 h)", kind = "shield", sec = 28800, price = 600, order = 14 },
+	tp = { name = "Transferência de Base", kind = "tp", price = 1000, order = 15 },
 }
+-- mudar a base de lugar no mapa-múndi: grátis uma vez enquanto o QG é baixo, depois item ou diamantes
+D.TP_FREE_HQ = 6 -- QG abaixo disto: primeira transferência grátis
+D.TP_GEMS = 1000
 
 -- ---------- VIP (0 a 15) ----------
 -- Pontos VIP vêm do login diário (sobe com a sequência de dias) e das compras.
@@ -4465,6 +4469,8 @@ A.useItem = function(s, a)
 		s.items[a.item] -= n
 		s.shieldUntil = math.max(G.now(), s.shieldUntil) + it.sec * n
 		s.incoming = {}
+	elseif it.kind == "tp" then
+		return "Toque num lugar livre do mapa-múndi para mudar a base"
 	else
 		return "Use este item no lugar certo (filas, comandantes ou recrutamento)"
 	end
@@ -5154,6 +5160,69 @@ A.relicUp = function(s, a)
 	emit(s, r.name .. " restaurada para o nível " .. (lv + 1) .. "!", "good")
 	return nil, { lvl = lv + 1 }
 end
+-- ---------- Transferência de Base ----------
+-- como a próxima transferência será paga: "free", "item" ou "gems"
+function G.relocateCost(s): string
+	if not s.tpFree and G.castle(s) < Data.TP_FREE_HQ then
+		return "free"
+	end
+	if (s.items.tp or 0) > 0 then
+		return "item"
+	end
+	return "gems"
+end
+-- erro (texto) se a base não pode ir para (x, y)
+function G.relocateCheck(s, x: number, y: number): string?
+	if not isInt(x, 3, Data.MAP - 4) or not isInt(y, 3, Data.MAP - 4) then
+		return "Fora do mapa"
+	end
+	if #s.marches > 0 then
+		return "Espere todas as marchas voltarem"
+	end
+	for dx = -2, 2 do
+		for dy = -2, 2 do
+			if not G.walkable(s.world.seed, x + dx, y + dy) then
+				return "Terreno impróprio (água ou montanha)"
+			end
+		end
+	end
+	local h = s.world.home
+	if h.x == x and h.y == y then
+		return "Sua base já está aqui"
+	end
+	-- olha só os outros objetos: a base atual sai do lugar
+	local saved = s.world.home
+	s.world.home = { x = -99, y = -99 }
+	local busy = occupied(s, x, y)
+	s.world.home = saved
+	if busy then
+		return "Lugar ocupado"
+	end
+	return nil
+end
+A.relocate = function(s, a)
+	local err = G.relocateCheck(s, a.x, a.y)
+	if err then
+		return err
+	end
+	local how = G.relocateCost(s)
+	if how == "free" then
+		s.tpFree = true
+	elseif how == "item" then
+		s.items.tp -= 1
+	else
+		if s.gems < Data.TP_GEMS then
+			return "Diamantes insuficientes"
+		end
+		s.gems -= Data.TP_GEMS
+	end
+	s.world.home = { x = a.x, y = a.y }
+	s.incoming = {}
+	s.worldVer = (s.worldVer or 0) + 1
+	emit(s, "Base transferida para X " .. a.x .. " · Y " .. a.y .. "!", "good", nil, { t = "tp", x = a.x, y = a.y })
+	return nil, { how = how }
+end
+
 -- ---------- Desfile Militar ----------
 function G.paradeOf(day: number)
 	return Data.PARADES[day % #Data.PARADES + 1]
@@ -11309,13 +11378,22 @@ local function tapOf(inst: Instance?): string?
 	end
 	return nil
 end
-Cam.include = { City.root, World.root }
-Cam.onTap = function(part)
+Cam.include = { City.root, World.root, workspace.Terrain }
+Cam.onTap = function(part, pos)
 	if Panels.isOpen() then
 		return
 	end
 	local t = tapOf(part)
 	if not t then
+		-- chão vazio do mapa-múndi: informações do lugar e transferência de base
+		if Cam.view == "world" and pos and Net.s then
+			local x = math.floor((pos.X - World.O.X) / World.WT)
+			local y = math.floor((pos.Z - World.O.Z) / World.WT)
+			if x >= 0 and y >= 0 and x < Data.MAP and y < Data.MAP then
+				World.ping(World.tilePos(x, y))
+				Panels.open("tile", "Mapa-múndi", Panels.tilePanel, x, y)
+			end
+		end
 		return
 	end
 	local kind, arg = string.match(t, "^(%a+):(.+)$")
@@ -11403,6 +11481,11 @@ Net.on(function(s, events)
 			end
 			if e.fx and e.fx.t == "relic" then
 				Panels.relicReveal(e.fx.id)
+			end
+			if e.fx and e.fx.t == "tp" then
+				local p = World.tilePos(e.fx.x, e.fx.y)
+				Cam.focus(p)
+				World.ping(p)
 			end
 			if e.fx and e.fx.t == "parade" then
 				-- fecha o painel e leva a câmera até a tribuna para assistir
@@ -15518,6 +15601,82 @@ function P.reveal(heroId: string, dup: boolean?, medals: number?)
 end
 
 -- ======================================================================
+-- Lugar vazio do mapa-múndi: informações e Transferência de Base
+-- ======================================================================
+local TERRAIN_NAME = { [0] = "🌾 Planície", [1] = "🌲 Floresta", [2] = "⛰️ Colina", [3] = "🌊 Lago", [4] = "🏔️ Montanha" }
+function P.tilePanel(c, s, st, x: number, y: number)
+	local cell = G.terrain(s.world.seed)[y] and G.terrain(s.world.seed)[y][x]
+	local h = s.world.home
+	local dist = math.floor(math.sqrt((x - h.x) ^ 2 + (y - h.y) ^ 2) + 0.5)
+	local row = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 196) })
+	-- radar: 15×15 quadrados em volta do lugar tocado, com terreno e o que há por perto
+	local R, CS = 7, 12
+	local radar = K.new("Frame", { Size = UDim2.fromOffset(CS * (2 * R + 1) + 8, CS * (2 * R + 1) + 8), BackgroundColor3 = Color3.fromHex("#1b2015"), ClipsDescendants = true }, row)
+	K.corner(radar, 8)
+	K.stroke(radar, K.C.gold, 1.5, 0.3)
+	local tcol = { [0] = "#7a9a4a", [1] = "#3e6a2e", [2] = "#9a8a5a", [3] = "#3f7fa3", [4] = "#7a746a" }
+	local ter = G.terrain(s.world.seed)
+	for dy = -R, R do
+		for dx = -R, R do
+			local tt = ter[y + dy] and ter[y + dy][x + dx]
+			K.new("Frame", { Position = UDim2.fromOffset(4 + (dx + R) * CS, 4 + (dy + R) * CS), Size = UDim2.fromOffset(CS, CS), BorderSizePixel = 0,
+				BackgroundColor3 = Color3.fromHex(tt and tcol[tt.t] or "#101410") }, radar)
+		end
+	end
+	local function dot(ox: number, oy: number, size: number, text: string)
+		if math.abs(ox - x) > R or math.abs(oy - y) > R then
+			return
+		end
+		K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(4 + (ox - x + R + 0.5) * CS, 4 + (oy - y + R + 0.5) * CS), Size = UDim2.fromOffset(size, size),
+			BackgroundTransparency = 1, Text = text, TextSize = size, ZIndex = 3 }, radar)
+	end
+	local icons = { fort = "🏰", ai = "🚩", pl = "🏴", mon = "💀", boss = "🚂", camp = "⛺" }
+	local resIcon = Data.RES_ICON
+	for _, o in s.world.objs do
+		local ic = icons[o.k] or (o.k == "node" and resIcon[o.res]) or nil
+		if ic then
+			dot(o.x, o.y, (o.k == "fort" or o.k == "boss") and 20 or 13, ic)
+		end
+	end
+	dot(h.x, h.y, 22, "⭐")
+	-- o lugar escolhido
+	local mark = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(4 + (R + 0.5) * CS, 4 + (R + 0.5) * CS), Size = UDim2.fromOffset(CS * 5, CS * 5), BackgroundTransparency = 1, ZIndex = 4 }, radar)
+	K.stroke(mark, Color3.fromHex("#ffd76a"), 2, 0)
+	K.corner(mark, 4)
+	local info = K.frame(row, { BackgroundTransparency = 1, Position = UDim2.fromOffset(CS * (2 * R + 1) + 22, 0), Size = UDim2.new(1, -(CS * (2 * R + 1) + 22), 1, 0) })
+	K.list(info, 6)
+	K.label(info, string.format("<b>📍 X %d · Y %d</b>  ·  %s", x, y, cell and TERRAIN_NAME[cell.t] or "?"), 20)
+	K.label(info, dist == 0 and "Sua base fica aqui." or string.format("A %d quadrados da sua base (X %d · Y %d).", dist, h.x, h.y), 15, { TextColor3 = K.C.khaki })
+	K.label(info, "⭐ sua base · 🏰 Forte · 🚩 nação rival · 🏴 jogador · 💀 inimigo · 🌾🔩🛢️🪙 recursos", 13, { TextColor3 = K.C.dim })
+	K.label(info, "O quadrado dourado mostra o espaço que a base ocupa (5 × 5).", 13, { TextColor3 = K.C.dim })
+	-- transferência
+	local box = K.card(c)
+	K.label(box, "<b>🏰 Transferência de Base</b>", 17)
+	K.label(box, "Leve a base inteira, com prédios e tropas, para este lugar. Bom para ficar perto dos Fortes, da aliança ou dos recursos.", 14, { TextColor3 = K.C.khaki })
+	local how = G.relocateCost(s)
+	local costText = how == "free" and '<font color="#9be37a">Grátis</font> (primeira transferência com QG abaixo de ' .. Data.TP_FREE_HQ .. ")"
+		or how == "item" and ("1 " .. Data.ITEMS.tp.name .. string.format(" (você tem %d)", s.items.tp or 0))
+		or (U.fmt(Data.TP_GEMS) .. " 💎 Diamantes")
+	K.label(box, "Custo: " .. costText, 15)
+	local err = G.relocateCheck(s, x, y)
+	if err then
+		K.label(box, "⚠️ " .. err, 14, { TextColor3 = Color3.fromHex("#ff8a7a") })
+	end
+	local b = K.button(box, "🏰  Mudar a base para cá", "gold", function()
+		local ok = act("relocate", { x = x, y = y })
+		if ok then
+			P.close()
+		end
+	end)
+	K.tag("btn:relocate", b)
+	if err then
+		K.disable(b)
+	elseif how == "gems" and s.gems < Data.TP_GEMS then
+		K.disable(b, "Diamantes insuficientes")
+	end
+end
+
+-- ======================================================================
 -- Desfile Militar: um por dia, na avenida da base, com moral alto por algumas horas
 -- ======================================================================
 function P.paradePanel(c, s, st)
@@ -19013,6 +19172,12 @@ function World.update(s)
 	if builtSeed ~= s.world.seed then
 		buildTerrain(s.world.seed)
 	end
+	-- base transferida: remonta no lugar novo
+	local homeKey = "home:" .. s.world.home.x .. ":" .. s.world.home.y
+	if homeView and homeView.key ~= homeKey then
+		homeView.model:Destroy()
+		homeView = nil
+	end
 	if not homeView then
 		local m = Instance.new("Model")
 		m.Name = "MinhaBaseNoMapa"
@@ -19023,7 +19188,7 @@ function World.update(s)
 		homeModel(m, p)
 		m.Parent = objFolder
 		local b, l = label(hit, "🏰 " .. s.name .. " (você)", "#e9b949", 16, 170)
-		homeView = { model = m, label = b, text = l, key = "home" }
+		homeView = { model = m, label = b, text = l, key = homeKey }
 	end
 	local seen = {}
 	for _, o in s.world.objs do

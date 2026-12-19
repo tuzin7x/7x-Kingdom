@@ -1025,6 +1025,82 @@ function P.reveal(heroId: string, dup: boolean?, medals: number?)
 end
 
 -- ======================================================================
+-- Lugar vazio do mapa-múndi: informações e Transferência de Base
+-- ======================================================================
+local TERRAIN_NAME = { [0] = "🌾 Planície", [1] = "🌲 Floresta", [2] = "⛰️ Colina", [3] = "🌊 Lago", [4] = "🏔️ Montanha" }
+function P.tilePanel(c, s, st, x: number, y: number)
+	local cell = G.terrain(s.world.seed)[y] and G.terrain(s.world.seed)[y][x]
+	local h = s.world.home
+	local dist = math.floor(math.sqrt((x - h.x) ^ 2 + (y - h.y) ^ 2) + 0.5)
+	local row = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 196) })
+	-- radar: 15×15 quadrados em volta do lugar tocado, com terreno e o que há por perto
+	local R, CS = 7, 12
+	local radar = K.new("Frame", { Size = UDim2.fromOffset(CS * (2 * R + 1) + 8, CS * (2 * R + 1) + 8), BackgroundColor3 = Color3.fromHex("#1b2015"), ClipsDescendants = true }, row)
+	K.corner(radar, 8)
+	K.stroke(radar, K.C.gold, 1.5, 0.3)
+	local tcol = { [0] = "#7a9a4a", [1] = "#3e6a2e", [2] = "#9a8a5a", [3] = "#3f7fa3", [4] = "#7a746a" }
+	local ter = G.terrain(s.world.seed)
+	for dy = -R, R do
+		for dx = -R, R do
+			local tt = ter[y + dy] and ter[y + dy][x + dx]
+			K.new("Frame", { Position = UDim2.fromOffset(4 + (dx + R) * CS, 4 + (dy + R) * CS), Size = UDim2.fromOffset(CS, CS), BorderSizePixel = 0,
+				BackgroundColor3 = Color3.fromHex(tt and tcol[tt.t] or "#101410") }, radar)
+		end
+	end
+	local function dot(ox: number, oy: number, size: number, text: string)
+		if math.abs(ox - x) > R or math.abs(oy - y) > R then
+			return
+		end
+		K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(4 + (ox - x + R + 0.5) * CS, 4 + (oy - y + R + 0.5) * CS), Size = UDim2.fromOffset(size, size),
+			BackgroundTransparency = 1, Text = text, TextSize = size, ZIndex = 3 }, radar)
+	end
+	local icons = { fort = "🏰", ai = "🚩", pl = "🏴", mon = "💀", boss = "🚂", camp = "⛺" }
+	local resIcon = Data.RES_ICON
+	for _, o in s.world.objs do
+		local ic = icons[o.k] or (o.k == "node" and resIcon[o.res]) or nil
+		if ic then
+			dot(o.x, o.y, (o.k == "fort" or o.k == "boss") and 20 or 13, ic)
+		end
+	end
+	dot(h.x, h.y, 22, "⭐")
+	-- o lugar escolhido
+	local mark = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(4 + (R + 0.5) * CS, 4 + (R + 0.5) * CS), Size = UDim2.fromOffset(CS * 5, CS * 5), BackgroundTransparency = 1, ZIndex = 4 }, radar)
+	K.stroke(mark, Color3.fromHex("#ffd76a"), 2, 0)
+	K.corner(mark, 4)
+	local info = K.frame(row, { BackgroundTransparency = 1, Position = UDim2.fromOffset(CS * (2 * R + 1) + 22, 0), Size = UDim2.new(1, -(CS * (2 * R + 1) + 22), 1, 0) })
+	K.list(info, 6)
+	K.label(info, string.format("<b>📍 X %d · Y %d</b>  ·  %s", x, y, cell and TERRAIN_NAME[cell.t] or "?"), 20)
+	K.label(info, dist == 0 and "Sua base fica aqui." or string.format("A %d quadrados da sua base (X %d · Y %d).", dist, h.x, h.y), 15, { TextColor3 = K.C.khaki })
+	K.label(info, "⭐ sua base · 🏰 Forte · 🚩 nação rival · 🏴 jogador · 💀 inimigo · 🌾🔩🛢️🪙 recursos", 13, { TextColor3 = K.C.dim })
+	K.label(info, "O quadrado dourado mostra o espaço que a base ocupa (5 × 5).", 13, { TextColor3 = K.C.dim })
+	-- transferência
+	local box = K.card(c)
+	K.label(box, "<b>🏰 Transferência de Base</b>", 17)
+	K.label(box, "Leve a base inteira, com prédios e tropas, para este lugar. Bom para ficar perto dos Fortes, da aliança ou dos recursos.", 14, { TextColor3 = K.C.khaki })
+	local how = G.relocateCost(s)
+	local costText = how == "free" and '<font color="#9be37a">Grátis</font> (primeira transferência com QG abaixo de ' .. Data.TP_FREE_HQ .. ")"
+		or how == "item" and ("1 " .. Data.ITEMS.tp.name .. string.format(" (você tem %d)", s.items.tp or 0))
+		or (U.fmt(Data.TP_GEMS) .. " 💎 Diamantes")
+	K.label(box, "Custo: " .. costText, 15)
+	local err = G.relocateCheck(s, x, y)
+	if err then
+		K.label(box, "⚠️ " .. err, 14, { TextColor3 = Color3.fromHex("#ff8a7a") })
+	end
+	local b = K.button(box, "🏰  Mudar a base para cá", "gold", function()
+		local ok = act("relocate", { x = x, y = y })
+		if ok then
+			P.close()
+		end
+	end)
+	K.tag("btn:relocate", b)
+	if err then
+		K.disable(b)
+	elseif how == "gems" and s.gems < Data.TP_GEMS then
+		K.disable(b, "Diamantes insuficientes")
+	end
+end
+
+-- ======================================================================
 -- Desfile Militar: um por dia, na avenida da base, com moral alto por algumas horas
 -- ======================================================================
 function P.paradePanel(c, s, st)
