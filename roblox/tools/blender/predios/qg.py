@@ -39,8 +39,8 @@ def predio_hq():
         coluna("coluna", x, -3.1, z0 + 0.3, 0.3, 4.2, marmore, 14, bevel=0.0)
         coluna("capitel", x, -3.1, z0 + 4.5, 0.42, 0.3, pedra2, 12)
     bloco("arquitrave", 0, -3.1, z0 + 4.8, 9.4, 1.3, 0.55, pedra, 0.05)
-    # frontão: telhado girado 90° (cumeeira ao longo de X, 1,5 de fundo)
-    telhado("frontao", 0, -3.1, z0 + 5.35, 1.5, 9.6, 1.7, pedra, rz=math.pi / 2)
+    # frontão: triângulo virado para a frente (cumeeira ao longo de Y, 1,5 de fundo)
+    telhado("frontao", 0, -3.1, z0 + 5.35, 9.6, 1.5, 1.7, pedra)
     bloco("piso_portico", 0, -2.6, z0, 9.6, 2.4, 0.2, marmore, 0.03)
     # porta e janelas da fachada
     caixa("porta", (0, -2.48, z0 + 1.5), (1.8, 0.2, 3.0), madeira, 0.04)

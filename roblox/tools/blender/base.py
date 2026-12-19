@@ -220,7 +220,7 @@ def previa(raiz, arq, amostras=32):
     bpy.context.object.data.energy = 4.0
     bpy.context.object.data.angle = math.radians(8)
     # câmera 3/4 de frente (a frente do modelo é -Y), vista de cima como no jogo
-    r = tam * 1.75
+    r = tam * 2.1
     bpy.ops.object.camera_add(location=centro + Vector((r * 0.6, -r * 0.95, r * 0.75)))
     cam = bpy.context.object
     d = centro - cam.location

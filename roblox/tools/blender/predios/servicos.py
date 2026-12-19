@@ -434,8 +434,8 @@ def predio_embassy():
     # terraço e caminho central
     bloco("terraco", 0, 1.6, 0, 13.6, 10.4, 0.6, pedra2, 0.1)
     bloco("caminho", 0, -4.7, 0, 2.4, 4.4, 0.12, marmore, 0.03)
-    for i in range(3):
-        bloco("degrau", 0, -3.4 - i * 0.4 + 0.4, 0, 4.0 + i * 0.4, 0.6, 0.6 - i * 0.2, marmore, 0.03)
+    for i in range(4):
+        bloco("degrau", 0, -3.15 - i * 0.4, 0, 4.0 + i * 0.4, 0.6, 0.8 - i * 0.2, marmore, 0.03)
     z0 = 0.6
 
     # palacete de dois andares
@@ -489,8 +489,9 @@ def predio_embassy():
     # frontão sobre a fachada central, com óculo
     caixa("ressalto", (0, yf - 0.1, z0 + bh / 2), (4.0, 0.2, bh), pedra, 0.04)
     zc = z0 + bh + 0.4
-    telhado("frontao", 0, yf - 0.6, zc, 0.8, 4.4, 1.35, marmore, rz=math.pi / 2)
-    telhado("frontao_teto", 0, yf - 0.48, zc + 0.08, 0.8, 4.9, 1.5, verde, rz=math.pi / 2)
+    # cumeeira ao longo de Y: o triângulo fica virado para a frente; o telhado verde entra no telhado principal
+    telhado("frontao", 0, yf - 0.6, zc, 4.4, 0.8, 1.35, marmore)
+    telhado("frontao_teto", 0, yf + 0.62, zc + 0.08, 4.9, 3.0, 1.5, verde)
     cilindro("oculo", (0, yf - 1.02, zc + 0.5), 0.3, 0.06, ouro, 14, rot=(R90, 0, 0), bevel=0)
 
     # cúpula sobre tambor com anel de janelas, atrás
@@ -508,24 +509,23 @@ def predio_embassy():
 
     # jardim: sebes baixas dos dois lados do caminho, topiarias e canteiros
     for sx in (-1, 1):
-        sebe(sx * 3.4, -4.6, 3.6, 0.8, sebe_m, 0.8)
-        sebe(sx * 5.4, -3.2, 0.8, 3.6, sebe_m, 0.8)
-        sebe(sx * 3.4, -2.0, 3.6, 0.6, sebe_m, 0.6)
+        sebe(sx * 3.65, -4.25, 3.3, 0.7, sebe_m, 0.75)
+        sebe(sx * 6.35, -5.35, 0.7, 2.9, sebe_m, 0.75)
         coluna("vaso", sx * 1.6, -5.9, 0, 0.35, 0.5, pedra2, 10)
         esfera("topiaria", (sx * 1.6, -5.9, 1.0), 0.55, sebe_m, 12, 8)
-        esfera("arbusto", (sx * 3.4, -3.3, 0.5), 0.6, sebe_m, 10, 6)
+        for x in (3.6, 5.4):
+            esfera("arbusto", (sx * x, -5.4, 0.4), 0.5, sebe_m, 10, 6)
+        # canteiros nas laterais do terraço
+        bloco("canteiro", sx * 6.15, 2.4, z0, 0.8, 5.0, 0.5, sebe_m, 0.15)
     # mastros vazios em fileira na frente (sem bandeiras)
-    for i in range(5):
-        x = -5.6 + i * 2.8
-        if abs(x) < 1:
-            continue
-        coluna("mastro_base", x, -6.4, 0, 0.3, 0.35, pedra2, 10)
-        coluna("mastro", x, -6.4, 0.35, 0.07, 5.6, marmore, 8, bevel=0)
-        esfera("mastro_ponta", (x, -6.4, 6.0), 0.16, ouro, 10, 6)
-    # postes de luz no caminho
+    for x in (-4.6, -2.8, 2.8, 4.6):
+        coluna("mastro_base", x, -6.5, 0, 0.3, 0.35, pedra2, 10)
+        coluna("mastro", x, -6.5, 0.35, 0.07, 5.6, marmore, 8, bevel=0)
+        esfera("mastro_ponta", (x, -6.5, 6.0), 0.16, ouro, 10, 6)
+    # postes de luz nos cantos da escadaria, sobre o terraço
     for sx in (-1, 1):
-        coluna("poste", sx * 1.6, -3.6, 0, 0.07, 2.2, madeira, 6, bevel=0)
-        esfera("lampiao", (sx * 1.6, -3.6, 2.35), 0.22, ouro, 10, 6)
+        coluna("poste", sx * 2.7, -3.2, z0, 0.07, 2.0, madeira, 6, bevel=0)
+        esfera("lampiao", (sx * 2.7, -3.2, z0 + 2.15), 0.22, ouro, 10, 6)
     return juntar("predio_embassy")
 
 

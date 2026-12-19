@@ -364,12 +364,12 @@ def predio_artillery():
     # duas casamatas circulares na frente, cada uma com um canhão de campanha
     for gx, gy, rz in ((-3.3, -2.6, -0.35), (3.3, -2.6, 0.35)):
         coluna("piso_casamata", gx, gy, z0, 2.85, 0.12, concreto, 20, bevel=0.03)
-        anel_sacos(gx, gy, 2.75, z0 + 0.12, saco, saco2, camadas=3, abertura=math.pi / 2)
-        montar(lambda: canhao_campanha(verde, escuro, 0.9, elev=24), gx, gy - 0.1, z0 + 0.12, rz)
+        anel_sacos(gx, gy, 2.75, z0 + 0.12, saco, saco2, camadas=2, abertura=math.pi / 2, comp=0.95)
+        montar(lambda: canhao_campanha(verde, escuro, 1.05, elev=24), gx, gy - 0.2, z0 + 0.12, rz)
         # munição dentro da casamata
         caixote(gx + 1.5, gy + 1.0, z0 + 0.12, 0.8, madeira, verde, rz=0.5)
         for i in range(3):
-            coluna("granada", gx - 1.5 + i * 0.3, gy + 1.2, z0 + 0.12, 0.12, 0.6, latao, 8, bevel=0.01, raio2=0.07)
+            coluna("granada", gx - 1.5 + i * 0.3, gy + 1.2, z0 + 0.12, 0.12, 0.6, latao, 8, bevel=0, raio2=0.07)
 
     # obuseiro maior no centro do fundo, em plataforma de concreto
     coluna("plataforma", 0, 3.0, z0, 2.4, 0.3, concreto, 20, bevel=0.05)
@@ -396,7 +396,7 @@ def predio_artillery():
     for i in range(4):
         for j in range(2):
             cilindro("granada", (5.9, 2.6 + i * 0.32, z0 + 0.15 + j * 0.28), 0.14, 1.0, latao, 8,
-                     rot=(0, math.pi / 2, 0), bevel=0.01)
+                     rot=(0, math.pi / 2, 0), bevel=0)
     cx("estrado", (5.9, 3.1, z0 + 0.02), (1.2, 1.5, 0.06), madeira, 0.02)
     sacos(3.3, 3.6, 6.5, 3.6, z0, saco2, saco, camadas=1)
 
@@ -487,35 +487,56 @@ def predio_tankfactory():
     coluna("chamine_base", 5.4, 5.2, z0, 1.0, 1.0, concreto, 10, bevel=0.04)
     coluna("chamine", 5.4, 5.2, z0 + 1.0, 0.75, 9.6, tijolo, 12, bevel=0.02, raio2=0.55)
     for h in (4.0, 7.5):
-        coluna("chamine_cinta", 5.4, 5.2, z0 + h, 0.72 - h * 0.018, 0.25, creme, 12, bevel=0)
+        coluna("chamine_cinta", 5.4, 5.2, z0 + h, 0.75 - 0.2 * (h - 1.0) / 9.6 + 0.07, 0.25, creme, 12, bevel=0)
     coluna("chamine_boca", 5.4, 5.2, z0 + 10.6, 0.68, 0.4, escuro, 12, bevel=0.02)
 
-    # ponte rolante amarela sobre o pátio da frente
-    cy = -4.9
+    # guindaste de torre treliçada amarela no canto da frente, com a lança sobre o pátio
+    cxg, cyg = -5.75, -5.9
+    bloco("guindaste_base", cxg, cyg, z0, 1.3, 1.3, 0.4, concreto, 0.06)
+    hg = 6.6
+    zb = z0 + 0.4
     for sx in (-1, 1):
-        x = sx * 6.3
-        for dy in (-0.45, 0.45):
-            bloco("perna_ponte", x, cy + dy, z0, 0.3, 0.3, 6.2, amarelo, 0.04)
-        caixa("trava", (x, cy, z0 + 3.0), (0.14, 0.9, 0.14), amarelo, 0)
-        cx("x_ponte", (x, cy, z0 + 1.6), (0.1, 0.1, 2.6), amarelo, 0, rot=(0.33, 0, 0))
-        bloco("truque", x, cy, z0, 0.6, 1.6, 0.35, escuro, 0.04)
-        caixa("trilho_ponte", (x, cy, z0 + 0.03), (0.16, 13.4, 0.06), escuro, 0)
-    for dy in (-0.45, 0.45):
-        caixa("viga", (0, cy + dy, z0 + 6.35), (13.0, 0.3, 0.55), amarelo, 0.04)
-    for k in range(8):
-        caixa("listra", (-5.5 + k * 1.57, cy - 0.62, z0 + 6.35), (0.4, 0.04, 0.5), escuro, 0)
-    bloco("carro_guincho", 1.4, cy, z0 + 6.6, 1.3, 1.4, 0.7, escuro, 0.05)
-    coluna("cabo", 1.4, cy, z0 + 3.3, 0.04, 3.3, escuro, 5, bevel=0)
-    caixa("moitao", (1.4, cy, z0 + 3.2), (0.4, 0.3, 0.5), amarelo, 0.04)
-    toro("gancho", (1.4, cy, z0 + 2.8), 0.2, 0.06, escuro, rot=(math.pi / 2, 0, 0))
+        for sy in (-1, 1):
+            bloco("montante", cxg + sx * 0.35, cyg + sy * 0.35, zb, 0.14, 0.14, hg, amarelo, 0.02)
+    for k in range(5):
+        h = zb + 0.65 + k * 1.3
+        for sy in (-1, 1):
+            cx("diagonal", (cxg, cyg + sy * 0.35, h), (0.08, 0.08, 1.35), amarelo, 0, rot=(0, (-1) ** k * 0.62, 0))
+        for sx in (-1, 1):
+            cx("diagonal", (cxg + sx * 0.35, cyg, h), (0.08, 0.08, 1.35), amarelo, 0, rot=((-1) ** k * 0.62, 0, 0))
+    zt_g = zb + hg
+    bloco("cabine", cxg + 0.55, cyg - 0.3, zt_g - 0.9, 0.8, 0.9, 0.85, escuro, 0.04)
+    caixa("cabine_vidro", (cxg + 0.96, cyg - 0.3, zt_g - 0.45), (0.05, 0.6, 0.4), vidro, 0)
+    bloco("giro", cxg, cyg, zt_g, 1.0, 1.0, 0.25, escuro, 0.03)
+    # lança para +X e contralança curta com contrapeso
+    for dy in (-0.22, 0.22):
+        caixa("lanca", (cxg + 2.4, cyg + dy, zt_g + 0.4), (7.0, 0.12, 0.3), amarelo, 0.02)
+    for k in range(9):
+        caixa("lanca_trave", (cxg - 0.95 + k * 0.85, cyg, zt_g + 0.4), (0.08, 0.5, 0.08), amarelo, 0)
+    bloco("contrapeso", cxg - 0.72, cyg, zt_g + 0.05, 0.7, 0.8, 0.7, concreto, 0.05)
+    coluna("pico", cxg, cyg, zt_g + 0.25, 0.08, 1.4, amarelo, 6, bevel=0, raio2=0.04)
+    for xe in (cxg + 5.6, cxg - 0.72):
+        dx, dz = xe - cxg, (zt_g + 0.55) - (zt_g + 1.6)
+        L = math.hypot(dx, dz)
+        cilindro("tirante", ((cxg + xe) / 2, cyg, (zt_g + 1.6 + zt_g + 0.55) / 2), 0.025, L, escuro, 4,
+                 rot=(0, math.atan2(dx, dz), 0), bevel=0)
+    # carrinho, cabo, gancho e uma peça de motor pendurada
+    hx_ = cxg + 2.7
+    bloco("carrinho", hx_, cyg, zt_g + 0.05, 0.5, 0.55, 0.25, escuro, 0.03)
+    coluna("cabo", hx_, cyg, z0 + 3.2, 0.03, zt_g - z0 - 3.15, escuro, 4, bevel=0)
+    toro("gancho", (hx_, cyg, z0 + 3.1), 0.16, 0.05, escuro, rot=(math.pi / 2, 0, 0))
+    for sx in (-1, 1):
+        cx("linga", (hx_ + sx * 0.3, cyg, z0 + 2.75), (0.03, 0.03, 0.75), escuro, 0, rot=(0, sx * 0.45, 0))
+    cx("motor", (hx_, cyg, z0 + 2.15), (1.2, 0.8, 0.6), telha, 0.06, seg=2)
+    cilindro("motor_polia", (hx_ + 0.62, cyg, z0 + 2.15), 0.22, 0.12, escuro, 10, rot=(0, math.pi / 2, 0), bevel=0)
 
     # tanque pronto saindo da fábrica, na diagonal, e chapas de aço empilhadas
     montar(lambda: tanque(verde, escuro, escuro, 0.95), -2.0, -4.0, z0, math.radians(-28))
     for k in range(4):
         cx("chapa", (4.6, -4.8, z0 + 0.08 + k * 0.16), (2.0, 1.3, 0.14), telha, 0.02, rot=(0, 0, 0.05 * k))
-    tambor(-6.2, -6.2, z0, verde, escuro)
-    tambor(-5.5, -6.3, z0, amarelo, escuro)
-    tambor(-5.9, -5.6, z0, verde, escuro)
+    tambor(-6.2, -2.4, z0, verde, escuro)
+    tambor(-5.5, -2.5, z0, amarelo, escuro)
+    tambor(-6.0, -3.1, z0, verde, escuro)
     return juntar("predio_tankfactory")
 
 
@@ -564,6 +585,14 @@ def predio_defense():
     sacos(bx + 1.6, by + 1.4, bx + 1.6, by + 3.4, zt + 0.55, saco, camadas=2)
     coluna("antena", bx - 1.6, by + 3.2, zt + 0.55, 0.04, 2.6, metal, 5, bevel=0)
     caixote(bx - 0.6, by + 2.6, zt + 0.55, 0.8, madeira, oliva)
+    # respiros e escotilha na laje
+    for (vx, vy) in ((bx - 1.5, by - 2.6), (bx + 1.4, by - 2.9)):
+        coluna("respiro", vx, vy, zt + 0.55, 0.16, 0.6, metal, 8, bevel=0)
+        coluna("respiro_chapeu", vx, vy, zt + 1.15, 0.28, 0.12, metal, 8, bevel=0, raio2=0.1)
+    cx("escotilha_laje", (bx - 1.4, by + 0.2, zt + 0.6), (0.9, 0.9, 0.1), metal, 0.03)
+    # faixas de camuflagem pintadas nas paredes
+    for (y, z, l) in ((by - 1.4, z0 + 1.1, 1.6), (by + 1.5, z0 + 2.6, 2.0), (by + 2.9, z0 + 1.0, 1.0)):
+        cx("camuflagem", (bx + bw / 2 + 0.01, y, z), (0.04, l, 0.5), oliva, 0.0, rot=(0.25, 0, 0))
 
     # casamata redonda pequena na frente (-Y), com anel de sacos
     px, py = 0.2, -6.4
@@ -649,7 +678,7 @@ def predio_command():
     # mastro treliçado (três montantes + travessas)
     mx, my = bx - 2.8, by + 1.2
     zm = zt + 2.3
-    altm = 11.6 - zm + 0.4
+    altm = 10.9 - zm
     r = 0.32
     pts = [(mx + r * math.cos(a), my + r * math.sin(a)) for a in (0.3, 0.3 + math.tau / 3, 0.3 + 2 * math.tau / 3)]
     for (px, py) in pts:
@@ -676,6 +705,11 @@ def predio_command():
         az = math.atan2(dy, dx)
         cilindro("estai", ((mx + ex) / 2, (my + ey) / 2, (ztop + zt + 0.6) / 2), 0.015, L, metal, 4,
                  rot=(0, inc, az), bevel=0)
+    # caixas de ventilação e claraboia na laje
+    for (vx, vy) in ((bx + 0.2, by - 1.2), (bx - 0.6, by - 0.9)):
+        bloco("ventilacao", vx, vy, zt + 0.6, 0.6, 0.6, 0.45, metal, 0.04)
+    bloco("claraboia", bx + 0.8, by + 0.9, zt + 0.6, 1.4, 1.0, 0.25, creme, 0.04)
+    caixa("claraboia_vidro", (bx + 0.8, by + 0.9, zt + 0.86), (1.1, 0.7, 0.04), vidro, 0)
     # antenas de chicote
     for (ax, ay, h) in ((bx + 0.6, by + 2.2, 3.2), (bx + 1.4, by + 2.4, 2.4)):
         coluna("chicote", ax, ay, zt + 0.6, 0.03, h, metal, 4, bevel=0)
@@ -707,7 +741,7 @@ def predio_command():
     cx("tripe", (-5.0, -5.0, z0 + 0.55), (0.1, 0.1, 0.5), verde, 0)
     cilindro("metralhadora", (-5.0, -5.4, z0 + 0.85), 0.07, 1.1, verde, 8, rot=(math.radians(80), 0, 0), bevel=0)
     # jipe estacionado na frente à direita e tambores de combustível
-    montar(lambda: jipe(verde, vidro, vidro, 1.0), 4.4, -4.6, z0, math.radians(-30))
+    montar(lambda: jipe(verde, vidro, vidro, 1.0), 4.3, -3.9, z0, math.radians(-30))
     tambor(6.0, -1.4, z0, verde, vidro)
     tambor(6.0, -0.7, z0, verde, vidro)
     tambor(5.4, -1.1, z0, tijolo, vidro)
