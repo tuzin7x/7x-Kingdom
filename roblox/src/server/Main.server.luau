@@ -14,6 +14,7 @@ local Store = require(script.Parent:WaitForChild("Store"))
 local Kingdom = require(script.Parent:WaitForChild("Kingdom"))
 local Badges = require(script.Parent:WaitForChild("Badges"))
 local Titles = require(script.Parent:WaitForChild("Titles"))
+local Flags = require(script.Parent:WaitForChild("Flags"))
 local Alliance = require(script.Parent:WaitForChild("Alliance"))
 local Chronicle = require(script.Parent:WaitForChild("Chronicle"))
 task.spawn(Chronicle.init)
@@ -144,6 +145,7 @@ local function onJoin(player: Player)
 	sessions[player] = { s = s, dirty = true, lastSave = os.clock(), sentWorld = -1, sentWorldAt = 0, calls = 0, callsAt = os.clock(), ready = true, lastSync = os.clock(), uid = player.UserId, chronBase = chronBase }
 	pcall(Badges.leaderstats, player, s)
 	pcall(G.setTitles, s, Titles.view())
+	pcall(G.setFlags, s, Flags.view())
 	if not Store.available then
 		G.emit(s, "Modo de teste: o progresso não está sendo salvo (DataStore desligado no Studio).", "bad")
 	end
@@ -371,6 +373,8 @@ local function sync(player: Player, sess: Session)
 	task.spawn(function()
 		Titles.refresh()
 		pcall(G.setTitles, sess.s, Titles.view())
+		Flags.refresh()
+		pcall(G.setFlags, sess.s, Flags.view())
 	end)
 	task.spawn(function()
 		if Badges.step(sess.uid, sess.s) > 0 then
@@ -383,6 +387,7 @@ end
 Alliance.init({
 	Kingdom = Kingdom,
 	Titles = Titles,
+	Flags = Flags,
 	push = push,
 	deliverLocal = deliverLocal,
 	sessionByUid = sessionByUid,
@@ -413,6 +418,20 @@ Alliance.init({
 	end,
 })
 Titles.init({
+	Kingdom = Kingdom,
+	Alliance = Alliance,
+	sessionByUid = sessionByUid,
+	allSessions = function()
+		local out = {}
+		for _, sess in sessions do
+			if sess.ready then
+				table.insert(out, sess)
+			end
+		end
+		return out
+	end,
+})
+Flags.init({
 	Kingdom = Kingdom,
 	Alliance = Alliance,
 	sessionByUid = sessionByUid,

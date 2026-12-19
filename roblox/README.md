@@ -106,6 +106,7 @@ As faixas de preço seguem as dos jogos do gênero: US$ 0,99 ≈ 80 R$, 4,99 ≈
 | Radar de Alerta | Quando outro comandante marcha contra a sua base, o radar avisa antes da chegada: sirene, contagem no topo da tela e a coluna vermelha saindo da base dele no mapa. Na base 3D, sirenes giratórias vermelhas acendem nas quatro torres e soldados sobem na muralha. Um Cessar-Fogo ativado a tempo é avisado na hora ao atacante, que encontra a base protegida e volta; se ele recua, o alerta some. Tudo passa pelo servidor |
 | A base trabalhando | Cenas 3D que só aparecem enquanto a tarefa corre: com o Hospital tratando feridos, a ambulância vai e volta do portão com a sirene acesa e padioleiros levam a maca até a porta; com pesquisa em andamento, uma bobina de Tesla solta faíscas ao lado do Centro de Pesquisa e um cientista de jaleco circula; no treino de infantaria, um pelotão corre em volta do pátio do quartel; no treino de blindados, um tanque faz o teste de pista diante da fábrica |
 | Reforços da Aliança | Na lista de membros, 🪖 **Reforçar a base** manda tropas para guarnecer a base de um aliado (vagas pela Embaixada: 3.000 + 1.500 por nível; até 3 bases ao mesmo tempo). Os reforços entram na defesa contra ataques de outros comandantes e dividem as baixas na proporção de cada um; quem mandou é avisado das perdas. Quem mandou chama de volta a qualquer hora e quem recebeu pode dispensar; o que não couber volta na hora. Na base 3D aparece um acampamento com barracas, bandeira azul da aliança e o pelotão em forma ao lado da Embaixada. O servidor confere a aliança no envio |
+| Território da Aliança | Oficiais e o líder fincam 🚩 bandeiras no mapa-múndi (QG 6, 30.000 aço + 15.000 petróleo de quem finca). Cada bandeira cobre um raio de 6 quadrados por 7 dias; bases da aliança dentro do território ganham +10% de coleta e +3% de defesa. O número de bandeiras cresce com os membros (1 a cada 5, até 6), bandeiras da mesma aliança precisam se espalhar e territórios de alianças diferentes não se encostam. No mapa 3D cada bandeira tem mastro com estandarte ao vento, sacos de areia, barraca e fogueira, e um anel brilhante no chão (azul para a sua aliança, outras cores para as rivais); o radar do painel do lugar tinge os quadrados do território. O registro é global (DataStore + aviso entre servidores) e o servidor confere cargo, lugar e custo |
 | Espionagem | Batedores (jipe com antena) revelam tropas, comandante e recursos de um alvo por 15 min. Custa ouro, no máximo 2 ao mesmo tempo; o jogador espionado recebe aviso. Sem espionar, o alvo mostra "?" |
 | Território | Capturar um Forte ou a Capital dá um bônus de território por 2 h, além de Diamantes e uma peça de equipamento |
 | Transferência de Base | Toque num lugar vazio do mapa-múndi: abre um radar 15 × 15 com o terreno e tudo o que há por perto (Fortes, nações rivais, jogadores, inimigos, recursos) e mostra o espaço que a base ocupa. Dá para levar a base inteira para lá: a primeira vez é grátis com QG abaixo de 6, depois usa o item Transferência de Base (loja) ou 1.000 diamantes. Precisa de terreno firme 5 × 5 livre e de todas as marchas em casa; o servidor confere tudo |
@@ -202,6 +203,7 @@ src/shared/Forms.luau         Formações de combate das marchas
 src/shared/Titles.luau        Títulos do Reino: leitura do cargo, bônus e regras da nomeação
 src/shared/Radar.luau         Radar de Alerta: aviso de ataques de jogadores reais, escudo a tempo e recuo
 src/shared/Reinf.luau         Reforços da Aliança: guarnição em bases de aliados, baixas divididas, volta e dispensa
+src/shared/Flags.luau         Território da Aliança: bandeiras no mapa, raio, limites e bônus de quem está dentro
 src/shared/AllyGift.luau      Presentes da Aliança (compra de um membro → caixa para todos)
 src/shared/Herald.luau        avisos do Estado-Maior para o Chat do Reino (lendário, QG 10/15/20/25, Corrida Espacial, Forte tomado)
 src/shared/Mines.luau         Sapadores: campo minado conferido no servidor (as minas ficam em s._mines, fora do que vai ao cliente)
@@ -214,6 +216,7 @@ src/server/Kingdom.luau       reino compartilhado: cartões dos jogadores, ranki
 src/server/Alliance.luau      alianças: membros, chat, ajuda, ataque em grupo, Fortes
 src/server/Chronicle.luau     Crônica da Guerra: registro global no DataStore, somado por todos os servidores
 src/server/Titles.luau        Títulos do Reino: registro global no DataStore, só o Marechal nomeia
+src/server/Flags.luau         Território da Aliança: registro global das bandeiras, só oficiais fincam e recolhem
 src/server/Badges.luau        entrega dos Emblemas (BadgeService) e placar (leaderstats)
 src/client/Main.client.luau   liga tudo no cliente
 src/client/Net.luau           recebe o estado e pede ações ao servidor
@@ -245,7 +248,7 @@ Com o [Luau](https://github.com/luau-lang/luau/releases) instalado:
 
 ```bash
 cd roblox
-luau tests/run.luau          # 1189 testes da lógica do jogo
+luau tests/run.luau          # 1209 testes da lógica do jogo
 tests/smoke/run.sh           # interface: abre todos os painéis e clica em todos os botões num Roblox simulado
 ```
 

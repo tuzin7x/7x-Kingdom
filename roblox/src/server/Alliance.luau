@@ -501,6 +501,20 @@ OPS.reinforce = function(player, sess, args)
 	return nil, { n = r.n }
 end
 
+-- Território da Aliança: bandeiras no mapa (lógica em server/Flags.luau)
+OPS.flagPlace = function(player, sess, args)
+	if not ctx or not ctx.Flags then
+		return "Indisponível"
+	end
+	return ctx.Flags.place(sess, args)
+end
+OPS.flagRemove = function(player, sess, args)
+	if not ctx or not ctx.Flags then
+		return "Indisponível"
+	end
+	return ctx.Flags.remove(sess, args)
+end
+
 -- Títulos do Reino: o Marechal nomeia ministros (lógica em server/Titles.luau)
 OPS.titleSet = function(player, sess, args)
 	if not ctx or not ctx.Titles then
@@ -1206,6 +1220,18 @@ function A.init(c)
 end
 function A.forts()
 	return forts
+end
+-- cargo de um membro e o tamanho da aliança (para as bandeiras)
+function A.memberInfo(tag: string, uid: number): (any, number)
+	local d = getDoc(tag, true)
+	if not d then
+		return nil, 0
+	end
+	local n = 0
+	for _ in d.members do
+		n += 1
+	end
+	return d.members[tostring(uid)], n
 end
 -- quem domina a Capital Central: aliança e líder (o Marechal do Reino)
 function A.capital()

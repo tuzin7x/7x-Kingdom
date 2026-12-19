@@ -305,6 +305,37 @@ ok(Titles.set(a, { title = "guerra", uid = 3 }) == nil and G.myTitle(c.s) == "gu
 ok(Titles.set(a, { title = "industria", uid = 999 }) ~= nil, "jogador desconhecido recusado")
 ok(G.saveCopy(c.s)._titles == nil, "títulos não vão para o save")
 
+-- Território da Aliança: só oficiais fincam, quem finca paga, vale para todos os servidores
+local Flags = require(scripts["Server/Flags"])
+ok(A.handle(P, a, "flagPlace", { x = 1, y = 1 }) ~= nil, "sem o módulo, a operação responde indisponível")
+local fnow = G.now()
+Flags.clock = function()
+	return fnow
+end
+Flags.init({ Kingdom = Kingdom, Alliance = A, allSessions = function()
+	local out = {}
+	for _, se in sessions do
+		table.insert(out, se)
+	end
+	return out
+end })
+local hx, hy = a.s.world.home.x, a.s.world.home.y
+a.s.b.hq.lvl = math.max(a.s.b.hq.lvl, Data.FLAG_HQ)
+b.s.b.hq.lvl = math.max(b.s.b.hq.lvl, Data.FLAG_HQ)
+a.s.res.steel, a.s.res.oil = 100000, 100000
+b.s.res.steel, b.s.res.oil = 100000, 100000
+ok(Flags.place(b, { x = hx, y = hy }) ~= nil and b.s.res.steel == 100000, "membro comum não finca bandeira")
+ok(Flags.place(c, { x = hx, y = hy }) ~= nil, "sem aliança não finca")
+local ef = Flags.place(a, { x = hx, y = hy })
+ok(ef == nil and #Flags.view() == 1 and a.s.res.steel == 100000 - Data.FLAG_COST.steel, "líder finca e paga (" .. tostring(ef) .. ")")
+ok(#G.flagList(b.s) == 1 and #G.flagList(c.s) == 1, "todos os jogadores do servidor veem a bandeira")
+ok(store.all and #store.all == 1 and store.all[1].tag == "ACO", "registro global gravado")
+ok(Flags.place(a, { x = hx + 1, y = hy }) ~= nil and a.s.res.steel == 100000 - Data.FLAG_COST.steel, "bandeira recusada devolve o material")
+ok(G.inTerritory(a.s), "a base do líder está no território")
+local fid = Flags.view()[1].id
+ok(Flags.remove(b, { id = fid }) ~= nil, "membro comum não recolhe")
+ok(Flags.remove(a, { id = fid }) == nil and #Flags.view() == 0 and #G.flagList(b.s) == 0, "oficial recolhe a bandeira")
+
 print(oks .. " ok, " .. fails .. " falhas (servidor)")
 if fails > 0 then
 	error("falhas no teste do servidor")

@@ -2462,7 +2462,7 @@ end
 function G.saveCopy(s)
 	local out = {}
 	for k, v in s do
-		if k ~= "_ev" and k ~= "_out" and k ~= "_rid" and k ~= "rank" and k ~= "kforts" and k ~= "_chron" and k ~= "_titles" then
+		if k ~= "_ev" and k ~= "_out" and k ~= "_rid" and k ~= "rank" and k ~= "kforts" and k ~= "_chron" and k ~= "_titles" and k ~= "_flags" then
 			out[k] = v
 		end
 	end
@@ -5306,5 +5306,7 @@ local Radar = if script then require(script.Parent.Radar) else require("./Radar"
 Radar(G)
 local Reinf = if script then require(script.Parent.Reinf) else require("./Reinf")
 Reinf(G)
+local Flags = if script then require(script.Parent.Flags) else require("./Flags")
+Flags(G)
 
 return G

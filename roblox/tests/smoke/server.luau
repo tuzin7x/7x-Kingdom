@@ -197,6 +197,30 @@ ALLY.reinforce = function(a)
 	end
 	return nil, { n = r.n }
 end
+-- Território da Aliança: no teste, você é oficial; o registro fica só no seu estado
+ALLY.flagPlace = function(a)
+	if not G.realAlly(s) then
+		return "Entre numa aliança de jogadores"
+	end
+	local now = G.now()
+	local list = s._flags or {}
+	local e = G.flagCheck(list, s.alliance, a.x, a.y, 10, s.world.seed, now)
+		or G.flagPay(s)
+	if e then
+		return e
+	end
+	local id = s.alliance .. ":" .. now .. ":" .. #list
+	G.setFlags(s, G.flagAdd(list, { id = id, tag = s.alliance, x = a.x, y = a.y, at = now, exp = now + Data.FLAG_DAYS * 86400, by = s.name }, now))
+	return nil, { id = id }
+end
+ALLY.flagRemove = function(a)
+	local e, nl = G.flagRemove(s._flags or {}, a.id, s.alliance, G.now())
+	if e then
+		return e
+	end
+	G.setFlags(s, nl)
+	return nil, { id = a.id }
+end
 ALLY.titleSet = function(a)
 	local v = s._titles or { list = {} }
 	if not v.marshal or v.marshal.uid ~= s.uid then

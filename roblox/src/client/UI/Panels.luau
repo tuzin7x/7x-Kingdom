@@ -1224,6 +1224,20 @@ function P.tilePanel(c, s, st, x: number, y: number)
 			dot(o.x, o.y, (o.k == "fort" or o.k == "boss") and 20 or 13, ic)
 		end
 	end
+	-- território das alianças: quadrados cobertos pelas bandeiras ficam tingidos
+	for _, f in G.flagList(s) do
+		local fr = Data.FLAG_R
+		local fc = Color3.fromHex(f.tag == s.alliance and "#3f7fd8" or "#c0392b")
+		for dy = -R, R do
+			for dx = -R, R do
+				local tx, ty = x + dx, y + dy
+				if (tx - f.x) ^ 2 + (ty - f.y) ^ 2 <= fr * fr then
+					K.new("Frame", { Position = UDim2.fromOffset(4 + (dx + R) * CS, 4 + (dy + R) * CS), Size = UDim2.fromOffset(CS, CS), BorderSizePixel = 0, BackgroundColor3 = fc, BackgroundTransparency = 0.55, ZIndex = 2 }, radar)
+				end
+			end
+		end
+		dot(f.x, f.y, 16, "🚩")
+	end
 	dot(h.x, h.y, 22, "⭐")
 	-- o lugar escolhido
 	local mark = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(4 + (R + 0.5) * CS, 4 + (R + 0.5) * CS), Size = UDim2.fromOffset(CS * 5, CS * 5), BackgroundTransparency = 1, ZIndex = 4 }, radar)
@@ -1235,6 +1249,9 @@ function P.tilePanel(c, s, st, x: number, y: number)
 	K.label(info, dist == 0 and "Sua base fica aqui." or string.format("A %d quadrados da sua base (X %d · Y %d).", dist, h.x, h.y), 15, { TextColor3 = K.C.khaki })
 	K.label(info, "⭐ sua base · 🏰 Forte · 🚩 nação rival · 🏴 jogador · 💀 inimigo · 🌾🔩🛢️🪙 recursos", 13, { TextColor3 = K.C.dim })
 	K.label(info, "O quadrado dourado mostra o espaço que a base ocupa (5 × 5).", 13, { TextColor3 = K.C.dim })
+	if P.hooks.tileFlag then
+		P.hooks.tileFlag(c, s, x, y)
+	end
 	-- transferência
 	local box = K.card(c)
 	K.label(box, "<b>🏰 Transferência de Base</b>", 17)

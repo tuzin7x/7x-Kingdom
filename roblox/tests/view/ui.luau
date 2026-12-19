@@ -697,6 +697,58 @@ local screens = {
 		Panels.cur.st.open = { [2] = true }
 		Panels.refresh()
 	end },
+	{ "territorio", function()
+		local Net = require(scripts["Client/Net"])
+		if not G.realAlly(s) then
+			Net.ally("create", { tag = "ACO", name = "Brigada de Aço" })
+		end
+		local h, now = s.world.home, G.now()
+		s.b.hq.lvl = math.max(s.b.hq.lvl, Data.FLAG_HQ)
+		G.setFlags(s, {
+			{ id = "ACO:1", tag = "ACO", x = h.x + 2, y = h.y + 1, at = now - 86400, exp = now + 5 * 86400, by = "Oficial" },
+			{ id = "BRA:1", tag = "BRA", x = h.x + 16, y = h.y - 3, at = now - 3600, exp = now + 6 * 86400, by = "Marechal_BR" },
+		})
+		push()
+		Panels.open("tile", "Mapa-múndi", Panels.tilePanel, h.x + 2, h.y + 1)
+	end },
+	{ "territorio_livre", function()
+		local Net = require(scripts["Client/Net"])
+		if not G.realAlly(s) then
+			Net.ally("create", { tag = "ACO", name = "Brigada de Aço" })
+		end
+		local h, now = s.world.home, G.now()
+		s.b.hq.lvl = math.max(s.b.hq.lvl, Data.FLAG_HQ)
+		s.res.steel, s.res.oil = math.max(s.res.steel, 60000), math.max(s.res.oil, 30000)
+		G.setFlags(s, {
+			{ id = "BRA:1", tag = "BRA", x = h.x + 30, y = h.y - 3, at = now - 3600, exp = now + 6 * 86400, by = "Marechal_BR" },
+		})
+		push()
+		for d = 8, 30 do
+			if G.walkable(s.world.seed, h.x + d, h.y + 2) and G.flagCheck(G.flagList(s), "ACO", h.x + d, h.y + 2, 10, s.world.seed, now) == nil then
+				Panels.open("tile", "Mapa-múndi", Panels.tilePanel, h.x + d, h.y + 2)
+				break
+			end
+		end
+		for _, d in Hud.root:GetDescendants() do
+			if rawget(d, "_c") == "ScrollingFrame" and d.Parent and d.Parent.Name == "Sheet" then
+				d.CanvasPosition = Vector2.new(0, 160)
+			end
+		end
+	end },
+	{ "territorio_quadro", function()
+		local Net = require(scripts["Client/Net"])
+		if not G.realAlly(s) then
+			Net.ally("create", { tag = "ACO", name = "Brigada de Aço" })
+		end
+		local h, now = s.world.home, G.now()
+		G.setFlags(s, {
+			{ id = "ACO:1", tag = "ACO", x = h.x + 2, y = h.y + 1, at = now - 86400, exp = now + 5 * 86400, by = "Oficial" },
+			{ id = "ACO:2", tag = "ACO", x = h.x + 14, y = h.y + 6, at = now - 3600, exp = now + 6 * 86400 + 7200, by = s.name },
+			{ id = "BRA:1", tag = "BRA", x = h.x + 40, y = h.y - 3, at = now - 3600, exp = now + 6 * 86400, by = "Marechal_BR" },
+		})
+		push()
+		require(scripts["Client/UI/Flags"]).open()
+	end },
 	{ "natal", function()
 		Panels.open("xmas", "Trégua de Natal", Panels.xmasPanel)
 	end },

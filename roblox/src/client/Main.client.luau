@@ -134,6 +134,7 @@ local AirUI = require(UI:WaitForChild("Air"))
 require(UI:WaitForChild("Forms"))
 local TitlesUI = require(UI:WaitForChild("Titles"))
 local ReinfUI = require(UI:WaitForChild("Reinf"))
+local FlagsUI = require(UI:WaitForChild("Flags"))
 
 -- ---------- tela de carregamento ----------
 
@@ -434,6 +435,19 @@ end
 -- Reforços da Aliança
 Hud.handlers.reinf = function()
 	ReinfUI.open()
+end
+-- Território da Aliança: quadro das bandeiras e "ver no mapa"
+Hud.handlers.flags = function()
+	FlagsUI.open()
+end
+Panels.hooks.focusTile = function(x: number, y: number)
+	Panels.close()
+	if view ~= "world" then
+		setView("world")
+	end
+	local p = World.tilePos(x, y)
+	Cam.focus(p)
+	World.ping(p)
 end
 -- Títulos do Reino: abre o Gabinete do Marechal
 Hud.handlers.titles = function()

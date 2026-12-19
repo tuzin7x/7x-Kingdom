@@ -2547,6 +2547,59 @@ do
 	ok(act and act.open, "Reforços na Central de Atividades")
 end
 
+-- Território da Aliança (bandeiras)
+do
+	local fs = G.newState("Porta-Bandeira", 7301)
+	local seed = fs.world.seed
+	local h = fs.world.home
+	local now = G.now()
+	local R = Data.FLAG_R
+	ok(G.flagCheck({}, "ACO", h.x, h.y, 1, seed, now) == nil, "primeira bandeira na base pode")
+	ok(G.flagCheck({}, "ACO", 0, 5, 1, seed, now) ~= nil and G.flagCheck({}, "ACO", 1.5, 5, 1, seed, now) ~= nil, "fora do mapa ou quebrado recusa")
+	local list = G.flagAdd({}, { id = "a1", tag = "ACO", x = h.x, y = h.y, at = now, exp = now + 3600, by = "X" }, now)
+	ok(G.flagCheck(list, "ACO", h.x + 2, h.y, 20, seed, now) ~= nil, "bandeira própria muito perto recusa")
+	ok(G.flagCheck(list, "ACO", h.x + 3, h.y + 3, 1, seed, now) ~= nil, "limite de bandeiras pelo número de membros")
+	ok(G.flagCheck(list, "BRA", h.x + 2 * R, h.y, 20, seed, now) ~= nil, "não encosta no território de outra aliança")
+	local far
+	for dx = 2 * R + 1, 2 * R + 12 do
+		if G.walkable(seed, h.x + dx, h.y) and h.x + dx <= Data.MAP then
+			far = h.x + dx
+			break
+		end
+	end
+	if far then
+		ok(G.flagCheck(list, "BRA", far, h.y, 20, seed, now) == nil, "longe o bastante, outra aliança pode")
+	end
+	ok(Data.flagMax(1) == 1 and Data.flagMax(10) == 3 and Data.flagMax(99) == 6, "bandeiras crescem com os membros")
+	-- vencidas não contam
+	local old = { { id = "v", tag = "BRA", x = h.x, y = h.y, at = now - 9e5, exp = now - 1 } }
+	ok(G.flagCheck(old, "ACO", h.x, h.y, 1, seed, now) == nil and #G.flagAdd(old, { id = "n", tag = "ACO", x = h.x, y = h.y, exp = now + 1 }, now) == 1, "bandeira vencida sai do registro")
+	-- recolher
+	local e1 = G.flagRemove(list, "a1", "BRA", now)
+	local e2, l2 = G.flagRemove(list, "a1", "ACO", now)
+	ok(e1 ~= nil and e2 == nil and #l2 == 0 and G.flagRemove(list, "zz", "ACO", now) ~= nil, "só a própria aliança recolhe a bandeira")
+	-- bônus com a base no território
+	fs.alliance = "ACO"
+	local g0, d0 = G.terr(fs, "gather"), G.terr(fs, "def")
+	G.setFlags(fs, list)
+	ok(G.inTerritory(fs) and math.abs(G.terr(fs, "gather") - g0 - Data.FLAG_BUFF.gather) < 1e-9 and math.abs(G.terr(fs, "def") - d0 - Data.FLAG_BUFF.def) < 1e-9, "base no território: bônus de coleta e defesa")
+	ok(G.flagAt(fs, h.x + R, h.y) ~= nil and G.flagAt(fs, h.x + R + 1, h.y) == nil, "o território cobre o raio")
+	fs.alliance = "BRA"
+	ok(not G.inTerritory(fs), "território de outra aliança não dá bônus")
+	fs.alliance = "ACO"
+	list[1].exp = now - 1
+	ok(not G.inTerritory(fs), "bandeira vencida não dá bônus")
+	-- material
+	fs.res.steel, fs.res.oil = 0, 0
+	fs.b.hq.lvl = Data.FLAG_HQ
+	ok(G.flagPay(fs) ~= nil, "sem material não finca")
+	fs.res.steel, fs.res.oil = Data.FLAG_COST.steel, Data.FLAG_COST.oil
+	ok(G.flagPay(fs) == nil and fs.res.steel == 0, "paga o material")
+	G.flagRefund(fs)
+	ok(fs.res.steel == Data.FLAG_COST.steel, "devolve se não gravar")
+	ok(G.saveCopy(fs)._flags == nil, "bandeiras não vão para o save")
+end
+
 -- Telégrafo Morse
 do
 	local realNow = G.now
@@ -2585,7 +2638,7 @@ do
 end
 -- avisos de recursos novos por nível do QG
 do
-	local hqs = { range = Data.RANGE_HQ, morse = Data.MORSE_HQ, airdrop = Data.AIRDROP_HQ, boss = Data.BOSS_HQ, villages = Data.VIL_HQ, parade = Data.PARADE_HQ, convoy = Data.CONVOY_HQ, chron = Data.CHRON_HQ, bonds = Data.BOND_HQ, air = Data.AIR_HQ, alliance = Data.ASSIST_HQ, reinf = Data.REINF_HQ }
+	local hqs = { range = Data.RANGE_HQ, morse = Data.MORSE_HQ, airdrop = Data.AIRDROP_HQ, boss = Data.BOSS_HQ, villages = Data.VIL_HQ, parade = Data.PARADE_HQ, convoy = Data.CONVOY_HQ, chron = Data.CHRON_HQ, bonds = Data.BOND_HQ, air = Data.AIR_HQ, alliance = Data.ASSIST_HQ, reinf = Data.REINF_HQ, flags = Data.FLAG_HQ }
 	local good = true
 	for _, u in Data.UNLOCKS do
 		local want = hqs[u.tab or u.go]

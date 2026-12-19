@@ -943,6 +943,7 @@ D.ACHIEVEMENTS = {
 	{ id = "air", name = "Ás da Aviação", text = "Bombardeios do Apoio Aéreo: %s", stat = "airStrikes", tiers = { 1, 15, 60, 200 }, gems = { 20, 60, 150, 400 } },
 	{ id = "assist", name = "Intendente", text = "Remessas enviadas a membros da aliança: %s", stat = "assistSent", tiers = { 1, 10, 50, 150 }, gems = { 20, 60, 150, 400 } },
 	{ id = "reinf", name = "Escudo Aliado", text = "Soldados enviados de reforço a aliados: %s", stat = "reinfSent", tiers = { 500, 5000, 30000, 150000 }, gems = { 20, 60, 150, 400 } },
+	{ id = "flags", name = "Desbravador", text = "Bandeiras de território fincadas: %s", stat = "flags", tiers = { 1, 5, 20, 60 }, gems = { 20, 60, 150, 400 } },
 	{ id = "radar", name = "Sentinela", text = "Ataques de outros comandantes vistos pelo radar: %s", stat = "radar", tiers = { 1, 10, 40, 120 }, gems = { 20, 50, 120, 300 } },
 	{ id = "codes", name = "Mensageiro", text = "Códigos de Resgate usados: %s", stat = "codes", tiers = { 1, 3, 6, 10 }, gems = { 10, 30, 60, 120 } },
 	{ id = "morse", name = "Telegrafista", text = "Mensagens transmitidas em Morse: %s", stat = "morse", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
@@ -1240,6 +1241,7 @@ D.UNLOCKS = {
 	{ hq = 6, ic = "✈️", name = "Apoio Aéreo", text = "Bombardeie um acampamento inimigo antes do ataque e abata parte das tropas.", go = "air" },
 	{ hq = 6, ic = "📡", name = "Radar de Alerta", text = "Veja ataques de outros comandantes a caminho e ative o Cessar-Fogo a tempo.", go = "none" },
 	{ hq = 6, ic = "🪖", name = "Reforços da Aliança", text = "Com a Embaixada, aliados mandam tropas para defender sua base (e você a deles).", go = "reinf" },
+	{ hq = 6, ic = "🚩", name = "Território da Aliança", text = "Oficiais fincam bandeiras no mapa-múndi: bases dentro do território coletam e defendem melhor.", go = "flags" },
 	{ hq = 8, ic = "🚀", name = "Corrida Espacial", text = "Lance o Sputnik e siga até a Apollo–Soyuz.", go = "space" },
 }
 
@@ -1669,6 +1671,15 @@ D.TITLES = {
 D.TITLE_BY_ID = {}
 for _, t in D.TITLES do
 	D.TITLE_BY_ID[t.id] = t
+end
+-- Território da Aliança: bandeiras no mapa-múndi
+D.FLAG_HQ = 6 -- QG de quem finca (oficial da aliança)
+D.FLAG_R = 6 -- raio do território de cada bandeira (quadrados)
+D.FLAG_DAYS = 7 -- quanto dura uma bandeira (fincar de novo renova)
+D.FLAG_COST = { steel = 30000, oil = 15000 }
+D.FLAG_BUFF = { gather = 0.10, def = 0.03 } -- para quem tem a base dentro do território da própria aliança
+function D.flagMax(members: number): number
+	return math.clamp(1 + math.floor(members / 5), 1, 6)
 end
 -- Reforços da Aliança: vagas na sua base pela Embaixada e quantas bases você reforça ao mesmo tempo
 D.REINF_HQ = 6

@@ -447,6 +447,42 @@ do
 	push()
 	frames(2)
 end
+-- Território da Aliança: bandeiras fincadas, anéis do território e estandartes ao vento
+do
+	local keepTag = s.alliance
+	s.alliance = "ACO"
+	local h, now = s.world.home, G.now()
+	local function spot(x0, y0)
+		for r = 0, 8 do
+			for dx = -r, r do
+				for dy = -r, r do
+					if G.walkable(s.world.seed, x0 + dx, y0 + dy) then
+						return x0 + dx, y0 + dy
+					end
+				end
+			end
+		end
+		return x0, y0
+	end
+	local ax, ay = spot(h.x + 3, h.y + 2)
+	local bx, by = spot(h.x + 17, h.y - 4)
+	G.setFlags(s, {
+		{ id = "ACO:1", tag = "ACO", x = ax, y = ay, at = now, exp = now + 5 * 86400, by = "Oficial" },
+		{ id = "BRA:1", tag = "BRA", x = bx, y = by, at = now, exp = now + 6 * 86400, by = "Marechal_BR" },
+	})
+	push()
+	frames(6)
+	local a3, b3 = World.tilePos(ax, ay), World.tilePos(bx, by)
+	local mid = (a3 + b3) / 2
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(mid + Vector3.new(0, 170, 190), mid)
+	dump("territorio")
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(a3 + Vector3.new(26, 20, 40), a3 + Vector3.new(0, 10, 0))
+	dump("territorio_bandeira")
+	G.setFlags(s, {})
+	s.alliance = keepTag
+	push()
+	frames(2)
+end
 -- Trem Blindado (chefão do dia) de perto
 do
 	s.b.hq.lvl = math.max(s.b.hq.lvl, G.Data.BOSS_HQ)

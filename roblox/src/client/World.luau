@@ -825,6 +825,99 @@ local function destroyView(v: View)
 	end
 end
 
+-- ---------- Território da Aliança: bandeiras fincadas e o anel do território ----------
+local fviews: { [string]: View } = {}
+local FLAG_COLORS = { "#c0392b", "#8e44ad", "#d35400", "#16a085", "#b7950b", "#6d4c41", "#c2185b" }
+local function tagColor(s, tag: string): string
+	if tag == s.alliance then
+		return "#3f7fd8"
+	end
+	local h = 0
+	for i = 1, #tag do
+		h = (h * 31 + string.byte(tag, i)) % 9973
+	end
+	return FLAG_COLORS[h % #FLAG_COLORS + 1]
+end
+local function flagView(s, f): View
+	local m = Instance.new("Model")
+	m.Name = "Bandeira_" .. tostring(f.tag)
+	local col = tagColor(s, f.tag)
+	local p = World.tilePos(f.x, f.y)
+	local R = Data.FLAG_R * WT
+	-- chão do território: disco translúcido e anel brilhante
+	local disc = B.part(m, Vector3.new(0.2, R * 2, R * 2), CFrame.new(p + Vector3.new(0, 0.32, 0)) * CFrame.Angles(0, 0, math.pi / 2), col, M.SmoothPlastic, Enum.PartType.Cylinder)
+	disc.Transparency = 0.8
+	disc.CastShadow = false
+	local segs = 36
+	for i = 0, segs - 1 do
+		local a = i / segs * math.pi * 2
+		local q = p + Vector3.new(math.cos(a), 0, math.sin(a)) * R
+		local seg = B.part(m, Vector3.new(1.2, 0.25, 2 * math.pi * R / segs * 0.7), CFrame.lookAt(q, p) * CFrame.Angles(0, math.pi / 2, 0) + Vector3.new(0, 0.4, 0), col, M.Neon)
+		seg.Transparency = 0.35
+		seg.CastShadow = false
+	end
+	-- marcos nos quatro cantos do anel
+	for i = 0, 3 do
+		local a = i / 4 * math.pi * 2 + math.pi / 4
+		local q = p + Vector3.new(math.cos(a), 0, math.sin(a)) * R
+		B.cyl(m, 0.5, 5, q.X, 0, q.Z, "#5a4a32", M.Wood)
+		local pen = B.part(m, Vector3.new(0.1, 1.4, 2), CFrame.new(q.X, 4.2, q.Z + 1), col, M.Fabric)
+		Anim.sway(pen, CFrame.new(q.X, 4.2, q.Z), 0.35, 2.8, i)
+	end
+	-- mastro grande com o estandarte da aliança, sacos de areia e uma fogueira de vigia
+	B.cyl(m, 2.6, 0.8, p.X, 0, p.Z, "#7a6a52", M.Cobblestone)
+	B.cyl(m, 0.7, 20, p.X, 0.8, p.Z, "#d8d8d8", M.Metal)
+	local knob = B.ball(m, 1.2, p.X, 21, p.Z, "#e9b949", M.Metal)
+	knob.CastShadow = false
+	local top = 17.6
+	local f1 = B.part(m, Vector3.new(0.25, 5, 4.2), CFrame.new(p.X, top, p.Z + 2.2), col, M.Fabric)
+	local f2 = B.part(m, Vector3.new(0.22, 4.7, 3.6), CFrame.new(p.X, top - 0.1, p.Z + 6), col, M.Fabric)
+	local stripe = B.part(m, Vector3.new(0.28, 1, 4.2), CFrame.new(p.X, top, p.Z + 2.2), "#f4ecd6", M.Fabric)
+	local ph = (f.x * 7 + f.y) % 6
+	Anim.sway(f1, CFrame.new(p.X, top, p.Z), 0.22, 2.2, ph)
+	Anim.sway(stripe, CFrame.new(p.X, top, p.Z), 0.22, 2.2, ph)
+	Anim.sway(f2, CFrame.new(p.X, top, p.Z), 0.4, 2.2, ph - 0.7)
+	for i = 0, 3 do
+		local a = i / 4 * math.pi * 2
+		B.sandbags(m, 3.4, p.X + math.cos(a) * 3.4, 0, p.Z + math.sin(a) * 3.4, a + math.pi / 2)
+	end
+	B.campfire(m, p.X + 6, p.Z - 4)
+	B.tent(m, p.X - 7, p.Z - 5, 0.4)
+	-- toque passa para o chão (abre o painel do lugar com o cartão do território)
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.CanQuery = false
+			d.CanTouch = false
+		end
+	end
+	m.Parent = objFolder
+	local mine = f.tag == s.alliance
+	local b, l = label(knob, "🚩 [" .. tostring(f.tag) .. "]" .. (mine and " · sua aliança" or ""), mine and "#8fc0ff" or "#ffd0c0", 6, mine and 170 or 110)
+	return { model = m, label = b, text = l, key = tostring(f.id) .. (mine and ":m" or ":o") }
+end
+local function flagsUpdate(s)
+	local seen = {}
+	for _, f in G.flagList(s) do
+		local id = tostring(f.id)
+		seen[id] = true
+		local v = fviews[id]
+		local key = id .. (f.tag == s.alliance and ":m" or ":o")
+		if v and v.key ~= key then
+			destroyView(v)
+			v = nil
+		end
+		if not v then
+			fviews[id] = flagView(s, f)
+		end
+	end
+	for id, v in fviews do
+		if not seen[id] then
+			destroyView(v)
+			fviews[id] = nil
+		end
+	end
+end
+
 function World.update(s)
 	if not s.world.objs then
 		return
@@ -871,6 +964,7 @@ function World.update(s)
 			views[id] = nil
 		end
 	end
+	flagsUpdate(s)
 	-- vilarejos
 	if s.vil then
 		local vseen = {}
