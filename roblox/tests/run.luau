@@ -530,6 +530,20 @@ do
 	ok(gems0 >= 0, "")
 end
 
+-- linha do tempo da batalha (replay)
+do
+	local r = G.battle({ troops = { inf1 = 2000, tnk1 = 500 }, hero = nil, mods = {} }, { troops = G.monsterTroops(5), mods = {} })
+	ok(#r.tl == r.rounds + 1, "uma entrada por rodada mais o início")
+	ok(r.tl[1][1] == 2500 and r.tl[#r.tl][1] <= 2500, "começa com o total e só cai")
+	local mono = true
+	for i = 2, #r.tl do
+		if r.tl[i][1] > r.tl[i - 1][1] or r.tl[i][2] > r.tl[i - 1][2] then
+			mono = false
+		end
+	end
+	ok(mono, "tropas nunca aumentam no replay")
+end
+
 -- espionagem
 do
 	local A = G.newState("Ana", 1001)

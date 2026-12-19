@@ -182,6 +182,11 @@ local screens = {
 	{ "missoes", function() H.missions() end },
 	{ "perfil", function() H.profile() end },
 	{ "pesquisa", function() H.research() end },
+	{ "batalha", function()
+		local r = G.battle({ troops = { inf1 = 2000, tnk1 = 500 }, hero = s.heroes[1], mods = {} }, { troops = G.monsterTroops(9), mods = {} })
+		Panels.replay({ tl = r.tl, win = r.win, me = s.heroes[1].id, foe = "Comboio de Suprimentos Nv 9" })
+		frames(7)
+	end },
 	{ "predio_qg", function() Panels.open("slot", "QG", Panels.slotPanel, "hq") end },
 	{ "predio_fazenda", function() Panels.open("slot", "Fazenda", Panels.slotPanel, "farm1") end },
 	{ "revelacao", function()
@@ -208,9 +213,11 @@ end
 for _, sc in screens do
 	if want(sc[1]) then
 		clean(true)
-		local old = Hud.root:FindFirstChild("Revelacao")
-		if old then
-			old:Destroy()
+		for _, nm in { "Revelacao", "Replay" } do
+			local old = Hud.root:FindFirstChild(nm)
+			if old then
+				old:Destroy()
+			end
 		end
 		local okk, err = pcall(sc[2])
 		if not okk then

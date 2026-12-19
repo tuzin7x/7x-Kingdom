@@ -942,15 +942,21 @@ function G.battle(A, D)
 	end
 	local round, log = 0, {}
 	local K = 0.11
+	-- linha do tempo para o replay: { vivos do atacante, vivos do defensor, habilidade (1 você, 2 inimigo, 3 ambos) }
+	local tl = { { math.floor(alive(sides[1]) + 0.5), math.floor(alive(sides[2]) + 0.5), 0 } }
 	while round < 40 do
 		round += 1
 		local kills = { {}, {} }
+		local skillFlag = 0
 		for si = 1, 2 do
 			local me, foe = sides[si], sides[3 - si]
 			local foeN = alive(foe)
 			if foeN > 0 then
 				local heroDef = me.sd.hero and Data.heroById(me.sd.hero.id)
 				local skill = (heroDef and round % 3 == 0) and heroDef.skill.mult or 1
+				if skill > 1 then
+					skillFlag += si
+				end
 				if skill > 1 and round <= 9 then
 					table.insert(log, (si == 1 and "Você" or "Inimigo") .. ": " .. heroDef.skill.name .. " (rodada " .. round .. ")")
 				end
@@ -974,6 +980,7 @@ function G.battle(A, D)
 				b.n = math.max(0, b.n - k)
 			end
 		end
+		table.insert(tl, { math.floor(alive(sides[1]) + 0.5), math.floor(alive(sides[2]) + 0.5), skillFlag })
 		local fa = alive(sides[1]) / math.max(1, sides[1].total0)
 		local fd = alive(sides[2]) / math.max(1, sides[2].total0)
 		if fa < 0.3 or fd < 0.3 then
@@ -1000,7 +1007,7 @@ function G.battle(A, D)
 		end
 		res[i] = { left = left, lost = lost }
 	end
-	return { win = win, rounds = round, att = res[1], def = res[2], log = log }
+	return { win = win, rounds = round, att = res[1], def = res[2], log = log, tl = tl }
 end
 
 -- ======================================================================
@@ -1412,7 +1419,7 @@ local function arrive(s, m)
 			G.addXp(s, hd, 30 * lvl)
 			emit(s, "Derrota contra " .. kind.name .. " Nv " .. lvl .. ".", "bad", "lose")
 		end
-		report(s, { title = (r.win and "Vitória" or "Derrota") .. " · " .. kind.name .. " Nv " .. lvl, win = r.win, lines = lines, loot = m.load })
+		report(s, { title = (r.win and "Vitória" or "Derrota") .. " · " .. kind.name .. " Nv " .. lvl, win = r.win, lines = lines, loot = m.load, tl = r.tl, me = m.hero, foe = kind.name .. " Nv " .. lvl })
 	elseif o.k == "pl" then
 		-- base de outro jogador (cópia pública dele: tropas, comandante, bônus e recursos saqueáveis)
 		if (o.shield or 0) > G.now() then
@@ -1455,7 +1462,7 @@ local function arrive(s, m)
 		-- avisa o defensor (o servidor entrega na caixa de entrada dele, em qualquer servidor)
 		s._out = s._out or {}
 		table.insert(s._out, { kind = "attacked", to = o.uid, from = s.uid, fromName = s.name, fromTag = s.alliance or "", win = r.win, loot = loot, lost = r.def.lost, killed = r.att.lost, at = G.now() })
-		report(s, { title = (r.win and "Vitória" or "Derrota") .. " · " .. o.name, win = r.win, lines = lines, loot = m.load })
+		report(s, { title = (r.win and "Vitória" or "Derrota") .. " · " .. o.name, win = r.win, lines = lines, loot = m.load, tl = r.tl, me = m.hero, foe = o.name, foeHero = o.hero and o.hero.id or nil })
 		s.worldVer = (s.worldVer or 0) + 1
 	elseif o.k == "ai" or o.k == "fort" then
 		local isFort = o.k == "fort"
@@ -1527,7 +1534,7 @@ local function arrive(s, m)
 		else
 			emit(s, "Seu ataque contra " .. name .. " falhou.", "bad", "lose")
 		end
-		report(s, { title = (r.win and "Vitória" or "Derrota") .. " · " .. name, win = r.win, lines = lines, loot = m.load })
+		report(s, { title = (r.win and "Vitória" or "Derrota") .. " · " .. name, win = r.win, lines = lines, loot = m.load, tl = r.tl, me = m.hero, foe = name, foeHero = enemyHero.id })
 	end
 	goBack()
 end
@@ -1624,7 +1631,7 @@ local function resolveRaid(s, inc)
 	else
 		emit(s, "Sua base repeliu o ataque de " .. inc.name .. "!", "good", "win")
 	end
-	report(s, { title = (r.win and "Defesa falhou" or "Defesa vitoriosa") .. " · " .. inc.name, win = not r.win, lines = lines, loot = {} })
+	report(s, { title = (r.win and "Defesa falhou" or "Defesa vitoriosa") .. " · " .. inc.name, win = not r.win, lines = lines, loot = {}, tl = r.tl, swap = true, me = idle and idle.id or nil, foe = inc.name })
 end
 
 -- ======================================================================

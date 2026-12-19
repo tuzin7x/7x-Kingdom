@@ -119,6 +119,12 @@ City.onCollected = function(res: string, _amt: number, pos: Vector3)
 		Hud.flyRes(res, sp)
 	end
 end
+Panels.hooks.onReplayHit = function()
+	Sfx.play("cannon")
+end
+Panels.hooks.onReplayEnd = function(win: boolean)
+	Sfx.play(win and "fanfare" or "boom")
+end
 Panels.hooks.onReveal = function(rarity: number)
 	Sfx.play(rarity >= 2 and "fanfare" or "reward")
 end

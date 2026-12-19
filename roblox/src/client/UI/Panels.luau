@@ -858,7 +858,129 @@ function P.reportsPanel(c, s)
 		if r.loot and next(r.loot) then
 			K.label(card, "Saque: " .. K.rewardText(r.loot), 13)
 		end
+		if r.tl and #r.tl > 1 then
+			K.tag("btn:replay", K.button(card, "▶ Ver batalha", "blue", function()
+				P.replay(r)
+			end))
+		end
 	end
+end
+
+-- replay animado: barras dos dois exércitos caindo rodada a rodada
+function P.replay(r)
+	local root = rootRef
+	if not root or not r.tl or #r.tl < 2 then
+		return
+	end
+	local old = root:FindFirstChild("Replay")
+	if old then
+		old:Destroy()
+	end
+	local tl = r.tl
+	local mi, fi = r.swap and 2 or 1, r.swap and 1 or 2
+	local total = { me = math.max(1, tl[1][mi]), foe = math.max(1, tl[1][fi]) }
+	local ov = K.new("TextButton", { Name = "Replay", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromHex("#0d0f0a"), BackgroundTransparency = 0.1, Text = "", AutoButtonColor = false, ZIndex = 70 }, root)
+	local roundL = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 18), Size = UDim2.fromOffset(300, 36), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 28, TextColor3 = K.C.khaki, Text = "Preparando…", ZIndex = 72 }, ov)
+	K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromOffset(80, 60), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 46, TextColor3 = K.C.gold, Text = "VS", ZIndex = 72 }, ov)
+	local function side(xs: number, heroId: string?, name: string, color: Color3, mirror: boolean)
+		local f = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(xs, 0.45), Size = UDim2.fromOffset(280, 220), BackgroundTransparency = 1, ZIndex = 71 }, ov)
+		local pic = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(96, 96), BackgroundColor3 = K.C.olive2, ZIndex = 72 }, f)
+		K.corner(pic, 12)
+		K.stroke(pic, color, 3, 0)
+		if heroId and Data.heroById(heroId) then
+			Portrait.make(pic, heroId)
+			for _, d in pic:GetDescendants() do
+				if d:IsA("GuiObject") then
+					d.ZIndex = 72 + (d.ZIndex or 1)
+				end
+			end
+		else
+			K.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "⚔️", TextSize = 48, ZIndex = 73 }, pic)
+		end
+		K.new("TextLabel", { Position = UDim2.fromOffset(0, 102), Size = UDim2.new(1, 0, 0, 24), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 17, TextColor3 = K.C.paper, Text = name, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 72 }, f)
+		local bg = K.new("Frame", { Position = UDim2.fromOffset(0, 134), Size = UDim2.new(1, 0, 0, 18), BackgroundColor3 = Color3.fromHex("#1b2015"), ZIndex = 72 }, f)
+		K.corner(bg, 6)
+		local fill = K.new("Frame", { AnchorPoint = Vector2.new(mirror and 1 or 0, 0), Position = UDim2.fromScale(mirror and 1 or 0, 0), Size = UDim2.fromScale(1, 1), BackgroundColor3 = color, ZIndex = 73 }, bg)
+		K.corner(fill, 6)
+		local cnt = K.new("TextLabel", { Position = UDim2.fromOffset(0, 156), Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 16, TextColor3 = K.C.khaki, Text = "", ZIndex = 72 }, f)
+		local fx = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(140, 60), Size = UDim2.fromOffset(200, 30), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 24, TextColor3 = Color3.fromHex("#ff8a7a"), Text = "", ZIndex = 75 }, f)
+		K.new("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 2, Transparency = 0.2 }, fx)
+		return { pic = pic, fill = fill, cnt = cnt, fx = fx }
+	end
+	local A = side(0.24, r.me, "Você", K.C.green, false)
+	local B = side(0.76, r.foeHero, tostring(r.foe or "Inimigo"), K.C.red, true)
+	local function show(sd: any, n: number, tot: number, prev: number?)
+		K.tween(sd.fill, 0.2, { Size = UDim2.fromScale(math.clamp(n / tot, 0, 1), 1) })
+		sd.cnt.Text = U.fmt(n) .. " tropas"
+		if prev and prev > n then
+			sd.fx.Text = "−" .. U.fmt(prev - n)
+			sd.fx.TextTransparency = 0
+			sd.fx.Position = UDim2.fromOffset(140, 60)
+			K.tween(sd.fx, 0.5, { Position = UDim2.fromOffset(140, 30), TextTransparency = 1 })
+			K.pop(sd.pic, 0.9, 0.2)
+		end
+	end
+	show(A, tl[1][mi], total.me)
+	show(B, tl[1][fi], total.foe)
+	local hint = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.fromOffset(300, 20), BackgroundTransparency = 1, Font = K.BODY, TextSize = 14, TextColor3 = K.C.dim, Text = "Toque para pular", ZIndex = 72 }, ov)
+	local done, skip = false, false
+	local function finish()
+		if done then
+			return
+		end
+		done = true
+		local last = tl[#tl]
+		show(A, last[mi], total.me)
+		show(B, last[fi], total.foe)
+		roundL.Text = "Rodada " .. (#tl - 1)
+		local res = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.78), Size = UDim2.fromOffset(420, 60), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 52,
+			TextColor3 = r.win and K.C.gold or Color3.fromHex("#ff8a7a"), Text = r.win and "🏆 VITÓRIA" or "💥 DERROTA", ZIndex = 74 }, ov)
+		K.new("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 2.5, Transparency = 0.2 }, res)
+		K.pop(res, 1.8, 0.45)
+		hint.Text = "Toque para fechar"
+		if P.hooks.onReplayEnd then
+			P.hooks.onReplayEnd(r.win)
+		end
+	end
+	ov.Activated:Connect(function()
+		if not done then
+			skip = true
+			finish()
+		else
+			ov:Destroy()
+		end
+	end)
+	local step = math.clamp(5 / #tl, 0.12, 0.35)
+	task.spawn(function()
+		task.wait(0.5)
+		for i = 2, #tl do
+			if skip or not ov.Parent then
+				return
+			end
+			local e, p = tl[i], tl[i - 1]
+			roundL.Text = "Rodada " .. (i - 1)
+			show(A, e[mi], total.me, p[mi])
+			show(B, e[fi], total.foe, p[fi])
+			local sk = e[3] or 0
+			local meSkill = r.swap and (sk == 2 or sk == 3) or (sk == 1 or sk == 3)
+			local foeSkill = r.swap and (sk == 1 or sk == 3) or (sk == 2 or sk == 3)
+			if meSkill then
+				A.fx.Text = "⚡ Habilidade!"
+				A.fx.TextColor3 = K.C.gold
+			end
+			if foeSkill then
+				B.fx.Text = "⚡ Habilidade!"
+				B.fx.TextColor3 = K.C.gold
+			end
+			if P.hooks.onReplayHit then
+				P.hooks.onReplayHit()
+			end
+			task.wait(step)
+			A.fx.TextColor3 = Color3.fromHex("#ff8a7a")
+			B.fx.TextColor3 = Color3.fromHex("#ff8a7a")
+		end
+		finish()
+	end)
 end
 
 function P.questsPanel(c, s)
