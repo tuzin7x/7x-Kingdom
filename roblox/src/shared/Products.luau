@@ -7,8 +7,8 @@
 --   3. Enquanto o ID for 0, a compra só funciona no Roblox Studio, em
 --      MODO DE TESTE (nada é cobrado). Em servidores reais ela fica bloqueada.
 --
--- Preços seguem as faixas que jogos do gênero usam (US$ 0,99 ≈ 80 R$,
--- 4,99 ≈ 400 R$, 9,99 ≈ 800 R$, 19,99 ≈ 1.700 R$, 49,99 ≈ 4.500 R$, 99,99 ≈ 10.000 R$).
+-- Preços seguem as faixas que jogos do gênero usam (US$ 0,99 ≈ 80 Robux,
+-- 4,99 ≈ 400 Robux, 9,99 ≈ 800 Robux, 19,99 ≈ 1.700 Robux, 49,99 ≈ 4.500 Robux, 99,99 ≈ 10.000 Robux).
 local P = {}
 
 P.PRODUCT_IDS = {
@@ -102,7 +102,7 @@ end
 
 -- ---------- Campanha do Deserto: comandante exclusivo T. E. Lawrence ----------
 -- 7 pacotes em sequência (cada um exige o anterior e um nível VIP).
--- Total: 12.180 R$ (≈ US$ 150). O 1º libera o comandante; os seguintes dão
+-- Total: 12.180 Robux (≈ US$ 150). O 1º libera o comandante; os seguintes dão
 -- insígnias dele até ★5 (máximo) e livros de XP.
 P.LAWRENCE = {
 	{ robux = 80, vip = 1, unlock = true, medals = 0, give = { gems = 100, items = { sp15 = 2, xp1 = 3 } } },

@@ -18,7 +18,7 @@ local function pct(x: number): string
 end
 
 local function price(p): string
-	return "R$ " .. U.fmt(p.robux)
+	return U.fmt(p.robux) .. " Robux"
 end
 
 local function testBanner(c, s)
@@ -34,7 +34,7 @@ local function testBanner(c, s)
 	end
 end
 
--- valor do pacote comparado a comprar Diamantes avulsos (100 💎 por R$ 80)
+-- valor do pacote comparado a comprar Diamantes avulsos (100 💎 por 80 Robux)
 local GEMS_PER_ROBUX = 100 / 80
 local function valuePct(p): number?
 	if not p.give or p.robux <= 0 then
@@ -515,7 +515,7 @@ function S.lawrenceBlock(c, s)
 		total += pk.robux
 	end
 	local hd = G.heroData(s, "lawrence")
-	K.label(c, string.format("7 pacotes em sequência · total R$ %s · cada um exige o anterior e um nível VIP. Com os 7, Lawrence chega a ★5 (máximo).%s",
+	K.label(c, string.format("7 pacotes em sequência · total %s Robux · cada um exige o anterior e um nível VIP. Com os 7, Lawrence chega a ★5 (máximo).%s",
 		U.fmt(total), hd and (" Você tem: Nv " .. hd.lvl .. " · " .. string.rep("★", hd.stars) .. " · " .. hd.medals .. " insígnias") or ""), 13)
 	for i in Products.LAWRENCE do
 		local p = Products.byKey["law_" .. i]

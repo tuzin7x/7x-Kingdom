@@ -142,6 +142,8 @@ local ForgeUI = require(UI:WaitForChild("Forge"))
 local MonumentUI = require(UI:WaitForChild("Monument"))
 local AntiairUI = require(UI:WaitForChild("Antiair"))
 local WorkshopUI = require(UI:WaitForChild("Workshop"))
+local SeaUI = require(UI:WaitForChild("SeaHunt"))
+local Sea = require(script.Parent:WaitForChild("Sea"))
 
 -- ---------- tela de carregamento ----------
 
@@ -462,6 +464,19 @@ end
 -- Monumento da Vitória
 Hud.handlers.monu = function()
 	MonumentUI.open()
+end
+-- Caça aos Submarinos
+Hud.handlers.sea = function()
+	SeaUI.open()
+end
+Sea.onShot = function()
+	Sfx.play("cannon")
+end
+Sea.onHit = function()
+	Sfx.play("boom")
+end
+Sea.onSink = function()
+	Sfx.play("boom")
 end
 -- Oficina de Blindados
 Hud.handlers.ws = function()

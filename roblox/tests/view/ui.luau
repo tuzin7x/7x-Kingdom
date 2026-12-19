@@ -294,6 +294,20 @@ local screens = {
 		end
 		W.rollout(Hud.root, "m48", 10, true)
 	end },
+	{ "caca_painel", function()
+		s.b.hq.lvl = math.max(s.b.hq.lvl, 8)
+		push()
+		clean(false)
+		require(scripts["Client/UI/SeaHunt"]).open()
+	end },
+	{ "caca_jogo", function()
+		Panels.close()
+		local SH = require(scripts["Client/UI/SeaHunt"])
+		local bar = SH.overlay(function() end)
+		local g = string.rep(".", 64)
+		g = "##" .. string.sub(g, 3, 20) .. "ooxo" .. string.sub(g, 25)
+		bar.update(g, 9, 1)
+	end },
 	{ "atividades_inicio", function()
 		s.b.hq.lvl = 3
 		push()

@@ -777,6 +777,40 @@ do
 		Flak.stop()
 	end
 end
+-- Caça aos Submarinos: mar com o quadriculado, tiros na água, acertos, um navio afundado e um que escapou
+do
+	local Sea = require(scripts["Client/Sea"])
+	local hidden = G.seaLay(G.U.rng(7))
+	local grid = table.create(#hidden, ".")
+	for i = 1, #hidden do
+		local c = string.sub(hidden, i, i)
+		if c == "1" then
+			grid[i] = "#"
+		elseif c == "2" then
+			grid[i] = "s"
+		elseif c == "3" and i % 2 == 0 then
+			grid[i] = "x"
+		elseif c == "0" and i % 5 == 0 then
+			grid[i] = "o"
+		end
+	end
+	Sea.render(table.concat(grid))
+	local target
+	for i = 1, #hidden do
+		if grid[i] == "." and not target then
+			target = i
+		end
+	end
+	Sea.fire(target, { hit = false })
+	frames(2)
+	workspace.CurrentCamera.CFrame = Sea.CAM
+	workspace.CurrentCamera.FieldOfView = Sea.FOV
+	dump("caca_submarinos")
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(Sea.O + Vector3.new(-26, 14, 18), Sea.O + Vector3.new(4, 3, -6))
+	workspace.CurrentCamera.FieldOfView = 50
+	dump("caca_destroier")
+	workspace.CurrentCamera.FieldOfView = 40
+end
 -- estátuas de todos os comandantes (galeria longe do mapa)
 local Figure = require(scripts["Client/Figure"])
 local gal = Instance.new("Folder")

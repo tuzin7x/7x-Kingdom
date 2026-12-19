@@ -195,7 +195,7 @@ G.grantProduct(s, "gems_100", "r1")
 ok(s.gems == gems0 + 200, "mesmo recibo não entrega duas vezes")
 G.grantProduct(s, "gems_100", "r2")
 ok(s.gems == gems0 + 300, "2ª compra normal")
-ok(s.vip.pts == 200 + 2 * 100, "VIP por Robux: 80 R$ = 100 pontos")
+ok(s.vip.pts == 200 + 2 * 100, "VIP por Robux: 80 Robux = 100 pontos")
 ok(G.canBuy(s, "hq_2") ~= nil, "oferta do QG 2 só depois de chegar ao nível")
 s.res.food, s.res.steel, s.res.oil = 1e6, 1e6, 1e6
 act(s, "build", { slot = "hq" })
@@ -226,7 +226,7 @@ for _ = 1, 5 do
 	G.starUp(s, law)
 end
 ok(law.stars == 5, "Lawrence chega a ★5 com os 7 pacotes")
-print(string.format("  Lawrence completo: %d R$ (≈ US$ %.2f)", total, total / 80 * 0.99))
+print(string.format("  Lawrence completo: %d Robux (≈ US$ %.2f)", total, total / 80 * 0.99))
 ok(total >= 11500 and total <= 12500, "Lawrence custa ~US$ 150")
 -- oferta VIP
 s.vip.pts = Data.VIP_PTS[6]
@@ -3032,6 +3032,120 @@ do
 	ok(hub and hub.open and hub.ready, "Oficina na Central de Atividades")
 end
 
+-- Caça aos Submarinos
+do
+	local SD = G.SeaData
+	local fs = G.newState("Almirantado", 7903)
+	G.tick(fs)
+	ok(act(fs, "seaNew") ~= nil, "caçada trancada antes do QG")
+	fs.b.hq.lvl = SD.SEA_HQ
+	-- a frota cabe, não se sobrepõe e não encosta
+	local good = true
+	for seed = 1, 40 do
+		local lay = G.seaLay(G.U and G.U.rng(seed) or nil)
+		local count = 0
+		for i = 1, #lay do
+			local c = string.sub(lay, i, i)
+			if c ~= "0" then
+				count += 1
+				local x, y = (i - 1) % SD.SEA_W, (i - 1) // SD.SEA_W
+				for dy = -1, 1 do
+					for dx = -1, 1 do
+						local nx, ny = x + dx, y + dy
+						if nx >= 0 and ny >= 0 and nx < SD.SEA_W and ny < SD.SEA_H then
+							local o = string.sub(lay, ny * SD.SEA_W + nx + 1, ny * SD.SEA_W + nx + 1)
+							if o ~= "0" and o ~= c then
+								good = false
+							end
+						end
+					end
+				end
+			end
+		end
+		local need = 0
+		for _, sh in SD.SEA_FLEET do
+			need += sh.len
+		end
+		if #lay ~= SD.SEA_W * SD.SEA_H or count ~= need then
+			good = false
+		end
+		for idx, sh in SD.SEA_FLEET do
+			if #G.seaShip(lay, idx) ~= sh.len then
+				good = false
+			end
+		end
+	end
+	ok(good, "frota espalhada sem sobrepor nem encostar")
+	local e, r = act(fs, "seaNew")
+	ok(e == nil and r.resumed == false and G.seaLeft(fs) == SD.SEA_DAY - 1 and #fs.sea.grid == SD.SEA_W * SD.SEA_H, "começa a caçada (" .. tostring(e) .. ")")
+	local e2, r2 = act(fs, "seaNew")
+	ok(e2 == nil and r2.resumed and G.seaLeft(fs) == SD.SEA_DAY - 1, "caçada em andamento continua sem gastar outra")
+	ok(act(fs, "seaFire", { i = 0 }) ~= nil and act(fs, "seaFire", { i = 65 }) ~= nil and act(fs, "seaFire", { i = 1.5 }) ~= nil and act(fs, "seaFire", { i = "x" }) ~= nil, "casa inválida recusa")
+	-- água e acerto conferidos contra a frota escondida
+	local hidden = fs._sea
+	local water, shipCell
+	for i = 1, #hidden do
+		if string.sub(hidden, i, i) == "0" and not water then
+			water = i
+		elseif string.sub(hidden, i, i) == "4" and not shipCell then
+			shipCell = i
+		end
+	end
+	local g0 = fs.res.gold
+	local e3, r3 = act(fs, "seaFire", { i = water })
+	ok(e3 == nil and r3.hit == false and string.sub(fs.sea.grid, water, water) == "o" and fs.res.gold == g0, "tiro na água")
+	ok(act(fs, "seaFire", { i = water }) ~= nil, "não atira duas vezes na mesma casa")
+	local e4, r4 = act(fs, "seaFire", { i = shipCell })
+	ok(e4 == nil and r4.hit and not r4.sunk and fs.res.gold == g0 + SD.SEA_GOLD * SD.SEA_HQ, "acerto dá ouro")
+	local gems0 = fs.gems
+	local rest = G.seaShip(hidden, 4)
+	local last
+	for _, j in rest do
+		if j ~= shipCell then
+			local _, rr = act(fs, "seaFire", { i = j })
+			last = rr
+		end
+	end
+	ok(last and last.sunk == 4 and #last.cells == SD.SEA_FLEET[4].len and fs.gems == gems0 + SD.SEA_SINK_GEMS and fs.sea.sunk == 1 and fs.stats.seaSunk == 1, "afunda o submarino")
+	ok(string.sub(fs.sea.grid, shipCell, shipCell) == "#", "casas do navio afundado marcadas")
+	-- afunda o resto: vitória
+	for idx in SD.SEA_FLEET do
+		if idx ~= 4 then
+			for _, j in G.seaShip(hidden, idx) do
+				local _, rr = act(fs, "seaFire", { i = j })
+				last = rr
+			end
+		end
+	end
+	ok(last and last.over == "won" and fs.sea.state == "won" and fs._sea == "" and fs.sea.best == #SD.SEA_FLEET, "frota inteira afundada vence a caçada")
+	ok(act(fs, "seaFire", { i = 2 }) ~= nil, "caçada encerrada não aceita tiro")
+	-- segunda caçada: munição acaba
+	local e5 = act(fs, "seaNew")
+	ok(e5 == nil and G.seaLeft(fs) == 0, "segunda caçada do dia")
+	local h2 = fs._sea
+	local shots = 0
+	local fin
+	for i = 1, #h2 do
+		if string.sub(h2, i, i) == "0" and shots < SD.SEA_SHOTS then
+			local _, rr = act(fs, "seaFire", { i = i })
+			fin = rr
+			shots += 1
+		end
+	end
+	ok(fin and fin.over == "lost" and fs.sea.state == "lost" and #fin.left > 0 and string.find(fs.sea.grid, "s") ~= nil, "munição acabou: mostra os navios que escaparam")
+	ok(act(fs, "seaNew") ~= nil, "acabaram as caçadas de hoje")
+	adv(86400)
+	ok(G.seaLeft(fs) == SD.SEA_DAY, "dia novo, caçadas novas")
+	ok(jsonSafe(G.saveCopy(fs), "s"), "caçada grava no DataStore")
+	local hub
+	for _, h in G.activities(fs) do
+		if h.id == "sea" then
+			hub = h
+		end
+	end
+	ok(hub and hub.open and hub.ready, "Caça aos Submarinos na Central de Atividades")
+end
+
 -- Telégrafo Morse
 do
 	local realNow = G.now
@@ -3070,7 +3184,7 @@ do
 end
 -- avisos de recursos novos por nível do QG
 do
-	local hqs = { range = Data.RANGE_HQ, morse = Data.MORSE_HQ, airdrop = Data.AIRDROP_HQ, boss = Data.BOSS_HQ, villages = Data.VIL_HQ, parade = Data.PARADE_HQ, convoy = Data.CONVOY_HQ, chron = Data.CHRON_HQ, bonds = Data.BOND_HQ, air = Data.AIR_HQ, alliance = Data.ASSIST_HQ, reinf = Data.REINF_HQ, flags = Data.FLAG_HQ, treasure = Data.DIG_HQ, nwar = Data.NW_HQ, forge = Data.FORGE_HQ, monu = Data.MONU_HQ, flak = Data.FLAK_HQ, ws = AR.WS_HQ }
+	local hqs = { range = Data.RANGE_HQ, morse = Data.MORSE_HQ, airdrop = Data.AIRDROP_HQ, boss = Data.BOSS_HQ, villages = Data.VIL_HQ, parade = Data.PARADE_HQ, convoy = Data.CONVOY_HQ, chron = Data.CHRON_HQ, bonds = Data.BOND_HQ, air = Data.AIR_HQ, alliance = Data.ASSIST_HQ, reinf = Data.REINF_HQ, flags = Data.FLAG_HQ, treasure = Data.DIG_HQ, nwar = Data.NW_HQ, forge = Data.FORGE_HQ, monu = Data.MONU_HQ, flak = Data.FLAK_HQ, ws = AR.WS_HQ, sea = G.SeaData.SEA_HQ }
 	local good = true
 	for _, u in Data.UNLOCKS do
 		local want = hqs[u.tab or u.go]

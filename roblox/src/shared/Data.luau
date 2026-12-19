@@ -949,6 +949,7 @@ D.ACHIEVEMENTS = {
 	{ id = "forged", name = "Mestre Ferreiro", text = "Peças forjadas na Forja de Campanha: %s", stat = "forged", tiers = { 1, 5, 20, 60 }, gems = { 20, 60, 150, 400 } },
 	{ id = "monu", name = "Pedra Fundamental", text = "Blocos doados ao Monumento da Vitória: %s", stat = "monu", tiers = { 1, 10, 50, 150 }, gems = { 20, 60, 150, 400 } },
 	{ id = "ws", name = "Mestre Mecânico", text = "Níveis de blindados melhorados na Oficina: %s", stat = "ws", tiers = { 1, 5, 15, 40 }, gems = { 20, 60, 150, 400 } },
+	{ id = "seaSunk", name = "Caçador de Submarinos", text = "Navios inimigos afundados na Caça aos Submarinos: %s", stat = "seaSunk", tiers = { 5, 30, 120, 400 }, gems = { 20, 60, 150, 400 } },
 	{ id = "flak", name = "Ás da Antiaérea", text = "Bombardeiros derrubados na Defesa Antiaérea: %s", stat = "flak", tiers = { 10, 50, 200, 600 }, gems = { 20, 60, 150, 400 } },
 	{ id = "radar", name = "Sentinela", text = "Ataques de outros comandantes vistos pelo radar: %s", stat = "radar", tiers = { 1, 10, 40, 120 }, gems = { 20, 50, 120, 300 } },
 	{ id = "codes", name = "Mensageiro", text = "Códigos de Resgate usados: %s", stat = "codes", tiers = { 1, 3, 6, 10 }, gems = { 10, 30, 60, 120 } },
@@ -1253,6 +1254,7 @@ D.UNLOCKS = {
 	{ hq = 6, ic = "🚩", name = "Território da Aliança", text = "Oficiais fincam bandeiras no mapa-múndi: bases dentro do território coletam e defendem melhor.", go = "flags" },
 	{ hq = 6, ic = "🗽", name = "Monumento da Vitória", text = "Doe recursos para o monumento da Capital: a meta da semana de todos os servidores, com baús a cada etapa.", go = "monu" },
 	{ hq = 7, ic = "🛠️", name = "Oficina de Blindados", text = "Monte e melhore blindados históricos com Peças da linha de montagem: cada nível dá bônus a todo o exército.", go = "ws" },
+	{ hq = 6, ic = "🌊", name = "Caça aos Submarinos", text = "Duas caçadas por dia: a frota inimiga está escondida no quadriculado do mar. Toque nas casas para atirar com o destróier e afunde todos os navios.", go = "sea" },
 	{ hq = 4, ic = "✈️", name = "Defesa Antiaérea", text = "Três ondas de bombardeiros por dia: toque no céu à frente dos aviões para derrubá-los com o canhão antiaéreo.", go = "flak" },
 	{ hq = 8, ic = "🚀", name = "Corrida Espacial", text = "Lance o Sputnik e siga até a Apollo–Soyuz.", go = "space" },
 }

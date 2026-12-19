@@ -26,4 +26,6 @@ return function(G: any)
 	Flak(G)
 	local Workshop = if script then require(script.Parent.Workshop) else require("./Workshop")
 	Workshop(G)
+	local Sea = if script then require(script.Parent.Sea) else require("./Sea")
+	Sea(G)
 end
