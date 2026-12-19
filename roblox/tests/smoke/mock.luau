@@ -549,7 +549,16 @@ function Methods:IsStudio()
 	return true
 end
 function Methods:Create(obj, info, goal)
-	return { Play = function() end, Cancel = function() end, Pause = function() end, Completed = signal() }
+	assert(type(obj) == "table" and getmetatable(obj) == Inst, "TweenService:Create precisa de instância")
+	local tw = { Cancel = function() end, Pause = function() end, Completed = signal() }
+	function tw.Play()
+		-- aplica o estado final na hora (testa nomes de propriedade e o Completed)
+		for k, v in goal do
+			obj[k] = v
+		end
+		tw.Completed:Fire(Enum.PlaybackState.Completed)
+	end
+	return tw
 end
 function Methods:GetMouseLocation() return Vector2.zero end
 function Methods:GetFocusedTextBox() return nil end

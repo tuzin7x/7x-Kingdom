@@ -123,6 +123,42 @@ K.STYLES = {
 	blue = { bg = K.C.blue, fg = K.C.paper },
 	gem = { bg = Color3.fromHex("#2f6f8f"), fg = K.C.paper },
 }
+-- animações curtas de interface
+function K.tween(o: Instance, t: number, goal: { [string]: any }, style: Enum.EasingStyle?, dir: Enum.EasingDirection?): Tween
+	local tw = TweenService:Create(o, TweenInfo.new(t, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out), goal)
+	tw:Play()
+	return tw
+end
+function K.scale(o: Instance): UIScale
+	local s = o:FindFirstChildOfClass("UIScale")
+	if not s then
+		s = K.new("UIScale", { Name = "Anim" }, o)
+	end
+	return s :: UIScale
+end
+-- "salta" para o tamanho normal (abrir janela, recompensa)
+function K.pop(o: Instance, from: number?, t: number?)
+	local s = K.scale(o)
+	s.Scale = from or 0.85
+	K.tween(s, t or 0.28, { Scale = 1 }, Enum.EasingStyle.Back)
+end
+-- botão afunda ao toque e volta com mola
+local function squish(b: GuiButton)
+	b.InputBegan:Connect(function(io: InputObject)
+		local ty = io.UserInputType
+		if ty == Enum.UserInputType.MouseButton1 or ty == Enum.UserInputType.Touch then
+			K.tween(K.scale(b), 0.08, { Scale = 0.92 })
+		end
+	end)
+	b.InputEnded:Connect(function(io: InputObject)
+		local ty = io.UserInputType
+		if ty == Enum.UserInputType.MouseButton1 or ty == Enum.UserInputType.Touch then
+			K.tween(K.scale(b), 0.25, { Scale = 1 }, Enum.EasingStyle.Back)
+		end
+	end)
+end
+K.squish = squish
+
 function K.button(parent: Instance?, text: string, style: string?, onClick: (() -> ())?, props: { [string]: any }?)
 	local st = K.STYLES[style or "gold"] or K.STYLES.gold
 	local b = K.new("TextButton", {
@@ -136,6 +172,7 @@ function K.button(parent: Instance?, text: string, style: string?, onClick: (() 
 		(b :: any)[k] = v
 	end
 	if onClick then
+		squish(b)
 		local busy = false
 		b.Activated:Connect(function()
 			if busy then

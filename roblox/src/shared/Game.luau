@@ -21,9 +21,10 @@ end
 local function pick(arr)
 	return arr[math.random(1, #arr)]
 end
-local function emit(s, msg: string, kind: string?)
+-- big: faixa grande na tela ("win", "lose", "level", "vip", "capture")
+local function emit(s, msg: string, kind: string?, big: string?)
 	s._ev = s._ev or {}
-	table.insert(s._ev, { msg = msg, kind = kind or "info" })
+	table.insert(s._ev, { msg = msg, kind = kind or "info", big = big })
 end
 G.emit = emit
 
@@ -1404,10 +1405,10 @@ local function arrive(s, m)
 				s.stats.bossKills += 1
 			end
 			removeObj(s, o, true)
-			emit(s, "Vitória contra " .. kind.name .. " Nv " .. lvl .. "!", "good")
+			emit(s, "Vitória contra " .. kind.name .. " Nv " .. lvl .. "!", "good", "win")
 		else
 			G.addXp(s, hd, 30 * lvl)
-			emit(s, "Derrota contra " .. kind.name .. " Nv " .. lvl .. ".", "bad")
+			emit(s, "Derrota contra " .. kind.name .. " Nv " .. lvl .. ".", "bad", "lose")
 		end
 		report(s, { title = (r.win and "Vitória" or "Derrota") .. " · " .. kind.name .. " Nv " .. lvl, win = r.win, lines = lines, loot = m.load })
 	elseif o.k == "pl" then
@@ -1445,9 +1446,9 @@ local function arrive(s, m)
 			s.stats.pvpWins += 1
 			G.track(s, "pvp")
 			G.addXp(s, hd, 300 * o.lvl)
-			emit(s, "Você venceu a batalha contra " .. o.name .. "!", "good")
+			emit(s, "Você venceu a batalha contra " .. o.name .. "!", "good", "win")
 		else
-			emit(s, "Seu ataque contra " .. o.name .. " falhou.", "bad")
+			emit(s, "Seu ataque contra " .. o.name .. " falhou.", "bad", "lose")
 		end
 		-- avisa o defensor (o servidor entrega na caixa de entrada dele, em qualquer servidor)
 		s._out = s._out or {}
@@ -1484,7 +1485,7 @@ local function arrive(s, m)
 			G.addXp(s, hd, 600 * o.lvl)
 			s.gems += 20 * o.lvl
 			table.insert(lines, "Sua aliança domina " .. name .. ": " .. fo.buffText .. " para todos os membros")
-			emit(s, "Sua aliança capturou " .. name .. "!", "good")
+			emit(s, "Sua aliança capturou " .. name .. "!", "good", "capture")
 			s.worldVer = (s.worldVer or 0) + 1
 		elseif r.win and isFort then
 			local untilT = G.now() + Data.TERRITORY_HOURS * 3600
@@ -1501,7 +1502,7 @@ local function arrive(s, m)
 			s.gear[key] = (s.gear[key] or 0) + 1
 			table.insert(lines, "Território capturado por " .. Data.TERRITORY_HOURS .. " h: " .. fo.buffText)
 			table.insert(lines, "Tesouro: +" .. 20 * o.lvl .. " Diamantes e " .. Data.gearName(setId, slot))
-			emit(s, "Você capturou " .. name .. "! Bônus: " .. fo.buffText, "good")
+			emit(s, "Você capturou " .. name .. "! Bônus: " .. fo.buffText, "good", "capture")
 			s.worldVer = (s.worldVer or 0) + 1
 		elseif r.win then
 			local cap = 0
@@ -1520,9 +1521,9 @@ local function arrive(s, m)
 			end
 			s.stats.pvpWins += 1
 			G.addXp(s, hd, 400 * o.lvl)
-			emit(s, "Você saqueou " .. name .. "!", "good")
+			emit(s, "Você saqueou " .. name .. "!", "good", "win")
 		else
-			emit(s, "Seu ataque contra " .. name .. " falhou.", "bad")
+			emit(s, "Seu ataque contra " .. name .. " falhou.", "bad", "lose")
 		end
 		report(s, { title = (r.win and "Vitória" or "Derrota") .. " · " .. name, win = r.win, lines = lines, loot = m.load })
 	end
@@ -1617,9 +1618,9 @@ local function resolveRaid(s, inc)
 			table.insert(parts, U.fmt(g) .. " " .. Data.RES_NAME[x])
 		end
 		table.insert(lines, "Recursos saqueados: " .. table.concat(parts, ", "))
-		emit(s, inc.name .. " venceu e saqueou sua base!", "bad")
+		emit(s, inc.name .. " venceu e saqueou sua base!", "bad", "lose")
 	else
-		emit(s, "Sua base repeliu o ataque de " .. inc.name .. "!", "good")
+		emit(s, "Sua base repeliu o ataque de " .. inc.name .. "!", "good", "win")
 	end
 	report(s, { title = (r.win and "Defesa falhou" or "Defesa vitoriosa") .. " · " .. inc.name, win = not r.win, lines = lines, loot = {} })
 end
@@ -1726,9 +1727,9 @@ function G.applyInbox(s, ev)
 				table.insert(parts, U.fmt(g) .. " " .. Data.RES_NAME[x])
 			end
 			table.insert(lines, "Recursos saqueados: " .. table.concat(parts, ", "))
-			emit(s, tostring(ev.fromName) .. " atacou e saqueou sua base!", "bad")
+			emit(s, tostring(ev.fromName) .. " atacou e saqueou sua base!", "bad", "lose")
 		else
-			emit(s, "Sua base repeliu o ataque de " .. tostring(ev.fromName) .. "!", "good")
+			emit(s, "Sua base repeliu o ataque de " .. tostring(ev.fromName) .. "!", "good", "win")
 		end
 		report(s, { title = (ev.win and "Defesa falhou" or "Defesa vitoriosa") .. " · " .. tostring(ev.fromName), win = not ev.win, lines = lines, loot = {} })
 	elseif ev.kind == "mail" then
@@ -1860,7 +1861,7 @@ G.inboxHandlers.rallyResult = function(s, ev)
 	G.track(s, "rally")
 	local lines = { "Alvo: " .. tostring(ev.target), "Voltaram: " .. fmtT(back), "Feridos: " .. fmtT(wounded) .. (over > 0 and (" (" .. over .. " morreram)") or "") }
 	report(s, { title = (ev.win and "Ataque em grupo vitorioso" or "Ataque em grupo derrotado") .. " · " .. tostring(ev.target), win = ev.win == true, lines = lines, loot = {} })
-	emit(s, ev.win and ("Ataque em grupo venceu: " .. tostring(ev.target) .. "!") or "O ataque em grupo foi derrotado.", ev.win and "good" or "bad")
+	emit(s, ev.win and ("Ataque em grupo venceu: " .. tostring(ev.target) .. "!") or "O ataque em grupo foi derrotado.", ev.win and "good" or "bad", ev.win and "win" or "lose")
 end
 -- devolve tropas de ataques em grupo que nunca partiram (servidor do líder caiu, etc.)
 function G.rallyExpire(s)
@@ -1988,10 +1989,10 @@ function G.campaignFight(s, pathIdx: number, stage: number, heroId: string)
 		out.rewards = rew
 		out.xp = math.floor(80 * g ^ 1.3)
 		G.addXp(s, hd, out.xp)
-		emit(s, "Campanha: vitória em " .. path.stages[stage] .. "!", "good")
+		emit(s, "Campanha: vitória em " .. path.stages[stage] .. "!", "good", "win")
 	else
 		G.addXp(s, hd, 20 * g)
-		emit(s, "Campanha: derrota em " .. path.stages[stage] .. ". Melhore o comandante e tente de novo.", "bad")
+		emit(s, "Campanha: derrota em " .. path.stages[stage] .. ". Melhore o comandante e tente de novo.", "bad", "lose")
 	end
 	return out, nil
 end
@@ -2020,7 +2021,7 @@ local function dailyLogin(s, t: number)
 	emit(s, "Login diário (dia " .. s.login.streak .. " seguido): +" .. pts .. " pontos VIP", "good")
 	local after = G.vipLevel(s)
 	if after > before then
-		emit(s, "Você subiu para VIP " .. after .. "!", "good")
+		emit(s, "Você subiu para VIP " .. after .. "!", "good", "vip")
 	end
 end
 function G.loginGift(streak: number)
@@ -2039,7 +2040,7 @@ function G.addVip(s, pts: number)
 	s.vip.pts += pts
 	local after = G.vipLevel(s)
 	if after > before then
-		emit(s, "Você subiu para VIP " .. after .. "!", "good")
+		emit(s, "Você subiu para VIP " .. after .. "!", "good", "vip")
 	end
 end
 
@@ -2190,7 +2191,7 @@ function G.tick(s)
 			emit(s, Data.BUILDINGS[sl.type].name .. " alcançou o nível " .. q.to .. "!", "good")
 			if sl.type == "hq" then
 				s.hqAt["hq_" .. q.to] = t
-				emit(s, "QG Nv " .. q.to .. ": novos terrenos e uma nova oferta especial!", "good")
+				emit(s, "QG Nv " .. q.to .. ": novos terrenos e uma nova oferta especial!", "good", "level")
 			end
 		end
 	end

@@ -256,6 +256,10 @@ pcall(Hud.tickTimers)
 Hud.setView("world")
 Hud.setCoords(10, 20)
 Hud.toast("teste", "good")
+for _, b in { "win", "lose", "level", "vip", "capture" } do
+	Hud.banner(b, "teste de faixa " .. b)
+end
+assert(Hud.root:FindFirstChild("Banner"), "faixa não apareceu")
 
 local uniq = {}
 for _, e in errors do

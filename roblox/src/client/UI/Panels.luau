@@ -13,11 +13,11 @@ local P = {}
 P.hooks = {} :: { [string]: any } -- setView, focusObj, openShop
 P.cur = nil :: any
 
-local modal: Frame, titleL: TextLabel, body: ScrollingFrame
+local modal: Frame, titleL: TextLabel, body: ScrollingFrame, sheet: Frame
 
 function P.init(root: Frame)
 	modal = K.new("Frame", { Name = "Modal", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.45, Visible = false, ZIndex = 20, Active = true }, root) :: Frame
-	local sheet = K.new("Frame", { Name = "Sheet", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0.9, 0, 0.94, 0), BackgroundColor3 = K.C.olive, ZIndex = 21 }, modal)
+	sheet = K.new("Frame", { Name = "Sheet", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0.9, 0, 0.94, 0), BackgroundColor3 = K.C.olive, ZIndex = 21 }, modal)
 	K.new("UISizeConstraint", { MaxSize = Vector2.new(860, 2000) }, sheet)
 	K.corner(sheet, 14)
 	K.stroke(sheet, K.C.khaki, 2, 0.3)
@@ -47,6 +47,12 @@ end
 
 function P.open(name: string, title: string, fn: (Instance, any, any, ...any) -> (), ...: any)
 	P.cur = { name = name, title = title, fn = fn, args = table.pack(...), st = {} }
+	if not modal.Visible then
+		-- janela entra com fundo escurecendo e um pequeno salto
+		modal.BackgroundTransparency = 1
+		K.tween(modal, 0.2, { BackgroundTransparency = 0.45 })
+		K.pop(sheet, 0.88, 0.3)
+	end
 	modal.Visible = true
 	body.CanvasPosition = Vector2.zero
 	P.refresh()

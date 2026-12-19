@@ -31,6 +31,50 @@ local function fire(name: string, ...)
 	end
 end
 
+-- números do topo sobem/descem animados, com cor de ganho/gasto
+local shown: { [string]: number } = {}
+local counting: { [string]: any } = {}
+local chips: { [string]: Frame } = {}
+local function countTo(key: string, l: TextLabel, v: number)
+	local old = shown[key]
+	shown[key] = v
+	if old == nil or old == v then
+		l.Text = U.fmt(v)
+		return
+	end
+	local prev = counting[key]
+	if prev then
+		prev.tw:Cancel()
+		prev.nv:Destroy()
+		counting[key] = nil
+	end
+	local d = v - old
+	if math.abs(d) < math.max(2, math.abs(old) * 0.004) then
+		l.Text = U.fmt(v) -- produção normal: sem alarde
+		return
+	end
+	local nv = Instance.new("NumberValue")
+	nv.Value = old
+	nv.Changed:Connect(function(x: number)
+		l.Text = U.fmt(math.floor(x + 0.5))
+	end)
+	local tw = K.tween(nv, 0.7, { Value = v }, Enum.EasingStyle.Quart)
+	counting[key] = { tw = tw, nv = nv }
+	tw.Completed:Connect(function(state)
+		if state == Enum.PlaybackState.Completed and counting[key] and counting[key].nv == nv then
+			counting[key] = nil
+			l.Text = U.fmt(v)
+			nv:Destroy()
+		end
+	end)
+	l.TextColor3 = d > 0 and Color3.fromHex("#9be36b") or Color3.fromHex("#ff8a7a")
+	K.tween(l, 0.9, { TextColor3 = K.C.paper })
+	local c = chips[key]
+	if c and d > 0 then
+		K.pop(c, 1.12, 0.35)
+	end
+end
+
 local function chip(parent: Instance, icon: string, w: number)
 	local f = K.frame(parent, { Size = UDim2.fromOffset(w, 30), BackgroundColor3 = K.C.olive })
 	f.BackgroundTransparency = 0.1
@@ -49,6 +93,7 @@ local function navButton(parent: Instance, icon: string, text: string, onClick: 
 	local tl = K.new("TextLabel", { Position = UDim2.fromOffset(0, 32), Size = UDim2.new(1, 0, 0, 20), BackgroundTransparency = 1, Text = text, Font = K.BOLD, TextSize = 12, TextColor3 = K.C.paper }, b)
 	local dot = K.new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 4), Size = UDim2.fromOffset(12, 12), BackgroundColor3 = K.C.red, Visible = false }, b)
 	K.round(dot)
+	K.squish(b)
 	b.Activated:Connect(onClick)
 	return b, ic, tl, dot
 end
@@ -77,6 +122,7 @@ function H.init()
 	profilePower = K.new("TextLabel", { Position = UDim2.fromOffset(56, 26), Size = UDim2.new(1, -60, 0, 20), BackgroundTransparency = 1, Font = K.BODY, TextSize = 14, TextColor3 = K.C.khaki, TextXAlignment = Enum.TextXAlignment.Left }, prof)
 	vipBadge = K.new("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 6), Size = UDim2.fromOffset(52, 20), BackgroundColor3 = K.C.gold, Font = K.BOLD, TextSize = 13, TextColor3 = K.C.ink, Text = "VIP 0" }, prof)
 	K.corner(vipBadge, 6)
+	K.squish(prof)
 	prof.Activated:Connect(function()
 		fire("profile")
 	end)
@@ -85,13 +131,16 @@ function H.init()
 	local res = K.new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.fromOffset(0, 30), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1 }, root)
 	K.list(res, 4, true)
 	for _, r in Data.RES do
-		local _, l = chip(res, Data.RES_ICON[r], 88)
+		local c, l = chip(res, Data.RES_ICON[r], 88)
 		resLabels[r] = l
+		chips[r] = c
 	end
 	local gemsChip, gl = chip(res, "💎", 100)
 	resLabels.gems = gl
+	chips.gems = gemsChip
 	local plus = K.new("TextButton", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -2, 0.5, 0), Size = UDim2.fromOffset(24, 24), BackgroundColor3 = K.C.green, Text = "+", Font = K.BOLD, TextSize = 18, TextColor3 = K.C.paper }, gemsChip)
 	K.round(plus)
+	K.squish(plus)
 	plus.Activated:Connect(function()
 		fire("shop", "gems")
 	end)
@@ -106,6 +155,7 @@ function H.init()
 	K.stroke(questBox, K.C.gold, 1.5, 0.2)
 	questTitle = K.new("TextLabel", { Position = UDim2.fromOffset(10, 3), Size = UDim2.new(1, -16, 0, 18), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 15, TextColor3 = K.C.gold, TextXAlignment = Enum.TextXAlignment.Left }, questBox)
 	questText = K.new("TextLabel", { Position = UDim2.fromOffset(10, 21), Size = UDim2.new(1, -16, 0, 32), BackgroundTransparency = 1, Font = K.BODY, TextSize = 13, TextColor3 = K.C.paper, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, questBox)
+	K.squish(questBox)
 	questBox.Activated:Connect(function()
 		fire("quests")
 	end)
@@ -203,6 +253,7 @@ function H.init()
 	alertFrame = K.new("TextButton", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 44), Size = UDim2.fromOffset(330, 34), BackgroundColor3 = K.C.red, Visible = false, Text = "", AutoButtonColor = true }, root)
 	K.corner(alertFrame, 10)
 	alertText = K.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 14, TextColor3 = K.C.paper }, alertFrame)
+	K.squish(alertFrame)
 	alertFrame.Activated:Connect(function()
 		fire("items")
 	end)
@@ -224,6 +275,11 @@ function H.toast(msg: string, kind: string?)
 	}, toastsFrame)
 	K.corner(t, 8)
 	K.pad(t, 10, 6)
+	-- entra deslizando/saltando
+	t.BackgroundTransparency = 1
+	t.TextTransparency = 1
+	K.tween(t, 0.2, { BackgroundTransparency = 0, TextTransparency = 0 })
+	K.pop(t, 0.7, 0.32)
 	local kids = toastsFrame:GetChildren()
 	local labels = {}
 	for _, k in kids do
@@ -244,6 +300,63 @@ function H.toast(msg: string, kind: string?)
 			t:Destroy()
 		end
 	end)
+end
+
+-- faixa grande no centro da tela para momentos importantes (vitória, derrota, nível, VIP, captura)
+local BANNER = {
+	win = { title = "VITÓRIA", col = "#e9b949", bg = "#3b3212", icon = "🏆" },
+	lose = { title = "DERROTA", col = "#ff8a7a", bg = "#3a1512", icon = "💥" },
+	level = { title = "QG MELHORADO", col = "#9be36b", bg = "#1f3315", icon = "🏛️" },
+	vip = { title = "VIP AUMENTOU", col = "#ffd76a", bg = "#3a2c0c", icon = "👑" },
+	capture = { title = "FORTE CAPTURADO", col = "#7fd6ff", bg = "#132a3a", icon = "🚩" },
+}
+local bannerQ: { { big: string, msg: string } } = {}
+local bannerBusy = false
+H.onBanner = nil :: ((string) -> ())?
+local function showNextBanner()
+	local item = table.remove(bannerQ, 1)
+	if not item or not root then
+		bannerBusy = false
+		return
+	end
+	bannerBusy = true
+	local st = BANNER[item.big] or BANNER.win
+	local col = Color3.fromHex(st.col)
+	local f = K.new("Frame", { Name = "Banner", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.4), Size = UDim2.new(1, 0, 0, 96), BackgroundColor3 = Color3.fromHex(st.bg), BackgroundTransparency = 1, ZIndex = 60 }, root)
+	K.new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0.1), NumberSequenceKeypoint.new(0.75, 0.1), NumberSequenceKeypoint.new(1, 1) }) }, f)
+	local lineT = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.new(0, 0, 0, 3), BackgroundColor3 = col, BorderSizePixel = 0, ZIndex = 61 }, f)
+	local lineB = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.new(0, 0, 0, 3), BackgroundColor3 = col, BorderSizePixel = 0, ZIndex = 61 }, f)
+	local title = K.new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 8), Size = UDim2.new(1, 0, 0, 52), Font = K.HEAD, TextSize = 46, TextColor3 = col, Text = st.icon .. "  " .. st.title .. "  " .. st.icon, TextTransparency = 1, ZIndex = 62 }, f)
+	K.new("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 2, Transparency = 0.3 }, title)
+	local sub = K.new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 60), Size = UDim2.new(1, 0, 0, 26), Font = K.BOLD, TextSize = 17, TextColor3 = K.C.paper, Text = item.msg, TextTransparency = 1, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 62 }, f)
+	K.tween(f, 0.25, { BackgroundTransparency = 0 })
+	K.tween(lineT, 0.45, { Size = UDim2.new(0.8, 0, 0, 3) }, Enum.EasingStyle.Quart)
+	K.tween(lineB, 0.45, { Size = UDim2.new(0.8, 0, 0, 3) }, Enum.EasingStyle.Quart)
+	K.tween(title, 0.25, { TextTransparency = 0 })
+	K.pop(title, 1.6, 0.4)
+	K.tween(sub, 0.4, { TextTransparency = 0 })
+	if H.onBanner then
+		H.onBanner(item.big)
+	end
+	task.delay(2.4, function()
+		K.tween(f, 0.35, { BackgroundTransparency = 1 })
+		K.tween(title, 0.3, { TextTransparency = 1 })
+		K.tween(sub, 0.3, { TextTransparency = 1 })
+		K.tween(lineT, 0.3, { Size = UDim2.new(0, 0, 0, 3) })
+		K.tween(lineB, 0.3, { Size = UDim2.new(0, 0, 0, 3) })
+		task.wait(0.4)
+		f:Destroy()
+		showNextBanner()
+	end)
+end
+function H.banner(big: string, msg: string)
+	if #bannerQ >= 3 then
+		return -- não acumula fila infinita
+	end
+	table.insert(bannerQ, { big = big, msg = msg })
+	if not bannerBusy then
+		showNextBanner()
+	end
 end
 
 -- ---------- filas (estrutura) + timers ----------
@@ -267,6 +380,7 @@ local function rebuildQueues(s)
 			local fill = K.new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = K.C.gold }, bg)
 			K.corner(fill, 4)
 			table.insert(timers, { label = l, fill = fill, kind = q.kind, i = q.i })
+			K.squish(b)
 			b.Activated:Connect(function()
 				fire("speed", q.kind, q.i)
 			end)
@@ -321,9 +435,9 @@ function H.update(s)
 		Portrait.make(avatarBox, avatarId)
 	end
 	for _, r in Data.RES do
-		resLabels[r].Text = U.fmt(s.res[r])
+		countTo(r, resLabels[r], s.res[r])
 	end
-	resLabels.gems.Text = U.fmt(s.gems)
+	countTo("gems", resLabels.gems, s.gems)
 	-- filas: reconstrói só quando muda a estrutura
 	local key = ""
 	for _, q in G.queues(s) do

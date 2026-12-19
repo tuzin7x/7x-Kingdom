@@ -60,6 +60,9 @@ Panels.init(Hud.root)
 Guide.init()
 Net.onToast = Hud.toast
 Net.onAct = Sfx.onAct
+Hud.onBanner = function(big: string)
+	Sfx.play(big == "lose" and "boom" or "fanfare")
+end
 World.onBoom = function()
 	Sfx.play("boom")
 end
@@ -240,11 +243,17 @@ Net.on(function(s, events)
 		Panels.refresh()
 	end
 	if events then
+		local hadBig = false
 		for _, e in events do
-			Hud.toast(e.msg, e.kind)
+			if e.big then
+				hadBig = true
+				Hud.banner(e.big, e.msg)
+			else
+				Hud.toast(e.msg, e.kind)
+			end
 		end
 		local last = events[#events]
-		if last then
+		if last and not hadBig then
 			Sfx.play(last.kind == "bad" and "bad" or (last.kind == "good" and "good" or "tab"))
 		end
 	end
