@@ -39,7 +39,7 @@ AllyRE.Parent = remotes
 remotes.Parent = ReplicatedStorage
 
 -- ---------- Sessões ----------
-type Session = { s: any, dirty: boolean, lastSave: number, sentWorld: number, sentWorldAt: number, calls: number, callsAt: number, ready: boolean, lastSync: number, uid: number }
+type Session = { s: any, dirty: boolean, lastSave: number, sentWorld: number, sentWorldAt: number, calls: number, callsAt: number, ready: boolean, lastSync: number, uid: number, sentBox: string? }
 local sessions: { [Player]: Session } = {}
 
 local function sessionByUid(uid: number): (Player?, Session?)
@@ -51,11 +51,22 @@ local function sessionByUid(uid: number): (Player?, Session?)
 	return nil, nil
 end
 
+-- relatórios e correio são grandes: só vão quando mudam (o cliente guarda a última cópia)
+local function boxSig(s): string
+	local parts = { #s.reports, s.reports[1] and s.reports[1].id or 0, s.unread or 0, #s.mail }
+	for _, m in s.mail do
+		table.insert(parts, m.id .. (m.read and "r" or "") .. (m.claimed and "c" or ""))
+	end
+	return table.concat(parts, ",")
+end
 local function snapshot(sess: Session, withWorld: boolean)
 	local s = sess.s
 	local out = {}
+	local sig = boxSig(s)
+	local sendBox = withWorld or sig ~= sess.sentBox
+	sess.sentBox = sig
 	for k, v in s do
-		if k ~= "receipts" and k ~= "_ev" and k ~= "_out" and k ~= "_rid" and k ~= "world" then
+		if k ~= "receipts" and k ~= "_ev" and k ~= "_out" and k ~= "_rid" and k ~= "world" and (sendBox or (k ~= "reports" and k ~= "mail")) then
 			out[k] = v
 		end
 	end

@@ -7,6 +7,8 @@ Net.s = nil :: any -- último estado recebido
 Net.world = nil :: any -- objetos do mapa (chegam com menos frequência)
 Net.rank = nil :: any
 Net.evRank = nil :: any
+Net.reports = nil :: any -- relatórios e correio (chegam só quando mudam)
+Net.mail = nil :: any
 Net.listeners = {} :: { (any, any?) -> () }
 Net.onToast = nil :: ((string, string?) -> ())?
 Net.onAct = nil :: ((string) -> ())? -- ação aceita pelo servidor (para tocar som)
@@ -45,6 +47,17 @@ StateRE.OnClientEvent:Connect(function(snap, events)
 		Net.evRank = snap.evRank
 	else
 		snap.evRank = Net.evRank
+	end
+	-- relatórios e correio só chegam quando mudam
+	if snap.reports ~= nil then
+		Net.reports = snap.reports
+	else
+		snap.reports = Net.reports or {}
+	end
+	if snap.mail ~= nil then
+		Net.mail = snap.mail
+	else
+		snap.mail = Net.mail or {}
 	end
 	Net.s = snap
 	for _, fn in Net.listeners do
