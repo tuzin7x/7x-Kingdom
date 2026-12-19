@@ -94,6 +94,7 @@ end
 local Net = require(script.Parent:WaitForChild("Net"))
 local Cam = require(script.Parent:WaitForChild("Cam"))
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
+local Sky = require(script.Parent:WaitForChild("Sky"))
 local City = require(script.Parent:WaitForChild("City"))
 local World = require(script.Parent:WaitForChild("World"))
 local UI = script.Parent:WaitForChild("UI")
@@ -299,6 +300,7 @@ local storyShownFor = 0
 local lastIncoming = 0
 Net.on(function(s, events)
 	Sfx.apply(s.settings)
+	Sky.setEnabled(s.settings.daynight ~= false)
 	if #s.incoming > lastIncoming then
 		Sfx.play("alarm")
 	end

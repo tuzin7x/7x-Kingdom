@@ -134,7 +134,7 @@ end
 
 -- Preenche campos novos em saves antigos (nunca apaga progresso)
 function G.migrate(s)
-	s.settings = s.settings or { sound = true, music = true, tutorial = true }
+	s.settings = s.settings or { sound = true, music = true, tutorial = true, daynight = true }
 	s.storySeen = s.storySeen or 0
 	local st = s.stats or {}
 	for _, k in { "collected", "trained", "kills", "gathers", "pvpWins", "bossKills", "built", "gathered", "forts", "camp" } do
@@ -2904,7 +2904,7 @@ A.delMail = function(s, a)
 	return nil
 end
 A.setting = function(s, a)
-	if not (a.key == "sound" or a.key == "music" or a.key == "tutorial") or type(a.value) ~= "boolean" then
+	if not (a.key == "sound" or a.key == "music" or a.key == "tutorial" or a.key == "daynight") or type(a.value) ~= "boolean" then
 		return "Inválido"
 	end
 	s.settings[a.key] = a.value

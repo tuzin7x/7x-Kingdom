@@ -1454,8 +1454,8 @@ function P.profilePanel(c, s)
 	end
 	local sc = K.card(c)
 	K.h(sc, "Configurações", 17)
-	for _, opt in { { "sound", "Efeitos sonoros" }, { "music", "Música" }, { "tutorial", "Seta do tutorial" } } do
-		local on = s.settings[opt[1]]
+	for _, opt in { { "sound", "Efeitos sonoros" }, { "music", "Música" }, { "tutorial", "Seta do tutorial" }, { "daynight", "Ciclo de dia e noite" } } do
+		local on = s.settings[opt[1]] ~= false
 		K.button(sc, opt[2] .. ": " .. (on and "ligado" or "desligado"), on and "green" or "ghost", function()
 			act("setting", { key = opt[1], value = not on })
 		end)

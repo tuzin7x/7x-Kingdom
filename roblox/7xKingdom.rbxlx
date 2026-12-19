@@ -842,7 +842,7 @@ end
 
 -- Preenche campos novos em saves antigos (nunca apaga progresso)
 function G.migrate(s)
-	s.settings = s.settings or { sound = true, music = true, tutorial = true }
+	s.settings = s.settings or { sound = true, music = true, tutorial = true, daynight = true }
 	s.storySeen = s.storySeen or 0
 	local st = s.stats or {}
 	for _, k in { "collected", "trained", "kills", "gathers", "pvpWins", "bossKills", "built", "gathered", "forts", "camp" } do
@@ -3612,7 +3612,7 @@ A.delMail = function(s, a)
 	return nil
 end
 A.setting = function(s, a)
-	if not (a.key == "sound" or a.key == "music" or a.key == "tutorial") or type(a.value) ~= "boolean" then
+	if not (a.key == "sound" or a.key == "music" or a.key == "tutorial" or a.key == "daynight") or type(a.value) ~= "boolean" then
 		return "Inválido"
 	end
 	s.settings[a.key] = a.value
@@ -7886,6 +7886,7 @@ end
 local Net = require(script.Parent:WaitForChild("Net"))
 local Cam = require(script.Parent:WaitForChild("Cam"))
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
+local Sky = require(script.Parent:WaitForChild("Sky"))
 local City = require(script.Parent:WaitForChild("City"))
 local World = require(script.Parent:WaitForChild("World"))
 local UI = script.Parent:WaitForChild("UI")
@@ -8091,6 +8092,7 @@ local storyShownFor = 0
 local lastIncoming = 0
 Net.on(function(s, events)
 	Sfx.apply(s.settings)
+	Sky.setEnabled(s.settings.daynight ~= false)
 	if #s.incoming > lastIncoming then
 		Sfx.play("alarm")
 	end
@@ -8457,11 +8459,105 @@ return Sfx
 ]]></string>
           </Properties>
         </Item>
-        <Item class="Folder" referent="32">
+        <Item class="ModuleScript" referent="32">
+          <Properties>
+            <string name="Name">Sky</string>
+            <string name="Source"><![CDATA[-- 7x Kingdom — ciclo de dia e noite suave (só visual, no cliente)
+-- Dia longo, pôr do sol dourado, noite curta e azulada (ainda legível) com os postes acesos, amanhecer.
+local Lighting = game:GetService("Lighting")
+local RunService = game:GetService("RunService")
+
+local Sky = {}
+Sky.PERIOD = 16 * 60 -- segundos por dia completo
+Sky.enabled = true
+
+local DAY = { amb = Color3.new(0.38, 0.38, 0.36), out = Color3.new(0.52, 0.52, 0.5), bright = 2.6, exp = 0.1 }
+local DUSK = { amb = Color3.fromRGB(110, 92, 80), out = Color3.fromRGB(150, 118, 96), bright = 2.2, exp = 0.15 }
+local NIGHT = { amb = Color3.fromRGB(70, 82, 112), out = Color3.fromRGB(92, 108, 150), bright = 0.9, exp = 0.35 }
+
+-- etapas: { fração do ciclo onde termina, hora no fim, estilo no fim }
+local STEPS = {
+	{ 0.0, 8, DAY },
+	{ 0.64, 16, DAY },
+	{ 0.74, 17.7, DUSK }, -- sol baixo e dourado
+	{ 0.8, 19.6, NIGHT },
+	{ 0.83, 20.5, NIGHT },
+	{ 0.9, 28.8, NIGHT }, -- madrugada passa rápido (28.8 = 4h48)
+	{ 0.95, 30.4, DUSK }, -- amanhecer
+	{ 1.0, 32, DAY },
+}
+
+local function lerpStyle(a, b, k)
+	return {
+		amb = a.amb:Lerp(b.amb, k),
+		out = a.out:Lerp(b.out, k),
+		bright = a.bright + (b.bright - a.bright) * k,
+		exp = a.exp + (b.exp - a.exp) * k,
+	}
+end
+
+-- hora do dia (0 a 24) e estilo de luz para uma fração do ciclo (0 a 1)
+function Sky.at(f: number): (number, any)
+	f = f % 1
+	for i = 2, #STEPS do
+		local a, b = STEPS[i - 1], STEPS[i]
+		if f <= b[1] then
+			local k = (f - a[1]) / math.max(1e-6, b[1] - a[1])
+			local h = a[2] + (b[2] - a[2]) * k
+			return h % 24, lerpStyle(a[3], b[3], k)
+		end
+	end
+	return 8, DAY
+end
+
+-- noite = postes e janelas acesos
+function Sky.isNight(): boolean
+	local h = Lighting.ClockTime
+	return h >= 18.6 or h < 5.6
+end
+
+local function apply(h: number, st)
+	Lighting.ClockTime = h
+	Lighting.Ambient = st.amb
+	Lighting.OutdoorAmbient = st.out
+	Lighting.Brightness = st.bright
+	Lighting.ExposureCompensation = st.exp
+end
+
+function Sky.setEnabled(on: boolean)
+	if on == Sky.enabled then
+		return
+	end
+	Sky.enabled = on
+	if not on then
+		apply(14.6, DAY)
+	end
+end
+
+-- o ciclo segue o relógio do servidor, então todos veem a mesma hora
+local acc = 0
+RunService.Heartbeat:Connect(function(dt)
+	if not Sky.enabled then
+		return
+	end
+	acc += dt
+	if acc < 0.2 then
+		return
+	end
+	acc = 0
+	local h, st = Sky.at(workspace:GetServerTimeNow() / Sky.PERIOD)
+	apply(h, st)
+end)
+
+return Sky
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="Folder" referent="33">
           <Properties>
             <string name="Name">UI</string>
           </Properties>
-          <Item class="ModuleScript" referent="33">
+          <Item class="ModuleScript" referent="34">
             <Properties>
               <string name="Name">Ally</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — painel da aliança de jogadores: geral, membros, ajuda, chat e ataque em grupo
@@ -8883,7 +8979,7 @@ return A
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="34">
+          <Item class="ModuleScript" referent="35">
             <Properties>
               <string name="Name">Guide</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — tutorial: seta que mostra onde tocar para cumprir cada missão inicial
@@ -9103,7 +9199,7 @@ return Guide
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="35">
+          <Item class="ModuleScript" referent="36">
             <Properties>
               <string name="Name">Hud</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — HUD: perfil, recursos, filas, missão, atalhos (Loja, Ofertas, VIP, Campanha, Login), menu e avisos
@@ -9623,7 +9719,7 @@ return H
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="36">
+          <Item class="ModuleScript" referent="37">
             <Properties>
               <string name="Name">Kit</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — kit de interface (cores, fontes e componentes reutilizáveis)
@@ -9976,7 +10072,7 @@ return K
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="37">
+          <Item class="ModuleScript" referent="38">
             <Properties>
               <string name="Name">Missions</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — missões (principal, diárias, conquistas), correio e ranking
@@ -10227,7 +10323,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="38">
+          <Item class="ModuleScript" referent="39">
             <Properties>
               <string name="Name">Panels</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — painéis (janela central com rolagem) de todas as telas do jogo
@@ -11686,8 +11782,8 @@ function P.profilePanel(c, s)
 	end
 	local sc = K.card(c)
 	K.h(sc, "Configurações", 17)
-	for _, opt in { { "sound", "Efeitos sonoros" }, { "music", "Música" }, { "tutorial", "Seta do tutorial" } } do
-		local on = s.settings[opt[1]]
+	for _, opt in { { "sound", "Efeitos sonoros" }, { "music", "Música" }, { "tutorial", "Seta do tutorial" }, { "daynight", "Ciclo de dia e noite" } } do
+		local on = s.settings[opt[1]] ~= false
 		K.button(sc, opt[2] .. ": " .. (on and "ligado" or "desligado"), on and "green" or "ghost", function()
 			act("setting", { key = opt[1], value = not on })
 		end)
@@ -11701,7 +11797,7 @@ return P
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="39">
+          <Item class="ModuleScript" referent="40">
             <Properties>
               <string name="Name">Portrait</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — retratos estilizados dos comandantes, feitos só com Frames
@@ -11853,7 +11949,7 @@ return P
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="40">
+          <Item class="ModuleScript" referent="41">
             <Properties>
               <string name="Name">Shop</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Loja (Robux): Diamantes, Ofertas do QG, VIP 0–15 e Campanha do Deserto (Lawrence)
@@ -12092,7 +12188,7 @@ return S
             </Properties>
           </Item>
         </Item>
-        <Item class="ModuleScript" referent="41">
+        <Item class="ModuleScript" referent="42">
           <Properties>
             <string name="Name">World</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — mapa-múndi 3D (Capital Central, 4 Fortes, nações rivais, recursos, inimigos e marchas)
@@ -12882,7 +12978,7 @@ return World
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="42">
+  <Item class="Workspace" referent="43">
     <Properties>
       <string name="Name">Workspace</string>
       <float name="Gravity">196.2</float>

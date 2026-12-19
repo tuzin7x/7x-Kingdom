@@ -15,6 +15,8 @@ local function frames(n)
 	end
 end
 
+-- luz fixa de dia nas fotos (o ciclo de dia e noite é testado à parte, no fim)
+s.settings.daynight = false
 -- base desenvolvida para a foto
 local level = tonumber(SCENE_LEVEL) or 12
 for _, sl in Data.SLOTS do
@@ -51,7 +53,15 @@ local function dump(view)
 			local c = p.Color or Color3.new(0.64, 0.64, 0.64)
 			local mat = p.Material and p.Material.Name or "Plastic"
 			local shape = cl == "WedgePart" and "Wedge" or cl == "CornerWedgePart" and "CornerWedge" or (p.Shape and p.Shape.Name or "Block")
-			table.insert(parts, string.format('{"s":[%s,%s,%s],"c":[%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s],"col":%s,"m":"%s","sh":"%s","t":%s,"n":%s}',
+			local lt = ""
+			for _, k in rawget(d, "_kids") or {} do
+				local kc = rawget(k, "_c")
+				if kc == "PointLight" or kc == "SpotLight" or kc == "SurfaceLight" then
+					local kp = rawget(k, "_p")
+					lt = string.format(',"l":[%s,%s,%s]', num(kp.Range or 8), num(kp.Brightness or 1), col(kp.Color or Color3.new(1, 1, 1)))
+				end
+			end
+			table.insert(parts, string.format('{"s":[%s,%s,%s],"c":[%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s],"col":%s,"m":"%s","sh":"%s","t":%s,"n":%s' .. lt .. '}',
 				num(p.Size.X), num(p.Size.Y), num(p.Size.Z), num(x), num(y), num(z), num(r00), num(r01), num(r02), num(r10), num(r11), num(r12), num(r20), num(r21), num(r22),
 				col(c), mat, shape, num(p.Transparency or 0), (p.Material and p.Material.Name == "Neon") and "1" or "0"))
 		end
@@ -82,6 +92,15 @@ local camSave = workspace.CurrentCamera.CFrame
 workspace.CurrentCamera.CFrame = CFrame.lookAt(cc + Vector3.new(-22, 16, -22), cc + Vector3.new(4, 4, 4))
 dump("praca")
 workspace.CurrentCamera.CFrame = camSave
+-- a base de noite e no pôr do sol (ciclo de dia e noite)
+local Sky = require(scripts["Client/Sky"])
+for _, v in { { "noite", 0.86 }, { "entardecer", 0.72 } } do
+	local h, st = Sky.at(v[2])
+	local L = game:GetService("Lighting")
+	L.ClockTime, L.Ambient, L.OutdoorAmbient, L.Brightness = h, st.amb, st.out, st.bright
+	dump(v[1])
+end
+Sky.setEnabled(false)
 Hud.handlers.toggleView()
 frames(10)
 dump("world")

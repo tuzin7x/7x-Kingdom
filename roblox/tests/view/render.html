@@ -94,15 +94,39 @@ cam.matrix.set(c[3], c[4], c[5], c[0], c[6], c[7], c[8], c[1], c[9], c[10], c[11
 cam.matrixWorld.copy(cam.matrix);
 cam.matrixWorldInverse.copy(cam.matrix).invert();
 const target = new THREE.Vector3(c[0], c[1], c[2]).add(new THREE.Vector3(-c[5], -c[8], -c[11]).multiplyScalar(200));
-world.add(new THREE.HemisphereLight(0xdfefff, 0x5a5a40, 1.1));
-const sun = new THREE.DirectionalLight(0xfff1d6, 2.4);
-sun.position.copy(target).add(new THREE.Vector3(-160, 260, 120));
+// luz pela hora do dia (Lighting.ClockTime, Brightness, Ambient/OutdoorAmbient do Roblox)
+const L = S.light || { clock: 14, bright: 2.6 };
+const clock = L.clock ?? 14;
+const elev = Math.sin((clock - 6) / 12 * Math.PI); // 1 ao meio-dia, < 0 de noite
+const day = Math.max(0, Math.min(1, elev * 3 + 0.25));
+const dusk = Math.max(0, 1 - Math.abs(elev - 0.12) * 5) * (elev > -0.1 ? 1 : 0);
+const bright = (L.bright ?? 2.6) / 2.6;
+const oamb = L.oamb ? hex(L.oamb) : new THREE.Color(0.52, 0.52, 0.5);
+const skyCol = new THREE.Color('#9cc3e6').lerp(new THREE.Color('#e8a35e'), dusk * 0.6).lerp(new THREE.Color('#1a2440'), 1 - day);
+if (!clear && !q.get('sky')) { world.background = skyCol; world.fog.color = skyCol; }
+const hemiSky = new THREE.Color(0xdfefff).lerp(oamb.clone().multiplyScalar(1.6), 1 - day * 0.85);
+world.add(new THREE.HemisphereLight(hemiSky, 0x5a5a40, 1.1 * (0.45 + 0.55 * day)));
+const sunCol = new THREE.Color(0xfff1d6).lerp(new THREE.Color(0xffa95a), dusk).lerp(new THREE.Color(0x9fb4e0), 1 - day);
+const sun = new THREE.DirectionalLight(sunCol, 2.4 * bright * (0.25 + 0.75 * day));
+const az = (clock - 6) / 12 * Math.PI;
+const up = Math.max(0.25, Math.abs(elev));
+sun.position.copy(target).add(new THREE.Vector3(-Math.cos(az) * 300, up * 300, 120));
 sun.target.position.copy(target);
 sun.castShadow = true;
 sun.shadow.mapSize.set(4096, 4096);
-Object.assign(sun.shadow.camera, { left: -420, right: 420, top: 420, bottom: -420, near: 1, far: 1200 });
+Object.assign(sun.shadow.camera, { left: -420, right: 420, top: 420, bottom: -420, near: 1, far: 1400 });
 sun.shadow.bias = -0.0005;
 world.add(sun, sun.target);
+// postes e janelas: luzes pontuais (as mais perto da câmera; só aparecem de noite/entardecer)
+if (day < 0.9) {
+  const camPos = new THREE.Vector3(c[0], c[1], c[2]);
+  const lights = S.parts.filter(p => p.l).map(p => ({ p, d: camPos.distanceTo(new THREE.Vector3(p.c[0], p.c[1], p.c[2])) })).sort((a, b) => a.d - b.d).slice(0, 48);
+  for (const { p } of lights) {
+    const pl = new THREE.PointLight(hex(p.l[2]), p.l[1] * 40 * (1 - day), p.l[0] * 1.6, 1.6);
+    pl.position.set(p.c[0], p.c[1] - 0.5, p.c[2]);
+    world.add(pl);
+  }
+}
 renderer.render(world, cam);
 window.__done = true;
 </script></body></html>
