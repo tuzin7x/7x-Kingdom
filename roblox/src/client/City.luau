@@ -2,6 +2,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Data = require(Shared:WaitForChild("Data"))
 local U = require(Shared:WaitForChild("Util"))
@@ -28,6 +29,9 @@ slotsFolder.Parent = root
 
 local paradeDot: Frame? = nil -- aviso do desfile liberado (placa da tribuna)
 local updateXmas: (s: any) -> () -- definida mais abaixo (árvore de Natal)
+local updatePad: (s: any) -> () -- foguete na rampa do Centro Espacial
+local launching = false
+local spaceDot: Frame? = nil
 City.onSlot = nil :: ((string) -> ())?
 City.onCollect = nil :: ((string) -> ())?
 City.onCollected = nil :: ((string, number, Vector3) -> ())? -- recurso, quantidade, posição (ícones voando para o topo)
@@ -372,6 +376,13 @@ end
 local natShown: any = nil
 function City.update(s)
 	updateXmas(s)
+	City.lastState = s
+	if not launching then
+		updatePad(s)
+	end
+	if spaceDot then
+		spaceDot.Visible = G.spaceCheck(s) == nil
+	end
 	if paradeDot then
 		paradeDot.Visible = G.paradeReady(s) > 0 and G.sumTroops(s.troops) >= Data.PARADE_MIN
 	end
@@ -724,6 +735,246 @@ function City.parade(best: { [string]: number })
 	return total
 end
 
+-- ---------- Corrida Espacial: foguetes da plataforma ----------
+-- monta o foguete de uma etapa (pivô na base, centro do foguete). Retorna o modelo e a altura.
+local function rocketModel(parent: Instance, i: number): (Model, number)
+	local m = Instance.new("Model")
+	m.Name = "Foguete"
+	local M = Enum.Material
+	local id = Data.SPACE[i] and Data.SPACE[i].id or "sputnik"
+	local white, gray, dark = "#eeeae0", "#b9bcb4", "#2a2a2c"
+	local function stack(d: number, h: number, y: number, col: string, mat: Enum.Material?)
+		B.cyl(m, d, h, 0, y, 0, col, mat or M.SmoothPlastic)
+		return y + h
+	end
+	local function cone(d: number, h: number, y: number, col: string)
+		-- ogiva em degraus
+		local n = 4
+		for k = 0, n - 1 do
+			B.cyl(m, d * (1 - k / n), h / n, 0, y + k * h / n, 0, col, M.SmoothPlastic)
+		end
+		return y + h
+	end
+	local function fins(d: number, y: number, h: number, col: string)
+		for k = 0, 3 do
+			local a = k * math.pi / 2 + math.pi / 4
+			B.part(m, Vector3.new(0.25, h, d * 0.5), CFrame.new(math.cos(a) * d * 0.55, y + h / 2, math.sin(a) * d * 0.55) * CFrame.Angles(0, -a + math.pi / 2, 0), col, M.SmoothPlastic)
+		end
+	end
+	local function tower(y: number, h: number)
+		B.cyl(m, 0.3, h, 0, y, 0, "#c8322b", M.Metal)
+		B.cyl(m, 0.7, 0.6, 0, y + h, 0, "#c8322b", M.Metal)
+		return y + h + 0.6
+	end
+	local function r7(upper: number, top: string)
+		-- núcleo central + quatro boosters cônicos (família R-7)
+		local y = 0
+		for k = 0, 3 do
+			local a = k * math.pi / 2
+			local bx, bz = math.cos(a) * 2.3, math.sin(a) * 2.3
+			for j = 0, 3 do
+				local d = 2.4 - j * 0.45
+				B.cyl(m, d, 3.2, bx * (1 - j * 0.12), j * 3.2, bz * (1 - j * 0.12), j == 0 and gray or white, M.SmoothPlastic)
+			end
+			B.cyl(m, 1.4, 0.8, bx, -0.6, bz, dark, M.Metal)
+		end
+		y = stack(2.8, 15, 0, white)
+		B.cyl(m, 2.9, 0.5, 0, 6, 0, gray, M.Metal)
+		y = stack(1.2, 0.8, y, dark, M.Metal) -- treliça entre estágios
+		y = stack(2.6, upper, y, white)
+		if top == "sat" then
+			y = cone(2.6, 3, y, gray)
+			B.ball(m, 1.0, 0, y + 0.3, 0, "#d8d8d0", M.Metal)
+			for k = 0, 3 do
+				local a = k * math.pi / 2
+				B.part(m, Vector3.new(0.08, 0.08, 3), CFrame.new(math.cos(a) * 0.4, y, math.sin(a) * 0.4) * CFrame.Angles(math.rad(55), a, 0), "#d8d8d0", M.Metal)
+			end
+		else
+			y = stack(2.6, 3.4, y, top == "soyuz" and "#6f7a5a" or gray)
+			y = cone(2.6, 3.2, y, top == "soyuz" and "#6f7a5a" or gray)
+			y = tower(y, 3)
+		end
+		return y
+	end
+	local H = 0
+	if id == "sputnik" then
+		H = r7(4, "sat")
+	elseif id == "vostok" then
+		H = r7(6, "vostok")
+	elseif id == "voskhod" then
+		H = r7(8, "vostok")
+	elseif id == "soyuz" then
+		H = r7(9, "soyuz")
+	elseif id == "explorer" then
+		-- Jupiter-C: corpo fino branco com faixas pretas e estágios superiores
+		local y = stack(2.4, 16, 0, white)
+		for _, by in { 2, 7, 12 } do
+			B.cyl(m, 2.45, 1.2, 0, by, 0, dark)
+		end
+		fins(2.4, 0, 3, dark)
+		y = stack(1.8, 2.5, y, gray, M.Metal)
+		y = stack(1.2, 3, y, "#d8d4c8")
+		H = cone(1.2, 2.4, y, "#d8d4c8")
+	elseif id == "glenn" then
+		-- Atlas prateado + cápsula Mercury com torre de escape
+		local y = stack(3.2, 4, 0, gray, M.Metal)
+		B.cyl(m, 4.4, 2.4, 0, 0, 0, gray, M.Metal) -- saia dos motores laterais
+		y = stack(3.0, 14, y, "#d6d8d6", M.Metal)
+		B.part(m, Vector3.new(0.4, 14, 0.4), CFrame.new(1.55, 4 + 7, 0), dark, M.Metal) -- duto
+		y = stack(2.2, 1, y, gray, M.Metal)
+		y = cone(2.0, 2.6, y, dark)
+		H = tower(y, 3.2)
+	else
+		-- Saturn V: três estágios brancos com faixas pretas, aletas, módulo e torre
+		local y = 0
+		for k = 0, 4 do
+			local a = k * 2 * math.pi / 5
+			B.cyl(m, 1.4, 1.2, math.cos(a) * 1.4, -1, math.sin(a) * 1.4, dark, M.Metal)
+		end
+		y = stack(5.4, 14, 0, white)
+		for k = 0, 3 do
+			local a = k * math.pi / 2 + math.pi / 4
+			B.box(m, 2.2, 4.5, 0.5, math.cos(a) * 3.2, 0, math.sin(a) * 3.2, dark, M.SmoothPlastic, -a)
+		end
+		B.cyl(m, 5.5, 2.4, 0, 3.5, 0, dark)
+		y = stack(5.4, 1.2, y, gray, M.Metal)
+		y = stack(5.4, 9, y, white)
+		B.cyl(m, 5.5, 1.2, 0, y - 1.5, 0, dark)
+		y = stack(4.0, 1.2, y, gray, M.Metal)
+		y = stack(4.0, 6, y, white)
+		B.cyl(m, 4.05, 2, 0, y - 6, 0, dark)
+		y = stack(3.2, 3, y, "#c8c8c0", M.Metal)
+		y = cone(3.2, 2.6, y, "#e4e4dc")
+		H = tower(y, 3.6)
+		-- bandeira pintada no primeiro estágio
+		local flag = B.part(m, Vector3.new(1.4, 0.9, 0.1), CFrame.new(0, 17.5, -2.72), "#f2efe6", M.SmoothPlastic)
+		flag.Name = "Pintura"
+		B.part(m, Vector3.new(0.6, 0.45, 0.12), CFrame.new(-0.4, 17.73, -2.73), "#2b3d80", M.SmoothPlastic)
+		B.part(m, Vector3.new(1.4, 0.12, 0.12), CFrame.new(0, 17.25, -2.73), "#c8322b", M.SmoothPlastic)
+	end
+	m.WorldPivot = CFrame.new()
+	m.Parent = parent
+	return m, H
+end
+City.rocketModel = rocketModel
+local padRocket: Model? = nil
+local padStage = -1
+updatePad = function(s)
+	local n = #Data.SPACE
+	local stage = s.space and s.space.stage or 0
+	local show = math.min(stage + 1, n)
+	if show == padStage and padRocket and padRocket.Parent then
+		return
+	end
+	padStage = show
+	if padRocket then
+		padRocket:Destroy()
+	end
+	local holder = Instance.new("Model")
+	holder.Name = "FogueteNaRampa"
+	rocketModel(holder, show)
+	holder.WorldPivot = CFrame.new()
+	holder:PivotTo(CFrame.new(Scene.SPACE + Vector3.new(0, 1.8, 0)))
+	holder.Parent = root
+	padRocket = holder
+end
+-- decolagem: some o foguete da rampa, um igual sobe com chama e fumaça, depois a rampa recebe o próximo
+function City.launch(i: number)
+	if launching then
+		return 0
+	end
+	launching = true
+	local M = Enum.Material
+	if padRocket then
+		padRocket:Destroy()
+		padRocket = nil
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "Lancamento"
+	folder.Parent = root
+	local holder = Instance.new("Model")
+	holder.Name = "FogueteSubindo"
+	local _, H = rocketModel(holder, i)
+	local id = Data.SPACE[i] and Data.SPACE[i].id or ""
+	local fw = id == "apollo11" and 5 or ((id == "explorer" or id == "glenn") and 2.6 or 4.2)
+	local up = CFrame.Angles(0, 0, math.pi / 2) -- cilindro em pé
+	-- chama: cilindros de neon sob os motores (o de fora laranja, o miolo quase branco)
+	local flame = B.part(holder, Vector3.new(8, fw, fw), CFrame.new(0, -4.5, 0) * up, "#ff9a2a", M.Neon, Enum.PartType.Cylinder)
+	flame.Transparency = 0.15
+	local core = B.part(holder, Vector3.new(5, fw * 0.55, fw * 0.55), CFrame.new(0, -3, 0) * up, "#fff4c8", M.Neon, Enum.PartType.Cylinder)
+	local glow = Instance.new("PointLight")
+	glow.Color = Color3.fromHex("#ffb43a")
+	glow.Range = 40
+	glow.Brightness = 4
+	glow.Parent = core
+	local fire = Instance.new("Fire")
+	fire.Size = 10
+	fire.Heat = -25
+	fire.Parent = flame
+	local trail = Instance.new("ParticleEmitter")
+	trail.Rate = 60
+	trail.Lifetime = NumberRange.new(3, 5)
+	trail.Speed = NumberRange.new(2, 5)
+	trail.SpreadAngle = Vector2.new(15, 15)
+	trail.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2), NumberSequenceKeypoint.new(1, 9) })
+	trail.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) })
+	trail.Color = ColorSequence.new(Color3.fromHex("#dcd8d0"))
+	trail.EmissionDirection = Enum.NormalId.Bottom
+	trail.Parent = flame
+	holder.WorldPivot = CFrame.new()
+	holder.Parent = folder
+	-- nuvem de fumaça no chão da rampa
+	local base = Scene.SPACE + Vector3.new(0, 1.6, 0)
+	local cloud = Instance.new("Model")
+	cloud.Name = "Fumaca"
+	cloud.Parent = folder
+	for k = 1, 14 do
+		local a = k * 2 * math.pi / 14
+		local p = B.ball(cloud, 5 + (k % 3) * 1.5, base.X + math.cos(a) * 8, base.Y + 1.5, base.Z + math.sin(a) * 8, "#e6e2da", M.SmoothPlastic)
+		p.Transparency = 0.25
+		p.CanCollide = false
+		TweenService:Create(p, TweenInfo.new(6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Position = base + Vector3.new(math.cos(a) * 22, 3 + (k % 4), math.sin(a) * 22),
+			Size = p.Size * 2.2,
+			Transparency = 1,
+		}):Play()
+	end
+	-- subida: devagar no começo, depois acelera e inclina de leve
+	local t = 0
+	local dur = 9
+	local conn
+	conn = RunService.Heartbeat:Connect(function(dt: number)
+		t += math.min(dt, 0.1)
+		if t > dur or not holder.Parent then
+			conn:Disconnect()
+			return
+		end
+		local k = math.max(0, t - 0.8) -- motores acendem antes de soltar
+		local y = 2 * k * k + 2 * k
+		local tilt = math.min(0.35, k * k * 0.01)
+		local shake = t < 1.6 and (math.random() - 0.5) * 0.15 or 0
+		-- inclina para longe da torre de serviço
+		local cf = CFrame.new(base + Vector3.new(shake - y * tilt * 0.4, y, 0)) * CFrame.Angles(0, 0, tilt)
+		holder:PivotTo(cf)
+		local len = 8 + math.sin(t * 40) * 0.8 + math.min(14, k * 3)
+		flame.Size = Vector3.new(len, fw, fw)
+		flame.CFrame = cf * CFrame.new(0, -0.5 - len / 2, 0) * up
+		core.CFrame = cf * CFrame.new(0, -0.5 - len * 0.3, 0) * up
+	end)
+	holder:PivotTo(CFrame.new(base))
+	task.delay(dur + 1, function()
+		folder:Destroy()
+		launching = false
+		padStage = -1
+		if City.lastState then
+			updatePad(City.lastState)
+		end
+	end)
+	City.levelFx(base + Vector3.new(0, H + 6, 0), true)
+	return dur
+end
+City.lastState = nil :: any
+
 -- posição de um terreno (tutorial)
 function City.slotPos(id: string): Vector3?
 	local sl = Data.SLOT_BY_ID[id]
@@ -792,6 +1043,30 @@ do
 	ds.Parent = dot
 	dot.Parent = btn
 	paradeDot = dot
+end
+City.onSpace = nil :: (() -> ())?
+do
+	local btn = floatSign("SpaceSign", Scene.SPACE + Vector3.new(-14, 30, 0), "🚀 Espacial", "#1f3a5a", function()
+		if City.onSpace then
+			City.onSpace()
+		end
+	end)
+	local dot = Instance.new("Frame")
+	dot.Name = "Dot"
+	dot.AnchorPoint = Vector2.new(0.5, 0.5)
+	dot.Position = UDim2.new(1, -2, 0, 2)
+	dot.Size = UDim2.fromOffset(14, 14)
+	dot.BackgroundColor3 = Color3.fromHex("#e0392b")
+	dot.Visible = false
+	local dc = Instance.new("UICorner")
+	dc.CornerRadius = UDim.new(1, 0)
+	dc.Parent = dot
+	local ds = Instance.new("UIStroke")
+	ds.Color = Color3.new(1, 1, 1)
+	ds.Thickness = 1.5
+	ds.Parent = dot
+	dot.Parent = btn
+	spaceDot = dot
 end
 floatSign("MuseumSign", Scene.MUSEUM + Vector3.new(0, 22, 4), "🏛️ Museu", "#5a4a2a", function()
 	if City.onMuseum then

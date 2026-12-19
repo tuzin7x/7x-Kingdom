@@ -255,7 +255,8 @@ local function countryside(m)
 		local onRail = z > Scene.RAIL_Z[1] - 8 and z < Scene.RAIL_Z[2] + 8
 		local onArena = math.abs(x - 246) < 64 and z > Scene.AVE_Z + 4 and z < 186
 		local onMuseum = math.abs(x - 246) < 42 and z > -8 and z < Scene.AVE_Z - 3
-		if not onRoad and not inLake and not onRail and not onArena and not onMuseum then
+		local onSpace = math.abs(x - 86) < 40 and z > -80 and z < -20
+		if not onRoad and not inLake and not onRail and not onArena and not onMuseum and not onSpace then
 			B.tree(m, x, z, 6 + r() * 7, r() < 0.45)
 		end
 	end
@@ -702,6 +703,57 @@ local function tribune(root: Instance)
 	return m
 end
 
+-- Centro Espacial (ao norte da muralha): plataforma de lançamento, torre de serviço, tanques e bunker de controle
+Scene.SPACE = Vector3.new(92, 0, -50)
+local function spaceport(root: Instance)
+	local m = Instance.new("Model")
+	m.Name = "CentroEspacial"
+	m:SetAttribute("Tap", "space")
+	local c = Scene.SPACE
+	-- chão de concreto e plataforma
+	B.part(m, Vector3.new(64, 0.3, 46), CFrame.new(c.X - 6, 0.2, c.Z + 4), "#b9b4a6", M.Concrete)
+	B.cyl(m, 22, 1.2, c.X, 0.3, c.Z, "#9a968a", M.Concrete)
+	B.cyl(m, 14, 0.25, c.X, 1.5, c.Z, "#7a766c", M.Concrete)
+	-- vala das chamas
+	B.box(m, 6, 0.3, 18, c.X, 1.35, c.Z + 9, "#2a2a28", M.Concrete)
+	-- torre de serviço treliçada com braços e guindaste no topo
+	local tx, tz, H = c.X + 8, c.Z, 38
+	for _, o in { { -1.6, -1.6 }, { 1.6, -1.6 }, { -1.6, 1.6 }, { 1.6, 1.6 } } do
+		B.box(m, 0.5, H, 0.5, tx + o[1], 1.5, tz + o[2], "#c8322b", M.Metal)
+	end
+	for y = 4, H, 4 do
+		B.box(m, 3.7, 0.3, 0.3, tx, 1.5 + y, tz - 1.6, "#c8322b", M.Metal)
+		B.box(m, 3.7, 0.3, 0.3, tx, 1.5 + y, tz + 1.6, "#c8322b", M.Metal)
+		B.box(m, 0.3, 0.3, 3.7, tx - 1.6, 1.5 + y, tz, "#c8322b", M.Metal)
+		B.box(m, 0.3, 0.3, 3.7, tx + 1.6, 1.5 + y, tz, "#c8322b", M.Metal)
+		-- diagonal
+		B.part(m, Vector3.new(0.22, 5.6, 0.22), CFrame.new(tx + 1.6, 1.5 + y - 2, tz) * CFrame.Angles(math.rad(45), 0, 0), "#a82a24", M.Metal)
+	end
+	for _, y in { 12, 22, 30 } do
+		B.box(m, 5.2, 0.5, 1.2, tx - 4.2, 1.5 + y, tz, "#8a8a86", M.Metal)
+	end
+	B.box(m, 5, 0.6, 5, tx, 1.5 + H, tz, "#8a8a86", M.Metal)
+	B.box(m, 9, 0.6, 0.8, tx - 2, 2.5 + H, tz, "#e9b949", M.Metal)
+	-- tanques esféricos de combustível
+	for i, o in { { -24, -10 }, { -24, 0 }, { -24, 10 } } do
+		B.ball(m, 7, c.X + o[1], 4.5, c.Z + o[2], i == 2 and "#e8e4d8" or "#d8d4c8", M.Metal)
+		for _, a in { 0.8, 2.4, 3.9, 5.5 } do
+			B.cyl(m, 0.5, 2, c.X + o[1] + math.cos(a) * 2.4, 0.3, c.Z + o[2] + math.sin(a) * 2.4, "#6a6a66", M.Metal)
+		end
+	end
+	-- bunker de controle com janelas e antena
+	B.box(m, 14, 4, 8, c.X - 22, 0.3, c.Z + 21, "#9a968a", M.Concrete)
+	B.box(m, 15, 0.6, 9, c.X - 22, 4.3, c.Z + 21, "#7a766c", M.Concrete)
+	B.box(m, 10, 1, 0.2, c.X - 22, 2.2, c.Z + 25.1, "#20262e", M.Glass)
+	B.cyl(m, 0.3, 7, c.X - 26, 4.9, c.Z + 20, "#8a8a86", M.Metal)
+	B.ball(m, 0.8, c.X - 26, 11.9, c.Z + 20, "#d9343a", M.Neon)
+	-- holofotes da plataforma
+	B.lamp(m, c.X - 12, c.Z - 12)
+	B.lamp(m, c.X + 14, c.Z + 12)
+	m.Parent = root
+	return m
+end
+
 function Scene.build(root: Instance)
 	local m = Instance.new("Model")
 	m.Name = "Cenario"
@@ -716,6 +768,7 @@ function Scene.build(root: Instance)
 	stadium(root)
 	museum(root)
 	tribune(root)
+	spaceport(root)
 	return m
 end
 

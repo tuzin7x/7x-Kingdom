@@ -562,6 +562,13 @@ local screens = {
 			end
 		end
 	end },
+	{ "espacial", function()
+		s.b.hq.lvl = 12
+		s.space.stage = 2
+		s.res.steel, s.res.oil, s.res.gold = 90000, 30000, 9000
+		push()
+		Panels.open("space", "Corrida Espacial", Panels.spacePanel)
+	end },
 	{ "desfile", function()
 		Panels.open("parade", "Desfile Militar", Panels.paradePanel)
 	end },

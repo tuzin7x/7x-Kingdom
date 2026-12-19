@@ -989,6 +989,26 @@ D.NEWS_BONUS = { gems = 5 }
 D.NEWS_STREAK = 7 -- 7 dias seguidos lendo: baú de bônus
 D.NEWS_STREAK_REW = { gems = 50, items = { sp60 = 2 } }
 
+-- ---------- Corrida Espacial (projeto de longo prazo na base, a partir do QG 8) ----------
+-- cada marco real é um lançamento: custa recursos, pede um QG mínimo e dá bônus permanente
+D.SPACE = {
+	{ id = "sputnik", name = "Sputnik 1", y = "1957", side = "su", hq = 8, cost = { steel = 12000, oil = 6000, gold = 700 }, gems = 100, bonus = { prod = 0.02 },
+		x = "Em 4 de outubro de 1957, a União Soviética pôs em órbita o Sputnik 1, o primeiro satélite artificial. A esfera de metal de 58 cm transmitia um bipe que radioamadores do mundo todo podiam ouvir." },
+	{ id = "explorer", name = "Explorer 1", y = "1958", side = "us", hq = 10, cost = { steel = 30000, oil = 15000, gold = 1800 }, gems = 150, bonus = { gather = 0.03 },
+		x = "Em 31 de janeiro de 1958, os Estados Unidos lançaram o Explorer 1, seu primeiro satélite. Os instrumentos dele ajudaram a descobrir os cinturões de radiação de Van Allen, em volta da Terra." },
+	{ id = "vostok", name = "Vostok 1", y = "1961", side = "su", hq = 12, cost = { steel = 80000, oil = 40000, gold = 4500 }, gems = 200, bonus = { march = 0.03 },
+		x = "Em 12 de abril de 1961, o soviético Yuri Gagarin se tornou o primeiro ser humano no espaço, dando uma volta completa na Terra em 108 minutos." },
+	{ id = "glenn", name = "Friendship 7", y = "1962", side = "us", hq = 14, cost = { steel = 200000, oil = 100000, gold = 11000 }, gems = 300, bonus = { train = 0.03 },
+		x = "Em 20 de fevereiro de 1962, John Glenn se tornou o primeiro americano a orbitar a Terra, com três voltas a bordo da cápsula Friendship 7." },
+	{ id = "voskhod", name = "Voskhod 2", y = "1965", side = "su", hq = 16, cost = { steel = 550000, oil = 270000, gold = 28000 }, gems = 400, bonus = { build = 0.03 },
+		x = "Em 18 de março de 1965, o soviético Alexei Leonov saiu da nave Voskhod 2 e fez a primeira caminhada espacial, com cerca de 12 minutos fora da cápsula." },
+	{ id = "apollo11", name = "Apollo 11", y = "1969", side = "us", hq = 18, cost = { steel = 1400000, oil = 700000, gold = 70000 }, gems = 600, bonus = { atk = 0.02, def = 0.02 },
+		x = "Em 20 de julho de 1969, Neil Armstrong e Buzz Aldrin pousaram na Lua com o módulo Eagle, enquanto Michael Collins ficava em órbita. Armstrong foi o primeiro a pisar no solo lunar." },
+	{ id = "soyuz", name = "Apollo–Soyuz", y = "1975", side = "both", hq = 20, cost = { steel = 3600000, oil = 1800000, gold = 180000 }, gems = 1000, bonus = { hp = 0.03, prod = 0.03 },
+		x = "Em 17 de julho de 1975, uma nave americana Apollo e uma soviética Soyuz se acoplaram em órbita. Os tripulantes trocaram apertos de mão e presentes: foi a primeira missão conjunta das duas potências." },
+}
+D.SPACE_KEY_NAME = { atk = "ataque", def = "defesa", hp = "vida das tropas", march = "velocidade de marcha", gather = "coleta", train = "velocidade de treino", build = "velocidade de construção", prod = "produção" }
+
 -- ---------- Trégua de Natal (evento de fim de ano: 15/12 a 6/1, horário UTC) ----------
 D.XMAS_TEXT = "Na noite de 24 de dezembro de 1914, em vários trechos da frente ocidental, soldados britânicos e alemães pararam de atirar e cantaram canções de Natal. No dia seguinte, muitos saíram das trincheiras, trocaram presentes na terra de ninguém e enterraram seus mortos. Em alguns lugares houve até partidas de futebol. Os comandos dos dois lados proibiram novas tréguas nos anos seguintes."
 -- caixa de Natal diária (chances mostradas no painel)

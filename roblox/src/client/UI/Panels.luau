@@ -1264,6 +1264,84 @@ function P.paradePanel(c, s, st)
 	end
 end
 
+-- Corrida Espacial: marcos reais de 1957 a 1975, cada lançamento dá bônus permanente
+local function spaceBonusText(b: { [string]: number }): string
+	local parts = {}
+	for _, k in { "atk", "def", "hp", "prod", "gather", "march", "train", "build" } do
+		if b[k] then
+			table.insert(parts, "+" .. math.floor(b[k] * 100 + 0.5) .. "% " .. Data.SPACE_KEY_NAME[k])
+		end
+	end
+	return table.concat(parts, ", ")
+end
+local SPACE_SIDE = { su = "☭ União Soviética", us = "★ Estados Unidos", both = "🤝 Missão conjunta EUA–URSS" }
+function P.spacePanel(c, s, st)
+	local stage = s.space and s.space.stage or 0
+	local n = #Data.SPACE
+	-- cabeçalho: céu noturno com progresso
+	local head = K.card(c, Color3.fromHex("#13213a"))
+	K.stroke(head, Color3.fromHex("#6f9fd8"), 2, 0.2)
+	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#ffffff"), Color3.fromHex("#8fa0c0")) }, head)
+	K.label(head, "🚀  CORRIDA ESPACIAL  ·  1957–1975", 15, { Font = K.BOLD, TextColor3 = Color3.fromHex("#9fc4f0") })
+	K.label(head, "Na Guerra Fria, soviéticos e americanos disputaram cada passo rumo ao espaço. Refaça os marcos dessa corrida no seu Centro Espacial: cada lançamento dá um bônus permanente.", 14, { TextColor3 = Color3.fromHex("#dfe6f2") })
+	local bar = K.frame(head, { BackgroundColor3 = Color3.fromHex("#0a1222"), Size = UDim2.new(1, 0, 0, 14) })
+	K.corner(bar, 7)
+	local fill = K.new("Frame", { BackgroundColor3 = Color3.fromHex("#e9b949"), BorderSizePixel = 0, Size = UDim2.fromScale(stage / n, 1) }, bar)
+	K.corner(fill, 7)
+	-- soma dos bônus já ganhos
+	local tot: { [string]: number } = {}
+	for i = 1, stage do
+		for k, v in Data.SPACE[i].bonus do
+			tot[k] = (tot[k] or 0) + v
+		end
+	end
+	local got = spaceBonusText(tot)
+	K.label(head, string.format("<b>%d / %d lançamentos</b>  ·  %s", stage, n, got ~= "" and ("bônus: " .. got) or "nenhum bônus ainda"), 14, { TextColor3 = K.C.gold })
+	-- próximo lançamento em destaque
+	local nx = Data.SPACE[stage + 1]
+	if nx then
+		local card = K.card(c, Color3.fromHex("#efe5c8"))
+		K.stroke(card, Color3.fromHex("#1f3a5a"), 3, 0)
+		K.label(card, "PRÓXIMO LANÇAMENTO  ·  " .. nx.y .. "  ·  " .. SPACE_SIDE[nx.side], 13, { Font = K.BOLD, TextColor3 = Color3.fromHex("#1f3a5a") })
+		K.label(card, nx.name, 26, { Font = Enum.Font.Merriweather, TextColor3 = Color3.fromHex("#2a2418") })
+		K.label(card, nx.x, 15, { Font = Enum.Font.Merriweather, TextColor3 = Color3.fromHex("#4a3e2a") })
+		local costRow = K.row(card, 12)
+		for _, res in Data.RES do
+			local v = nx.cost[res]
+			if v then
+				local enough = (s.res[res] or 0) >= v
+				K.label(costRow, Data.RES_ICON[res] .. " " .. U.fmt(v), 16, { Font = K.BOLD, Size = UDim2.new(0, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.XY, TextColor3 = enough and Color3.fromHex("#2a2418") or Color3.fromHex("#b3261e") })
+			end
+		end
+		K.label(card, "Recompensa: <b>" .. spaceBonusText(nx.bonus) .. "</b> para sempre e <b>" .. nx.gems .. " 💎</b>", 15, { TextColor3 = Color3.fromHex("#2e5a1e") })
+		local b = K.button(card, "🚀  Lançar " .. nx.name, "blue", function()
+			act("spaceLaunch")
+		end)
+		K.tag("btn:spaceLaunch", b)
+		local why = G.spaceCheck(s)
+		if why then
+			K.disable(b, (G.castle(s) < nx.hq and "🔒 " or "") .. why)
+		end
+	else
+		local done = K.card(c, Color3.fromHex("#2e3326"))
+		K.stroke(done, K.C.gold, 1.5, 0.3)
+		K.label(done, "🌕  Programa espacial completo! Todos os marcos da corrida foram refeitos.", 17, { Font = K.BOLD, TextColor3 = K.C.gold })
+	end
+	-- linha do tempo de todos os marcos
+	K.label(c, "<b>Marcos da corrida</b>", 16, { Font = K.HEAD, TextColor3 = K.C.khaki })
+	for i, m in Data.SPACE do
+		local isDone = i <= stage
+		local isNext = i == stage + 1
+		local row = K.card(c, isDone and Color3.fromHex("#2f3d2a") or (isNext and Color3.fromHex("#22324a") or Color3.fromHex("#2a2a26")))
+		if isNext then
+			K.stroke(row, Color3.fromHex("#6f9fd8"), 1.5, 0.2)
+		end
+		local mark = isDone and "✅" or (isNext and "🚀" or "🔒")
+		K.label(row, string.format("%s  <b>%s</b>  ·  %s  ·  %s", mark, m.y, m.name, SPACE_SIDE[m.side]), 15, { TextColor3 = isDone and Color3.fromHex("#cfe8b8") or K.C.paper })
+		K.label(row, string.format("QG %d  ·  %s", m.hq, spaceBonusText(m.bonus)), 13, { TextColor3 = isDone and Color3.fromHex("#9be37a") or K.C.dim })
+	end
+end
+
 -- porcentagem curta com vírgula (0,4%)
 local function pct(v: number): string
 	return (string.gsub(string.format("%.1f", v * 100), "%.0$", ""):gsub("%.", ",")) .. "%"

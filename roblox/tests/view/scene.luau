@@ -159,6 +159,32 @@ workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(214, 16, 82), Vector3
 dump("tribuna")
 workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(300, 34, 90), Vector3.new(246, 4, 128))
 dump("estadio_perto")
+-- Centro Espacial ao norte da muralha: plataforma, torre, tanques e o foguete da próxima etapa
+do
+	local Scene = require(scripts["Client/CityScene"])
+	local c = Scene.SPACE
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(c + Vector3.new(-30, 26, 52), c + Vector3.new(-4, 12, 0))
+	dump("plataforma")
+	-- todos os foguetes lado a lado (R-7, Jupiter-C, Vostok, Atlas, Voskhod, Saturn V, Soyuz)
+	local City = require(scripts["Client/City"])
+	local gal = Instance.new("Model")
+	gal.Parent = workspace
+	for i = 1, #Data.SPACE do
+		local h = Instance.new("Model")
+		City.rocketModel(h, i)
+		h.WorldPivot = CFrame.new()
+		h:PivotTo(CFrame.new(c.X - 60 + i * 10, 400, c.Z))
+		h.Parent = gal
+	end
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(c.X - 20, 418, c.Z + 62), Vector3.new(c.X - 20, 414, c.Z))
+	dump("foguetes")
+	gal:Destroy()
+	-- decolagem
+	City.launch(6)
+	frames(40)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(c + Vector3.new(-60, 30, 120), c + Vector3.new(0, 30, 0))
+	dump("decolagem")
+end
 -- tropas recém-treinadas saindo dos prédios pelas avenidas
 do
 	local City = require(scripts["Client/City"])

@@ -1078,6 +1078,26 @@ D.NEWS_BONUS = { gems = 5 }
 D.NEWS_STREAK = 7 -- 7 dias seguidos lendo: baú de bônus
 D.NEWS_STREAK_REW = { gems = 50, items = { sp60 = 2 } }
 
+-- ---------- Corrida Espacial (projeto de longo prazo na base, a partir do QG 8) ----------
+-- cada marco real é um lançamento: custa recursos, pede um QG mínimo e dá bônus permanente
+D.SPACE = {
+	{ id = "sputnik", name = "Sputnik 1", y = "1957", side = "su", hq = 8, cost = { steel = 12000, oil = 6000, gold = 700 }, gems = 100, bonus = { prod = 0.02 },
+		x = "Em 4 de outubro de 1957, a União Soviética pôs em órbita o Sputnik 1, o primeiro satélite artificial. A esfera de metal de 58 cm transmitia um bipe que radioamadores do mundo todo podiam ouvir." },
+	{ id = "explorer", name = "Explorer 1", y = "1958", side = "us", hq = 10, cost = { steel = 30000, oil = 15000, gold = 1800 }, gems = 150, bonus = { gather = 0.03 },
+		x = "Em 31 de janeiro de 1958, os Estados Unidos lançaram o Explorer 1, seu primeiro satélite. Os instrumentos dele ajudaram a descobrir os cinturões de radiação de Van Allen, em volta da Terra." },
+	{ id = "vostok", name = "Vostok 1", y = "1961", side = "su", hq = 12, cost = { steel = 80000, oil = 40000, gold = 4500 }, gems = 200, bonus = { march = 0.03 },
+		x = "Em 12 de abril de 1961, o soviético Yuri Gagarin se tornou o primeiro ser humano no espaço, dando uma volta completa na Terra em 108 minutos." },
+	{ id = "glenn", name = "Friendship 7", y = "1962", side = "us", hq = 14, cost = { steel = 200000, oil = 100000, gold = 11000 }, gems = 300, bonus = { train = 0.03 },
+		x = "Em 20 de fevereiro de 1962, John Glenn se tornou o primeiro americano a orbitar a Terra, com três voltas a bordo da cápsula Friendship 7." },
+	{ id = "voskhod", name = "Voskhod 2", y = "1965", side = "su", hq = 16, cost = { steel = 550000, oil = 270000, gold = 28000 }, gems = 400, bonus = { build = 0.03 },
+		x = "Em 18 de março de 1965, o soviético Alexei Leonov saiu da nave Voskhod 2 e fez a primeira caminhada espacial, com cerca de 12 minutos fora da cápsula." },
+	{ id = "apollo11", name = "Apollo 11", y = "1969", side = "us", hq = 18, cost = { steel = 1400000, oil = 700000, gold = 70000 }, gems = 600, bonus = { atk = 0.02, def = 0.02 },
+		x = "Em 20 de julho de 1969, Neil Armstrong e Buzz Aldrin pousaram na Lua com o módulo Eagle, enquanto Michael Collins ficava em órbita. Armstrong foi o primeiro a pisar no solo lunar." },
+	{ id = "soyuz", name = "Apollo–Soyuz", y = "1975", side = "both", hq = 20, cost = { steel = 3600000, oil = 1800000, gold = 180000 }, gems = 1000, bonus = { hp = 0.03, prod = 0.03 },
+		x = "Em 17 de julho de 1975, uma nave americana Apollo e uma soviética Soyuz se acoplaram em órbita. Os tripulantes trocaram apertos de mão e presentes: foi a primeira missão conjunta das duas potências." },
+}
+D.SPACE_KEY_NAME = { atk = "ataque", def = "defesa", hp = "vida das tropas", march = "velocidade de marcha", gather = "coleta", train = "velocidade de treino", build = "velocidade de construção", prod = "produção" }
+
 -- ---------- Trégua de Natal (evento de fim de ano: 15/12 a 6/1, horário UTC) ----------
 D.XMAS_TEXT = "Na noite de 24 de dezembro de 1914, em vários trechos da frente ocidental, soldados britânicos e alemães pararam de atirar e cantaram canções de Natal. No dia seguinte, muitos saíram das trincheiras, trocaram presentes na terra de ninguém e enterraram seus mortos. Em alguns lugares houve até partidas de futebol. Os comandos dos dois lados proibiram novas tréguas nos anos seguintes."
 -- caixa de Natal diária (chances mostradas no painel)
@@ -1417,6 +1437,7 @@ function G.migrate(s)
 	s.museum = s.museum or { own = {}, frag = 0 }
 	s.parade = s.parade or { day = -1, untilT = 0, n = 0 }
 	s.xmas = s.xmas or { day = -1, n = 0 }
+	s.space = s.space or { stage = 0 }
 	s.wheel = s.wheel or { day = -1, free = false, paid = 0 }
 	s.pass = s.pass or { season = -1, xp = 0, prem = false, free = {}, paid = {} }
 	s.card = s.card or { last = -1, got = -1 }
@@ -1670,7 +1691,15 @@ function G.terr(s, key: string): number
 			n += fo.buff[key] or 0
 		end
 	end
-	return n + G.allyTechBonus(s, key) + G.nationBonus(s, key) + G.relicBonus(s, key) + G.paradeBonus(s, key)
+	return n + G.allyTechBonus(s, key) + G.nationBonus(s, key) + G.relicBonus(s, key) + G.paradeBonus(s, key) + G.spaceBonus(s, key)
+end
+-- Corrida Espacial: soma dos bônus dos lançamentos feitos
+function G.spaceBonus(s, key: string): number
+	local n = 0
+	for i = 1, (s.space and s.space.stage or 0) do
+		n += Data.SPACE[i].bonus[key] or 0
+	end
+	return n
 end
 -- Desfile Militar: moral alto por algumas horas
 function G.paradeBonus(s, key: string): number
@@ -5244,6 +5273,39 @@ A.relicUp = function(s, a)
 	emit(s, r.name .. " restaurada para o nível " .. (lv + 1) .. "!", "good")
 	return nil, { lvl = lv + 1 }
 end
+-- ---------- Corrida Espacial ----------
+-- erro (texto) se o próximo lançamento não pode sair agora
+function G.spaceCheck(s): string?
+	local nx = Data.SPACE[s.space.stage + 1]
+	if not nx then
+		return "Programa espacial completo"
+	end
+	if G.castle(s) < nx.hq then
+		return "Precisa do QG " .. nx.hq
+	end
+	for k, v in nx.cost do
+		if (s.res[k] or 0) < v then
+			return Data.RES_NAME[k] .. " insuficiente"
+		end
+	end
+	return nil
+end
+A.spaceLaunch = function(s)
+	local err = G.spaceCheck(s)
+	if err then
+		return err
+	end
+	local i = s.space.stage + 1
+	local nx = Data.SPACE[i]
+	for k, v in nx.cost do
+		s.res[k] -= v
+	end
+	s.space.stage = i
+	s.gems += nx.gems
+	emit(s, "🚀 Lançamento: " .. nx.name .. " (" .. nx.y .. ")! +" .. nx.gems .. " 💎", "good", nil, { t = "launch", i = i })
+	return nil, { rew = { gems = nx.gems } }
+end
+
 -- ---------- Trégua de Natal ----------
 function G.xmasOn(t: number?): boolean
 	local d = os.date("!*t", math.floor(t or G.now())) :: any
@@ -8757,6 +8819,7 @@ return Cam
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Data = require(Shared:WaitForChild("Data"))
 local U = require(Shared:WaitForChild("Util"))
@@ -8783,6 +8846,9 @@ slotsFolder.Parent = root
 
 local paradeDot: Frame? = nil -- aviso do desfile liberado (placa da tribuna)
 local updateXmas: (s: any) -> () -- definida mais abaixo (árvore de Natal)
+local updatePad: (s: any) -> () -- foguete na rampa do Centro Espacial
+local launching = false
+local spaceDot: Frame? = nil
 City.onSlot = nil :: ((string) -> ())?
 City.onCollect = nil :: ((string) -> ())?
 City.onCollected = nil :: ((string, number, Vector3) -> ())? -- recurso, quantidade, posição (ícones voando para o topo)
@@ -9127,6 +9193,13 @@ end
 local natShown: any = nil
 function City.update(s)
 	updateXmas(s)
+	City.lastState = s
+	if not launching then
+		updatePad(s)
+	end
+	if spaceDot then
+		spaceDot.Visible = G.spaceCheck(s) == nil
+	end
 	if paradeDot then
 		paradeDot.Visible = G.paradeReady(s) > 0 and G.sumTroops(s.troops) >= Data.PARADE_MIN
 	end
@@ -9479,6 +9552,246 @@ function City.parade(best: { [string]: number })
 	return total
 end
 
+-- ---------- Corrida Espacial: foguetes da plataforma ----------
+-- monta o foguete de uma etapa (pivô na base, centro do foguete). Retorna o modelo e a altura.
+local function rocketModel(parent: Instance, i: number): (Model, number)
+	local m = Instance.new("Model")
+	m.Name = "Foguete"
+	local M = Enum.Material
+	local id = Data.SPACE[i] and Data.SPACE[i].id or "sputnik"
+	local white, gray, dark = "#eeeae0", "#b9bcb4", "#2a2a2c"
+	local function stack(d: number, h: number, y: number, col: string, mat: Enum.Material?)
+		B.cyl(m, d, h, 0, y, 0, col, mat or M.SmoothPlastic)
+		return y + h
+	end
+	local function cone(d: number, h: number, y: number, col: string)
+		-- ogiva em degraus
+		local n = 4
+		for k = 0, n - 1 do
+			B.cyl(m, d * (1 - k / n), h / n, 0, y + k * h / n, 0, col, M.SmoothPlastic)
+		end
+		return y + h
+	end
+	local function fins(d: number, y: number, h: number, col: string)
+		for k = 0, 3 do
+			local a = k * math.pi / 2 + math.pi / 4
+			B.part(m, Vector3.new(0.25, h, d * 0.5), CFrame.new(math.cos(a) * d * 0.55, y + h / 2, math.sin(a) * d * 0.55) * CFrame.Angles(0, -a + math.pi / 2, 0), col, M.SmoothPlastic)
+		end
+	end
+	local function tower(y: number, h: number)
+		B.cyl(m, 0.3, h, 0, y, 0, "#c8322b", M.Metal)
+		B.cyl(m, 0.7, 0.6, 0, y + h, 0, "#c8322b", M.Metal)
+		return y + h + 0.6
+	end
+	local function r7(upper: number, top: string)
+		-- núcleo central + quatro boosters cônicos (família R-7)
+		local y = 0
+		for k = 0, 3 do
+			local a = k * math.pi / 2
+			local bx, bz = math.cos(a) * 2.3, math.sin(a) * 2.3
+			for j = 0, 3 do
+				local d = 2.4 - j * 0.45
+				B.cyl(m, d, 3.2, bx * (1 - j * 0.12), j * 3.2, bz * (1 - j * 0.12), j == 0 and gray or white, M.SmoothPlastic)
+			end
+			B.cyl(m, 1.4, 0.8, bx, -0.6, bz, dark, M.Metal)
+		end
+		y = stack(2.8, 15, 0, white)
+		B.cyl(m, 2.9, 0.5, 0, 6, 0, gray, M.Metal)
+		y = stack(1.2, 0.8, y, dark, M.Metal) -- treliça entre estágios
+		y = stack(2.6, upper, y, white)
+		if top == "sat" then
+			y = cone(2.6, 3, y, gray)
+			B.ball(m, 1.0, 0, y + 0.3, 0, "#d8d8d0", M.Metal)
+			for k = 0, 3 do
+				local a = k * math.pi / 2
+				B.part(m, Vector3.new(0.08, 0.08, 3), CFrame.new(math.cos(a) * 0.4, y, math.sin(a) * 0.4) * CFrame.Angles(math.rad(55), a, 0), "#d8d8d0", M.Metal)
+			end
+		else
+			y = stack(2.6, 3.4, y, top == "soyuz" and "#6f7a5a" or gray)
+			y = cone(2.6, 3.2, y, top == "soyuz" and "#6f7a5a" or gray)
+			y = tower(y, 3)
+		end
+		return y
+	end
+	local H = 0
+	if id == "sputnik" then
+		H = r7(4, "sat")
+	elseif id == "vostok" then
+		H = r7(6, "vostok")
+	elseif id == "voskhod" then
+		H = r7(8, "vostok")
+	elseif id == "soyuz" then
+		H = r7(9, "soyuz")
+	elseif id == "explorer" then
+		-- Jupiter-C: corpo fino branco com faixas pretas e estágios superiores
+		local y = stack(2.4, 16, 0, white)
+		for _, by in { 2, 7, 12 } do
+			B.cyl(m, 2.45, 1.2, 0, by, 0, dark)
+		end
+		fins(2.4, 0, 3, dark)
+		y = stack(1.8, 2.5, y, gray, M.Metal)
+		y = stack(1.2, 3, y, "#d8d4c8")
+		H = cone(1.2, 2.4, y, "#d8d4c8")
+	elseif id == "glenn" then
+		-- Atlas prateado + cápsula Mercury com torre de escape
+		local y = stack(3.2, 4, 0, gray, M.Metal)
+		B.cyl(m, 4.4, 2.4, 0, 0, 0, gray, M.Metal) -- saia dos motores laterais
+		y = stack(3.0, 14, y, "#d6d8d6", M.Metal)
+		B.part(m, Vector3.new(0.4, 14, 0.4), CFrame.new(1.55, 4 + 7, 0), dark, M.Metal) -- duto
+		y = stack(2.2, 1, y, gray, M.Metal)
+		y = cone(2.0, 2.6, y, dark)
+		H = tower(y, 3.2)
+	else
+		-- Saturn V: três estágios brancos com faixas pretas, aletas, módulo e torre
+		local y = 0
+		for k = 0, 4 do
+			local a = k * 2 * math.pi / 5
+			B.cyl(m, 1.4, 1.2, math.cos(a) * 1.4, -1, math.sin(a) * 1.4, dark, M.Metal)
+		end
+		y = stack(5.4, 14, 0, white)
+		for k = 0, 3 do
+			local a = k * math.pi / 2 + math.pi / 4
+			B.box(m, 2.2, 4.5, 0.5, math.cos(a) * 3.2, 0, math.sin(a) * 3.2, dark, M.SmoothPlastic, -a)
+		end
+		B.cyl(m, 5.5, 2.4, 0, 3.5, 0, dark)
+		y = stack(5.4, 1.2, y, gray, M.Metal)
+		y = stack(5.4, 9, y, white)
+		B.cyl(m, 5.5, 1.2, 0, y - 1.5, 0, dark)
+		y = stack(4.0, 1.2, y, gray, M.Metal)
+		y = stack(4.0, 6, y, white)
+		B.cyl(m, 4.05, 2, 0, y - 6, 0, dark)
+		y = stack(3.2, 3, y, "#c8c8c0", M.Metal)
+		y = cone(3.2, 2.6, y, "#e4e4dc")
+		H = tower(y, 3.6)
+		-- bandeira pintada no primeiro estágio
+		local flag = B.part(m, Vector3.new(1.4, 0.9, 0.1), CFrame.new(0, 17.5, -2.72), "#f2efe6", M.SmoothPlastic)
+		flag.Name = "Pintura"
+		B.part(m, Vector3.new(0.6, 0.45, 0.12), CFrame.new(-0.4, 17.73, -2.73), "#2b3d80", M.SmoothPlastic)
+		B.part(m, Vector3.new(1.4, 0.12, 0.12), CFrame.new(0, 17.25, -2.73), "#c8322b", M.SmoothPlastic)
+	end
+	m.WorldPivot = CFrame.new()
+	m.Parent = parent
+	return m, H
+end
+City.rocketModel = rocketModel
+local padRocket: Model? = nil
+local padStage = -1
+updatePad = function(s)
+	local n = #Data.SPACE
+	local stage = s.space and s.space.stage or 0
+	local show = math.min(stage + 1, n)
+	if show == padStage and padRocket and padRocket.Parent then
+		return
+	end
+	padStage = show
+	if padRocket then
+		padRocket:Destroy()
+	end
+	local holder = Instance.new("Model")
+	holder.Name = "FogueteNaRampa"
+	rocketModel(holder, show)
+	holder.WorldPivot = CFrame.new()
+	holder:PivotTo(CFrame.new(Scene.SPACE + Vector3.new(0, 1.8, 0)))
+	holder.Parent = root
+	padRocket = holder
+end
+-- decolagem: some o foguete da rampa, um igual sobe com chama e fumaça, depois a rampa recebe o próximo
+function City.launch(i: number)
+	if launching then
+		return 0
+	end
+	launching = true
+	local M = Enum.Material
+	if padRocket then
+		padRocket:Destroy()
+		padRocket = nil
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "Lancamento"
+	folder.Parent = root
+	local holder = Instance.new("Model")
+	holder.Name = "FogueteSubindo"
+	local _, H = rocketModel(holder, i)
+	local id = Data.SPACE[i] and Data.SPACE[i].id or ""
+	local fw = id == "apollo11" and 5 or ((id == "explorer" or id == "glenn") and 2.6 or 4.2)
+	local up = CFrame.Angles(0, 0, math.pi / 2) -- cilindro em pé
+	-- chama: cilindros de neon sob os motores (o de fora laranja, o miolo quase branco)
+	local flame = B.part(holder, Vector3.new(8, fw, fw), CFrame.new(0, -4.5, 0) * up, "#ff9a2a", M.Neon, Enum.PartType.Cylinder)
+	flame.Transparency = 0.15
+	local core = B.part(holder, Vector3.new(5, fw * 0.55, fw * 0.55), CFrame.new(0, -3, 0) * up, "#fff4c8", M.Neon, Enum.PartType.Cylinder)
+	local glow = Instance.new("PointLight")
+	glow.Color = Color3.fromHex("#ffb43a")
+	glow.Range = 40
+	glow.Brightness = 4
+	glow.Parent = core
+	local fire = Instance.new("Fire")
+	fire.Size = 10
+	fire.Heat = -25
+	fire.Parent = flame
+	local trail = Instance.new("ParticleEmitter")
+	trail.Rate = 60
+	trail.Lifetime = NumberRange.new(3, 5)
+	trail.Speed = NumberRange.new(2, 5)
+	trail.SpreadAngle = Vector2.new(15, 15)
+	trail.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2), NumberSequenceKeypoint.new(1, 9) })
+	trail.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) })
+	trail.Color = ColorSequence.new(Color3.fromHex("#dcd8d0"))
+	trail.EmissionDirection = Enum.NormalId.Bottom
+	trail.Parent = flame
+	holder.WorldPivot = CFrame.new()
+	holder.Parent = folder
+	-- nuvem de fumaça no chão da rampa
+	local base = Scene.SPACE + Vector3.new(0, 1.6, 0)
+	local cloud = Instance.new("Model")
+	cloud.Name = "Fumaca"
+	cloud.Parent = folder
+	for k = 1, 14 do
+		local a = k * 2 * math.pi / 14
+		local p = B.ball(cloud, 5 + (k % 3) * 1.5, base.X + math.cos(a) * 8, base.Y + 1.5, base.Z + math.sin(a) * 8, "#e6e2da", M.SmoothPlastic)
+		p.Transparency = 0.25
+		p.CanCollide = false
+		TweenService:Create(p, TweenInfo.new(6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Position = base + Vector3.new(math.cos(a) * 22, 3 + (k % 4), math.sin(a) * 22),
+			Size = p.Size * 2.2,
+			Transparency = 1,
+		}):Play()
+	end
+	-- subida: devagar no começo, depois acelera e inclina de leve
+	local t = 0
+	local dur = 9
+	local conn
+	conn = RunService.Heartbeat:Connect(function(dt: number)
+		t += math.min(dt, 0.1)
+		if t > dur or not holder.Parent then
+			conn:Disconnect()
+			return
+		end
+		local k = math.max(0, t - 0.8) -- motores acendem antes de soltar
+		local y = 2 * k * k + 2 * k
+		local tilt = math.min(0.35, k * k * 0.01)
+		local shake = t < 1.6 and (math.random() - 0.5) * 0.15 or 0
+		-- inclina para longe da torre de serviço
+		local cf = CFrame.new(base + Vector3.new(shake - y * tilt * 0.4, y, 0)) * CFrame.Angles(0, 0, tilt)
+		holder:PivotTo(cf)
+		local len = 8 + math.sin(t * 40) * 0.8 + math.min(14, k * 3)
+		flame.Size = Vector3.new(len, fw, fw)
+		flame.CFrame = cf * CFrame.new(0, -0.5 - len / 2, 0) * up
+		core.CFrame = cf * CFrame.new(0, -0.5 - len * 0.3, 0) * up
+	end)
+	holder:PivotTo(CFrame.new(base))
+	task.delay(dur + 1, function()
+		folder:Destroy()
+		launching = false
+		padStage = -1
+		if City.lastState then
+			updatePad(City.lastState)
+		end
+	end)
+	City.levelFx(base + Vector3.new(0, H + 6, 0), true)
+	return dur
+end
+City.lastState = nil :: any
+
 -- posição de um terreno (tutorial)
 function City.slotPos(id: string): Vector3?
 	local sl = Data.SLOT_BY_ID[id]
@@ -9547,6 +9860,30 @@ do
 	ds.Parent = dot
 	dot.Parent = btn
 	paradeDot = dot
+end
+City.onSpace = nil :: (() -> ())?
+do
+	local btn = floatSign("SpaceSign", Scene.SPACE + Vector3.new(-14, 30, 0), "🚀 Espacial", "#1f3a5a", function()
+		if City.onSpace then
+			City.onSpace()
+		end
+	end)
+	local dot = Instance.new("Frame")
+	dot.Name = "Dot"
+	dot.AnchorPoint = Vector2.new(0.5, 0.5)
+	dot.Position = UDim2.new(1, -2, 0, 2)
+	dot.Size = UDim2.fromOffset(14, 14)
+	dot.BackgroundColor3 = Color3.fromHex("#e0392b")
+	dot.Visible = false
+	local dc = Instance.new("UICorner")
+	dc.CornerRadius = UDim.new(1, 0)
+	dc.Parent = dot
+	local ds = Instance.new("UIStroke")
+	ds.Color = Color3.new(1, 1, 1)
+	ds.Thickness = 1.5
+	ds.Parent = dot
+	dot.Parent = btn
+	spaceDot = dot
 end
 floatSign("MuseumSign", Scene.MUSEUM + Vector3.new(0, 22, 4), "🏛️ Museu", "#5a4a2a", function()
 	if City.onMuseum then
@@ -10546,7 +10883,8 @@ local function countryside(m)
 		local onRail = z > Scene.RAIL_Z[1] - 8 and z < Scene.RAIL_Z[2] + 8
 		local onArena = math.abs(x - 246) < 64 and z > Scene.AVE_Z + 4 and z < 186
 		local onMuseum = math.abs(x - 246) < 42 and z > -8 and z < Scene.AVE_Z - 3
-		if not onRoad and not inLake and not onRail and not onArena and not onMuseum then
+		local onSpace = math.abs(x - 86) < 40 and z > -80 and z < -20
+		if not onRoad and not inLake and not onRail and not onArena and not onMuseum and not onSpace then
 			B.tree(m, x, z, 6 + r() * 7, r() < 0.45)
 		end
 	end
@@ -10993,6 +11331,57 @@ local function tribune(root: Instance)
 	return m
 end
 
+-- Centro Espacial (ao norte da muralha): plataforma de lançamento, torre de serviço, tanques e bunker de controle
+Scene.SPACE = Vector3.new(92, 0, -50)
+local function spaceport(root: Instance)
+	local m = Instance.new("Model")
+	m.Name = "CentroEspacial"
+	m:SetAttribute("Tap", "space")
+	local c = Scene.SPACE
+	-- chão de concreto e plataforma
+	B.part(m, Vector3.new(64, 0.3, 46), CFrame.new(c.X - 6, 0.2, c.Z + 4), "#b9b4a6", M.Concrete)
+	B.cyl(m, 22, 1.2, c.X, 0.3, c.Z, "#9a968a", M.Concrete)
+	B.cyl(m, 14, 0.25, c.X, 1.5, c.Z, "#7a766c", M.Concrete)
+	-- vala das chamas
+	B.box(m, 6, 0.3, 18, c.X, 1.35, c.Z + 9, "#2a2a28", M.Concrete)
+	-- torre de serviço treliçada com braços e guindaste no topo
+	local tx, tz, H = c.X + 8, c.Z, 38
+	for _, o in { { -1.6, -1.6 }, { 1.6, -1.6 }, { -1.6, 1.6 }, { 1.6, 1.6 } } do
+		B.box(m, 0.5, H, 0.5, tx + o[1], 1.5, tz + o[2], "#c8322b", M.Metal)
+	end
+	for y = 4, H, 4 do
+		B.box(m, 3.7, 0.3, 0.3, tx, 1.5 + y, tz - 1.6, "#c8322b", M.Metal)
+		B.box(m, 3.7, 0.3, 0.3, tx, 1.5 + y, tz + 1.6, "#c8322b", M.Metal)
+		B.box(m, 0.3, 0.3, 3.7, tx - 1.6, 1.5 + y, tz, "#c8322b", M.Metal)
+		B.box(m, 0.3, 0.3, 3.7, tx + 1.6, 1.5 + y, tz, "#c8322b", M.Metal)
+		-- diagonal
+		B.part(m, Vector3.new(0.22, 5.6, 0.22), CFrame.new(tx + 1.6, 1.5 + y - 2, tz) * CFrame.Angles(math.rad(45), 0, 0), "#a82a24", M.Metal)
+	end
+	for _, y in { 12, 22, 30 } do
+		B.box(m, 5.2, 0.5, 1.2, tx - 4.2, 1.5 + y, tz, "#8a8a86", M.Metal)
+	end
+	B.box(m, 5, 0.6, 5, tx, 1.5 + H, tz, "#8a8a86", M.Metal)
+	B.box(m, 9, 0.6, 0.8, tx - 2, 2.5 + H, tz, "#e9b949", M.Metal)
+	-- tanques esféricos de combustível
+	for i, o in { { -24, -10 }, { -24, 0 }, { -24, 10 } } do
+		B.ball(m, 7, c.X + o[1], 4.5, c.Z + o[2], i == 2 and "#e8e4d8" or "#d8d4c8", M.Metal)
+		for _, a in { 0.8, 2.4, 3.9, 5.5 } do
+			B.cyl(m, 0.5, 2, c.X + o[1] + math.cos(a) * 2.4, 0.3, c.Z + o[2] + math.sin(a) * 2.4, "#6a6a66", M.Metal)
+		end
+	end
+	-- bunker de controle com janelas e antena
+	B.box(m, 14, 4, 8, c.X - 22, 0.3, c.Z + 21, "#9a968a", M.Concrete)
+	B.box(m, 15, 0.6, 9, c.X - 22, 4.3, c.Z + 21, "#7a766c", M.Concrete)
+	B.box(m, 10, 1, 0.2, c.X - 22, 2.2, c.Z + 25.1, "#20262e", M.Glass)
+	B.cyl(m, 0.3, 7, c.X - 26, 4.9, c.Z + 20, "#8a8a86", M.Metal)
+	B.ball(m, 0.8, c.X - 26, 11.9, c.Z + 20, "#d9343a", M.Neon)
+	-- holofotes da plataforma
+	B.lamp(m, c.X - 12, c.Z - 12)
+	B.lamp(m, c.X + 14, c.Z + 12)
+	m.Parent = root
+	return m
+end
+
 function Scene.build(root: Instance)
 	local m = Instance.new("Model")
 	m.Name = "Cenario"
@@ -11007,6 +11396,7 @@ function Scene.build(root: Instance)
 	stadium(root)
 	museum(root)
 	tribune(root)
+	spaceport(root)
 	return m
 end
 
@@ -11601,6 +11991,14 @@ City.onParade = function()
 		Hud.handlers.parade()
 	end
 end
+Hud.handlers.space = function()
+	Panels.open("space", "Corrida Espacial", Panels.spacePanel)
+end
+City.onSpace = function()
+	if not Panels.isOpen() then
+		Hud.handlers.space()
+	end
+end
 Hud.handlers.campaign = function()
 	Panels.open("campaign", "Campanha", Panels.campaignPanel)
 end
@@ -11727,6 +12125,8 @@ Cam.onTap = function(part, pos)
 		Hud.handlers.parade()
 	elseif t == "xmas" then
 		Hud.handlers.xmas()
+	elseif t == "space" then
+		Hud.handlers.space()
 	elseif t == "home" then
 		setView("city")
 	end
@@ -11801,6 +12201,15 @@ Net.on(function(s, events)
 				local p = World.tilePos(e.fx.x, e.fx.y)
 				Cam.focus(p)
 				World.ping(p)
+			end
+			if e.fx and e.fx.t == "launch" then
+				-- fecha o painel e mostra a decolagem na plataforma
+				Panels.close()
+				if Cam.view ~= "city" then
+					setView("city")
+				end
+				Cam.focus(Scene.SPACE + Vector3.new(0, 0, 20))
+				City.launch(e.fx.i)
 			end
 			if e.fx and e.fx.t == "parade" then
 				-- fecha o painel e leva a câmera até a tribuna para assistir
@@ -12062,7 +12471,7 @@ local ON_ACT = {
 	claimQuest = "reward", claimDaily = "reward", claimDailyChest = "reward", claimAch = "fanfare", claimEvent = "fanfare",
 	claimMail = "reward", claimAllMail = "reward", claimGift = "reward", claimLogin = "reward", claimVipChest = "reward",
 	speedItem = "good", speedGems = "good", freeFinish = "good", heroXp = "good", starUp = "fanfare", talent = "good", equip = "build", recall = "march",
-	askHelp = "tab", joinAlliance = "fanfare", quiz = "tab", newsRead = "coin", parade = "fanfare", xmasGift = "fanfare", relicUp = "build", bossClaim = "coin", bossGlobal = "fanfare", wheel = "coin", passClaim = "coin", promote = "good", decorBuy = "fanfare", merchantBuy = "coin", merchantRefresh = "tab", arenaBuy = "coin", nationSet = "fanfare", skinBuy = "fanfare", skinWear = "tab", gearUp = "build", honorBuy = "coin", arenaRefresh = "tab", arenaClaim = "fanfare", decorPlace = "build", passBuyLevel = "good", claimCard = "coin",
+	askHelp = "tab", joinAlliance = "fanfare", quiz = "tab", newsRead = "coin", parade = "fanfare", xmasGift = "fanfare", spaceLaunch = "fanfare", relicUp = "build", bossClaim = "coin", bossGlobal = "fanfare", wheel = "coin", passClaim = "coin", promote = "good", decorBuy = "fanfare", merchantBuy = "coin", merchantRefresh = "tab", arenaBuy = "coin", nationSet = "fanfare", skinBuy = "fanfare", skinWear = "tab", gearUp = "build", honorBuy = "coin", arenaRefresh = "tab", arenaClaim = "fanfare", decorPlace = "build", passBuyLevel = "good", claimCard = "coin",
 }
 
 local folder = Instance.new("SoundGroup")
@@ -16161,6 +16570,84 @@ function P.paradePanel(c, s, st)
 		local q = G.paradeOf(d + i)
 		local m, dd = G.dateOf(d + i)
 		K.label(c, string.format("%02d/%02d  ·  <b>%s</b> (%s, %s)", dd, m, q.name, q.place, q.y), 14, { TextColor3 = K.C.paper })
+	end
+end
+
+-- Corrida Espacial: marcos reais de 1957 a 1975, cada lançamento dá bônus permanente
+local function spaceBonusText(b: { [string]: number }): string
+	local parts = {}
+	for _, k in { "atk", "def", "hp", "prod", "gather", "march", "train", "build" } do
+		if b[k] then
+			table.insert(parts, "+" .. math.floor(b[k] * 100 + 0.5) .. "% " .. Data.SPACE_KEY_NAME[k])
+		end
+	end
+	return table.concat(parts, ", ")
+end
+local SPACE_SIDE = { su = "☭ União Soviética", us = "★ Estados Unidos", both = "🤝 Missão conjunta EUA–URSS" }
+function P.spacePanel(c, s, st)
+	local stage = s.space and s.space.stage or 0
+	local n = #Data.SPACE
+	-- cabeçalho: céu noturno com progresso
+	local head = K.card(c, Color3.fromHex("#13213a"))
+	K.stroke(head, Color3.fromHex("#6f9fd8"), 2, 0.2)
+	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#ffffff"), Color3.fromHex("#8fa0c0")) }, head)
+	K.label(head, "🚀  CORRIDA ESPACIAL  ·  1957–1975", 15, { Font = K.BOLD, TextColor3 = Color3.fromHex("#9fc4f0") })
+	K.label(head, "Na Guerra Fria, soviéticos e americanos disputaram cada passo rumo ao espaço. Refaça os marcos dessa corrida no seu Centro Espacial: cada lançamento dá um bônus permanente.", 14, { TextColor3 = Color3.fromHex("#dfe6f2") })
+	local bar = K.frame(head, { BackgroundColor3 = Color3.fromHex("#0a1222"), Size = UDim2.new(1, 0, 0, 14) })
+	K.corner(bar, 7)
+	local fill = K.new("Frame", { BackgroundColor3 = Color3.fromHex("#e9b949"), BorderSizePixel = 0, Size = UDim2.fromScale(stage / n, 1) }, bar)
+	K.corner(fill, 7)
+	-- soma dos bônus já ganhos
+	local tot: { [string]: number } = {}
+	for i = 1, stage do
+		for k, v in Data.SPACE[i].bonus do
+			tot[k] = (tot[k] or 0) + v
+		end
+	end
+	local got = spaceBonusText(tot)
+	K.label(head, string.format("<b>%d / %d lançamentos</b>  ·  %s", stage, n, got ~= "" and ("bônus: " .. got) or "nenhum bônus ainda"), 14, { TextColor3 = K.C.gold })
+	-- próximo lançamento em destaque
+	local nx = Data.SPACE[stage + 1]
+	if nx then
+		local card = K.card(c, Color3.fromHex("#efe5c8"))
+		K.stroke(card, Color3.fromHex("#1f3a5a"), 3, 0)
+		K.label(card, "PRÓXIMO LANÇAMENTO  ·  " .. nx.y .. "  ·  " .. SPACE_SIDE[nx.side], 13, { Font = K.BOLD, TextColor3 = Color3.fromHex("#1f3a5a") })
+		K.label(card, nx.name, 26, { Font = Enum.Font.Merriweather, TextColor3 = Color3.fromHex("#2a2418") })
+		K.label(card, nx.x, 15, { Font = Enum.Font.Merriweather, TextColor3 = Color3.fromHex("#4a3e2a") })
+		local costRow = K.row(card, 12)
+		for _, res in Data.RES do
+			local v = nx.cost[res]
+			if v then
+				local enough = (s.res[res] or 0) >= v
+				K.label(costRow, Data.RES_ICON[res] .. " " .. U.fmt(v), 16, { Font = K.BOLD, Size = UDim2.new(0, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.XY, TextColor3 = enough and Color3.fromHex("#2a2418") or Color3.fromHex("#b3261e") })
+			end
+		end
+		K.label(card, "Recompensa: <b>" .. spaceBonusText(nx.bonus) .. "</b> para sempre e <b>" .. nx.gems .. " 💎</b>", 15, { TextColor3 = Color3.fromHex("#2e5a1e") })
+		local b = K.button(card, "🚀  Lançar " .. nx.name, "blue", function()
+			act("spaceLaunch")
+		end)
+		K.tag("btn:spaceLaunch", b)
+		local why = G.spaceCheck(s)
+		if why then
+			K.disable(b, (G.castle(s) < nx.hq and "🔒 " or "") .. why)
+		end
+	else
+		local done = K.card(c, Color3.fromHex("#2e3326"))
+		K.stroke(done, K.C.gold, 1.5, 0.3)
+		K.label(done, "🌕  Programa espacial completo! Todos os marcos da corrida foram refeitos.", 17, { Font = K.BOLD, TextColor3 = K.C.gold })
+	end
+	-- linha do tempo de todos os marcos
+	K.label(c, "<b>Marcos da corrida</b>", 16, { Font = K.HEAD, TextColor3 = K.C.khaki })
+	for i, m in Data.SPACE do
+		local isDone = i <= stage
+		local isNext = i == stage + 1
+		local row = K.card(c, isDone and Color3.fromHex("#2f3d2a") or (isNext and Color3.fromHex("#22324a") or Color3.fromHex("#2a2a26")))
+		if isNext then
+			K.stroke(row, Color3.fromHex("#6f9fd8"), 1.5, 0.2)
+		end
+		local mark = isDone and "✅" or (isNext and "🚀" or "🔒")
+		K.label(row, string.format("%s  <b>%s</b>  ·  %s  ·  %s", mark, m.y, m.name, SPACE_SIDE[m.side]), 15, { TextColor3 = isDone and Color3.fromHex("#cfe8b8") or K.C.paper })
+		K.label(row, string.format("QG %d  ·  %s", m.hq, spaceBonusText(m.bonus)), 13, { TextColor3 = isDone and Color3.fromHex("#9be37a") or K.C.dim })
 	end
 end
 

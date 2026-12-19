@@ -174,6 +174,7 @@ function G.migrate(s)
 	s.museum = s.museum or { own = {}, frag = 0 }
 	s.parade = s.parade or { day = -1, untilT = 0, n = 0 }
 	s.xmas = s.xmas or { day = -1, n = 0 }
+	s.space = s.space or { stage = 0 }
 	s.wheel = s.wheel or { day = -1, free = false, paid = 0 }
 	s.pass = s.pass or { season = -1, xp = 0, prem = false, free = {}, paid = {} }
 	s.card = s.card or { last = -1, got = -1 }
@@ -427,7 +428,15 @@ function G.terr(s, key: string): number
 			n += fo.buff[key] or 0
 		end
 	end
-	return n + G.allyTechBonus(s, key) + G.nationBonus(s, key) + G.relicBonus(s, key) + G.paradeBonus(s, key)
+	return n + G.allyTechBonus(s, key) + G.nationBonus(s, key) + G.relicBonus(s, key) + G.paradeBonus(s, key) + G.spaceBonus(s, key)
+end
+-- Corrida Espacial: soma dos bônus dos lançamentos feitos
+function G.spaceBonus(s, key: string): number
+	local n = 0
+	for i = 1, (s.space and s.space.stage or 0) do
+		n += Data.SPACE[i].bonus[key] or 0
+	end
+	return n
 end
 -- Desfile Militar: moral alto por algumas horas
 function G.paradeBonus(s, key: string): number
@@ -4001,6 +4010,39 @@ A.relicUp = function(s, a)
 	emit(s, r.name .. " restaurada para o nível " .. (lv + 1) .. "!", "good")
 	return nil, { lvl = lv + 1 }
 end
+-- ---------- Corrida Espacial ----------
+-- erro (texto) se o próximo lançamento não pode sair agora
+function G.spaceCheck(s): string?
+	local nx = Data.SPACE[s.space.stage + 1]
+	if not nx then
+		return "Programa espacial completo"
+	end
+	if G.castle(s) < nx.hq then
+		return "Precisa do QG " .. nx.hq
+	end
+	for k, v in nx.cost do
+		if (s.res[k] or 0) < v then
+			return Data.RES_NAME[k] .. " insuficiente"
+		end
+	end
+	return nil
+end
+A.spaceLaunch = function(s)
+	local err = G.spaceCheck(s)
+	if err then
+		return err
+	end
+	local i = s.space.stage + 1
+	local nx = Data.SPACE[i]
+	for k, v in nx.cost do
+		s.res[k] -= v
+	end
+	s.space.stage = i
+	s.gems += nx.gems
+	emit(s, "🚀 Lançamento: " .. nx.name .. " (" .. nx.y .. ")! +" .. nx.gems .. " 💎", "good", nil, { t = "launch", i = i })
+	return nil, { rew = { gems = nx.gems } }
+end
+
 -- ---------- Trégua de Natal ----------
 function G.xmasOn(t: number?): boolean
 	local d = os.date("!*t", math.floor(t or G.now())) :: any

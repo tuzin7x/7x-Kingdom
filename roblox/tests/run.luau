@@ -1137,6 +1137,42 @@ do
 	ok(G.relocateCheck(st, h0.x, h0.y) ~= nil, "marcha fora: espere voltar")
 	table.remove(st.marches)
 end
+-- Corrida Espacial
+do
+	local st = G.newState("Cosmos", 1957)
+	ok(G.spaceBonus(st, "prod") == 0, "sem lançamentos: sem bônus")
+	st.b.hq.lvl = 7
+	ok(G.spaceCheck(st) ~= nil and G.act(st, "spaceLaunch") ~= nil, "Sputnik precisa do QG 8")
+	st.b.hq.lvl = 8
+	st.res.steel, st.res.oil, st.res.gold = 0, 0, 0
+	ok(G.act(st, "spaceLaunch") ~= nil, "sem recursos: sem lançamento")
+	local c = Data.SPACE[1].cost
+	st.res.steel, st.res.oil, st.res.gold = c.steel, c.oil, c.gold
+	local p0, g0 = G.terr(st, "prod"), st.gems
+	st._ev = {}
+	local err = G.act(st, "spaceLaunch")
+	ok(err == nil and st.space.stage == 1 and st.res.steel == 0 and st.gems - g0 == Data.SPACE[1].gems, "lança o Sputnik")
+	ok(math.abs(G.terr(st, "prod") - p0 - 0.02) < 1e-9, "Sputnik: +2% produção")
+	local fx
+	for _, e in st._ev do
+		if e.fx and e.fx.t == "launch" then
+			fx = e.fx
+		end
+	end
+	ok(fx and fx.i == 1, "lançamento pede a animação do foguete")
+	st._ev = nil
+	ok(G.act(st, "spaceLaunch") ~= nil, "Explorer 1 precisa do QG 10")
+	-- todos os marcos
+	st.b.hq.lvl = 25
+	for i = 2, #Data.SPACE do
+		for k, v in Data.SPACE[i].cost do
+			st.res[k] = v
+		end
+		G.act(st, "spaceLaunch")
+	end
+	ok(st.space.stage == #Data.SPACE and G.spaceCheck(st) ~= nil, "programa espacial completo")
+	ok(math.abs(G.spaceBonus(st, "prod") - 0.05) < 1e-9, "bônus somados")
+end
 -- Trégua de Natal
 do
 	local realNow = G.now

@@ -233,6 +233,14 @@ City.onParade = function()
 		Hud.handlers.parade()
 	end
 end
+Hud.handlers.space = function()
+	Panels.open("space", "Corrida Espacial", Panels.spacePanel)
+end
+City.onSpace = function()
+	if not Panels.isOpen() then
+		Hud.handlers.space()
+	end
+end
 Hud.handlers.campaign = function()
 	Panels.open("campaign", "Campanha", Panels.campaignPanel)
 end
@@ -359,6 +367,8 @@ Cam.onTap = function(part, pos)
 		Hud.handlers.parade()
 	elseif t == "xmas" then
 		Hud.handlers.xmas()
+	elseif t == "space" then
+		Hud.handlers.space()
 	elseif t == "home" then
 		setView("city")
 	end
@@ -433,6 +443,15 @@ Net.on(function(s, events)
 				local p = World.tilePos(e.fx.x, e.fx.y)
 				Cam.focus(p)
 				World.ping(p)
+			end
+			if e.fx and e.fx.t == "launch" then
+				-- fecha o painel e mostra a decolagem na plataforma
+				Panels.close()
+				if Cam.view ~= "city" then
+					setView("city")
+				end
+				Cam.focus(Scene.SPACE + Vector3.new(0, 0, 20))
+				City.launch(e.fx.i)
 			end
 			if e.fx and e.fx.t == "parade" then
 				-- fecha o painel e leva a câmera até a tribuna para assistir
