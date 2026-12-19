@@ -72,34 +72,64 @@ As faixas de preço seguem as dos jogos do gênero: US$ 0,99 ≈ 80 R$, 4,99 ≈
 
 | Sistema | Detalhes |
 |---|---|
-| Base 3D | 14 tipos de edifício que crescem com o nível, andaimes durante a obra, bolhas de coleta, muros de sacos de areia, torres e um jipe em patrulha |
+| Base 3D | Muralha de concreto com torres e portão, avenidas, praça do QG, depósito de combustível, heliporto, campo de treino, lago e campos. 14 tipos de edifício com 5 estágios visuais. Peças animadas: relógio e holofotes do QG, moinho, cavalos de petróleo, radar, canhões, guindaste nas obras, soldados marchando, jipe e caminhão circulando |
+| Efeitos | Anel de luz e faíscas ao subir de nível, texto "+quantidade" ao coletar, explosão quando uma marcha chega à batalha |
+| Interface animada | Janelas abrem com salto, botões afundam ao toque, números dos recursos contam e piscam, avisos deslizam, faixas grandes de Vitória, Derrota, QG, VIP e Forte |
 | Mapa por setores | 72×72 com a **Capital** no centro, **4 Fortes** e anéis de bases e recursos. Marchas curtas (5 a 30 s), com linha até o destino |
 | Território | Capturar um Forte ou a Capital dá um bônus de território por 2 h, além de Diamantes e uma peça de equipamento |
+| Multiplayer | Bases de jogadores reais no mapa (de todos os servidores), ataque PvP com escudo de proteção, ranking de poder do reino |
+| Alianças reais | Criar (300 💎) ou entrar, cargos (líder, oficial, membro), chat filtrado pelo TextService, pedidos de ajuda nas filas, presentes, ataque em grupo contra Fortes e a Capital, bônus de Forte para todos os membros |
+| Eventos semanais | 5 eventos em rodízio (Esforço de Guerra, Mobilização Geral, Caçada no Front, Corrida Logística, Semana dos Comandantes). Troca toda segunda 00:00 UTC. Pontos por atividade, 5 baús por faixa e prêmios por posição no ranking do reino, entregues pelo correio |
 | Campanha | 4 caminhos (Trincheiras, Blindado, Artilharia, Logística) com 8 fases cada; energia de 60; o primeiro clear de cada fase dá uma peça do conjunto do caminho |
 | Comandantes | 18 líderes históricos + Lawrence (exclusivo VIP), com XP, estrelas, 3 árvores de talento (Ataque, Defesa, Logística) e 4 espaços de equipamento com bônus de conjunto (2 e 4 peças) |
 | Combate | Simulação por rodadas no servidor, com vantagem de tipo, bônus do comandante, habilidade a cada 3 rodadas e recuo abaixo de 30% |
 | Nações rivais | 6 IAs que crescem e atacam a partir do QG 4, com aviso de 30 s |
-| Economia | Construção, treino, hospital, pesquisa, acelerações, ajuda de aliança, itens, missões, login diário e capítulos de história |
+| Economia | Construção, treino, hospital, pesquisa, acelerações, ajuda de aliança, itens, missões diárias, conquistas, login diário, correio e capítulos de história |
+| Sons | Efeitos embutidos do Roblox para cada ação, alarme de ataque e música configurável (veja abaixo). Opções de som e música no perfil |
 | Tutorial | Seta que mostra onde tocar nas 14 primeiras missões |
+
+## Sons e música
+
+Os efeitos usam arquivos que já vêm com o Roblox (`rbxasset://sounds/...`). Eles funcionam sem nenhuma configuração.
+
+A música fica vazia de propósito: use faixas que você tem o direito de usar. Para isso:
+
+1. No Creator Hub, procure faixas na biblioteca de áudio do Roblox (as faixas de uso livre da própria Roblox servem) ou envie as suas.
+2. Copie o ID de cada faixa.
+3. Em `src/client/Sfx.luau`, preencha `Sfx.MUSIC`:
+
+```lua
+Sfx.MUSIC = { city = "rbxassetid://123", world = "rbxassetid://456", battle = "" }
+```
+
+A música troca com um fade quando o jogador vai da base para o mapa.
 
 ## Estrutura do código
 
 ```
-default.project.json         projeto do Rojo
-src/shared/Data.luau          dados: edifícios, tropas, comandantes, pesquisas, itens, campanha, fortes, missões, história
-src/shared/Game.luau          regras puras (sem API do Roblox): estado, economia, combate, marchas, IA, compras
+default.project.json         projeto do Rojo (com iluminação, atmosfera, bloom e raios de sol)
+src/shared/Data.luau          dados: edifícios, tropas, comandantes, pesquisas, itens, campanha, fortes, missões, eventos, história
+src/shared/Game.luau          regras puras (sem API do Roblox): estado, economia, combate, marchas, IA, eventos, compras
 src/shared/Products.luau      catálogo de Developer Products e conteúdo de cada oferta
 src/shared/Util.luau          formatação e números aleatórios com semente
 src/server/Main.server.luau   sessões, ações (validadas e com limite de frequência), ProcessReceipt, laço de 1 s
 src/server/Store.luau         DataStore com trava de sessão e novas tentativas
+src/server/Kingdom.luau       reino compartilhado: cartões dos jogadores, ranking, PvP, ranking do evento
+src/server/Alliance.luau      alianças: membros, chat, ajuda, ataque em grupo, Fortes
 src/client/Main.client.luau   liga tudo no cliente
 src/client/Net.luau           recebe o estado e pede ações ao servidor
 src/client/Cam.luau           câmera de estratégia (arrastar, pinça, roda, toque)
-src/client/City.luau          base 3D
-src/client/World.luau         mapa-múndi 3D, marchas e ataques
-src/client/UI/*.luau          HUD, painéis, loja/VIP, retratos e tutorial
-tests/run.luau                119 testes da lógica (rode: luau tests/run.luau)
+src/client/Anim.luau          animações das peças 3D (um único laço por quadro)
+src/client/Build3D.luau       peças prontas: soldados, caminhões, bandeiras, postes, tendas, fogueiras...
+src/client/CityScene.luau     cenário fixo da base (muralha, avenidas, campos, vida)
+src/client/CityBuild.luau     modelos de cada edifício por estágio
+src/client/City.luau          base 3D: terrenos, obras, bolhas e efeitos
+src/client/World.luau         mapa-múndi 3D, marchas, batalhas e explosões
+src/client/Sfx.luau           sons e música
+src/client/UI/*.luau          HUD, janelas, loja/VIP, aliança, missões/evento, retratos e tutorial
+tests/run.luau                testes da lógica (rode: luau tests/run.luau)
 tests/smoke/                  teste de fumaça do cliente num Roblox simulado
+tests/view/                   prints aproximados da base, do mapa e das telas, sem abrir o Roblox
 ```
 
 **Segurança:** o cliente só desenha e pede ações. Tudo roda no servidor, que valida cada argumento: combate, drops de equipamento, captura de Fortes, recursos, timers e compras. O jogador não consegue mudar o próprio estado pelo cliente.
@@ -110,8 +140,21 @@ Com o [Luau](https://github.com/luau-lang/luau/releases) instalado:
 
 ```bash
 cd roblox
-luau tests/run.luau          # 119 testes da lógica do jogo
+luau tests/run.luau          # 201 testes da lógica do jogo
 tests/smoke/run.sh           # interface: abre todos os painéis e clica em todos os botões num Roblox simulado
 ```
 
 O teste de fumaça (`tests/smoke`) roda o cliente inteiro fora do Studio, com um Roblox falso mínimo. Ele monta a base e o mapa, toca em cada prédio e alvo, abre todos os painéis e clica em cada botão com um estado novo e com um estado avançado. As ações passam pelas mesmas regras do servidor. O teste acusa erros de execução, argumentos recusados e tabelas que o Roblox não conseguiria enviar pela rede. Ele não substitui um teste no Studio, porque não desenha nada nem simula a física.
+
+### Prints sem abrir o Roblox
+
+`tests/view` gera imagens aproximadas para revisar o visual pelo computador ou pelo celular:
+
+```bash
+cd roblox/tests/view
+npm install three playwright        # uma vez
+THREE_DIR=node_modules/three VIEW_W=844 VIEW_H=390 VIEW_SCALE=2 bash render.sh /tmp/7x   # base e mapa em 3D (three.js)
+BG_CITY=/tmp/7x/city.png BG_WORLD=/tmp/7x/world.png bash ui.sh /tmp/7x                       # telas com a interface por cima
+```
+
+O resultado fica perto do Studio, mas não é igual: o terreno sai em blocos e as fontes são outras. Exemplos em `docs/`.
