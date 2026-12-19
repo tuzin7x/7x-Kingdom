@@ -105,6 +105,7 @@ As faixas de preço seguem as dos jogos do gênero: US$ 0,99 ≈ 80 R$, 4,99 ≈
 | Jornal do Front | Aba "📰 Jornal" nas Missões: um jornal de época com o fato histórico do dia (63 datas reais da 1ª Guerra, da 2ª Guerra e da Guerra Fria; sem data exata, mostra o fato mais próximo) e as próximas edições. Ler dá ouro e 💎 todo dia; 7 dias seguidos dão bônus de leitor fiel |
 | Vice-comandante | A partir do QG 5, cada marcha leva um comandante principal e um vice (como as duplas do gênero): o vice soma metade dos bônus de combate e coleta, dispara a própria habilidade a cada 4 rodadas, ganha metade do XP e aparece ao lado do principal no replay 3D |
 | Trem Blindado (chefão do dia) | A partir do QG 3, um trem blindado 3D (locomotiva, vagão de artilharia com canhão girando e vagão antiaéreo) para todo dia num ponto do mapa perto da Capital. Todo o reino ataca o mesmo trem: 8 assaltos de 6 rodadas por dia (90% das baixas vão para o hospital), 5 metas de dano com baús, ranking diário entre servidores e uma barra de blindagem que soma o dano de todos. Quando o reino derruba o trem, quem atacou ganha um prêmio. Atalho 🚂 no menu lateral |
+| Cut-in de habilidade | No replay das batalhas, quando um comandante usa a habilidade, o retrato dele entra deslizando numa faixa azul (você) ou vermelha (inimigo) com o nome do golpe |
 | Aprimorar equipamento | Na tela do comandante, cada encaixe (Capacete, Uniforme, Botas, Insígnia) sobe de +1 a +5 com Aço e Ouro; cada nível aumenta em 20% o bônus da peça que estiver nele, mesmo trocando de peça. Vale também na defesa da Arena e nas bases vistas por outros jogadores |
 | Arena de Guerra | Botão 🏟️ no HUD (QG 3+): 3 adversários por rodada (Fácil, Médio, Difícil) com comandante, nível e tropas parecidos com os seus; 5 lutas grátis por dia (+5 compráveis por 50 💎), trocar adversários por 20 💎; pontos sobem e descem pela dificuldade, 6 ligas (Bronze → Lendária) e prêmio da melhor liga toda segunda-feira, com os pontos voltando pela metade. Os adversários incluem **jogadores reais** de todos os servidores (selo 👤, a defesa é o comandante de maior liderança dele, que recebe um relatório), e há um **ranking semanal** global da Arena. A luta mostra o replay 3D |
 | Estádio da Arena | Fora da muralha, a leste: arquibancadas ovais com torcida colorida, pista e gramado com dois blindados em exibição, portal de entrada iluminado, placar, tribuna de honra e 4 torres de holofote (fachos à noite). Tocar no estádio ou na placa 🏟️ abre a Arena |
@@ -170,7 +171,7 @@ Com o [Luau](https://github.com/luau-lang/luau/releases) instalado:
 
 ```bash
 cd roblox
-luau tests/run.luau          # 613 testes da lógica do jogo
+luau tests/run.luau          # 614 testes da lógica do jogo
 tests/smoke/run.sh           # interface: abre todos os painéis e clica em todos os botões num Roblox simulado
 ```
 

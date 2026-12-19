@@ -501,6 +501,18 @@ local screens = {
 		Panels.replay({ tl = r.tl, mix = r.mix, win = r.win, me = s.heroes[1].id, foe = "Comboio de Suprimentos Nv 9" })
 		frames(7)
 	end },
+	{ "habilidade", function()
+		local foe = { id = "konev", lvl = 20, stars = 2, talents = {}, gear = {} }
+		local r = G.battle({ troops = { inf1 = 2000, tnk1 = 500 }, hero = s.heroes[1], mods = {} }, { troops = { inf1 = 1800, art1 = 600 }, hero = foe, mods = {} })
+		Panels.replay({ tl = r.tl, mix = r.mix, win = r.win, me = s.heroes[1].id, foe = "Ivan Konev", foeHero = "konev" })
+		frames(4)
+		-- a animação de entrada não roda no renderizador: põe o cut-in na posição final
+		for _, d in game:GetService("Players").LocalPlayer.PlayerGui:GetDescendants() do
+			if d.Name == "CutIn" then
+				d.Position = UDim2.new(d.AnchorPoint.X, 0, d.Position.Y.Scale, 0)
+			end
+		end
+	end },
 	{ "predio_qg", function() Panels.open("slot", "QG", Panels.slotPanel, "hq") end },
 	{ "predio_fazenda", function() Panels.open("slot", "Fazenda", Panels.slotPanel, "farm1") end },
 	{ "revelacao", function()

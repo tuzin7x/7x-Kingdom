@@ -810,6 +810,7 @@ D.ACHIEVEMENTS = {
 	{ id = "heroes", name = "Estado-Maior", text = "Tenha %d comandantes", stat = "heroes", tiers = { 3, 6, 10, 15, 19 }, gems = { 20, 50, 100, 200, 400 } },
 	{ id = "arenaWins", name = "Gladiador", text = "Vença %d lutas na Arena", one = "Vença 1 luta na Arena", stat = "arenaWins", tiers = { 1, 10, 50, 200, 500 }, gems = { 20, 50, 100, 200, 400 } },
 	{ id = "league", name = "Elite da Arena", text = "Chegue à liga %s", stat = "league", tiers = { 2, 3, 4, 5, 6 }, gems = { 30, 60, 120, 250, 500 } },
+	{ id = "bossDmg", name = "Descarrilador", text = "Cause %s de dano no Trem Blindado", stat = "bossDmg", tiers = { 10000, 100000, 1000000, 10000000 }, gems = { 30, 80, 200, 500 } },
 	{ id = "research", name = "Ciência de Guerra", text = "Some %d níveis de pesquisa", stat = "research", tiers = { 5, 20, 50, 100 }, gems = { 20, 50, 100, 200 } },
 }
 D.ACH_BY_ID = {}

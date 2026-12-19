@@ -1555,6 +1555,38 @@ function P.replay(r)
 			ov:Destroy()
 		end
 	end)
+	-- "cut-in" de habilidade: o retrato do comandante entra deslizando com o nome do golpe
+	local cuts = { me = 0, foe = 0 }
+	local function cutIn(isMe: boolean, heroId: string?)
+		local h = heroId and Data.heroById(heroId)
+		local key = isMe and "me" or "foe"
+		if not h or cuts[key] >= 2 then
+			return
+		end
+		cuts[key] += 1
+		local y = isMe and 0.31 or 0.57
+		local f = K.new("Frame", { Name = "CutIn", AnchorPoint = Vector2.new(isMe and 0 or 1, 0.5), Position = UDim2.new(isMe and -0.6 or 1.6, 0, y, 0), Size = UDim2.fromOffset(440, 100),
+			BackgroundColor3 = Color3.fromHex(isMe and "#1f3a5a" or "#5a1f1a"), BorderSizePixel = 0, ZIndex = 76 }, ov)
+		K.new("UIGradient", { Rotation = isMe and 0 or 180, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.7, 0.15), NumberSequenceKeypoint.new(1, 1) }) }, f)
+		K.new("Frame", { Position = UDim2.new(0, 0, 0, 0), Size = UDim2.new(1, 0, 0, 3), BackgroundColor3 = K.C.gold, BorderSizePixel = 0, ZIndex = 77 }, f)
+		K.new("Frame", { Position = UDim2.new(0, 0, 1, -3), Size = UDim2.new(1, 0, 0, 3), BackgroundColor3 = K.C.gold, BorderSizePixel = 0, ZIndex = 77 }, f)
+		local pic = K.new("Frame", { AnchorPoint = Vector2.new(isMe and 0 or 1, 0), Position = UDim2.new(isMe and 0 or 1, isMe and 10 or -10, 0, 6), Size = UDim2.fromOffset(88, 88), BackgroundTransparency = 1, ZIndex = 78 }, f)
+		pcall(Portrait.make, pic, h.id, Data.equippedSkins[h.id])
+		local tx = isMe and 108 or 10
+		local align = isMe and Enum.TextXAlignment.Left or Enum.TextXAlignment.Right
+		K.new("TextLabel", { Position = UDim2.fromOffset(tx, 12), Size = UDim2.fromOffset(320, 22), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 15, TextColor3 = K.C.paper, TextXAlignment = align, Text = "⚡ " .. h.name, ZIndex = 78 }, f)
+		local nm = K.new("TextLabel", { Position = UDim2.fromOffset(tx, 36), Size = UDim2.fromOffset(320, 44), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 32, TextColor3 = K.C.gold, TextXAlignment = align, Text = h.skill.name, TextScaled = false, ZIndex = 78 }, f)
+		K.new("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 2, Transparency = 0.3 }, nm)
+		K.tween(f, 0.22, { Position = UDim2.new(isMe and 0 or 1, 0, y, 0) }, Enum.EasingStyle.Back)
+		task.delay(0.95, function()
+			if f.Parent then
+				K.tween(f, 0.2, { Position = UDim2.new(isMe and -0.6 or 1.6, 0, y, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+				task.delay(0.25, function()
+					f:Destroy()
+				end)
+			end
+		end)
+	end
 	local step = math.clamp(5 / #tl, 0.12, 0.35)
 	task.spawn(function()
 		task.wait(0.5)
@@ -1572,10 +1604,12 @@ function P.replay(r)
 			if meSkill then
 				A.fx.Text = "⚡ Habilidade!"
 				A.fx.TextColor3 = K.C.gold
+				cutIn(true, r.me)
 			end
 			if foeSkill then
 				B.fx.Text = "⚡ Habilidade!"
 				B.fx.TextColor3 = K.C.gold
+				cutIn(false, r.foeHero)
 			end
 			if field then
 				field.volley(meSkill, foeSkill)

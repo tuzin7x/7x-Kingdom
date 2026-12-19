@@ -1116,6 +1116,7 @@ do
 	ok(st.boss.hits == 1 and st.boss.dmg > 0 and st.stats.bossDmg == st.boss.dmg, "dano no trem (" .. st.boss.dmg .. ")")
 	ok(string.find(st.reports[1].title, "Trem Blindado", 1, true) ~= nil, "relatório do ataque ao trem")
 	ok(G.card(st).bs and G.card(st).bs.v == st.boss.dmg, "cartão público leva o dano do dia")
+	ok(G.achValue(st, "bossDmg") == st.stats.bossDmg, "conquista Descarrilador conta o dano")
 	adv(st.marches[1].travel + 1)
 	G.tick(st)
 	st.boss.hits = Data.BOSS_HITS
