@@ -1022,9 +1022,9 @@ local function battlefield(parent: Instance, meId: string?, foeId: string?)
 	function F.setAlive(si: number, frac: number)
 		local sd = sides[si]
 		local n = math.clamp(math.ceil(frac * UNITS - 0.001), 0, UNITS)
-		-- some de trás para a frente (as baixas ficam caídas: viram escombros escuros)
+		-- as baixas somem de trás para a frente (os tanques da frente caem por último)
 		for i = n + 1, sd.alive do
-			local m = sd.units[UNITS - (i - n - 1) - (UNITS - sd.alive)] or sd.units[i]
+			local m = sd.units[i]
 			if m and m.Parent then
 				local pos = m:GetPivot().Position
 				flash(pos + Vector3.new(0, 1, 0), "#ffb347", 4, 0.45)
