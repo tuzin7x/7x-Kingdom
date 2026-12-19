@@ -1,0 +1,41 @@
+# junta o mock, os módulos (cada um como função com o próprio `script`) e o teste num único arquivo Luau
+import os, sys
+here = os.path.dirname(os.path.abspath(__file__))
+src = os.path.join(here, '..', '..', 'src')
+mods = {
+  'Shared/Data': 'shared/Data.luau', 'Shared/Util': 'shared/Util.luau', 'Shared/Game': 'shared/Game.luau', 'Shared/Products': 'shared/Products.luau',
+  'Client/Net': 'client/Net.luau', 'Client/UI/Kit': 'client/UI/Kit.luau', 'Client/UI/Portrait': 'client/UI/Portrait.luau',
+  'Client/Cam': 'client/Cam.luau', 'Client/Build3D': 'client/Build3D.luau', 'Client/City': 'client/City.luau', 'Client/World': 'client/World.luau', 'Client/Main': 'client/Main.client.luau',
+  'Client/UI/Panels': 'client/UI/Panels.luau', 'Client/UI/Shop': 'client/UI/Shop.luau', 'Client/UI/Hud': 'client/UI/Hud.luau', 'Client/UI/Guide': 'client/UI/Guide.luau',
+}
+out = [open(os.path.join(here, 'mock.luau')).read()]
+out.append('''
+local RS = game:GetService("ReplicatedStorage")
+local SPS = game:GetService("StarterPlayer"):WaitForChild("StarterPlayerScripts")
+local roots = { Shared = RS:WaitForChild("Shared"), Client = SPS:WaitForChild("Client") }
+local loaders, cache = {}, {}
+local function mkScript(path)
+	local parts = string.split(path, "/")
+	local parent = roots[parts[1]]
+	for i = 2, #parts - 1 do parent = parent:WaitForChild(parts[i]) end
+	local m = Instance.new("ModuleScript")
+	m.Name = parts[#parts]
+	m.Parent = parent
+	m:SetAttribute("__mod", path)
+	return m
+end
+local function require(m)
+	local key = m:GetAttribute("__mod")
+	assert(key, "require de algo que não é módulo: " .. tostring(m))
+	if cache[key] == nil then cache[key] = loaders[key]() end
+	return cache[key]
+end
+local scripts = {}
+''')
+for k in mods: out.append(f'scripts["{k}"] = mkScript("{k}")\n')
+for k, f in mods.items():
+    body = open(os.path.join(src, f)).read()
+    out.append(f'loaders["{k}"] = function()\nlocal script = scripts["{k}"]\n{body}\nend\n')
+out.append(open(os.path.join(here, 'server.luau')).read())
+out.append(open(os.path.join(here, sys.argv[2] if len(sys.argv) > 2 else 'test.luau')).read())
+open(sys.argv[1], 'w').write(''.join(out))

@@ -4,6 +4,8 @@ Jogo de estratégia 4X para navegador, no estilo dos jogos de reino para celular
 
 **Ambientação:** 1ª Guerra Mundial, 2ª Guerra Mundial e Guerra Fria (1914–1991). Uma "Fenda do Tempo" juntou comandantes reais dessas três épocas em um único continente, dividido entre sete potências.
 
+> **Versão Roblox:** o jogo principal agora é feito para o Roblox, em Luau, com servidor autoritativo, base e mapa em 3D, VIP e compras com Robux. Veja [`roblox/README.md`](roblox/README.md). Esta versão de navegador continua como protótipo.
+
 ## Como jogar
 
 Abra `index.html` no navegador. Não precisa instalar nada; também funciona por um servidor simples:

@@ -1,0 +1,2089 @@
+-- 7x Kingdom — lógica do jogo (pura: sem APIs do Roblox).
+-- Roda no SERVIDOR, que é a autoridade: o cliente só pede ações e desenha o estado.
+-- Também roda no luau CLI para os testes (roblox/tests).
+local Data = if script then require(script.Parent.Data) else require("./Data")
+local Products = if script then require(script.Parent.Products) else require("./Products")
+local U = if script then require(script.Parent.Util) else require("./Util")
+
+local G = {}
+G.Data, G.Products, G.U = Data, Products, U
+
+-- relógio em segundos (o servidor troca por workspace:GetServerTimeNow())
+G.now = function(): number
+	return os.time()
+end
+local function rnd(a: number, b: number): number
+	return a + math.random() * (b - a)
+end
+local function rint(a: number, b: number): number
+	return math.floor(rnd(a, b + 1))
+end
+local function pick(arr)
+	return arr[math.random(1, #arr)]
+end
+local function emit(s, msg: string, kind: string?)
+	s._ev = s._ev or {}
+	table.insert(s._ev, { msg = msg, kind = kind or "info" })
+end
+G.emit = emit
+
+-- ======================================================================
+-- Terreno do mapa (determinístico pela semente: igual no servidor e no cliente)
+-- 0 planície · 1 floresta · 2 colina · 3 lago · 4 montanha
+-- ======================================================================
+local terrainCache = {}
+function G.terrain(seed: number)
+	if terrainCache[seed] then
+		return terrainCache[seed]
+	end
+	local N, r = Data.MAP, U.rng(seed)
+	local g = 9
+	local pts = {}
+	for i = 0, g + 1 do
+		pts[i] = {}
+		for j = 0, g + 1 do
+			pts[i][j] = { r(), r() }
+		end
+	end
+	local function sm(t)
+		return t * t * (3 - 2 * t)
+	end
+	local function noise(x, y, k)
+		local fx, fy = x / N * g, y / N * g
+		local ix, iy = math.floor(fx), math.floor(fy)
+		local tx, ty = sm(fx - ix), sm(fy - iy)
+		local function v(a, b)
+			return pts[math.min(a, g)][math.min(b, g)][k]
+		end
+		return (v(ix, iy) * (1 - tx) + v(ix + 1, iy) * tx) * (1 - ty) + (v(ix, iy + 1) * (1 - tx) + v(ix + 1, iy + 1) * tx) * ty
+	end
+	local c = N / 2
+	local grid = {}
+	for y = 0, N - 1 do
+		local row = {}
+		for x = 0, N - 1 do
+			local h = noise(x, y, 1) * 0.8 + r() * 0.2
+			local f = noise(x, y, 2)
+			local t = 0
+			if h < 0.2 then
+				t = 3
+			elseif h > 0.82 then
+				t = 4
+			elseif h > 0.68 then
+				t = 2
+			elseif f > 0.58 then
+				t = 1
+			end
+			-- campos abertos ao redor da Capital e dos Fortes
+			for _, fo in Data.FORTS do
+				local d = math.max(math.abs(x - (c + fo.dx)), math.abs(y - (c + fo.dy)))
+				if d <= (fo.capital and 4 or 2) then
+					t = 0
+				end
+			end
+			row[x] = { t = t, v = r() }
+		end
+		grid[y] = row
+	end
+	terrainCache[seed] = grid
+	return grid
+end
+function G.walkable(seed: number, x: number, y: number): boolean
+	if x < 1 or y < 1 or x >= Data.MAP - 1 or y >= Data.MAP - 1 then
+		return false
+	end
+	local t = G.terrain(seed)[y][x].t
+	return t ~= 3 and t ~= 4
+end
+
+-- ======================================================================
+-- Estado inicial e migração
+-- ======================================================================
+local function newHero(id: string)
+	return { id = id, lvl = 1, xp = 0, stars = 0, medals = 0, talents = { atk = 0, def = 0, log = 0 }, gear = {} }
+end
+G.newHero = newHero
+
+local genWorld -- definido abaixo
+
+function G.newState(name: string?)
+	local t = G.now()
+	local s = {
+		v = 2, name = name or "Comandante", created = t, last = t,
+		res = { food = 3000, steel = 3000, oil = 800, gold = 300 }, gems = 300,
+		b = {}, builders = { false, false }, training = {}, researchQ = false, healQ = false, research = {},
+		troops = { inf1 = 60, art1 = 30, tnk1 = 20 }, wounded = {},
+		heroes = { newHero("mascarenhas") },
+		marches = {}, incoming = {}, items = { sp1 = 5, sp5 = 2, food1 = 1, steel1 = 1 },
+		quest = 1, alliance = false, reports = {}, unread = 0,
+		stats = {}, recruitFree = t, shieldUntil = 0, nextRaid = 0, nextGift = 0, giftReady = false, helpTick = 0, seq = 1,
+	}
+	for _, sl in Data.SLOTS do
+		if sl.start > 0 then
+			s.b[sl.id] = { lvl = sl.start, acc = 0 }
+		end
+	end
+	s.b.farm1.acc = 400
+	s.b.steel1.acc = 400
+	G.migrate(s)
+	s.world = genWorld(s, math.random(1, 2 ^ 30))
+	return s
+end
+
+-- Preenche campos novos em saves antigos (nunca apaga progresso)
+function G.migrate(s)
+	s.settings = s.settings or { sound = true, music = true, tutorial = true }
+	s.storySeen = s.storySeen or 0
+	local st = s.stats or {}
+	for _, k in { "collected", "trained", "kills", "gathers", "pvpWins", "bossKills", "built", "gathered", "forts", "camp" } do
+		st[k] = st[k] or 0
+	end
+	s.stats = st
+	s.vip = s.vip or { pts = 0, chestDay = -1 }
+	s.login = s.login or { day = -1, streak = 0, gift = false }
+	s.bought = s.bought or {}
+	s.receipts = s.receipts or {}
+	s.spent = s.spent or 0
+	s.hqAt = s.hqAt or {}
+	s.camp = s.camp or { energy = Data.CAMP_ENERGY_MAX, at = G.now(), prog = {} }
+	s.gear = s.gear or {}
+	s.territory = s.territory or {}
+	s.unread = s.unread or 0
+	for _, h in s.heroes do
+		h.talents = h.talents or { atk = 0, def = 0, log = 0 }
+		h.gear = h.gear or {}
+	end
+	return s
+end
+
+-- ======================================================================
+-- Consultas
+-- ======================================================================
+function G.lvl(s, id: string): number
+	local b = s.b[id]
+	return (b and b.lvl) or 0
+end
+function G.rlv(s, id: string): number
+	return s.research[id] or 0
+end
+function G.rbonus(s, id: string): number
+	return G.rlv(s, id) * Data.RESEARCH_BY_ID[id].per
+end
+function G.castle(s): number
+	return G.lvl(s, "hq")
+end
+function G.vipLevel(s): number
+	local v = 0
+	for i, need in Data.VIP_PTS do
+		if s.vip.pts >= need then
+			v = i - 1
+		end
+	end
+	return v
+end
+function G.vipNext(s): number?
+	local v = G.vipLevel(s)
+	return Data.VIP_PTS[v + 2]
+end
+function G.perks(s)
+	return Data.vipPerks(G.vipLevel(s))
+end
+-- soma dos bônus de território ativos (Fortes/Capital)
+function G.terr(s, key: string): number
+	local t, n = G.now(), 0
+	for _, fo in Data.FORTS do
+		local u = s.territory[fo.id]
+		if u and u > t then
+			n += fo.buff[key] or 0
+		end
+	end
+	return n
+end
+function G.maxMarches(s): number
+	return math.min(7, 1 + math.floor(G.castle(s) / 4) + G.perks(s).marches)
+end
+function G.heroMaxLvl(s): number
+	return math.min(60, 5 + G.lvl(s, "command") * 3)
+end
+function G.hospitalCapS(s): number
+	return Data.hospitalCap(G.lvl(s, "hospital"))
+end
+function G.sumTroops(t): number
+	return U.sum(t)
+end
+function G.troopPower(t): number
+	local p = 0
+	for k, n in t or {} do
+		p += n * Data.troopDef(k).power
+	end
+	return p
+end
+function G.buildSpeed(s): number
+	return 1 + G.rbonus(s, "build") + G.perks(s).build + G.terr(s, "build")
+end
+function G.trainSpeed(s): number
+	return 1 + G.rbonus(s, "drill") + G.perks(s).train + G.terr(s, "train")
+end
+function G.researchSpeed(s): number
+	return 1 + G.perks(s).research
+end
+function G.slotRate(s, slotId: string): number
+	local sl = Data.SLOT_BY_ID[slotId]
+	local b = Data.BUILDINGS[sl.type]
+	if not b.prod then
+		return 0
+	end
+	local bonus = ({ food = "agri", steel = "metal", oil = "refine", gold = "economy" })[b.prod]
+	return Data.prodRate(G.lvl(s, slotId)) * Data.PROD_MUL[b.prod] * (1 + G.rbonus(s, bonus) + G.perks(s).prod + G.terr(s, "prod"))
+end
+function G.totalRate(s, res: string): number
+	local n = 0
+	for _, sl in Data.SLOTS do
+		if Data.BUILDINGS[sl.type].prod == res then
+			n += G.slotRate(s, sl.id)
+		end
+	end
+	return n
+end
+function G.power(s): number
+	local p = 0
+	for id, b in s.b do
+		local sl = Data.SLOT_BY_ID[id]
+		if sl then
+			p += Data.BUILDINGS[sl.type].power * b.lvl * (1 + b.lvl * 0.15)
+		end
+	end
+	p += G.troopPower(s.troops) * 4
+	for _, m in s.marches do
+		p += G.troopPower(m.troops) * 4
+	end
+	for _, v in s.research do
+		p += v * 120
+	end
+	for _, h in s.heroes do
+		p += h.lvl * 40 + h.stars * 300
+		for _ in h.gear do
+			p += 150
+		end
+	end
+	return math.floor(p)
+end
+function G.heroData(s, id: string)
+	for _, h in s.heroes do
+		if h.id == id then
+			return h
+		end
+	end
+	return nil
+end
+function G.heroBusy(s, id: string): boolean
+	for _, m in s.marches do
+		if m.hero == id then
+			return true
+		end
+	end
+	return false
+end
+
+-- Bônus total do comandante numa chave (ex.: "atk_inf", "gather", "march", "leader"):
+-- habilidade base (cresce com nível/estrelas) + peças de conjunto + bônus de conjunto.
+function G.heroBonus(hd, key: string): number
+	if not hd then
+		return 0
+	end
+	local h = Data.heroById(hd.id)
+	local k = (1 + 0.03 * (hd.lvl - 1)) * (1 + 0.1 * hd.stars)
+	local v = (h.bonus[key] or 0) * k
+	local counts = {}
+	for _, setId in hd.gear do
+		local set = Data.SETS[setId]
+		if set then
+			v += set.piece[key] or 0
+			counts[setId] = (counts[setId] or 0) + 1
+		end
+	end
+	for setId, n in counts do
+		local set = Data.SETS[setId]
+		if n >= 2 then
+			v += set.set2[key] or 0
+		end
+		if n >= 4 then
+			v += set.set4[key] or 0
+		end
+	end
+	return v
+end
+local function heroB(hd, stat: string, ty: string): number
+	if not hd then
+		return 0
+	end
+	local v = G.heroBonus(hd, stat .. "_" .. ty) + G.heroBonus(hd, stat .. "_all")
+	local tl = hd.talents or {}
+	if stat == "atk" then
+		v += 0.01 * (tl.atk or 0)
+	elseif stat == "def" then
+		v += 0.01 * (tl.def or 0)
+	elseif stat == "hp" then
+		v += 0.005 * (tl.def or 0)
+	end
+	return v
+end
+G.heroB = heroB
+function G.leadership(s, hd): number
+	return math.floor((500 + hd.lvl * 120 + hd.stars * 400) * (1 + G.rbonus(s, "radio") + G.perks(s).leader + G.heroBonus(hd, "leader") + 0.015 * (hd.talents.log or 0)))
+end
+function G.talentPoints(hd): number
+	local spent = (hd.talents.atk or 0) + (hd.talents.def or 0) + (hd.talents.log or 0)
+	return (hd.lvl - 1) + hd.stars * 2 - spent
+end
+
+function G.canAfford(s, cost): boolean
+	for r, v in cost do
+		local have = if r == "gems" then s.gems else s.res[r]
+		if (have or 0) < v then
+			return false
+		end
+	end
+	return true
+end
+function G.pay(s, cost)
+	for r, v in cost do
+		if r == "gems" then
+			s.gems -= v
+		else
+			s.res[r] -= v
+		end
+	end
+end
+function G.give(s, rew)
+	for r, v in rew do
+		if r == "gems" then
+			s.gems += v
+		elseif r == "items" then
+			for it, n in v do
+				s.items[it] = (s.items[it] or 0) + n
+			end
+		elseif s.res[r] ~= nil then
+			s.res[r] += v
+		end
+	end
+end
+function G.shielded(s): boolean
+	return s.shieldUntil > G.now()
+end
+
+-- ======================================================================
+-- Construção
+-- ======================================================================
+function G.buildReq(s, slotId: string)
+	local sl = Data.SLOT_BY_ID[slotId]
+	local nxt = G.lvl(s, slotId) + 1
+	local c = G.castle(s)
+	local out = {}
+	if c < sl.unlock then
+		table.insert(out, { ok = false, text = "Quartel-General nível " .. sl.unlock })
+	end
+	if sl.type == "hq" then
+		if nxt >= 3 then
+			table.insert(out, { ok = G.lvl(s, "defense") >= nxt - 1, text = "Fortificações nível " .. (nxt - 1) })
+		end
+	else
+		table.insert(out, { ok = c >= nxt, text = "Quartel-General nível " .. nxt })
+	end
+	if nxt > Data.BUILDINGS[sl.type].max then
+		table.insert(out, { ok = false, text = "Nível máximo" })
+	end
+	return out
+end
+function G.buildingInQueue(s, slotId: string)
+	for i, q in s.builders do
+		if q and q.slot == slotId then
+			return q, i
+		end
+	end
+	return nil, nil
+end
+function G.startBuild(s, slotId: string): string?
+	local sl = Data.SLOT_BY_ID[slotId]
+	if not sl then
+		return "Terreno inválido"
+	end
+	local nxt = G.lvl(s, slotId) + 1
+	if G.buildingInQueue(s, slotId) then
+		return "Já em construção"
+	end
+	local free = nil
+	for i, q in s.builders do
+		if not q then
+			free = i
+			break
+		end
+	end
+	if not free then
+		return "Todos os construtores estão ocupados"
+	end
+	for _, r in G.buildReq(s, slotId) do
+		if not r.ok then
+			return "Requisitos não atendidos: " .. r.text
+		end
+	end
+	local cost = Data.buildCost(sl.type, nxt)
+	if not G.canAfford(s, cost) then
+		return "Recursos insuficientes"
+	end
+	G.pay(s, cost)
+	local t = Data.buildTime(sl.type, nxt) / G.buildSpeed(s)
+	local now = G.now()
+	s.builders[free] = { slot = slotId, to = nxt, start = now, ["end"] = now + t, helps = 0, ask = false, label = Data.BUILDINGS[sl.type].name .. " Nv " .. nxt }
+	return nil
+end
+function G.collect(s, slotId: string): number
+	local sl = Data.SLOT_BY_ID[slotId]
+	local b = s.b[slotId]
+	if not sl or not b then
+		return 0
+	end
+	local res = Data.BUILDINGS[sl.type].prod
+	if not res or (b.acc or 0) < 1 then
+		return 0
+	end
+	local v = math.floor(b.acc)
+	s.res[res] += v
+	b.acc -= v
+	s.stats.collected += v
+	return v
+end
+function G.collectAll(s)
+	local out = {}
+	for _, sl in Data.SLOTS do
+		local res = Data.BUILDINGS[sl.type].prod
+		if res then
+			local v = G.collect(s, sl.id)
+			if v > 0 then
+				out[res] = (out[res] or 0) + v
+			end
+		end
+	end
+	return out
+end
+
+-- ======================================================================
+-- Treino / cura / pesquisa
+-- ======================================================================
+function G.trainCost(key: string, n: number)
+	local o = {}
+	for r, v in Data.troopDef(key).cost do
+		o[r] = v * n
+	end
+	return o
+end
+function G.trainTime(s, key: string, n: number): number
+	return Data.troopDef(key).time * n / G.trainSpeed(s)
+end
+function G.tierUnlocked(s, ty: string, tier: number): boolean
+	return G.lvl(s, Data.TRAIN_BUILDING[ty]) >= ({ 1, 5, 10 })[tier]
+end
+function G.trainCapS(s, ty: string): number
+	return Data.trainCap(math.max(1, G.lvl(s, Data.TRAIN_BUILDING[ty])))
+end
+function G.startTrain(s, key: string, n: number): string?
+	local ty = Data.troopType(key)
+	if not Data.TRAIN_BUILDING[ty] then
+		return "Tropa inválida"
+	end
+	if s.training[ty] then
+		return "Já há tropas em treinamento aqui"
+	end
+	if G.lvl(s, Data.TRAIN_BUILDING[ty]) < 1 then
+		return "Construa o edifício primeiro"
+	end
+	if not G.tierUnlocked(s, ty, Data.troopTier(key)) then
+		return "Nível bloqueado"
+	end
+	n = math.clamp(math.floor(n), 1, G.trainCapS(s, ty))
+	local cost = G.trainCost(key, n)
+	if not G.canAfford(s, cost) then
+		return "Recursos insuficientes"
+	end
+	G.pay(s, cost)
+	local now = G.now()
+	s.training[ty] = { key = key, n = n, start = now, ["end"] = now + G.trainTime(s, key, n), helps = 0, ask = false, label = n .. " " .. Data.troopName(key) }
+	return nil
+end
+function G.healCost(w)
+	local o = {}
+	for k, n in w do
+		for r, v in Data.troopDef(k).cost do
+			o[r] = (o[r] or 0) + math.ceil(v * n * 0.3)
+		end
+	end
+	return o
+end
+function G.startHeal(s): string?
+	if s.healQ then
+		return "Já há tropas sendo curadas"
+	end
+	local n = G.sumTroops(s.wounded)
+	if n <= 0 then
+		return "Nenhuma tropa ferida"
+	end
+	local cost = G.healCost(s.wounded)
+	if not G.canAfford(s, cost) then
+		return "Recursos insuficientes"
+	end
+	G.pay(s, cost)
+	local t = 0
+	for k, v in s.wounded do
+		t += v * Data.troopDef(k).time * 0.4
+	end
+	t /= 1 + G.rbonus(s, "medicine")
+	local now = G.now()
+	s.healQ = { troops = s.wounded, start = now, ["end"] = now + t, helps = 0, ask = false, label = "Curando " .. n .. " tropas" }
+	s.wounded = {}
+	return nil
+end
+function G.startResearch(s, id: string): string?
+	if s.researchQ then
+		return "Já há uma pesquisa em andamento"
+	end
+	local r = Data.RESEARCH_BY_ID[id]
+	if not r then
+		return "Pesquisa inválida"
+	end
+	local nxt = G.rlv(s, id) + 1
+	if nxt > Data.RESEARCH_MAX then
+		return "Nível máximo"
+	end
+	if G.lvl(s, "lab") < nxt then
+		return "Centro de Pesquisa nível " .. nxt .. " necessário"
+	end
+	local cost = Data.researchCost(r, nxt)
+	if not G.canAfford(s, cost) then
+		return "Recursos insuficientes"
+	end
+	G.pay(s, cost)
+	local now = G.now()
+	s.researchQ = { id = id, to = nxt, start = now, ["end"] = now + Data.researchTime(r, nxt) / G.researchSpeed(s), helps = 0, ask = false, label = r.name .. " Nv " .. nxt }
+	return nil
+end
+
+-- ======================================================================
+-- Filas: acelerar, terminar grátis, pedir ajuda
+-- ======================================================================
+function G.queues(s)
+	local out = {}
+	for i, q in s.builders do
+		table.insert(out, { kind = "build", i = i, q = q or nil, title = "Construtor " .. i })
+	end
+	for _, ty in Data.TROOP_TYPES do
+		if s.training[ty] then
+			table.insert(out, { kind = "train", i = ty, q = s.training[ty], title = Data.TROOP_NAME[ty] })
+		end
+	end
+	if s.researchQ then
+		table.insert(out, { kind = "research", i = 0, q = s.researchQ, title = "Pesquisa" })
+	end
+	if s.healQ then
+		table.insert(out, { kind = "heal", i = 0, q = s.healQ, title = "Hospital" })
+	end
+	return out
+end
+function G.getQueue(s, kind: string, i: any)
+	if kind == "build" then
+		return s.builders[tonumber(i) or 0] or nil
+	elseif kind == "train" then
+		return s.training[i]
+	elseif kind == "research" then
+		return s.researchQ or nil
+	elseif kind == "heal" then
+		return s.healQ or nil
+	end
+	return nil
+end
+function G.maxHelps(s): number
+	if not s.alliance then
+		return 0
+	end
+	return 3 + G.lvl(s, "embassy") * 2 + G.perks(s).helps
+end
+function G.gemCost(secLeft: number): number
+	return math.max(1, math.ceil(secLeft / 20))
+end
+
+-- ======================================================================
+-- Comandantes: recrutar, XP, estrelas, talentos, equipamento
+-- ======================================================================
+function G.recruit(s, how: string)
+	local now = G.now()
+	if how == "free" then
+		if s.recruitFree > now then
+			return nil, "Recrutamento grátis ainda não disponível"
+		end
+		s.recruitFree = now + 10 * 60
+	elseif how == "token" then
+		if (s.items.token or 0) < 1 then
+			return nil, "Sem Ordens de Convocação"
+		end
+		s.items.token -= 1
+	elseif how == "gems" then
+		if s.gems < Data.RECRUIT_GEMS then
+			return nil, "Diamantes insuficientes"
+		end
+		s.gems -= Data.RECRUIT_GEMS
+	else
+		return nil, "Opção inválida"
+	end
+	-- sorteio com as chances mostradas no painel
+	local x, acc, rar = math.random(), 0, 0
+	for _, o in Data.RECRUIT_ODDS do
+		acc += o.p
+		if x < acc then
+			rar = o.rarity
+			break
+		end
+	end
+	local pool = U.filter(Data.HEROES, function(h)
+		return h.rarity == rar and not h.vipOnly
+	end)
+	local hero = pick(pool)
+	local have = G.heroData(s, hero.id)
+	if have then
+		local m = 10 * (rar + 1)
+		have.medals += m
+		return { hero = hero.id, dup = true, medals = m }, nil
+	end
+	table.insert(s.heroes, newHero(hero.id))
+	return { hero = hero.id, dup = false }, nil
+end
+function G.addXp(s, hd, xp: number): number
+	hd.xp += xp
+	local up = 0
+	local cap = G.heroMaxLvl(s)
+	while hd.lvl < cap and hd.xp >= Data.heroXpNeed(hd.lvl) do
+		hd.xp -= Data.heroXpNeed(hd.lvl)
+		hd.lvl += 1
+		up += 1
+	end
+	if hd.lvl >= cap then
+		hd.xp = math.min(hd.xp, Data.heroXpNeed(hd.lvl))
+	end
+	return up
+end
+function G.starUp(s, hd): string?
+	if hd.stars >= 5 then
+		return "Estrelas no máximo"
+	end
+	local c = Data.STAR_COST[hd.stars + 1]
+	if hd.medals < c then
+		return "Insígnias insuficientes"
+	end
+	hd.medals -= c
+	hd.stars += 1
+	return nil
+end
+function G.gearFree(s, setId: string, slotId: string): number
+	local key = setId .. ":" .. slotId
+	local used = 0
+	for _, h in s.heroes do
+		if h.gear[slotId] == setId then
+			used += 1
+		end
+	end
+	return (s.gear[key] or 0) - used
+end
+
+-- ======================================================================
+-- Combate (rodadas simultâneas, triângulo de tropas, habilidade a cada 3 rodadas)
+-- ======================================================================
+function G.battle(A, D)
+	local sides = {}
+	for si, sd in { A, D } do
+		local stacks = {}
+		local m = sd.mods or {}
+		for _, k in Data.TROOP_KEYS do
+			local n = sd.troops[k] or 0
+			if n > 0 then
+				local d = Data.troopDef(k)
+				local ty = Data.troopType(k)
+				table.insert(stacks, {
+					k = k, ty = ty, n = n, n0 = n,
+					atk = d.atk * (1 + (m.atk or 0) + heroB(sd.hero, "atk", ty)),
+					def = d.def * (1 + (m.def or 0) + heroB(sd.hero, "def", ty)),
+					hp = d.hp * (1 + (m.hp or 0) + heroB(sd.hero, "hp", ty)),
+				})
+			end
+		end
+		local tot = 0
+		for _, x in stacks do
+			tot += x.n
+		end
+		sides[si] = { sd = sd, stacks = stacks, total0 = tot }
+	end
+	local function alive(side)
+		local n = 0
+		for _, x in side.stacks do
+			n += x.n
+		end
+		return n
+	end
+	local round, log = 0, {}
+	local K = 0.11
+	while round < 40 do
+		round += 1
+		local kills = { {}, {} }
+		for si = 1, 2 do
+			local me, foe = sides[si], sides[3 - si]
+			local foeN = alive(foe)
+			if foeN > 0 then
+				local heroDef = me.sd.hero and Data.heroById(me.sd.hero.id)
+				local skill = (heroDef and round % 3 == 0) and heroDef.skill.mult or 1
+				if skill > 1 and round <= 9 then
+					table.insert(log, (si == 1 and "Você" or "Inimigo") .. ": " .. heroDef.skill.name .. " (rodada " .. round .. ")")
+				end
+				for _, a in me.stacks do
+					if a.n > 0 then
+						for bi, b in foe.stacks do
+							if b.n > 0 then
+								local share = b.n / foeN
+								local ctr = (Data.COUNTER[a.ty] == b.ty and 1.3) or (Data.COUNTER[b.ty] == a.ty and 0.8) or 1
+								local dmg = a.n * a.atk * share * ctr * skill * (a.atk / (a.atk + b.def)) * K
+								kills[3 - si][bi] = (kills[3 - si][bi] or 0) + dmg / b.hp
+							end
+						end
+					end
+				end
+			end
+		end
+		for si = 1, 2 do
+			for bi, k in kills[si] do
+				local b = sides[si].stacks[bi]
+				b.n = math.max(0, b.n - k)
+			end
+		end
+		local fa = alive(sides[1]) / math.max(1, sides[1].total0)
+		local fd = alive(sides[2]) / math.max(1, sides[2].total0)
+		if fa < 0.3 or fd < 0.3 then
+			break
+		end
+	end
+	local fa = alive(sides[1]) / math.max(1, sides[1].total0)
+	local fd = alive(sides[2]) / math.max(1, sides[2].total0)
+	local win
+	if sides[2].total0 == 0 then
+		win = true
+	elseif sides[1].total0 == 0 then
+		win = false
+	else
+		win = fa >= fd
+	end
+	local res = {}
+	for i, side in sides do
+		local left, lost = {}, {}
+		for _, x in side.stacks do
+			local l = math.floor(x.n + 0.5)
+			left[x.k] = l
+			lost[x.k] = x.n0 - l
+		end
+		res[i] = { left = left, lost = lost }
+	end
+	return { win = win, rounds = round, att = res[1], def = res[2], log = log }
+end
+
+-- ======================================================================
+-- Mundo: nações rivais, recursos, inimigos, Fortes e Capital
+-- ======================================================================
+local function aiTroops(lvl: number, mult: number)
+	local n = math.floor(80 * 1.45 ^ lvl * mult + 0.5)
+	local tier = (lvl < 5 and 1) or (lvl < 9 and 2) or 3
+	return { ["inf" .. tier] = math.floor(n * 0.45 + 0.5), ["art" .. tier] = math.floor(n * 0.3 + 0.5), ["tnk" .. tier] = math.floor(n * 0.25 + 0.5) }
+end
+G.aiTroops = aiTroops
+local function aiStash(lvl: number)
+	local o = {}
+	for _, r in Data.RES do
+		o[r] = math.floor(1500 * lvl * Data.PROD_MUL[r] * rnd(0.8, 1.4))
+	end
+	return o
+end
+function G.monsterTroops(lvl: number)
+	local n = math.floor(28 * 1.45 ^ (lvl - 1) + 0.5)
+	local tier = (lvl <= 3 and 1) or (lvl <= 8 and 2) or 3
+	local kind = Data.monsterKind(lvl).kind
+	local mix = ({ militia = { 0.6, 0.25, 0.15 }, convoy = { 0.3, 0.2, 0.5 }, bunker = { 0.4, 0.5, 0.1 }, colossus = { 0.2, 0.3, 0.5 } })[kind]
+	local t = {}
+	for i, ty in Data.TROOP_TYPES do
+		t[ty .. tier] = math.max(1, math.floor(n * mix[i] + 0.5))
+	end
+	return t
+end
+function G.fortTroops(fo)
+	return aiTroops(fo.lvl, fo.capital and 1.6 or 1.2)
+end
+
+local function occupied(s, x: number, y: number): boolean
+	local h = s.world.home
+	if math.abs(x - h.x) < 3 and math.abs(y - h.y) < 3 then
+		return true
+	end
+	for _, o in s.world.objs do
+		local r = (o.k == "ai" and 2) or (o.k == "fort" and (o.capital and 4 or 3)) or 1
+		if math.abs(o.x - x) < r and math.abs(o.y - y) < r then
+			return true
+		end
+	end
+	return false
+end
+local function freeSpot(s, x: number, y: number)
+	for r = 0, 7 do
+		for _ = 1, 12 do
+			local px, py = x + rint(-r, r), y + rint(-r, r)
+			if G.walkable(s.world.seed, px, py) and not occupied(s, px, py) then
+				return { x = px, y = py }
+			end
+		end
+	end
+	return nil
+end
+local function randSpot(s, minD: number, maxD: number)
+	local c = Data.MAP / 2
+	for _ = 1, 60 do
+		local a, d = rnd(0, math.pi * 2), rnd(minD, maxD)
+		local x, y = math.floor(c + math.cos(a) * d + 0.5), math.floor(c + math.sin(a) * d + 0.5)
+		if G.walkable(s.world.seed, x, y) and not occupied(s, x, y) then
+			return { x = x, y = y }
+		end
+	end
+	return nil
+end
+local function spawnNode(s)
+	local p = randSpot(s, 5, 34)
+	if not p then
+		return
+	end
+	local c = Data.MAP / 2
+	local d = math.sqrt((p.x - c) ^ 2 + (p.y - c) ^ 2)
+	local res = pick({ "food", "food", "steel", "steel", "oil", "gold" })
+	-- anel interno (perto da Capital) tem os recursos mais ricos
+	local lvl = math.clamp(math.floor(7 - d / 6 + rnd(-1, 1) + 0.5), 1, 6)
+	table.insert(s.world.objs, { id = s.seq, k = "node", res = res, lvl = lvl, x = p.x, y = p.y, amt = 3000 * lvl + rint(0, 1000), busy = 0 })
+	s.seq += 1
+end
+local function spawnMonster(s)
+	local p = randSpot(s, 5, 34)
+	if not p then
+		return
+	end
+	local c = Data.MAP / 2
+	local d = math.sqrt((p.x - c) ^ 2 + (p.y - c) ^ 2)
+	local lvl = math.clamp(math.floor(13 - d / 2.8 + rnd(-1.5, 1.5) + 0.5), 1, 12)
+	table.insert(s.world.objs, { id = s.seq, k = "mon", lvl = lvl, x = p.x, y = p.y })
+	s.seq += 1
+end
+
+function genWorld(s, seed: number)
+	local c = Data.MAP / 2
+	local w = { seed = seed, objs = {}, home = { x = c, y = c } }
+	s.world = w
+	G.terrain(seed)
+	-- Capital e Fortes (posições fixas em volta do centro)
+	local names = U.copy(Data.AI_NAMES)
+	for _, fo in Data.FORTS do
+		table.insert(w.objs, { id = s.seq, k = "fort", fid = fo.id, x = c + fo.dx, y = c + fo.dy, lvl = fo.lvl, capital = fo.capital or nil, owner = pick(names), troops = G.fortTroops(fo) })
+		s.seq += 1
+	end
+	-- sua base: no anel externo, num setor aleatório
+	local a0 = rnd(0, math.pi * 2)
+	w.home = { x = -99, y = -99 }
+	for i = 0, 40 do
+		local a = a0 + i * 0.4
+		local d = 22 + (i % 5)
+		local x, y = math.floor(c + math.cos(a) * d + 0.5), math.floor(c + math.sin(a) * d + 0.5)
+		local ok = true
+		for dx = -2, 2 do
+			for dy = -2, 2 do
+				if not G.walkable(seed, x + dx, y + dy) then
+					ok = false
+				end
+			end
+		end
+		if ok and not occupied(s, x, y) then
+			w.home = { x = x, y = y }
+			break
+		end
+	end
+	if w.home.x < 0 then
+		w.home = { x = math.floor(c + math.cos(a0) * 22), y = math.floor(c + math.sin(a0) * 22) }
+	end
+	-- nações rivais
+	for i = 1, 6 do
+		local ang = i / 6 * math.pi * 2 + rnd(-0.3, 0.3)
+		local dist = rnd(17, 30)
+		local p = freeSpot(s, math.floor(c + math.cos(ang) * dist + 0.5), math.floor(c + math.sin(ang) * dist + 0.5))
+		if p then
+			local lvl = rint(3, 8)
+			table.insert(w.objs, { id = s.seq, k = "ai", x = p.x, y = p.y, name = Data.AI_NAMES[i], color = Data.AI_COLORS[i], lvl = lvl, troops = aiTroops(lvl, 1), stash = aiStash(lvl), grow = rnd(0.8, 1.3) })
+			s.seq += 1
+		end
+	end
+	for _ = 1, 100 do
+		spawnNode(s)
+	end
+	for _ = 1, 46 do
+		spawnMonster(s)
+	end
+	return w
+end
+G.genWorld = genWorld
+
+function G.objAt(s, id: number)
+	for i, o in s.world.objs do
+		if o.id == id then
+			return o, i
+		end
+	end
+	return nil, nil
+end
+local function removeObj(s, o, respawn: boolean)
+	for i, x in s.world.objs do
+		if x == o then
+			table.remove(s.world.objs, i)
+			break
+		end
+	end
+	if respawn then
+		if o.k == "node" then
+			spawnNode(s)
+		elseif o.k == "mon" then
+			spawnMonster(s)
+		end
+	end
+	s.worldVer = (s.worldVer or 0) + 1
+end
+
+-- ======================================================================
+-- Marchas (tempo de viagem curto: 5 a 30 segundos)
+-- ======================================================================
+function G.marchSpeed(s, troops, hd): number
+	local sp = 9
+	for k, n in troops do
+		if n > 0 then
+			sp = math.min(sp, Data.troopDef(k).speed)
+		end
+	end
+	local talent = hd and 0.01 * (hd.talents.log or 0) or 0
+	return sp * (1 + G.rbonus(s, "logistics") + G.terr(s, "march") + G.heroBonus(hd, "march") + talent)
+end
+function G.travelTime(s, dist: number, troops, hd): number
+	return math.clamp(4 + dist / (G.marchSpeed(s, troops, hd) * 1.6), 5, 30)
+end
+function G.sendMarch(s, targetId: number, heroId: string, troops, mtype: string): string?
+	if #s.marches >= G.maxMarches(s) then
+		return "Limite de marchas atingido (" .. G.maxMarches(s) .. ")"
+	end
+	local target = G.objAt(s, targetId)
+	if not target then
+		return "Alvo não encontrado"
+	end
+	if mtype == "gather" and target.k ~= "node" then
+		return "Só dá para coletar em pontos de recurso"
+	end
+	if mtype == "attack" and target.k == "node" then
+		return "Use coleta em pontos de recurso"
+	end
+	if target.k == "fort" and (s.territory[target.fid] or 0) > G.now() then
+		return "Esta posição já é sua"
+	end
+	local hd = G.heroData(s, heroId)
+	if not hd then
+		return "Escolha um comandante"
+	end
+	if G.heroBusy(s, heroId) then
+		return "Comandante já está em marcha"
+	end
+	local n = G.sumTroops(troops)
+	if n <= 0 then
+		return "Escolha tropas"
+	end
+	if n > G.leadership(s, hd) then
+		return "Acima da liderança do comandante"
+	end
+	for k, v in troops do
+		if (s.troops[k] or 0) < v then
+			return "Tropas insuficientes"
+		end
+	end
+	for k, v in troops do
+		s.troops[k] -= v
+	end
+	local h = s.world.home
+	local dist = math.sqrt((target.x - h.x) ^ 2 + (target.y - h.y) ^ 2)
+	local travel = G.travelTime(s, dist, troops, hd)
+	local now = G.now()
+	table.insert(s.marches, { id = s.seq, hero = heroId, troops = U.copy(troops), type = mtype, target = target.id, tx = target.x, ty = target.y, phase = "out", start = now, arrive = now + travel, travel = travel, load = {}, wounded = {} })
+	s.seq += 1
+	if mtype == "gather" then
+		s.stats.gathers += 1
+	end
+	return nil
+end
+function G.recall(s, mid: number): string?
+	local m = U.find(s.marches, function(x)
+		return x.id == mid
+	end)
+	if not m then
+		return "Marcha não encontrada"
+	end
+	if m.phase == "back" then
+		return nil
+	end
+	local t = G.now()
+	if m.phase == "out" then
+		local done = math.clamp((t - m.start) / (m.arrive - m.start), 0, 1)
+		m.phase, m.backStart, m.backEnd, m.retFrom = "back", t, t + m.travel * done, done
+	elseif m.phase == "gather" then
+		local o = G.objAt(s, m.target)
+		if o then
+			local got = math.min(math.floor((t - m.arrive) * m.rate), o.amt, m.amt or o.amt)
+			m.load[o.res] = got
+			o.amt -= got
+			o.busy = 0
+			if o.amt <= 50 then
+				removeObj(s, o, true)
+			end
+		end
+		m.phase, m.backStart, m.backEnd, m.retFrom = "back", t, t + m.travel, 1
+	end
+	return nil
+end
+function G.marchPos(s, m, t: number)
+	local h = s.world.home
+	local f
+	if m.phase == "out" then
+		f = math.min(1, (t - m.start) / math.max(0.01, m.arrive - m.start))
+	elseif m.phase == "gather" then
+		f = 1
+	else
+		f = (m.retFrom or 1) * math.max(0, 1 - (t - m.backStart) / math.max(0.01, m.backEnd - m.backStart))
+	end
+	return h.x + (m.tx - h.x) * f, h.y + (m.ty - h.y) * f
+end
+
+local function splitCasualties(lost, deadShare: number)
+	local dead, wounded = {}, {}
+	for k, n in lost do
+		local w = math.floor(n * (1 - deadShare))
+		wounded[k] = w
+		dead[k] = n - w
+	end
+	return dead, wounded
+end
+local function toHospital(s, wounded): number
+	local room = G.hospitalCapS(s) - G.sumTroops(s.wounded) - (s.healQ and G.sumTroops(s.healQ.troops) or 0)
+	local extra = 0
+	for k, n in wounded do
+		local put = math.max(0, math.min(room, n))
+		if put > 0 then
+			s.wounded[k] = (s.wounded[k] or 0) + put
+		end
+		room -= put
+		extra += n - put
+	end
+	return extra
+end
+local function report(s, r)
+	r.t = G.now()
+	r.id = s.seq
+	s.seq += 1
+	table.insert(s.reports, 1, r)
+	while #s.reports > 30 do
+		table.remove(s.reports)
+	end
+	s.unread = (s.unread or 0) + 1
+end
+local function fmtT(t): string
+	local parts = {}
+	for _, k in Data.TROOP_KEYS do
+		local n = t[k] or 0
+		if n > 0 then
+			table.insert(parts, n .. " " .. Data.troopName(k))
+		end
+	end
+	return #parts > 0 and table.concat(parts, ", ") or "nenhuma"
+end
+G.fmtTroops = fmtT
+local function battleMods(s)
+	return { atk = G.rbonus(s, "ballistics") + G.terr(s, "atk"), def = G.rbonus(s, "armor") + G.terr(s, "def") }
+end
+
+local function arrive(s, m)
+	local o = G.objAt(s, m.target)
+	local hd = G.heroData(s, m.hero)
+	local heroName = Data.heroById(m.hero).name
+	local function goBack()
+		m.phase, m.backStart, m.backEnd, m.retFrom = "back", m.arrive, m.arrive + m.travel, 1
+	end
+	if not o then
+		emit(s, "O alvo desapareceu. Marcha retornando.")
+		goBack()
+		return
+	end
+	if m.type == "gather" then
+		if o.busy and o.busy ~= 0 and o.busy ~= m.id then
+			emit(s, "O recurso já está sendo coletado. Marcha retornando.")
+			goBack()
+			return
+		end
+		local cap = 0
+		for k, n in m.troops do
+			cap += n * Data.troopDef(k).load
+		end
+		local bonus = G.rbonus(s, "gathering") + G.perks(s).gather + G.terr(s, "gather") + G.heroBonus(hd, "gather") + 0.015 * (hd.talents.log or 0)
+		m.rate = Data.NODE[o.res].rate * (1 + o.lvl * 0.2) * (1 + bonus)
+		m.amt = math.floor(math.min(o.amt, cap))
+		m.phase = "gather"
+		m.gatherEnd = m.arrive + m.amt / m.rate
+		o.busy = m.id
+		return
+	end
+	local mods = battleMods(s)
+	if o.k == "mon" then
+		local lvl = o.lvl
+		local kind = Data.monsterKind(lvl)
+		local r = G.battle({ troops = m.troops, hero = hd, mods = mods }, { troops = G.monsterTroops(lvl), hero = nil, mods = { atk = lvl * 0.03, def = lvl * 0.03, hp = kind.kind == "colossus" and 0.5 or 0 } })
+		local dead, wounded = splitCasualties(r.att.lost, 0.3)
+		m.troops, m.wounded = r.att.left, wounded
+		local lines = { "Comandante: " .. heroName, "Suas perdas: " .. fmtT(dead) .. " mortos, " .. fmtT(wounded) .. " feridos", "Rodadas: " .. r.rounds }
+		for _, l in r.log do
+			table.insert(lines, l)
+		end
+		if r.win then
+			local amt = math.floor(700 * lvl ^ 1.6 + 0.5)
+			m.load = { food = amt, steel = amt, oil = math.floor(amt * 0.5), gold = math.floor(amt * 0.2) }
+			if math.random() < 0.5 then
+				s.gems += 5 * lvl
+				table.insert(lines, "Diamantes: +" .. 5 * lvl)
+			end
+			if math.random() < 0.35 then
+				local drop = pick({ "sp5", "sp15", "xp1", "food1", "steel1", "oil1" })
+				s.items[drop] = (s.items[drop] or 0) + 1
+				table.insert(lines, "Item: " .. Data.ITEMS[drop].name)
+			end
+			local xp = math.floor(120 * lvl ^ 1.4 + 0.5)
+			local up = G.addXp(s, hd, xp)
+			table.insert(lines, "XP do comandante: +" .. xp .. (up > 0 and (" (subiu " .. up .. " nível!)") or ""))
+			s.stats.kills += 1
+			if kind.kind == "colossus" then
+				s.stats.bossKills += 1
+			end
+			removeObj(s, o, true)
+			emit(s, "Vitória contra " .. kind.name .. " Nv " .. lvl .. "!", "good")
+		else
+			G.addXp(s, hd, 30 * lvl)
+			emit(s, "Derrota contra " .. kind.name .. " Nv " .. lvl .. ".", "bad")
+		end
+		report(s, { title = (r.win and "Vitória" or "Derrota") .. " · " .. kind.name .. " Nv " .. lvl, win = r.win, lines = lines, loot = m.load })
+	elseif o.k == "ai" or o.k == "fort" then
+		local isFort = o.k == "fort"
+		local fo = isFort and U.find(Data.FORTS, function(f)
+			return f.id == o.fid
+		end) or nil
+		local name = isFort and fo.name or o.name
+		local enemyHero = { id = pick(Data.HEROES).id, lvl = o.lvl * 3, stars = isFort and 2 or 0, talents = {}, gear = {} }
+		local r = G.battle({ troops = m.troops, hero = hd, mods = mods }, { troops = o.troops, hero = enemyHero, mods = { def = o.lvl * 0.03 } })
+		local dead, wounded = splitCasualties(r.att.lost, 0.4)
+		m.troops, m.wounded = r.att.left, wounded
+		o.troops = r.def.left
+		local lines = { "Comandante: " .. heroName, "Suas perdas: " .. fmtT(dead) .. " mortos, " .. fmtT(wounded) .. " feridos", "Perdas inimigas: " .. fmtT(r.def.lost), "Rodadas: " .. r.rounds }
+		for _, l in r.log do
+			table.insert(lines, l)
+		end
+		if r.win and isFort then
+			local untilT = G.now() + Data.TERRITORY_HOURS * 3600
+			s.territory[o.fid] = untilT
+			o.owner = "you"
+			o["until"] = untilT
+			s.stats.forts += 1
+			G.addXp(s, hd, 600 * o.lvl)
+			-- tesouro do forte: diamantes e uma peça de conjunto
+			s.gems += 20 * o.lvl
+			local setId = pick(Data.SET_ORDER)
+			local slot = pick(Data.GEAR_SLOTS).id
+			local key = setId .. ":" .. slot
+			s.gear[key] = (s.gear[key] or 0) + 1
+			table.insert(lines, "Território capturado por " .. Data.TERRITORY_HOURS .. " h: " .. fo.buffText)
+			table.insert(lines, "Tesouro: +" .. 20 * o.lvl .. " Diamantes e " .. Data.gearName(setId, slot))
+			emit(s, "Você capturou " .. name .. "! Bônus: " .. fo.buffText, "good")
+			s.worldVer = (s.worldVer or 0) + 1
+		elseif r.win then
+			local cap = 0
+			for k, n in m.troops do
+				cap += n * Data.troopDef(k).load
+			end
+			local tot = 0
+			for _, x in Data.RES do
+				tot += o.stash[x]
+			end
+			tot = math.max(1, tot)
+			for _, x in Data.RES do
+				local g = math.floor(math.min(o.stash[x], cap * o.stash[x] / tot))
+				m.load[x] = g
+				o.stash[x] -= g
+			end
+			s.stats.pvpWins += 1
+			G.addXp(s, hd, 400 * o.lvl)
+			emit(s, "Você saqueou " .. name .. "!", "good")
+		else
+			emit(s, "Seu ataque contra " .. name .. " falhou.", "bad")
+		end
+		report(s, { title = (r.win and "Vitória" or "Derrota") .. " · " .. name, win = r.win, lines = lines, loot = m.load })
+	end
+	goBack()
+end
+local function home(s, m)
+	for k, n in m.troops do
+		s.troops[k] = (s.troops[k] or 0) + n
+	end
+	local over = toHospital(s, m.wounded or {})
+	local got = {}
+	for _, r in Data.RES do
+		local v = m.load[r] or 0
+		if v > 0 then
+			s.res[r] += v
+			if m.type == "gather" then
+				s.stats.gathered += v
+			end
+			table.insert(got, U.fmt(v) .. " " .. Data.RES_NAME[r])
+		end
+	end
+	local msg = "Marcha de " .. Data.heroById(m.hero).name .. " voltou"
+	if #got > 0 then
+		msg ..= ": " .. table.concat(got, ", ")
+	end
+	if over > 0 then
+		msg ..= " · hospital cheio, " .. over .. " tropas morreram"
+	end
+	emit(s, msg, "good")
+	for i, x in s.marches do
+		if x == m then
+			table.remove(s.marches, i)
+			break
+		end
+	end
+end
+
+-- ======================================================================
+-- Ataques das nações rivais (a partir do QG 4)
+-- ======================================================================
+local function scheduleRaid(s, t: number)
+	s.nextRaid = t + rnd(7, 13) * 60
+end
+local function launchRaid(s, t: number)
+	local ais = U.filter(s.world.objs, function(o)
+		return o.k == "ai"
+	end)
+	if #ais == 0 then
+		return
+	end
+	local ai = pick(ais)
+	local myPow = G.troopPower(s.troops) + 200
+	local n = math.floor(myPow * rnd(0.5, 1.0) / math.max(1, ({ 1, 3, 7 })[math.min(3, 1 + math.floor(ai.lvl / 4))]))
+	local tier = math.min(3, 1 + math.floor(ai.lvl / 4))
+	local troops = { ["inf" .. tier] = math.floor(n * 0.4), ["art" .. tier] = math.floor(n * 0.3), ["tnk" .. tier] = math.floor(n * 0.3) }
+	table.insert(s.incoming, { id = s.seq, ai = ai.id, name = ai.name, troops = troops, start = t, arrive = t + 30, x = ai.x, y = ai.y })
+	s.seq += 1
+	emit(s, ai.name .. " lançou uma ofensiva contra sua base! Chega em 30 s.", "bad")
+end
+local function resolveRaid(s, inc)
+	for i, x in s.incoming do
+		if x == inc then
+			table.remove(s.incoming, i)
+			break
+		end
+	end
+	if G.shielded(s) then
+		emit(s, "Seu Cessar-Fogo bloqueou o ataque de " .. inc.name .. ".", "good")
+		return
+	end
+	local idle = nil
+	for _, h in s.heroes do
+		if not G.heroBusy(s, h.id) and (not idle or h.lvl > idle.lvl) then
+			idle = h
+		end
+	end
+	local mods = battleMods(s)
+	mods.def += G.lvl(s, "defense") * 0.03
+	local r = G.battle({ troops = inc.troops, hero = { id = pick(Data.HEROES).id, lvl = 10, stars = 0, talents = {}, gear = {} }, mods = {} }, { troops = U.copy(s.troops), hero = idle, mods = mods })
+	for k, n in r.def.lost do
+		s.troops[k] -= n
+	end
+	local over = toHospital(s, r.def.lost)
+	local lines = { "Defensor: " .. (idle and Data.heroById(idle.id).name or "sem comandante"), "Feridos enviados ao hospital: " .. fmtT(r.def.lost) .. (over > 0 and (" (" .. over .. " morreram, hospital cheio)") or ""), "Perdas inimigas: " .. fmtT(r.att.lost) }
+	if r.win then
+		local prot = Data.protectCap(G.lvl(s, "depot"))
+		local parts = {}
+		for _, x in Data.RES do
+			local g = math.floor(math.max(0, s.res[x] - prot) * 0.3)
+			s.res[x] -= g
+			table.insert(parts, U.fmt(g) .. " " .. Data.RES_NAME[x])
+		end
+		table.insert(lines, "Recursos saqueados: " .. table.concat(parts, ", "))
+		emit(s, inc.name .. " venceu e saqueou sua base!", "bad")
+	else
+		emit(s, "Sua base repeliu o ataque de " .. inc.name .. "!", "good")
+	end
+	report(s, { title = (r.win and "Defesa falhou" or "Defesa vitoriosa") .. " · " .. inc.name, win = not r.win, lines = lines, loot = {} })
+end
+
+-- ======================================================================
+-- Campanha por caminhos
+-- ======================================================================
+function G.campEnergy(s): number
+	local t = G.now()
+	local c = s.camp
+	local gained = math.floor((t - c.at) / Data.CAMP_ENERGY_SEC)
+	if gained > 0 then
+		c.energy = math.min(Data.CAMP_ENERGY_MAX, c.energy + gained)
+		c.at += gained * Data.CAMP_ENERGY_SEC
+	end
+	if c.energy >= Data.CAMP_ENERGY_MAX then
+		c.at = t
+	end
+	return c.energy
+end
+-- exército simulado da campanha: o tamanho é a liderança do comandante,
+-- no melhor nível de tropa liberado de cada tipo
+function G.campArmy(s, hd)
+	local n = G.leadership(s, hd)
+	local t = {}
+	local split = { inf = 0.4, art = 0.3, tnk = 0.3 }
+	for _, ty in Data.TROOP_TYPES do
+		local tier = 1
+		for k = 3, 1, -1 do
+			if G.tierUnlocked(s, ty, k) then
+				tier = k
+				break
+			end
+		end
+		t[ty .. tier] = math.floor(n * split[ty])
+	end
+	return t
+end
+function G.campaignFight(s, pathIdx: number, stage: number, heroId: string)
+	local path = Data.CAMPAIGN[pathIdx]
+	if not path or stage < 1 or stage > #path.stages then
+		return nil, "Fase inválida"
+	end
+	if G.castle(s) < path.hq then
+		return nil, "Precisa do QG nível " .. path.hq
+	end
+	if pathIdx > 1 and (s.camp.prog[Data.CAMPAIGN[pathIdx - 1].id] or 0) < 4 then
+		return nil, "Vença 4 fases do caminho anterior"
+	end
+	local prog = s.camp.prog[path.id] or 0
+	if stage > prog + 1 then
+		return nil, "Vença a fase anterior primeiro"
+	end
+	local hd = G.heroData(s, heroId)
+	if not hd then
+		return nil, "Escolha um comandante"
+	end
+	if G.campEnergy(s) < Data.CAMP_COST then
+		return nil, "Energia insuficiente (recarrega 1 por minuto)"
+	end
+	s.camp.energy -= Data.CAMP_COST
+	local enemy, g = Data.campEnemy(pathIdx, stage)
+	local r = G.battle({ troops = G.campArmy(s, hd), hero = hd, mods = battleMods(s) }, { troops = enemy, hero = { id = pick(Data.HEROES).id, lvl = g * 2, stars = math.floor(g / 8), talents = {}, gear = {} }, mods = { def = g * 0.01 } })
+	local out = { win = r.win, rounds = r.rounds, log = r.log, rewards = {} }
+	s.stats.camp += 1
+	if r.win then
+		local first = stage > prog
+		local res = math.floor(400 * g ^ 1.3 + 0.5)
+		local rew = { food = res, steel = res, oil = math.floor(res / 2) }
+		if first then
+			s.camp.prog[path.id] = stage
+			rew.gems = 15 * g
+			local slot = Data.GEAR_SLOTS[(stage - 1) % 4 + 1].id
+			local key = path.set .. ":" .. slot
+			s.gear[key] = (s.gear[key] or 0) + 1
+			out.gear = key
+		elseif math.random() < 0.25 then
+			local slot = pick(Data.GEAR_SLOTS).id
+			local key = path.set .. ":" .. slot
+			s.gear[key] = (s.gear[key] or 0) + 1
+			out.gear = key
+		end
+		G.give(s, rew)
+		out.rewards = rew
+		out.xp = math.floor(80 * g ^ 1.3)
+		G.addXp(s, hd, out.xp)
+		emit(s, "Campanha: vitória em " .. path.stages[stage] .. "!", "good")
+	else
+		G.addXp(s, hd, 20 * g)
+		emit(s, "Campanha: derrota em " .. path.stages[stage] .. ". Melhore o comandante e tente de novo.", "bad")
+	end
+	return out, nil
+end
+
+-- ======================================================================
+-- VIP, login diário, loja de Robux
+-- ======================================================================
+function G.dayNum(t: number?): number
+	return math.floor((t or G.now()) / 86400)
+end
+local function dailyLogin(s, t: number)
+	local d = G.dayNum(t)
+	if s.login.day == d then
+		return
+	end
+	if s.login.day == d - 1 then
+		s.login.streak += 1
+	else
+		s.login.streak = 1
+	end
+	s.login.day = d
+	s.login.gift = true
+	local before = G.vipLevel(s)
+	local pts = Data.vipDailyPts(s.login.streak)
+	s.vip.pts += pts
+	emit(s, "Login diário (dia " .. s.login.streak .. " seguido): +" .. pts .. " pontos VIP", "good")
+	local after = G.vipLevel(s)
+	if after > before then
+		emit(s, "Você subiu para VIP " .. after .. "!", "good")
+	end
+end
+function G.loginGift(streak: number)
+	local k = math.min(7, math.max(1, streak))
+	local items = { sp5 = k }
+	if k >= 3 then
+		items.sp15 = 1
+	end
+	if k >= 7 then
+		items.token = 1
+	end
+	return { food = 1500 * k, steel = 1500 * k, oil = 500 * k, gems = 20 * k, items = items }
+end
+function G.addVip(s, pts: number)
+	local before = G.vipLevel(s)
+	s.vip.pts += pts
+	local after = G.vipLevel(s)
+	if after > before then
+		emit(s, "Você subiu para VIP " .. after .. "!", "good")
+	end
+end
+
+-- Pode comprar? (validado antes de abrir a janela de compra e de novo na entrega)
+function G.canBuy(s, key: string): string?
+	local p = Products.byKey[key]
+	if not p then
+		return "Produto inválido"
+	end
+	if p.kind == "gems" then
+		return nil
+	end
+	if (s.bought[key] or 0) > 0 then
+		return "Já comprado"
+	end
+	if p.kind == "hq" then
+		if G.castle(s) < p.lvl then
+			return "Libera no QG nível " .. p.lvl
+		end
+		local at = s.hqAt["hq_" .. p.lvl]
+		if not at or G.now() > at + Products.HQ_OFFER_HOURS * 3600 then
+			return "Oferta expirada"
+		end
+	elseif p.kind == "vip" then
+		if G.vipLevel(s) < p.vip then
+			return "Precisa de VIP " .. p.vip
+		end
+	elseif p.kind == "lawrence" then
+		if G.vipLevel(s) < p.vip then
+			return "Precisa de VIP " .. p.vip
+		end
+		if p.step > 1 and (s.bought["law_" .. (p.step - 1)] or 0) == 0 then
+			return "Compre o pacote anterior primeiro"
+		end
+	end
+	return nil
+end
+function G.hqOfferLeft(s, lvl: number): number
+	local at = s.hqAt["hq_" .. lvl]
+	if not at then
+		return 0
+	end
+	return math.max(0, at + Products.HQ_OFFER_HOURS * 3600 - G.now())
+end
+-- Ofertas de QG que estão à venda agora
+function G.activeHqOffers(s)
+	local out = {}
+	for lvl = 2, 25 do
+		local key = "hq_" .. lvl
+		if (s.bought[key] or 0) == 0 and G.hqOfferLeft(s, lvl) > 0 then
+			table.insert(out, Products.byKey[key])
+		end
+	end
+	return out
+end
+
+-- Entrega uma compra (chamado pelo servidor depois do ProcessReceipt).
+-- Idempotente pelo receiptId. Se a oferta não puder mais ser entregue,
+-- o jogador recebe o valor em Diamantes (nunca perde a compra).
+function G.grantProduct(s, key: string, receiptId: string?)
+	if receiptId then
+		for _, r in s.receipts do
+			if r == receiptId then
+				return true, "já entregue"
+			end
+		end
+	end
+	local p = Products.byKey[key]
+	if not p then
+		return false, "produto desconhecido"
+	end
+	local err = G.canBuy(s, key)
+	local summary
+	if err and p.kind ~= "gems" then
+		local g = math.floor(p.robux * 1.6)
+		s.gems += g
+		summary = p.name .. ": oferta indisponível (" .. err .. "), convertida em " .. g .. " Diamantes"
+	elseif p.kind == "gems" then
+		local first = (s.bought[key] or 0) == 0
+		local g = p.gems * (first and 2 or 1)
+		s.gems += g
+		summary = p.name .. ": +" .. U.fmt(g) .. " Diamantes" .. (first and " (1ª compra em dobro!)" or "")
+	else
+		G.give(s, p.give)
+		summary = p.name .. " entregue!"
+		if p.kind == "lawrence" then
+			local hd = G.heroData(s, "lawrence")
+			if not hd then
+				hd = newHero("lawrence")
+				table.insert(s.heroes, hd)
+				summary = "T. E. Lawrence se juntou ao seu exército!"
+			end
+			if p.medals > 0 then
+				hd.medals += p.medals
+				summary ..= " +" .. p.medals .. " insígnias do Lawrence"
+			end
+		end
+	end
+	s.bought[key] = (s.bought[key] or 0) + 1
+	s.spent += p.robux
+	G.addVip(s, Products.vipPoints(p.robux))
+	if receiptId then
+		table.insert(s.receipts, receiptId)
+		while #s.receipts > 200 do
+			table.remove(s.receipts, 1)
+		end
+	end
+	emit(s, summary .. " (+" .. Products.vipPoints(p.robux) .. " pontos VIP)", "good")
+	return true, summary
+end
+
+-- ======================================================================
+-- Laço de tempo
+-- ======================================================================
+function G.tick(s)
+	local t = G.now()
+	local dt = math.clamp(t - s.last, 0, 8 * 3600)
+	s.last = t
+	dailyLogin(s, t)
+	-- produção (guarda até 30 min no edifício)
+	for _, sl in Data.SLOTS do
+		local b = s.b[sl.id]
+		if b and Data.BUILDINGS[sl.type].prod and not G.buildingInQueue(s, sl.id) then
+			local rate = G.slotRate(s, sl.id)
+			b.acc = math.min(rate * 30, (b.acc or 0) + rate / 60 * dt)
+		end
+	end
+	-- ajuda da aliança (oficiais NPC)
+	if s.alliance and t - s.helpTick > 3 then
+		s.helpTick = t
+		for _, q in G.queues(s) do
+			if q.q and q.q.ask and q.q.helps < G.maxHelps(s) then
+				q.q.helps += 1
+				q.q["end"] -= math.max(10, (q.q["end"] - t) * 0.03)
+			end
+		end
+	end
+	for i, q in s.builders do
+		if q and q["end"] <= t then
+			local sl = Data.SLOT_BY_ID[q.slot]
+			s.b[q.slot] = s.b[q.slot] or { lvl = 0, acc = 0 }
+			s.b[q.slot].lvl = q.to
+			s.builders[i] = false
+			s.stats.built += 1
+			emit(s, Data.BUILDINGS[sl.type].name .. " alcançou o nível " .. q.to .. "!", "good")
+			if sl.type == "hq" then
+				s.hqAt["hq_" .. q.to] = t
+				emit(s, "QG Nv " .. q.to .. ": novos terrenos e uma nova oferta especial!", "good")
+			end
+		end
+	end
+	for _, ty in Data.TROOP_TYPES do
+		local q = s.training[ty]
+		if q and q["end"] <= t then
+			s.troops[q.key] = (s.troops[q.key] or 0) + q.n
+			s.stats.trained += q.n
+			s.training[ty] = nil
+			emit(s, q.n .. " " .. Data.troopName(q.key) .. " prontos!", "good")
+		end
+	end
+	if s.researchQ and s.researchQ["end"] <= t then
+		s.research[s.researchQ.id] = s.researchQ.to
+		emit(s, "Pesquisa concluída: " .. s.researchQ.label, "good")
+		s.researchQ = false
+	end
+	if s.healQ and s.healQ["end"] <= t then
+		for k, n in s.healQ.troops do
+			s.troops[k] = (s.troops[k] or 0) + n
+		end
+		emit(s, "Tropas curadas voltaram ao serviço.", "good")
+		s.healQ = false
+	end
+	-- marchas
+	for _, m in table.clone(s.marches) do
+		if m.phase == "out" and m.arrive <= t then
+			arrive(s, m)
+		end
+		if m.phase == "gather" and m.gatherEnd <= t then
+			local o = G.objAt(s, m.target)
+			if o then
+				local g = math.min(m.amt, o.amt)
+				m.load[o.res] = g
+				o.amt -= g
+				o.busy = 0
+				if o.amt <= 50 then
+					removeObj(s, o, true)
+				end
+			end
+			m.phase, m.backStart, m.backEnd, m.retFrom = "back", m.gatherEnd, m.gatherEnd + m.travel, 1
+		end
+		if m.phase == "back" and m.backEnd <= t then
+			home(s, m)
+		end
+	end
+	-- nações rivais atacam a partir do QG 4
+	if G.castle(s) >= 4 then
+		if s.nextRaid == 0 then
+			scheduleRaid(s, t)
+		elseif t >= s.nextRaid then
+			if not G.shielded(s) then
+				launchRaid(s, t)
+			end
+			scheduleRaid(s, t)
+		end
+	end
+	for _, inc in table.clone(s.incoming) do
+		if inc.arrive <= t then
+			resolveRaid(s, inc)
+		end
+	end
+	for _, o in s.world.objs do
+		if o.k == "ai" then
+			local target = aiTroops(o.lvl, 1)
+			for k, v in target do
+				o.troops[k] = math.min(v, (o.troops[k] or 0) + v * 0.004 * dt)
+			end
+			for _, r in Data.RES do
+				o.stash[r] = math.min(4000 * o.lvl * Data.PROD_MUL[r], o.stash[r] + o.lvl * 2 * Data.PROD_MUL[r] * dt)
+			end
+			if math.random() < dt * 0.0004 * o.grow and o.lvl < 20 then
+				o.lvl += 1
+			end
+		elseif o.k == "fort" then
+			local held = (s.territory[o.fid] or 0) > t
+			if o.owner == "you" and not held then
+				-- fim da janela de controle: a posição volta a ficar em disputa
+				o.owner = pick(Data.AI_NAMES)
+				o["until"] = nil
+				s.territory[o.fid] = nil
+				local fo = U.find(Data.FORTS, function(f)
+					return f.id == o.fid
+				end)
+				emit(s, fo.name .. " voltou a ficar em disputa. Recapture para renovar o bônus!", "bad")
+				s.worldVer = (s.worldVer or 0) + 1
+			elseif o.owner ~= "you" then
+				local fo = U.find(Data.FORTS, function(f)
+					return f.id == o.fid
+				end)
+				local target = G.fortTroops(fo)
+				for k, v in target do
+					o.troops[k] = math.min(v, (o.troops[k] or 0) + v * 0.002 * dt)
+				end
+			end
+		end
+	end
+	-- presente da aliança
+	if s.alliance and not s.giftReady and t >= s.nextGift then
+		s.giftReady = true
+		emit(s, "Um pacote de suprimentos da aliança chegou!", "good")
+	end
+end
+
+-- ======================================================================
+-- Ações pedidas pelo cliente (TUDO é validado aqui no servidor)
+-- ======================================================================
+local function isStr(v)
+	return type(v) == "string" and #v <= 40
+end
+local function isInt(v, lo: number, hi: number)
+	return type(v) == "number" and v == v and v >= lo and v <= hi and math.floor(v) == v
+end
+local function cleanTroops(t)
+	if type(t) ~= "table" then
+		return nil
+	end
+	local out = {}
+	for _, k in Data.TROOP_KEYS do
+		local v = t[k]
+		if v ~= nil then
+			if not isInt(v, 0, 1e7) then
+				return nil
+			end
+			if v > 0 then
+				out[k] = v
+			end
+		end
+	end
+	return out
+end
+
+local A = {}
+G.actions = A
+
+A.build = function(s, a)
+	if not isStr(a.slot) then
+		return "Inválido"
+	end
+	return G.startBuild(s, a.slot)
+end
+A.collect = function(s, a)
+	if not isStr(a.slot) then
+		return "Inválido"
+	end
+	local v = G.collect(s, a.slot)
+	return nil, { got = v }
+end
+A.collectAll = function(s)
+	return nil, { got = G.collectAll(s) }
+end
+A.train = function(s, a)
+	if not isStr(a.key) or not isInt(a.n, 1, 1e6) or not table.find(Data.TROOP_KEYS, a.key) then
+		return "Inválido"
+	end
+	return G.startTrain(s, a.key, a.n)
+end
+A.heal = function(s)
+	return G.startHeal(s)
+end
+A.research = function(s, a)
+	if not isStr(a.id) then
+		return "Inválido"
+	end
+	return G.startResearch(s, a.id)
+end
+local function queueArg(s, a)
+	if not isStr(a.kind) then
+		return nil
+	end
+	if a.kind == "build" and not isInt(a.i, 1, 2) then
+		return nil
+	end
+	if a.kind == "train" and not (isStr(a.i) and Data.TRAIN_BUILDING[a.i]) then
+		return nil
+	end
+	return G.getQueue(s, a.kind, a.i)
+end
+A.speedItem = function(s, a)
+	local q = queueArg(s, a)
+	local it = isStr(a.item) and Data.ITEMS[a.item]
+	if not q or not it or it.kind ~= "speed" then
+		return "Inválido"
+	end
+	local n = a.n or 1
+	if not isInt(n, 1, 999) then
+		return "Inválido"
+	end
+	if (s.items[a.item] or 0) < n then
+		return "Item insuficiente"
+	end
+	s.items[a.item] -= n
+	q["end"] -= it.sec * n
+	return nil
+end
+A.speedGems = function(s, a)
+	local q = queueArg(s, a)
+	if not q then
+		return "Inválido"
+	end
+	local left = q["end"] - G.now()
+	local c = G.gemCost(left)
+	if s.gems < c then
+		return "Diamantes insuficientes"
+	end
+	s.gems -= c
+	q["end"] = G.now()
+	return nil
+end
+A.freeFinish = function(s, a)
+	if a.kind ~= "build" then
+		return "Só para construções"
+	end
+	local q = queueArg(s, a)
+	if not q then
+		return "Inválido"
+	end
+	if q["end"] - G.now() > G.perks(s).freeSec then
+		return "Ainda falta muito tempo"
+	end
+	q["end"] = G.now()
+	return nil
+end
+A.askHelp = function(s, a)
+	local q = queueArg(s, a)
+	if not q then
+		return "Inválido"
+	end
+	if not s.alliance then
+		return "Entre em uma aliança"
+	end
+	q.ask = true
+	return nil
+end
+A.recruit = function(s, a)
+	if not isStr(a.how) then
+		return "Inválido"
+	end
+	local r, err = G.recruit(s, a.how)
+	return err, r
+end
+A.heroXp = function(s, a)
+	local hd = isStr(a.hero) and G.heroData(s, a.hero)
+	local it = isStr(a.item) and Data.ITEMS[a.item]
+	if not hd or not it or it.kind ~= "xp" then
+		return "Inválido"
+	end
+	local n = a.n or 1
+	if not isInt(n, 1, 999) then
+		return "Inválido"
+	end
+	if (s.items[a.item] or 0) < n then
+		return "Item insuficiente"
+	end
+	if hd.lvl >= G.heroMaxLvl(s) then
+		return "Nível máximo (melhore o Gabinete de Guerra)"
+	end
+	s.items[a.item] -= n
+	local up = G.addXp(s, hd, it.amt * n)
+	return nil, { up = up }
+end
+A.starUp = function(s, a)
+	local hd = isStr(a.hero) and G.heroData(s, a.hero)
+	if not hd then
+		return "Inválido"
+	end
+	return G.starUp(s, hd)
+end
+A.talent = function(s, a)
+	local hd = isStr(a.hero) and G.heroData(s, a.hero)
+	if not hd or not (a.branch == "atk" or a.branch == "def" or a.branch == "log") then
+		return "Inválido"
+	end
+	if G.talentPoints(hd) <= 0 then
+		return "Sem pontos de talento (suba de nível ou ganhe estrelas)"
+	end
+	if (hd.talents[a.branch] or 0) >= Data.TALENT_MAX then
+		return "Ramo no máximo"
+	end
+	hd.talents[a.branch] = (hd.talents[a.branch] or 0) + 1
+	return nil
+end
+A.talentReset = function(s, a)
+	local hd = isStr(a.hero) and G.heroData(s, a.hero)
+	if not hd then
+		return "Inválido"
+	end
+	hd.talents = { atk = 0, def = 0, log = 0 }
+	return nil
+end
+A.equip = function(s, a)
+	local hd = isStr(a.hero) and G.heroData(s, a.hero)
+	if not hd or not isStr(a.slot) then
+		return "Inválido"
+	end
+	local okSlot = U.find(Data.GEAR_SLOTS, function(x)
+		return x.id == a.slot
+	end)
+	if not okSlot then
+		return "Inválido"
+	end
+	if a.set == nil or a.set == false then
+		hd.gear[a.slot] = nil
+		return nil
+	end
+	if not isStr(a.set) or not Data.SETS[a.set] then
+		return "Inválido"
+	end
+	if hd.gear[a.slot] == a.set then
+		return nil
+	end
+	if G.gearFree(s, a.set, a.slot) <= 0 then
+		return "Você não tem essa peça livre"
+	end
+	hd.gear[a.slot] = a.set
+	return nil
+end
+A.march = function(s, a)
+	local troops = cleanTroops(a.troops)
+	if not isInt(a.target, 1, 1e9) or not isStr(a.hero) or not troops or not (a.type == "attack" or a.type == "gather") then
+		return "Inválido"
+	end
+	return G.sendMarch(s, a.target, a.hero, troops, a.type)
+end
+A.recall = function(s, a)
+	if not isInt(a.id, 1, 1e9) then
+		return "Inválido"
+	end
+	return G.recall(s, a.id)
+end
+A.buyItem = function(s, a)
+	local it = isStr(a.item) and Data.ITEMS[a.item]
+	local n = a.n or 1
+	if not it or not isInt(n, 1, 100) then
+		return "Inválido"
+	end
+	if s.gems < it.price * n then
+		return "Diamantes insuficientes"
+	end
+	s.gems -= it.price * n
+	s.items[a.item] = (s.items[a.item] or 0) + n
+	return nil
+end
+A.useItem = function(s, a)
+	local it = isStr(a.item) and Data.ITEMS[a.item]
+	local n = a.n or 1
+	if not isInt(n, 1, 999) then
+		return "Inválido"
+	end
+	if not it or (s.items[a.item] or 0) < n then
+		return "Item insuficiente"
+	end
+	if it.kind == "res" then
+		s.items[a.item] -= n
+		s.res[it.res] += it.amt * n
+	elseif it.kind == "shield" then
+		s.items[a.item] -= n
+		s.shieldUntil = math.max(G.now(), s.shieldUntil) + it.sec * n
+		s.incoming = {}
+	else
+		return "Use este item no lugar certo (filas, comandantes ou recrutamento)"
+	end
+	return nil
+end
+A.claimQuest = function(s)
+	local q = Data.QUESTS[s.quest]
+	if not q or not q.check(s) then
+		return "Missão ainda não concluída"
+	end
+	G.give(s, q.reward)
+	s.quest += 1
+	return nil
+end
+A.joinAlliance = function(s, a)
+	if not isStr(a.tag) or not U.find(Data.ALLIANCES, function(x)
+		return x.tag == a.tag
+	end) then
+		return "Inválido"
+	end
+	if s.alliance then
+		return "Você já está em uma aliança"
+	end
+	s.alliance = a.tag
+	s.nextGift = G.now() + 300
+	return nil
+end
+A.claimGift = function(s)
+	if not s.giftReady then
+		return "Ainda não chegou"
+	end
+	local k = math.max(1, G.castle(s))
+	G.give(s, { food = 800 * k, steel = 800 * k, oil = 300 * k, gems = 10 })
+	s.giftReady = false
+	s.nextGift = G.now() + 30 * 60
+	return nil
+end
+A.claimLogin = function(s)
+	if not s.login.gift then
+		return "Já resgatado hoje"
+	end
+	G.give(s, G.loginGift(s.login.streak))
+	s.login.gift = false
+	return nil
+end
+A.claimVipChest = function(s)
+	local v = G.vipLevel(s)
+	if v < 1 then
+		return "Disponível a partir do VIP 1"
+	end
+	if s.vip.chestDay == G.dayNum() then
+		return "Volte amanhã"
+	end
+	G.give(s, Data.vipChest(v))
+	s.vip.chestDay = G.dayNum()
+	return nil
+end
+A.campaign = function(s, a)
+	if not isInt(a.path, 1, 10) or not isInt(a.stage, 1, 20) or not isStr(a.hero) then
+		return "Inválido"
+	end
+	local out, err = G.campaignFight(s, a.path, a.stage, a.hero)
+	return err, out
+end
+A.storySeen = function(s, a)
+	if not isInt(a.n, 0, 20) then
+		return "Inválido"
+	end
+	s.storySeen = math.max(s.storySeen, a.n)
+	return nil
+end
+A.setting = function(s, a)
+	if not (a.key == "sound" or a.key == "music" or a.key == "tutorial") or type(a.value) ~= "boolean" then
+		return "Inválido"
+	end
+	s.settings[a.key] = a.value
+	return nil
+end
+A.readReports = function(s)
+	s.unread = 0
+	return nil
+end
+
+-- Executa uma ação. Retorna (erro, resultado).
+function G.act(s, name: string, args)
+	local f = type(name) == "string" and A[name]
+	if not f then
+		return "Ação desconhecida", nil
+	end
+	if type(args) ~= "table" then
+		args = {}
+	end
+	G.tick(s)
+	local err, res = f(s, args)
+	G.tick(s)
+	return err, res
+end
+
+-- Capítulos de história liberados
+function G.storyUnlocked(s): number
+	local n = 0
+	for i, ch in Data.STORY do
+		if (ch.boss and s.stats.bossKills >= 1) or (not ch.boss and G.castle(s) >= (ch.hq or 0)) then
+			n = i
+		else
+			break
+		end
+	end
+	return n
+end
+
+return G

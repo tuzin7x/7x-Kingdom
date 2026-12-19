@@ -1,0 +1,459 @@
+-- Roblox falso, mínimo, só para rodar a interface fora do Studio (teste de fumaça)
+local errors = {}
+local task
+local function report(e)
+	table.insert(errors, tostring(e))
+end
+
+local function signal()
+	local s = { fns = {} }
+	function s:Connect(f)
+		table.insert(self.fns, f)
+		return { Disconnect = function() end, Connected = true }
+	end
+	s.Once = s.Connect
+	function s:Wait()
+		return task.wait()
+	end
+	function s:Fire(...)
+		for _, f in self.fns do
+			local ok, e = pcall(f, ...)
+			if not ok then
+				report(e)
+			end
+		end
+	end
+	return s
+end
+
+-- tipos de dados
+local Vector2 = {}
+local V2 = {}
+V2.__index = V2
+V2.__add = function(a, b) return Vector2.new(a.X + b.X, a.Y + b.Y) end
+V2.__sub = function(a, b) return Vector2.new(a.X - b.X, a.Y - b.Y) end
+V2.__mul = function(a, b) if type(b) == "number" then return Vector2.new(a.X * b, a.Y * b) end return Vector2.new(a.X * b.X, a.Y * b.Y) end
+V2.__div = function(a, b) return Vector2.new(a.X / b, a.Y / b) end
+function Vector2.new(x, y)
+	local v = setmetatable({ X = x or 0, Y = y or 0 }, V2)
+	v.Magnitude = math.sqrt(v.X * v.X + v.Y * v.Y)
+	return v
+end
+Vector2.zero = Vector2.new(0, 0)
+Vector2.one = Vector2.new(1, 1)
+
+local Vector3 = {}
+local V3 = {}
+V3.__index = V3
+V3.__add = function(a, b) return Vector3.new(a.X + b.X, a.Y + b.Y, a.Z + b.Z) end
+V3.__sub = function(a, b) return Vector3.new(a.X - b.X, a.Y - b.Y, a.Z - b.Z) end
+V3.__mul = function(a, b) if type(b) == "number" then return Vector3.new(a.X * b, a.Y * b, a.Z * b) end return Vector3.new(a.X * b.X, a.Y * b.Y, a.Z * b.Z) end
+V3.__tostring = function(a) return a.X .. "," .. a.Y .. "," .. a.Z end
+function Vector3.new(x, y, z)
+	local v = setmetatable({ X = x or 0, Y = y or 0, Z = z or 0 }, V3)
+	v.Magnitude = math.sqrt(v.X * v.X + v.Y * v.Y + v.Z * v.Z)
+	return v
+end
+Vector3.zero = Vector3.new()
+V3.__unm = function(a) return Vector3.new(-a.X, -a.Y, -a.Z) end
+V3.__div = function(a, b) if type(b) == "number" then return Vector3.new(a.X / b, a.Y / b, a.Z / b) end return Vector3.new(a.X / b.X, a.Y / b.Y, a.Z / b.Z) end
+V3.__eq = function(a, b) return a.X == b.X and a.Y == b.Y and a.Z == b.Z end
+function V3:Lerp(b, t) return self + (b - self) * t end
+function V3:Dot(b) return self.X * b.X + self.Y * b.Y + self.Z * b.Z end
+function V3:Cross(b) return Vector3.new(self.Y * b.Z - self.Z * b.Y, self.Z * b.X - self.X * b.Z, self.X * b.Y - self.Y * b.X) end
+V3.__index = function(v, k)
+	if k == "Unit" then
+		local m = rawget(v, "Magnitude")
+		return m > 0 and Vector3.new(v.X / m, v.Y / m, v.Z / m) or Vector3.new()
+	end
+	return V3[k]
+end
+Vector3.one = Vector3.new(1, 1, 1)
+Vector3.xAxis = Vector3.new(1, 0, 0)
+Vector3.yAxis = Vector3.new(0, 1, 0)
+Vector3.zAxis = Vector3.new(0, 0, 1)
+function V2:Lerp(b, t) return self + (b - self) * t end
+
+
+local function checkNum(...)
+	for i = 1, select("#", ...) do
+		local v = select(i, ...)
+		if v ~= nil and type(v) ~= "number" then
+			error("argumento não numérico: " .. tostring(v), 3)
+		end
+		if v ~= v then
+			error("NaN em dado do Roblox", 3)
+		end
+	end
+end
+-- CFrame: só posição (rotação ignorada), suficiente para o teste
+local CFrame = {}
+local CF = {}
+CF.__index = CF
+local function cf(p)
+	assert(getmetatable(p) == V3, "CFrame precisa de Vector3")
+	if p.X ~= p.X or p.Y ~= p.Y or p.Z ~= p.Z then
+		error("NaN em CFrame", 3)
+	end
+	return setmetatable({ Position = p, LookVector = Vector3.new(0, 0, -1), RightVector = Vector3.new(1, 0, 0), UpVector = Vector3.new(0, 1, 0), X = p.X, Y = p.Y, Z = p.Z }, CF)
+end
+CF.__mul = function(a, b)
+	if getmetatable(b) == CF then
+		return cf(a.Position + b.Position)
+	end
+	assert(getmetatable(b) == V3, "CFrame * precisa de CFrame ou Vector3")
+	return a.Position + b
+end
+CF.__add = function(a, b) return cf(a.Position + b) end
+CF.__sub = function(a, b) return cf(a.Position - b) end
+function CF:Lerp(b, t) return cf(self.Position:Lerp(b.Position, t)) end
+function CF:Inverse() return cf(-self.Position) end
+function CF:ToWorldSpace(b) return self * b end
+function CF:PointToWorldSpace(v) return self.Position + v end
+function CFrame.new(x, y, z, ...)
+	if x == nil then
+		return cf(Vector3.new())
+	end
+	if type(x) == "table" then
+		return cf(x)
+	end
+	checkNum(x, y, z)
+	return cf(Vector3.new(x, y, z))
+end
+function CFrame.Angles(a, b, c)
+	checkNum(a, b, c)
+	return cf(Vector3.new())
+end
+CFrame.fromEulerAnglesXYZ = CFrame.Angles
+CFrame.fromOrientation = CFrame.Angles
+function CFrame.lookAt(a, b)
+	assert(getmetatable(a) == V3 and getmetatable(b) == V3, "lookAt precisa de Vector3")
+	return cf(a)
+end
+CFrame.identity = CFrame.new()
+local RaycastParams = { new = function() return {} end }
+
+local UDim = {}
+function UDim.new(s, o)
+	checkNum(s, o)
+	return { Scale = s or 0, Offset = o or 0 }
+end
+local UDim2 = {}
+function UDim2.new(a, b, c, d)
+	checkNum(a, b, c, d)
+	return { X = UDim.new(a, b), Y = UDim.new(c, d) }
+end
+function UDim2.fromOffset(x, y) return UDim2.new(0, x, 0, y) end
+function UDim2.fromScale(x, y) return UDim2.new(x, 0, y, 0) end
+
+local Color3 = {}
+local C3 = {}
+C3.__index = C3
+function C3:Lerp(o, t) return Color3.new(self.R + (o.R - self.R) * t, self.G + (o.G - self.G) * t, self.B + (o.B - self.B) * t) end
+function C3:ToHex() return "000000" end
+function Color3.new(r, g, b) checkNum(r, g, b) return setmetatable({ R = r or 0, G = g or 0, B = b or 0 }, C3) end
+function Color3.fromRGB(r, g, b) checkNum(r, g, b) return Color3.new((r or 0) / 255, (g or 0) / 255, (b or 0) / 255) end
+function Color3.fromHSV(h, s, v) return Color3.new(v, v, v) end
+function Color3.fromHex(h)
+	assert(type(h) == "string", "fromHex precisa de texto, recebeu " .. tostring(h))
+	local x = h:gsub("#", "")
+	assert(#x == 6 or #x == 3, "cor inválida: " .. h)
+	return Color3.new(0.5, 0.5, 0.5)
+end
+local function ctor(name)
+	return { new = function(...) return { __type = name, ... } end }
+end
+local ColorSequence = ctor("ColorSequence")
+local ColorSequenceKeypoint = ctor("ColorSequenceKeypoint")
+local NumberSequence = ctor("NumberSequence")
+local NumberSequenceKeypoint = ctor("NumberSequenceKeypoint")
+local NumberRange = ctor("NumberRange")
+local Rect = ctor("Rect")
+local TweenInfo = ctor("TweenInfo")
+local Font = ctor("Font")
+
+local Enum = setmetatable({}, {
+	__index = function(_, a)
+		return setmetatable({}, {
+			__index = function(_, b)
+				return { Name = b, EnumType = a, __enum = a .. "." .. b }
+			end,
+		})
+	end,
+})
+
+-- instâncias
+local GUI = { Frame = true, TextLabel = true, TextButton = true, ImageLabel = true, ImageButton = true, ScrollingFrame = true, TextBox = true, CanvasGroup = true, ViewportFrame = true }
+local BUTTON = { TextButton = true, ImageButton = true }
+local SIGNALS = { Activated = true, MouseButton1Click = true, Changed = true, OnClientEvent = true, OnServerEvent = true, Event = true, FocusLost = true, InputBegan = true, InputEnded = true, InputChanged = true, MouseEnter = true, MouseLeave = true, Completed = true, RenderStepped = true, Heartbeat = true, Stepped = true, TouchPinch = true, TouchStarted = true, PlayerAdded = true, PlayerRemoving = true }
+local DEFAULTS = {
+	Visible = true, Enabled = true, AbsoluteSize = Vector2.new(120, 36), AbsolutePosition = Vector2.new(10, 200),
+	Text = "", CanvasPosition = Vector2.zero, BackgroundTransparency = 0, TextTransparency = 0, LayoutOrder = 0,
+	BackgroundColor3 = Color3.new(), TextColor3 = Color3.new(), TextSize = 14, Value = 0,
+}
+local Methods = {}
+local Inst = {}
+Inst.__index = function(o, k)
+	local m = Methods[k]
+	if m then
+		return m
+	end
+	local p = rawget(o, "_p")[k]
+	if p ~= nil then
+		return p
+	end
+	if k == "Parent" then
+		return nil
+	end
+	if k == "ClassName" then
+		return rawget(o, "_c")
+	end
+	for _, c in rawget(o, "_kids") do
+		if rawget(c, "_p").Name == k then
+			return c
+		end
+	end
+	if SIGNALS[k] then
+		local sg = signal()
+		rawget(o, "_p")[k] = sg
+		return sg
+	end
+	if DEFAULTS[k] ~= nil then
+		return DEFAULTS[k]
+	end
+	return nil
+end
+Inst.__newindex = function(o, k, v)
+	if rawget(o, "_dead") and k == "Parent" and v ~= nil then
+		error("Parent de instância destruída", 2)
+	end
+	if k == "Parent" then
+		local old = rawget(o, "_p").Parent
+		if old then
+			local kids = rawget(old, "_kids")
+			for i, c in kids do
+				if c == o then
+					table.remove(kids, i)
+					break
+				end
+			end
+		end
+		if v ~= nil then
+			assert(getmetatable(v) == Inst, "Parent precisa ser instância")
+			table.insert(rawget(v, "_kids"), o)
+		end
+	end
+	if type(v) == "number" and v ~= v then
+		error("NaN em " .. k, 2)
+	end
+	rawget(o, "_p")[k] = v
+	local sigs = rawget(o, "_psig")
+	if sigs[k] then
+		sigs[k]:Fire()
+	end
+end
+Inst.__tostring = function(o)
+	return rawget(o, "_c") .. ":" .. tostring(rawget(o, "_p").Name)
+end
+local function newInst(class, name)
+	local o = setmetatable({ _c = class, _p = { Name = name or class }, _kids = {}, _attrs = {}, _psig = {} }, Inst)
+	return o
+end
+function Methods:WaitForChild(n)
+	for _, c in rawget(self, "_kids") do
+		if rawget(c, "_p").Name == n then
+			return c
+		end
+	end
+	local c = newInst("Folder", n)
+	c.Parent = self
+	return c
+end
+function Methods:FindFirstChild(n)
+	for _, c in rawget(self, "_kids") do
+		if rawget(c, "_p").Name == n then
+			return c
+		end
+	end
+	return nil
+end
+function Methods:FindFirstChildOfClass(cl)
+	for _, c in rawget(self, "_kids") do
+		if rawget(c, "_c") == cl then
+			return c
+		end
+	end
+	return nil
+end
+function Methods:GetChildren()
+	return table.clone(rawget(self, "_kids"))
+end
+function Methods:GetDescendants()
+	local out = {}
+	local function walk(o)
+		for _, c in rawget(o, "_kids") do
+			table.insert(out, c)
+			walk(c)
+		end
+	end
+	walk(self)
+	return out
+end
+function Methods:IsA(cl)
+	local me = rawget(self, "_c")
+	if cl == me or cl == "Instance" then
+		return true
+	end
+	if cl == "GuiObject" then
+		return GUI[me] == true
+	end
+	if cl == "GuiButton" then
+		return BUTTON[me] == true
+	end
+	if cl == "LayerCollector" then
+		return me == "ScreenGui" or me == "BillboardGui" or me == "SurfaceGui"
+	end
+	if cl == "GuiBase2d" then
+		return GUI[me] == true or me == "ScreenGui"
+	end
+	if cl == "BasePart" then
+		return me == "Part" or me == "WedgePart"
+	end
+	return false
+end
+function Methods:Destroy()
+	self.Parent = nil
+	rawset(self, "_dead", true)
+	for _, c in self:GetChildren() do
+		c:Destroy()
+	end
+end
+function Methods:ClearAllChildren()
+	for _, c in self:GetChildren() do
+		c:Destroy()
+	end
+end
+function Methods:IsDescendantOf(a)
+	local p = self.Parent
+	while p do
+		if p == a then
+			return true
+		end
+		p = p.Parent
+	end
+	return false
+end
+function Methods:GetPropertyChangedSignal(k)
+	local sigs = rawget(self, "_psig")
+	sigs[k] = sigs[k] or signal()
+	return sigs[k]
+end
+function Methods:SetAttribute(k, v) rawget(self, "_attrs")[k] = v end
+function Methods:GetAttribute(k) return rawget(self, "_attrs")[k] end
+function Methods:Clone()
+	local c = newInst(rawget(self, "_c"), self.Name)
+	for k, v in rawget(self, "_p") do
+		if k ~= "Parent" then
+			rawget(c, "_p")[k] = v
+		end
+	end
+	return c
+end
+function Methods:PivotTo(c) rawget(self, "_p").__pivot = c end
+function Methods:GetPivot() return rawget(self, "_p").__pivot or CFrame.new() end
+function Methods:GetBoundingBox() return CFrame.new(), Vector3.new(1, 1, 1) end
+function Methods:Play() end
+function Methods:Stop() end
+function Methods:Cancel() end
+function Methods:InvokeServer(...)
+	local f = rawget(self, "_invoke")
+	if f then
+		return f(...)
+	end
+	return nil
+end
+function Methods:FireServer() end
+function Methods:GetService(n)
+	return self:WaitForChild(n)
+end
+function Methods:SetCoreGuiEnabled() end
+function Methods:SetCore() end
+function Methods:GetServerTimeNow()
+	return os.time()
+end
+function Methods:IsStudio()
+	return true
+end
+function Methods:Create(obj, info, goal)
+	return { Play = function() end, Cancel = function() end, Pause = function() end, Completed = signal() }
+end
+function Methods:GetMouseLocation() return Vector2.zero end
+function Methods:GetFocusedTextBox() return nil end
+function Methods:IsKeyDown() return false end
+function Methods:Raycast() return nil end
+function Methods:ScreenPointToRay() return { Origin = Vector3.new(0, 10, 0), Direction = Vector3.new(0, -1, 0) } end
+function Methods:WorldToViewportPoint(p) return Vector3.new(400, 300, 10), true end
+
+local Instance = {}
+function Instance.new(cl, parent)
+	local o = newInst(cl)
+	if parent then
+		o.Parent = parent
+	end
+	return o
+end
+
+local game = newInst("DataModel", "game")
+local workspace = game:GetService("Workspace")
+local cam = newInst("Camera", "Camera")
+cam.ViewportSize = Vector2.new(1280, 720)
+cam.Parent = workspace
+workspace.CurrentCamera = cam
+local Players = game:GetService("Players")
+local lp = newInst("Player", "Jogador")
+lp.Parent = Players
+lp.UserId = 1
+lp.DisplayName = "Teste"
+Players.LocalPlayer = lp
+local pg = newInst("PlayerGui", "PlayerGui")
+pg.Parent = lp
+game:GetService("GuiService").SelectedObject = nil
+
+task = {}
+local sleeping = {}
+function task.spawn(f, ...)
+	if type(f) == "thread" then
+		return f
+	end
+	local co = coroutine.create(f)
+	local ok, e = coroutine.resume(co, ...)
+	if not ok then
+		report(debug.traceback(co, tostring(e)))
+	end
+	return co
+end
+task.defer = task.spawn
+function task.delay(_, f, ...)
+	return nil
+end
+function task.wait()
+	if coroutine.isyieldable() then
+		table.insert(sleeping, (coroutine.running()))
+		coroutine.yield()
+	end
+	return 0
+end
+-- acorda as corrotinas que estavam esperando (um passo)
+local function stepSleeping()
+	local list = sleeping
+	sleeping = {}
+	for _, co in list do
+		local ok, e = coroutine.resume(co)
+		if not ok then
+			report(tostring(e))
+		end
+	end
+end
+local function warn(...)
+	report(table.concat({ ... }, " "))
+end

@@ -1,0 +1,1070 @@
+-- 7x Kingdom — painéis (janela central com rolagem) de todas as telas do jogo
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local GuiService = game:GetService("GuiService")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Data = require(Shared:WaitForChild("Data"))
+local U = require(Shared:WaitForChild("Util"))
+local G = require(Shared:WaitForChild("Game"))
+local K = require(script.Parent:WaitForChild("Kit"))
+local Portrait = require(script.Parent:WaitForChild("Portrait"))
+local Net = require(script.Parent.Parent:WaitForChild("Net"))
+
+local P = {}
+P.hooks = {} :: { [string]: any } -- setView, focusObj, openShop
+P.cur = nil :: any
+
+local modal: Frame, titleL: TextLabel, body: ScrollingFrame
+
+function P.init(root: Frame)
+	modal = K.new("Frame", { Name = "Modal", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.45, Visible = false, ZIndex = 20, Active = true }, root) :: Frame
+	local sheet = K.new("Frame", { Name = "Sheet", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0.9, 0, 0.94, 0), BackgroundColor3 = K.C.olive, ZIndex = 21 }, modal)
+	K.new("UISizeConstraint", { MaxSize = Vector2.new(860, 2000) }, sheet)
+	K.corner(sheet, 14)
+	K.stroke(sheet, K.C.khaki, 2, 0.3)
+	local header = K.new("Frame", { Size = UDim2.new(1, 0, 0, 44), BackgroundColor3 = K.C.olive2, ZIndex = 22 }, sheet)
+	K.corner(header, 14)
+	titleL = K.new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(16, 0), Size = UDim2.new(1, -70, 1, 0), Font = K.HEAD, TextSize = 24, TextColor3 = K.C.khaki, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 23, TextTruncate = Enum.TextTruncate.AtEnd }, header) :: TextLabel
+	local x = K.button(header, "✕", "red", function()
+		P.close()
+	end, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -6, 0.5, 0), Size = UDim2.fromOffset(38, 34), AutomaticSize = Enum.AutomaticSize.None, ZIndex = 23, TextSize = 18 })
+	K.tag("close", x)
+	body = K.new("ScrollingFrame", {
+		Position = UDim2.fromOffset(0, 48), Size = UDim2.new(1, 0, 1, -52), BackgroundTransparency = 1, BorderSizePixel = 0,
+		CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 6, ZIndex = 22,
+		ScrollingDirection = Enum.ScrollingDirection.Y,
+	}, sheet) :: ScrollingFrame
+end
+
+local function clearBody()
+	for _, c in body:GetChildren() do
+		c:Destroy()
+	end
+	local content = K.new("Frame", { Name = "Content", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y }, body)
+	K.pad(content, 14, 10)
+	K.list(content, 8)
+	return content
+end
+
+function P.open(name: string, title: string, fn: (Instance, any, any, ...any) -> (), ...: any)
+	P.cur = { name = name, title = title, fn = fn, args = table.pack(...), st = {} }
+	modal.Visible = true
+	body.CanvasPosition = Vector2.zero
+	P.refresh()
+end
+function P.refresh()
+	local cur = P.cur
+	if not cur or not Net.s then
+		return
+	end
+	if GuiService.SelectedObject ~= nil and GuiService.SelectedObject:IsDescendantOf(body) then
+		return -- jogador navegando com controle: não reconstruir
+	end
+	local pos = body.CanvasPosition
+	titleL.Text = cur.title
+	local content = clearBody()
+	local ok, err = pcall(cur.fn, content, Net.s, cur.st, table.unpack(cur.args, 1, cur.args.n))
+	if not ok then
+		warn("[7x] painel " .. cur.name .. ": " .. tostring(err))
+	end
+	task.defer(function()
+		body.CanvasPosition = pos
+	end)
+end
+function P.close()
+	P.cur = nil
+	if modal then
+		modal.Visible = false
+	end
+end
+function P.isOpen(name: string?): boolean
+	return P.cur ~= nil and (name == nil or P.cur.name == name)
+end
+P.retitle = function(t: string)
+	if P.cur then
+		P.cur.title = t
+		titleL.Text = t
+	end
+end
+
+-- executa ação e redesenha
+local function act(name: string, args: any?): (boolean, any)
+	local ok, res = Net.act(name, args)
+	P.refresh()
+	return ok, res
+end
+P.act = act
+
+local function bonusText(bonus): string
+	local names = { atk = "ataque", def = "defesa", hp = "vida" }
+	local types = { inf = "infantaria", art = "artilharia", tnk = "blindados", all = "todas as tropas" }
+	local parts = {}
+	for k, v in bonus do
+		local a, b = string.match(k, "^(%a+)_(%a+)$")
+		if a and names[a] then
+			table.insert(parts, string.format("+%d%% %s (%s)", math.floor(v * 100 + 0.5), names[a], types[b] or b))
+		elseif k == "gather" then
+			table.insert(parts, string.format("+%d%% velocidade de coleta", math.floor(v * 100 + 0.5)))
+		elseif k == "march" then
+			table.insert(parts, string.format("+%d%% velocidade de marcha", math.floor(v * 100 + 0.5)))
+		elseif k == "leader" then
+			table.insert(parts, string.format("+%d%% liderança", math.floor(v * 100 + 0.5)))
+		end
+	end
+	table.sort(parts)
+	return table.concat(parts, " · ")
+end
+P.bonusText = bonusText
+
+local function queueBlock(parent: Instance, s, kind: string, i: any, q)
+	local c = K.card(parent, K.C.olive3)
+	local left = q["end"] - G.now()
+	K.label(c, "<b>" .. q.label .. "</b> · falta " .. U.fmtTime(left), 15)
+	K.bar(c, 1 - left / math.max(1, q["end"] - q.start))
+	local r = K.row(c, 8)
+	K.tag("btn:speed", K.button(r, "Acelerar", "gold", function()
+		P.open("speed", "Acelerar", P.speedPanel, kind, i)
+	end))
+	if kind == "build" and left <= G.perks(s).freeSec then
+		K.tag("btn:free", K.button(r, "Grátis", "green", function()
+			act("freeFinish", { kind = kind, i = i })
+		end))
+	end
+	if s.alliance and not q.ask then
+		K.button(r, "Pedir ajuda", "blue", function()
+			act("askHelp", { kind = kind, i = i })
+		end)
+	end
+end
+
+-- ======================================================================
+-- Edifício
+-- ======================================================================
+function P.slotPanel(c, s, st, id: string)
+	local sl = Data.SLOT_BY_ID[id]
+	local bd = Data.BUILDINGS[sl.type]
+	local lvl = G.lvl(s, id)
+	local q, qi = G.buildingInQueue(s, id)
+	P.retitle(bd.name .. (lvl > 0 and (" · Nv " .. lvl) or ""))
+	K.label(c, bd.desc, 15, { TextColor3 = K.C.khaki })
+	if lvl > 0 then
+		local info = K.card(c)
+		if bd.prod then
+			local rate = G.slotRate(s, id)
+			local b = s.b[id]
+			K.label(info, string.format("Produção: <b>%s %s/h</b> · guardado: %s (até 30 min)", Data.RES_ICON[bd.prod], U.fmt(rate * 60), U.fmt(b.acc or 0)), 15)
+			if (b.acc or 0) >= 1 then
+				K.button(info, "Coletar " .. Data.RES_ICON[bd.prod] .. " " .. U.fmt(b.acc), "green", function()
+					act("collect", { slot = id })
+				end)
+			end
+		end
+		if bd.trains then
+			K.label(info, "Capacidade por lote: <b>" .. G.trainCapS(s, bd.trains) .. "</b> tropas", 15)
+			K.tag("btn:train-open", K.button(info, "Treinar " .. Data.TROOP_NAME[bd.trains], "gold", function()
+				P.open("train", "Treinar", P.trainPanel, bd.trains)
+			end))
+		end
+		if sl.type == "hospital" then
+			K.label(info, string.format("Feridos: <b>%d</b> / capacidade %s", G.sumTroops(s.wounded), U.fmt(G.hospitalCapS(s))), 15)
+			K.button(info, "Curar tropas", "gold", function()
+				P.open("heal", "Hospital", P.healPanel)
+			end)
+		elseif sl.type == "lab" then
+			K.tag("btn:research-open", K.button(info, "Pesquisar", "gold", function()
+				P.open("research", "Centro de Pesquisa", P.researchPanel)
+			end))
+		elseif sl.type == "command" then
+			K.label(info, "Nível máximo dos comandantes: <b>" .. G.heroMaxLvl(s) .. "</b>", 15)
+			local r = K.row(info, 8)
+			K.tag("btn:recruit-open", K.button(r, "Recrutar", "gold", function()
+				P.open("recruit", "Recrutar comandantes", P.recruitPanel)
+			end))
+			K.button(r, "Comandantes", "ghost", function()
+				P.open("heroes", "Comandantes", P.heroesPanel)
+			end)
+		elseif sl.type == "embassy" then
+			K.button(info, "Aliança", "gold", function()
+				P.open("alliance", "Aliança", P.alliancePanel)
+			end)
+		elseif sl.type == "depot" then
+			K.label(info, "Protege <b>" .. U.fmt(Data.protectCap(lvl)) .. "</b> de cada recurso contra saques.", 15)
+		elseif sl.type == "defense" then
+			K.label(info, "Defesa da guarnição: <b>+" .. lvl * 3 .. "%</b>", 15)
+		elseif sl.type == "hq" then
+			K.label(info, "Marchas simultâneas: <b>" .. G.maxMarches(s) .. "</b> · Poder: <b>" .. U.fmt(G.power(s)) .. "</b>", 15)
+			K.button(info, "Ofertas especiais do QG", "gem", function()
+				if P.hooks.openShop then
+					P.hooks.openShop("hq")
+				end
+			end)
+		end
+	end
+	if q then
+		queueBlock(c, s, "build", qi, q)
+		return
+	end
+	local nxt = lvl + 1
+	if nxt > bd.max then
+		K.label(c, "Nível máximo alcançado.", 16, { TextColor3 = K.C.gold })
+		return
+	end
+	local up = K.card(c)
+	K.h(up, lvl == 0 and "Construir" or ("Melhorar para o nível " .. nxt), 18)
+	local reqs = G.buildReq(s, id)
+	for _, r in reqs do
+		K.label(up, (r.ok and "✔ " or "✘ ") .. r.text, 14, { TextColor3 = r.ok and Color3.fromHex("#9fd18a") or Color3.fromHex("#ff8a7a") })
+	end
+	local cost = Data.buildCost(sl.type, nxt)
+	K.costs(up, cost, s)
+	K.label(up, "⏱ " .. U.fmtTime(Data.buildTime(sl.type, nxt) / G.buildSpeed(s)), 14, { TextColor3 = K.C.khaki })
+	local okReq = true
+	for _, r in reqs do
+		okReq = okReq and r.ok
+	end
+	local free = false
+	for _, b in s.builders do
+		if not b then
+			free = true
+		end
+	end
+	local btn = K.tag("btn:build", K.button(up, lvl == 0 and "Construir" or "Melhorar", "gold", function()
+		local ok = act("build", { slot = id })
+		if ok and P.cur and P.cur.name == "slot" then
+			P.close()
+		end
+	end))
+	if not okReq then
+		K.disable(btn, "Requisitos pendentes")
+	elseif not free then
+		K.disable(btn, "Construtores ocupados")
+	elseif not G.canAfford(s, cost) then
+		btn.BackgroundColor3 = K.C.olive3
+		btn.Text = "Recursos insuficientes (ver itens)"
+		btn.TextColor3 = K.C.paper
+	end
+end
+
+-- ======================================================================
+-- Treino
+-- ======================================================================
+function P.trainPanel(c, s, st, ty: string)
+	P.retitle("Treinar " .. Data.TROOP_NAME[ty])
+	local q = s.training[ty]
+	if q then
+		queueBlock(c, s, "train", ty, q)
+	end
+	if G.lvl(s, Data.TRAIN_BUILDING[ty]) < 1 then
+		K.label(c, "Construa o " .. Data.BUILDINGS[Data.TRAIN_BUILDING[ty]].name .. " primeiro.", 15)
+		return
+	end
+	st.tier = st.tier or 1
+	local cap = G.trainCapS(s, ty)
+	st.n = math.clamp(st.n or cap, 1, cap)
+	local tiers = K.row(c, 8)
+	for t = 1, 3 do
+		local d = Data.TROOPS[ty][t]
+		local unlocked = G.tierUnlocked(s, ty, t)
+		local card = K.new("TextButton", { Size = UDim2.fromOffset(200, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = st.tier == t and K.C.olive3 or K.C.olive2, Text = "", AutoButtonColor = true }, tiers)
+		K.corner(card, 10)
+		K.pad(card, 8, 6)
+		K.list(card, 2)
+		K.stroke(card, st.tier == t and K.C.gold or Color3.new(0, 0, 0), st.tier == t and 2 or 1, st.tier == t and 0 or 0.7)
+		K.label(card, "<b>T" .. t .. " · " .. d.name .. "</b>", 15)
+		K.label(card, Data.ERAS[Data.TIER_ERA[t]] .. " · você tem " .. U.fmt(s.troops[ty .. t] or 0), 13, { TextColor3 = K.C.khaki })
+		K.label(card, string.format("⚔ %d  🛡 %d  ❤ %d  📦 %d", d.atk, d.def, d.hp, d.load), 13)
+		if not unlocked then
+			K.label(card, "🔒 " .. Data.BUILDINGS[Data.TRAIN_BUILDING[ty]].name .. " Nv " .. ({ 1, 5, 10 })[t], 13, { TextColor3 = Color3.fromHex("#ff8a7a") })
+		end
+		card.Activated:Connect(function()
+			if unlocked then
+				st.tier = t
+				P.refresh()
+			end
+		end)
+	end
+	local ctr = Data.COUNTER[ty]
+	K.label(c, "Vence " .. Data.TROOP_NAME[ctr] .. " (+30% de dano). Perde para " .. Data.TROOP_NAME[Data.COUNTER[ctr]] .. ".", 13, { TextColor3 = K.C.khaki })
+	local key = ty .. st.tier
+	local qty = K.row(c, 6)
+	local function setN(n)
+		st.n = math.clamp(n, 1, cap)
+		P.refresh()
+	end
+	K.button(qty, "−10", "ghost", function() setN(st.n - 10) end)
+	K.button(qty, "−1", "ghost", function() setN(st.n - 1) end)
+	K.label(qty, "<b>" .. st.n .. "</b> / " .. cap, 18, { Size = UDim2.fromOffset(90, 36), AutomaticSize = Enum.AutomaticSize.None, TextXAlignment = Enum.TextXAlignment.Center })
+	K.button(qty, "+1", "ghost", function() setN(st.n + 1) end)
+	K.button(qty, "+10", "ghost", function() setN(st.n + 10) end)
+	K.button(qty, "Máx", "ghost", function() setN(cap) end)
+	local cost = G.trainCost(key, st.n)
+	K.costs(c, cost, s)
+	K.label(c, "⏱ " .. U.fmtTime(G.trainTime(s, key, st.n)), 14, { TextColor3 = K.C.khaki })
+	local b = K.tag("btn:train", K.button(c, "Treinar " .. st.n, "gold", function()
+		act("train", { key = key, n = st.n })
+	end))
+	if q then
+		K.disable(b, "Aguarde o lote atual")
+	end
+end
+
+-- ======================================================================
+-- Acelerar
+-- ======================================================================
+function P.speedPanel(c, s, st, kind: string, i: any)
+	local q = G.getQueue(s, kind, i)
+	if not q then
+		K.label(c, "Concluído!", 18, { TextColor3 = K.C.gold })
+		task.delay(0.6, function()
+			if P.isOpen("speed") then
+				P.close()
+			end
+		end)
+		return
+	end
+	local left = q["end"] - G.now()
+	K.label(c, "<b>" .. q.label .. "</b> · falta " .. U.fmtTime(left), 17)
+	K.bar(c, 1 - left / math.max(1, q["end"] - q.start), nil, 12)
+	if kind == "build" and left <= G.perks(s).freeSec then
+		K.tag("btn:free", K.button(c, "Terminar grátis", "green", function()
+			act("freeFinish", { kind = kind, i = i })
+		end))
+	end
+	local gems = G.gemCost(left)
+	K.button(c, "Terminar agora · 💎 " .. gems, "gem", function()
+		act("speedGems", { kind = kind, i = i })
+	end)
+	K.h(c, "Acelerações", 17)
+	local any = false
+	for _, id in { "sp1", "sp5", "sp15", "sp60", "sp480" } do
+		local n = s.items[id] or 0
+		if n > 0 then
+			any = true
+			local r = K.row(c, 8)
+			K.label(r, Data.ITEMS[id].name .. " × " .. n, 15, { Size = UDim2.fromOffset(240, 36), AutomaticSize = Enum.AutomaticSize.None })
+			K.button(r, "Usar", "gold", function()
+				act("speedItem", { kind = kind, i = i, item = id, n = 1 })
+			end)
+		end
+	end
+	if not any then
+		K.label(c, "Você não tem acelerações. Compre na loja de itens com Diamantes.", 14, { TextColor3 = K.C.khaki })
+	end
+end
+
+-- ======================================================================
+-- Exército, hospital e pesquisa
+-- ======================================================================
+function P.armyPanel(c, s)
+	K.label(c, "Poder: <b>" .. U.fmt(G.power(s)) .. "</b> · Marchas: " .. #s.marches .. "/" .. G.maxMarches(s), 16)
+	for _, ty in Data.TROOP_TYPES do
+		local card = K.card(c)
+		K.h(card, Data.TROOP_NAME[ty], 17)
+		for t = 1, 3 do
+			local n = s.troops[ty .. t] or 0
+			K.label(card, "T" .. t .. " · " .. Data.TROOPS[ty][t].name .. ": <b>" .. U.fmt(n) .. "</b>", 14, { TextColor3 = n > 0 and K.C.paper or K.C.dim })
+		end
+		K.button(card, "Treinar", "gold", function()
+			P.open("train", "Treinar", P.trainPanel, ty)
+		end)
+	end
+	local w = G.sumTroops(s.wounded)
+	if w > 0 then
+		K.button(c, "🏥 " .. w .. " feridos no hospital · curar", "red", function()
+			P.open("heal", "Hospital", P.healPanel)
+		end)
+	end
+	if #s.marches > 0 then
+		K.h(c, "Marchas", 18)
+		for _, m in s.marches do
+			local card = K.card(c, K.C.olive3)
+			local phase = ({ out = "indo", gather = "coletando", back = "voltando" })[m.phase] or m.phase
+			K.label(card, "<b>" .. Data.heroById(m.hero).name .. "</b> · " .. (m.type == "gather" and "coleta" or "ataque") .. " · " .. phase, 15)
+			K.label(card, G.fmtTroops(m.troops), 13, { TextColor3 = K.C.khaki })
+			if m.phase ~= "back" then
+				K.button(card, "Chamar de volta", "ghost", function()
+					act("recall", { id = m.id })
+				end)
+			end
+		end
+	end
+end
+
+function P.healPanel(c, s)
+	K.label(c, string.format("Capacidade do hospital: %s · Feridos: %d", U.fmt(G.hospitalCapS(s)), G.sumTroops(s.wounded)), 15)
+	if s.healQ then
+		queueBlock(c, s, "heal", 0, s.healQ)
+	end
+	if G.sumTroops(s.wounded) > 0 then
+		K.label(c, G.fmtTroops(s.wounded), 14, { TextColor3 = K.C.khaki })
+		K.costs(c, G.healCost(s.wounded), s)
+		K.button(c, "Curar todos", "gold", function()
+			act("heal")
+		end)
+	else
+		K.label(c, "Nenhuma tropa ferida.", 15)
+	end
+end
+
+function P.researchPanel(c, s)
+	local lab = G.lvl(s, "lab")
+	K.label(c, "Centro de Pesquisa Nv " .. lab .. " · cada nível de pesquisa exige o mesmo nível do Centro.", 14, { TextColor3 = K.C.khaki })
+	if s.researchQ then
+		queueBlock(c, s, "research", 0, s.researchQ)
+	end
+	local tagged = false
+	for _, r in Data.RESEARCH do
+		local lv = G.rlv(s, r.id)
+		local card = K.card(c)
+		K.label(card, "<b>" .. r.name .. "</b> · Nv " .. lv .. "/" .. Data.RESEARCH_MAX .. " · " .. r.desc, 15)
+		if lv < Data.RESEARCH_MAX then
+			local nxt = lv + 1
+			local cost = Data.researchCost(r, nxt)
+			K.costs(card, cost, s)
+			local b = K.button(card, "Pesquisar · " .. U.fmtTime(Data.researchTime(r, nxt) / G.researchSpeed(s)), "gold", function()
+				act("research", { id = r.id })
+			end)
+			if s.researchQ then
+				K.disable(b, "Pesquisa em andamento")
+			elseif lab < nxt then
+				K.disable(b, "Centro de Pesquisa Nv " .. nxt)
+			elseif not tagged then
+				tagged = true
+				K.tag("btn:research", b)
+			end
+		end
+	end
+end
+
+-- ======================================================================
+-- Comandantes
+-- ======================================================================
+function P.heroesPanel(c, s)
+	local top = K.row(c, 8)
+	K.tag("btn:recruit-open", K.button(top, "Recrutar", "gold", function()
+		P.open("recruit", "Recrutar comandantes", P.recruitPanel)
+	end))
+	K.label(top, "Você tem " .. #s.heroes .. " de " .. #Data.HEROES, 14, { Size = UDim2.fromOffset(160, 36), AutomaticSize = Enum.AutomaticSize.None, TextColor3 = K.C.khaki })
+	local grid = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
+	K.grid(grid, 128, 176, 8)
+	local list = table.clone(Data.HEROES)
+	table.sort(list, function(a, b)
+		local ha, hb = G.heroData(s, a.id), G.heroData(s, b.id)
+		if (ha ~= nil) ~= (hb ~= nil) then
+			return ha ~= nil
+		end
+		if a.rarity ~= b.rarity then
+			return a.rarity > b.rarity
+		end
+		return a.name < b.name
+	end)
+	for i, h in list do
+		local hd = G.heroData(s, h.id)
+		local b = K.new("TextButton", { LayoutOrder = i, BackgroundColor3 = K.C.olive2, Text = "", AutoButtonColor = true }, grid)
+		K.corner(b, 10)
+		K.stroke(b, K.hex(Data.RARITY[h.rarity].color), 2, hd and 0 or 0.6)
+		local pic = K.new("Frame", { Position = UDim2.fromOffset(14, 8), Size = UDim2.fromOffset(100, 100), BackgroundTransparency = 1 }, b)
+		Portrait.make(pic, h.id)
+		if not hd then
+			K.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.5, ZIndex = 9 }, pic)
+		end
+		K.new("TextLabel", { Position = UDim2.fromOffset(4, 110), Size = UDim2.new(1, -8, 0, 36), BackgroundTransparency = 1, Text = h.name, TextWrapped = true, Font = K.BOLD, TextSize = 13, TextColor3 = K.C.paper }, b)
+		K.new("TextLabel", { Position = UDim2.fromOffset(4, 146), Size = UDim2.new(1, -8, 0, 24), BackgroundTransparency = 1, RichText = true,
+			Text = hd and ("Nv " .. hd.lvl .. " · " .. string.rep("★", hd.stars)) or (h.vipOnly and "Exclusivo VIP" or "Não recrutado"),
+			Font = K.BODY, TextSize = 12, TextColor3 = hd and K.C.gold or K.C.dim }, b)
+		b.Activated:Connect(function()
+			P.open("hero", h.name, P.heroPanel, h.id)
+		end)
+	end
+end
+
+function P.heroPanel(c, s, st, id: string)
+	local h = Data.heroById(id)
+	local hd = G.heroData(s, id)
+	local top = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 150) })
+	local pic = K.new("Frame", { Size = UDim2.fromOffset(140, 140), BackgroundTransparency = 1 }, top)
+	Portrait.make(pic, id)
+	local info = K.new("Frame", { Position = UDim2.fromOffset(152, 0), Size = UDim2.new(1, -152, 1, 0), BackgroundTransparency = 1 }, top)
+	K.list(info, 2)
+	K.label(info, "<b>" .. h.name .. "</b>", 20, { Font = K.HEAD })
+	K.label(info, string.format('<font color="%s">%s</font> · %s · %s', Data.RARITY[h.rarity].color, Data.RARITY[h.rarity].name, Data.ERAS[h.era], h.role), 14)
+	K.label(info, h.from, 13, { TextColor3 = K.C.khaki })
+	K.label(info, "Habilidade: <b>" .. h.skill.name .. "</b> (×" .. h.skill.mult .. " a cada 3 rodadas)", 13)
+	K.label(c, h.bio, 14, { TextColor3 = K.C.khaki })
+	if not hd then
+		if h.vipOnly then
+			K.label(c, "Comandante exclusivo: liberado pelas ofertas da Campanha do Deserto (VIP).", 15, { TextColor3 = K.C.gold })
+			K.button(c, "Ver Campanha do Deserto", "gem", function()
+				if P.hooks.openShop then
+					P.hooks.openShop("lawrence")
+				end
+			end)
+		else
+			K.label(c, "Recrute no Gabinete de Guerra.", 15)
+		end
+		K.label(c, "Bônus: " .. bonusText(h.bonus), 14)
+		return
+	end
+	-- nível e XP
+	local lv = K.card(c)
+	local need = Data.heroXpNeed(hd.lvl)
+	K.label(lv, string.format("<b>Nível %d</b> / %d · XP %s / %s · Liderança <b>%s</b>", hd.lvl, G.heroMaxLvl(s), U.fmt(hd.xp), U.fmt(need), U.fmt(G.leadership(s, hd))), 15)
+	K.bar(lv, hd.xp / need)
+	local r = K.row(lv, 8)
+	for _, it in { "xp1", "xp5" } do
+		local n = s.items[it] or 0
+		local b = K.button(r, Data.ITEMS[it].name .. " (" .. n .. ")", "ghost", function()
+			act("heroXp", { hero = id, item = it, n = 1 })
+		end)
+		if n <= 0 then
+			K.disable(b)
+		end
+	end
+	-- estrelas
+	local stc = K.card(c)
+	local cost = Data.STAR_COST[hd.stars + 1]
+	K.label(stc, "<b>" .. string.rep("★", hd.stars) .. string.rep("☆", 5 - hd.stars) .. "</b> · Insígnias: " .. hd.medals .. (cost and (" / " .. cost) or " (máximo)"), 16, { TextColor3 = K.C.gold })
+	K.label(stc, "Cada estrela: +10% nos bônus, +400 de liderança e +2 pontos de talento. Insígnias vêm de cópias repetidas no recrutamento.", 13, { TextColor3 = K.C.khaki })
+	if cost then
+		local b = K.button(stc, "Subir estrela", "gold", function()
+			act("starUp", { hero = id })
+		end)
+		if hd.medals < cost then
+			K.disable(b)
+		end
+	end
+	K.label(c, "<b>Bônus atuais:</b> " .. bonusText(h.bonus), 14)
+	-- talentos
+	local tc = K.card(c)
+	local pts = G.talentPoints(hd)
+	K.h(tc, "Talentos · " .. pts .. " ponto(s) livre(s)", 17)
+	for _, t in Data.TALENTS do
+		local tr = K.row(tc, 8)
+		local v = hd.talents[t.id] or 0
+		K.label(tr, "<b>" .. t.name .. "</b> " .. v .. "/" .. Data.TALENT_MAX .. " · " .. t.desc, 14, { Size = UDim2.new(1, -70, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
+		local b = K.button(tr, "+", "gold", function()
+			act("talent", { hero = id, branch = t.id })
+		end, { Size = UDim2.fromOffset(44, 32), AutomaticSize = Enum.AutomaticSize.None })
+		if pts <= 0 or v >= Data.TALENT_MAX then
+			K.disable(b)
+		end
+	end
+	K.button(tc, "Redefinir (grátis)", "ghost", function()
+		act("talentReset", { hero = id })
+	end)
+	-- equipamento
+	local gc = K.card(c)
+	K.h(gc, "Equipamento", 17)
+	K.label(gc, "Peças vêm da Campanha e dos Fortes. 2 peças do mesmo conjunto = bônus extra; 4 peças = bônus completo.", 13, { TextColor3 = K.C.khaki })
+	for _, slot in Data.GEAR_SLOTS do
+		local cur = hd.gear[slot.id]
+		local gr = K.row(gc, 6)
+		K.label(gr, "<b>" .. slot.name .. ":</b> " .. (cur and Data.SETS[cur].name or "vazio"), 14, { Size = UDim2.fromOffset(190, 32), AutomaticSize = Enum.AutomaticSize.None })
+		for _, setId in Data.SET_ORDER do
+			local free = G.gearFree(s, setId, slot.id)
+			if setId ~= cur and free > 0 then
+				K.button(gr, Data.SETS[setId].name .. " (" .. free .. ")", "ghost", function()
+					act("equip", { hero = id, slot = slot.id, set = setId })
+				end, { Size = UDim2.new(0, 0, 0, 30), TextSize = 13 })
+			end
+		end
+		if cur then
+			K.button(gr, "Tirar", "red", function()
+				act("equip", { hero = id, slot = slot.id, set = false })
+			end, { Size = UDim2.new(0, 0, 0, 30), TextSize = 13 })
+		end
+	end
+	local counts = {}
+	for _, setId in hd.gear do
+		counts[setId] = (counts[setId] or 0) + 1
+	end
+	for setId, n in counts do
+		local set = Data.SETS[setId]
+		if n >= 2 then
+			K.label(gc, "✔ " .. set.name .. " (2): " .. set.text2, 13, { TextColor3 = Color3.fromHex("#9fd18a") })
+		end
+		if n >= 4 then
+			K.label(gc, "✔ " .. set.name .. " (4): " .. set.text4, 13, { TextColor3 = Color3.fromHex("#9fd18a") })
+		end
+	end
+end
+
+function P.recruitPanel(c, s, st)
+	local odds = {}
+	for _, o in Data.RECRUIT_ODDS do
+		table.insert(odds, string.format('<font color="%s">%s %d%%</font>', Data.RARITY[o.rarity].color, Data.RARITY[o.rarity].name, math.floor(o.p * 100 + 0.5)))
+	end
+	K.label(c, "<b>Chances por recrutamento:</b> " .. table.concat(odds, " · "), 15)
+	K.label(c, "Cópias repetidas viram insígnias para subir estrelas. T. E. Lawrence não sai aqui (exclusivo VIP).", 13, { TextColor3 = K.C.khaki })
+	if st.last then
+		local h = Data.heroById(st.last.hero)
+		local card = K.card(c, K.C.olive3)
+		local pic = K.new("Frame", { Size = UDim2.fromOffset(110, 110), BackgroundTransparency = 1, LayoutOrder = 0 }, card)
+		Portrait.make(pic, h.id)
+		K.label(card, string.format('<font color="%s"><b>%s</b></font> · %s', Data.RARITY[h.rarity].color, h.name, Data.RARITY[h.rarity].name), 18)
+		K.label(card, st.last.dup and ("Repetido: +" .. st.last.medals .. " insígnias") or "Novo comandante recrutado!", 14, { TextColor3 = K.C.gold })
+	end
+	local function go(how)
+		local ok, res = Net.act("recruit", { how = how })
+		if ok and res then
+			st.last = res
+		end
+		P.refresh()
+	end
+	local left = s.recruitFree - G.now()
+	local b1 = K.tag("btn:recruit-free", K.button(c, left <= 0 and "Recrutar grátis" or ("Grátis em " .. U.fmtTime(left)), "green", function()
+		go("free")
+	end))
+	if left > 0 then
+		K.disable(b1)
+	end
+	local tokens = s.items.token or 0
+	local b2 = K.button(c, "Usar Ordem de Convocação (" .. tokens .. ")", "gold", function()
+		go("token")
+	end)
+	if tokens <= 0 then
+		K.disable(b2)
+	end
+	K.button(c, "Recrutar por 💎 " .. Data.RECRUIT_GEMS, "gem", function()
+		go("gems")
+	end)
+end
+
+-- ======================================================================
+-- Itens
+-- ======================================================================
+local function sortedItems()
+	local keys = {}
+	for k in Data.ITEMS do
+		table.insert(keys, k)
+	end
+	table.sort(keys, function(a, b)
+		return Data.ITEMS[a].order < Data.ITEMS[b].order
+	end)
+	return keys
+end
+function P.itemsPanel(c, s, st)
+	st.tab = st.tab or "inv"
+	local tabs = K.row(c, 8)
+	K.button(tabs, "Inventário", st.tab == "inv" and "gold" or "ghost", function()
+		st.tab = "inv"
+		P.refresh()
+	end)
+	K.button(tabs, "Loja (💎)", st.tab == "shop" and "gold" or "ghost", function()
+		st.tab = "shop"
+		P.refresh()
+	end)
+	K.label(c, "Você tem 💎 <b>" .. U.fmt(s.gems) .. "</b> Diamantes", 15)
+	for _, k in sortedItems() do
+		local it = Data.ITEMS[k]
+		local n = s.items[k] or 0
+		if st.tab == "shop" or n > 0 then
+			local r = K.card(c)
+			K.label(r, "<b>" .. it.name .. "</b>" .. (st.tab == "inv" and (" × " .. n) or ("  ·  💎 " .. it.price)), 15)
+			local row = K.row(r, 8)
+			if st.tab == "shop" then
+				K.button(row, "Comprar 1", "gem", function()
+					act("buyItem", { item = k, n = 1 })
+				end)
+				K.button(row, "Comprar 10 · 💎 " .. it.price * 10, "gem", function()
+					act("buyItem", { item = k, n = 10 })
+				end)
+			elseif it.kind == "res" or it.kind == "shield" then
+				K.button(row, "Usar", "gold", function()
+					act("useItem", { item = k, n = 1 })
+				end)
+				if it.kind == "res" and n >= 10 then
+					K.button(row, "Usar 10", "gold", function()
+						act("useItem", { item = k, n = 10 })
+					end)
+				end
+			else
+				K.label(row, it.kind == "speed" and "Use nas filas (botão Acelerar)." or (it.kind == "xp" and "Use na tela do comandante." or "Use no recrutamento."), 13, { TextColor3 = K.C.khaki })
+			end
+		end
+	end
+	if st.tab == "inv" and next(s.items) == nil then
+		K.label(c, "Inventário vazio.", 15)
+	end
+end
+
+-- ======================================================================
+-- Relatórios, missões, aliança
+-- ======================================================================
+function P.reportsPanel(c, s)
+	if (s.unread or 0) > 0 then
+		task.spawn(Net.act, "readReports", {})
+	end
+	if #s.reports == 0 then
+		K.label(c, "Nenhum relatório ainda. Ataque inimigos no mapa!", 15)
+	end
+	for _, r in s.reports do
+		local card = K.card(c, r.win and Color3.fromHex("#33452a") or Color3.fromHex("#4a2a24"))
+		K.label(card, "<b>" .. r.title .. "</b> · há " .. U.fmtTime(G.now() - r.t), 16)
+		for _, l in r.lines do
+			K.label(card, l, 13, { TextColor3 = K.C.khaki })
+		end
+		if r.loot and next(r.loot) then
+			K.label(card, "Saque: " .. K.rewardText(r.loot), 13)
+		end
+	end
+end
+
+function P.questsPanel(c, s)
+	local q = Data.QUESTS[s.quest]
+	if not q then
+		K.label(c, "Você concluiu todas as missões principais! Continue evoluindo, capturando Fortes e avançando na Campanha.", 16)
+		return
+	end
+	local done = q.check(s)
+	local card = K.card(c)
+	K.label(card, "<b>Missão " .. s.quest .. " de " .. #Data.QUESTS .. "</b>", 15, { TextColor3 = K.C.khaki })
+	K.label(card, q.text, 18, { Font = K.HEAD })
+	K.label(card, "Recompensa: " .. K.rewardText(q.reward), 14)
+	local b = K.tag("btn:claim", K.button(card, done and "Resgatar recompensa" or "Em andamento", done and "green" or "ghost", function()
+		local ok = act("claimQuest")
+		if ok and s.settings.tutorial and s.quest <= 15 then
+			P.close()
+		end
+	end))
+	if not done then
+		K.disable(b)
+	end
+end
+
+function P.alliancePanel(c, s)
+	if not s.alliance then
+		K.label(c, "Alianças de oficiais NPC ajudam a acelerar suas filas e mandam suprimentos. (Alianças entre jogadores chegam em uma próxima atualização.)", 14, { TextColor3 = K.C.khaki })
+		for i, a in Data.ALLIANCES do
+			local card = K.card(c)
+			K.label(card, "<b>[" .. a.tag .. "] " .. a.name .. "</b>", 17)
+			K.label(card, a.desc, 14, { TextColor3 = K.C.khaki })
+			local b = K.button(card, "Entrar", "gold", function()
+				act("joinAlliance", { tag = a.tag })
+			end)
+			if i == 1 then
+				K.tag("btn:join", b)
+			end
+		end
+		return
+	end
+	local a = U.find(Data.ALLIANCES, function(x)
+		return x.tag == s.alliance
+	end)
+	K.label(c, "<b>[" .. a.tag .. "] " .. a.name .. "</b>", 20, { Font = K.HEAD })
+	K.label(c, a.desc, 14, { TextColor3 = K.C.khaki })
+	K.label(c, "Ajudas por tarefa: <b>" .. G.maxHelps(s) .. "</b> (melhore a Embaixada e o VIP para mais)", 15)
+	if s.giftReady then
+		K.button(c, "🎁 Resgatar suprimentos da aliança", "green", function()
+			act("claimGift")
+		end)
+	else
+		K.label(c, "Próximos suprimentos em " .. U.fmtTime(s.nextGift - G.now()), 14, { TextColor3 = K.C.khaki })
+	end
+	K.button(c, "Pedir ajuda em todas as filas", "blue", function()
+		for _, q in G.queues(s) do
+			if q.q and not q.q.ask then
+				Net.act("askHelp", { kind = q.kind, i = q.i })
+			end
+		end
+		P.refresh()
+	end)
+end
+
+-- ======================================================================
+-- Mapa: objeto, marcha
+-- ======================================================================
+function P.objPanel(c, s, st, id: number)
+	local o = G.objAt(s, id)
+	if not o then
+		K.label(c, "Este alvo não está mais aqui.", 15)
+		return
+	end
+	local h = s.world.home
+	local dist = math.sqrt((o.x - h.x) ^ 2 + (o.y - h.y) ^ 2)
+	K.label(c, string.format("Coordenadas %d, %d · distância %.0f", o.x, o.y, dist), 13, { TextColor3 = K.C.khaki })
+	if o.k == "node" then
+		P.retitle(Data.NODE[o.res].name .. " Nv " .. o.lvl)
+		K.label(c, Data.RES_ICON[o.res] .. " Restante: <b>" .. U.fmt(o.amt) .. "</b> " .. Data.RES_NAME[o.res], 16)
+		K.label(c, "Envie tropas para coletar. Quanto mais carga as tropas levam, mais trazem.", 14, { TextColor3 = K.C.khaki })
+		local b = K.tag("btn:gather", K.button(c, "Coletar", "gold", function()
+			P.open("march", "Marcha de coleta", P.marchPanel, id, "gather")
+		end))
+		if o.busy and o.busy ~= 0 then
+			K.disable(b, "Já em coleta")
+		end
+	elseif o.k == "mon" then
+		local kind = Data.monsterKind(o.lvl)
+		P.retitle(kind.name .. " Nv " .. o.lvl)
+		local troops = G.monsterTroops(o.lvl)
+		K.label(c, "Força estimada: <b>" .. U.fmt(G.sumTroops(troops)) .. "</b> tropas (" .. G.fmtTroops(troops) .. ")", 14)
+		K.label(c, "Vitória dá recursos, XP do comandante e chance de itens e Diamantes.", 14, { TextColor3 = K.C.khaki })
+		K.tag("btn:attack", K.button(c, "Atacar", "red", function()
+			P.open("march", "Marcha de ataque", P.marchPanel, id, "attack")
+		end))
+	elseif o.k == "ai" then
+		P.retitle(o.name)
+		K.label(c, "Nação rival · nível " .. o.lvl .. " · tropas: <b>" .. U.fmt(G.sumTroops(o.troops)) .. "</b>", 15)
+		K.label(c, "Estoque: " .. K.rewardText(o.stash), 14)
+		K.button(c, "Atacar e saquear", "red", function()
+			P.open("march", "Marcha de ataque", P.marchPanel, id, "attack")
+		end)
+	elseif o.k == "fort" then
+		local fo = U.find(Data.FORTS, function(f)
+			return f.id == o.fid
+		end)
+		P.retitle(fo.name)
+		K.label(c, "<b>Bônus de território:</b> " .. fo.buffText .. " por " .. Data.TERRITORY_HOURS .. " h após a captura.", 15, { TextColor3 = K.C.gold })
+		if o.owner == "you" then
+			K.label(c, "Sob seu controle por mais " .. U.fmtTime((s.territory[o.fid] or 0) - G.now()) .. ".", 15)
+		else
+			K.label(c, "Controlado por " .. o.owner .. " · guarnição: <b>" .. U.fmt(G.sumTroops(o.troops)) .. "</b> (nível " .. o.lvl .. ")", 15)
+			K.label(c, "Ao capturar: Diamantes e uma peça de equipamento de conjunto.", 14, { TextColor3 = K.C.khaki })
+			K.button(c, "Atacar " .. (fo.capital and "a Capital" or "o Forte"), "red", function()
+				P.open("march", "Marcha de ataque", P.marchPanel, id, "attack")
+			end)
+		end
+	end
+end
+
+local function autoFill(s, hd)
+	local lead = G.leadership(s, hd)
+	local out = {}
+	local left = lead
+	local keys = table.clone(Data.TROOP_KEYS)
+	table.sort(keys, function(a, b)
+		return Data.troopTier(a) > Data.troopTier(b)
+	end)
+	for _, k in keys do
+		local n = math.min(s.troops[k] or 0, left)
+		if n > 0 then
+			out[k] = n
+			left -= n
+		end
+	end
+	return out
+end
+function P.marchPanel(c, s, st, id: number, mtype: string)
+	local o = G.objAt(s, id)
+	if not o then
+		K.label(c, "Alvo não encontrado.", 15)
+		return
+	end
+	if #s.marches >= G.maxMarches(s) then
+		K.label(c, "Todas as marchas estão ocupadas (" .. G.maxMarches(s) .. "). Aumente o QG ou o VIP para mais marchas.", 15, { TextColor3 = Color3.fromHex("#ff8a7a") })
+	end
+	-- comandante
+	if not st.hero or not G.heroData(s, st.hero) or G.heroBusy(s, st.hero) then
+		st.hero = nil
+		local best
+		for _, hd in s.heroes do
+			if not G.heroBusy(s, hd.id) and (not best or G.leadership(s, hd) > G.leadership(s, best)) then
+				best = hd
+			end
+		end
+		st.hero = best and best.id
+		st.troops = nil
+	end
+	if not st.hero then
+		K.label(c, "Todos os comandantes estão em marcha.", 15)
+		return
+	end
+	local hd = G.heroData(s, st.hero)
+	local pick = K.row(c, 6)
+	for _, x in s.heroes do
+		local busy = G.heroBusy(s, x.id)
+		local b = K.new("TextButton", { Size = UDim2.fromOffset(64, 64), BackgroundTransparency = 1, Text = "" }, pick)
+		local pic = K.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, b)
+		Portrait.make(pic, x.id)
+		if x.id == st.hero then
+			K.stroke(b, K.C.gold, 3)
+		end
+		if busy then
+			b.Active = false
+			pic.BackgroundTransparency = 0.5
+		else
+			b.Activated:Connect(function()
+				st.hero = x.id
+				st.troops = nil
+				P.refresh()
+			end)
+		end
+	end
+	local lead = G.leadership(s, hd)
+	st.troops = st.troops or autoFill(s, hd)
+	local total = G.sumTroops(st.troops)
+	K.label(c, string.format("<b>%s</b> · liderança %s · tropas %s", Data.heroById(st.hero).name, U.fmt(lead), U.fmt(total)), 15)
+	K.bar(c, total / lead, total > lead and K.C.red or K.C.gold)
+	for _, k in Data.TROOP_KEYS do
+		local have = s.troops[k] or 0
+		if have > 0 then
+			local r = K.row(c, 6)
+			local n = st.troops[k] or 0
+			K.label(r, Data.troopName(k) .. ": <b>" .. n .. "</b> / " .. have, 14, { Size = UDim2.fromOffset(250, 32), AutomaticSize = Enum.AutomaticSize.None })
+			for _, d in { -50, -10, 10, 50 } do
+				K.button(r, (d > 0 and "+" or "") .. d, "ghost", function()
+					st.troops[k] = math.clamp(n + d, 0, have)
+					P.refresh()
+				end, { Size = UDim2.new(0, 0, 0, 30), TextSize = 13 })
+			end
+			K.button(r, "Tudo", "ghost", function()
+				st.troops[k] = have
+				P.refresh()
+			end, { Size = UDim2.new(0, 0, 0, 30), TextSize = 13 })
+		end
+	end
+	local r = K.row(c, 8)
+	K.button(r, "Automático", "ghost", function()
+		st.troops = autoFill(s, hd)
+		P.refresh()
+	end)
+	K.button(r, "Limpar", "ghost", function()
+		st.troops = {}
+		P.refresh()
+	end)
+	local h = s.world.home
+	local dist = math.sqrt((o.x - h.x) ^ 2 + (o.y - h.y) ^ 2)
+	if total > 0 then
+		K.label(c, "⏱ Viagem: " .. U.fmtTime(G.travelTime(s, dist, st.troops, hd)), 14, { TextColor3 = K.C.khaki })
+	end
+	local b = K.tag("btn:send", K.button(c, mtype == "gather" and "Enviar coleta" or "Enviar ataque", mtype == "gather" and "gold" or "red", function()
+		local ok = Net.act("march", { target = id, hero = st.hero, troops = st.troops, type = mtype })
+		if ok then
+			P.close()
+		else
+			P.refresh()
+		end
+	end))
+	if total <= 0 or total > lead then
+		K.disable(b, total > lead and "Acima da liderança" or "Escolha tropas")
+	end
+end
+
+-- ======================================================================
+-- Campanha
+-- ======================================================================
+function P.campaignPanel(c, s, st)
+	local energy = G.campEnergy(s)
+	K.label(c, string.format("⚡ Energia: <b>%d</b>/%d (cada batalha gasta %d; recarrega 1 por minuto)", energy, Data.CAMP_ENERGY_MAX, Data.CAMP_COST), 15)
+	K.bar(c, energy / Data.CAMP_ENERGY_MAX, K.C.gem)
+	K.label(c, "Na campanha suas tropas são simuladas pela liderança do comandante: você não perde soldados. A 1ª vitória de cada fase dá uma peça de equipamento do conjunto do caminho.", 13, { TextColor3 = K.C.khaki })
+	if not st.hero or not G.heroData(s, st.hero) then
+		local best
+		for _, hd in s.heroes do
+			if not best or G.leadership(s, hd) > G.leadership(s, best) then
+				best = hd
+			end
+		end
+		st.hero = best and best.id
+	end
+	local pick = K.row(c, 6)
+	for _, x in s.heroes do
+		local b = K.new("TextButton", { Size = UDim2.fromOffset(56, 56), BackgroundTransparency = 1, Text = "" }, pick)
+		local pic = K.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, b)
+		Portrait.make(pic, x.id)
+		if x.id == st.hero then
+			K.stroke(b, K.C.gold, 3)
+		end
+		b.Activated:Connect(function()
+			st.hero = x.id
+			P.refresh()
+		end)
+	end
+	if st.result then
+		local r = st.result
+		local card = K.card(c, r.win and Color3.fromHex("#33452a") or Color3.fromHex("#4a2a24"))
+		K.label(card, "<b>" .. (r.win and "Vitória!" or "Derrota") .. "</b> · " .. r.rounds .. " rodadas", 17)
+		if r.win then
+			K.label(card, "Recompensas: " .. K.rewardText(r.rewards) .. (r.xp and (" · XP +" .. U.fmt(r.xp)) or ""), 14)
+			if r.gear then
+				local setId, slot = string.match(r.gear, "^(%a+):(%a+)$")
+				K.label(card, "🎖 Peça obtida: <b>" .. Data.gearName(setId :: string, slot :: string) .. "</b> (equipe na tela do comandante)", 14, { TextColor3 = K.C.gold })
+			end
+		else
+			K.label(card, "Suba o nível, as estrelas, os talentos e o equipamento do comandante, ou libere tropas de nível maior.", 13)
+		end
+	end
+	for pi, path in Data.CAMPAIGN do
+		local card = K.card(c)
+		local prog = s.camp.prog[path.id] or 0
+		local locked = G.castle(s) < path.hq or (pi > 1 and (s.camp.prog[Data.CAMPAIGN[pi - 1].id] or 0) < 4)
+		K.label(card, string.format("<b>%s</b> · %s · conjunto <b>%s</b> · %d/8", path.name, Data.ERA_SHORT[path.era], Data.SETS[path.set].name, prog), 15)
+		if locked then
+			K.label(card, "🔒 Precisa do QG " .. path.hq .. (pi > 1 and " e 4 fases do caminho anterior" or ""), 13, { TextColor3 = Color3.fromHex("#ff8a7a") })
+		else
+			local r = K.row(card, 6)
+			for si, name in path.stages do
+				local cleared = si <= prog
+				local nextOne = si == prog + 1
+				local enemy = Data.campEnemy(pi, si)
+				local b = K.button(r, (cleared and "✔ " or "") .. si .. ". " .. name, cleared and "ghost" or (nextOne and "gold" or "ghost"), function()
+					local ok, res = Net.act("campaign", { path = pi, stage = si, hero = st.hero })
+					if ok and res then
+						st.result = res
+					end
+					P.refresh()
+				end, { TextSize = 13, Size = UDim2.new(0, 0, 0, 32) })
+				b:SetAttribute("Enemy", G.sumTroops(enemy))
+				if si > prog + 1 then
+					K.disable(b)
+				end
+				if pi == 1 and si == 1 then
+					K.tag("btn:camp1", b)
+				end
+			end
+		end
+	end
+end
+
+-- ======================================================================
+-- Perfil, história, território
+-- ======================================================================
+function P.storyPanel(c, s, st, n: number)
+	local ch = Data.STORY[n]
+	P.retitle(ch.title)
+	K.label(c, Data.ERAS[ch.era], 14, { TextColor3 = K.C.gold })
+	for _, para in ch.text do
+		K.label(c, para, 17)
+	end
+	K.tag("btn:story", K.button(c, "Continuar", "gold", function()
+		Net.act("storySeen", { n = n })
+		P.close()
+	end))
+end
+
+function P.profilePanel(c, s)
+	K.label(c, "<b>" .. s.name .. "</b> · Poder " .. U.fmt(G.power(s)) .. " · VIP " .. G.vipLevel(s), 20, { Font = K.HEAD })
+	local st = s.stats
+	K.label(c, string.format("Vitórias no mapa: %d · Colossos: %d · Saques: %d · Fortes capturados: %d · Batalhas de campanha: %d · Tropas treinadas: %s",
+		st.kills, st.bossKills, st.pvpWins, st.forts, st.camp, U.fmt(st.trained)), 14, { TextColor3 = K.C.khaki })
+	local tc = K.card(c)
+	K.h(tc, "Território", 17)
+	for _, fo in Data.FORTS do
+		local u = (s.territory[fo.id] or 0) - G.now()
+		K.label(tc, (u > 0 and "★ " or "· ") .. fo.name .. ": " .. fo.buffText .. (u > 0 and (" · ativo por " .. U.fmtTime(u)) or " · em disputa"), 14, { TextColor3 = u > 0 and K.C.gold or K.C.paper })
+	end
+	local hc = K.card(c)
+	K.h(hc, "História", 17)
+	local unlocked = G.storyUnlocked(s)
+	for i, ch in Data.STORY do
+		if i <= unlocked then
+			K.button(hc, ch.title, "ghost", function()
+				P.open("story", ch.title, P.storyPanel, i)
+			end)
+		else
+			K.label(hc, "🔒 " .. ch.title, 14, { TextColor3 = K.C.dim })
+		end
+	end
+	local sc = K.card(c)
+	K.h(sc, "Configurações", 17)
+	for _, opt in { { "music", "Música" }, { "tutorial", "Seta do tutorial" } } do
+		local on = s.settings[opt[1]]
+		K.button(sc, opt[2] .. ": " .. (on and "ligado" or "desligado"), on and "green" or "ghost", function()
+			act("setting", { key = opt[1], value = not on })
+		end)
+	end
+	if not s.saving then
+		K.label(c, "⚠ Progresso não está sendo salvo (DataStore desligado neste servidor de teste).", 13, { TextColor3 = Color3.fromHex("#ff8a7a") })
+	end
+end
+
+return P

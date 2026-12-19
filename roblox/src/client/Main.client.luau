@@ -1,0 +1,254 @@
+-- 7x Kingdom — cliente: liga câmera, base 3D, mapa, HUD, painéis, loja e tutorial.
+-- O cliente só desenha e pede ações; o servidor decide tudo.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StarterGui = game:GetService("StarterGui")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui") :: PlayerGui
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Data = require(Shared:WaitForChild("Data"))
+local G = require(Shared:WaitForChild("Game"))
+
+-- relógio do servidor (mesmo tempo para todos)
+G.now = function(): number
+	return workspace:GetServerTimeNow()
+end
+
+-- jogo de estratégia: sem a interface padrão do Roblox atrapalhando (o menu continua acessível)
+pcall(function()
+	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
+	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false)
+	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.EmotesMenu, false)
+end)
+playerGui.ScreenOrientation = Enum.ScreenOrientation.LandscapeSensor
+
+local Net = require(script.Parent:WaitForChild("Net"))
+local Cam = require(script.Parent:WaitForChild("Cam"))
+local City = require(script.Parent:WaitForChild("City"))
+local World = require(script.Parent:WaitForChild("World"))
+local UI = script.Parent:WaitForChild("UI")
+local Hud = require(UI:WaitForChild("Hud"))
+local Panels = require(UI:WaitForChild("Panels"))
+local Shop = require(UI:WaitForChild("Shop"))
+local Guide = require(UI:WaitForChild("Guide"))
+
+-- ---------- tela de carregamento ----------
+local loading = Instance.new("ScreenGui")
+loading.Name = "Carregando"
+loading.IgnoreGuiInset = true
+loading.DisplayOrder = 100
+loading.ResetOnSpawn = false
+local lf = Instance.new("TextLabel")
+lf.Size = UDim2.fromScale(1, 1)
+lf.BackgroundColor3 = Color3.fromHex("#1d2117")
+lf.TextColor3 = Color3.fromHex("#e9b949")
+lf.Font = Enum.Font.Oswald
+lf.TextSize = 34
+lf.Text = "7x KINGDOM\nCarregando o quartel-general…"
+lf.Parent = loading
+loading.Parent = playerGui
+
+-- ---------- interface ----------
+Hud.init()
+Panels.init(Hud.root)
+Guide.init()
+Net.onToast = Hud.toast
+
+local view = "city"
+local function setView(v: string)
+	view = v
+	City.setVisible(v == "city")
+	World.setVisible(v == "world")
+	Cam.set(v)
+	Hud.setView(v)
+	if v == "world" and Net.s then
+		local h = Net.s.world.home
+		Cam.focus(World.tilePos(h.x, h.y), true)
+	end
+end
+
+local function openShop(tab: string?)
+	Panels.open("shop", "Loja", Shop.shopPanel, tab or "gems")
+end
+Panels.hooks.openShop = openShop
+Panels.hooks.setView = setView
+Panels.hooks.focusObj = function(o)
+	if view ~= "world" then
+		setView("world")
+	end
+	Cam.focus(World.objPos(o))
+end
+
+local function openSlot(id: string)
+	local sl = Data.SLOT_BY_ID[id]
+	if not sl then
+		return
+	end
+	Panels.open("slot", Data.BUILDINGS[sl.type].name, Panels.slotPanel, id)
+end
+local function openObj(id: number)
+	Panels.open("obj", "Mapa", Panels.objPanel, id)
+end
+
+-- botões do HUD
+Hud.handlers.profile = function()
+	Panels.open("profile", "Perfil", Panels.profilePanel)
+end
+Hud.handlers.shop = function(tab)
+	openShop(tab)
+end
+Hud.handlers.campaign = function()
+	Panels.open("campaign", "Campanha", Panels.campaignPanel)
+end
+Hud.handlers.login = function()
+	Panels.open("login", "Login diário", Shop.loginPanel)
+end
+Hud.handlers.quests = function()
+	Panels.open("quests", "Missões", Panels.questsPanel)
+end
+Hud.handlers.toggleView = function()
+	Panels.close()
+	setView(view == "city" and "world" or "city")
+end
+Hud.handlers.heroes = function()
+	Panels.open("heroes", "Comandantes", Panels.heroesPanel)
+end
+Hud.handlers.army = function()
+	Panels.open("army", "Exército", Panels.armyPanel)
+end
+Hud.handlers.research = function()
+	Panels.open("research", "Centro de Pesquisa", Panels.researchPanel)
+end
+Hud.handlers.alliance = function()
+	Panels.open("alliance", "Aliança", Panels.alliancePanel)
+end
+Hud.handlers.items = function()
+	Panels.open("items", "Itens", Panels.itemsPanel)
+end
+Hud.handlers.reports = function()
+	Panels.open("reports", "Relatórios", Panels.reportsPanel)
+end
+Hud.handlers.speed = function(kind, i)
+	Panels.open("speed", "Acelerar", Panels.speedPanel, kind, i)
+end
+Hud.handlers.focusHome = function()
+	if Net.s then
+		local h = Net.s.world.home
+		Cam.focus(World.tilePos(h.x, h.y))
+	end
+end
+
+-- ---------- toques no mundo 3D ----------
+local function tapOf(inst: Instance?): string?
+	while inst and inst ~= workspace do
+		local t = inst:GetAttribute("Tap")
+		if type(t) == "string" then
+			return t
+		end
+		inst = inst.Parent
+	end
+	return nil
+end
+Cam.include = { City.root, World.root }
+Cam.onTap = function(part)
+	if Panels.isOpen() then
+		return
+	end
+	local t = tapOf(part)
+	if not t then
+		return
+	end
+	local kind, arg = string.match(t, "^(%a+):(.+)$")
+	if kind == "slot" and arg then
+		openSlot(arg)
+	elseif kind == "obj" and arg then
+		local id = tonumber(arg)
+		if id then
+			openObj(id)
+		end
+	elseif t == "home" then
+		setView("city")
+	end
+end
+City.onSlot = openSlot
+City.onCollect = function(id: string)
+	task.spawn(Net.act, "collect", { slot = id })
+end
+
+-- ---------- tutorial ----------
+Guide.getState = function()
+	return Net.s
+end
+Guide.getView = function()
+	return view
+end
+Guide.panelName = function()
+	return Panels.cur and Panels.isOpen() and Panels.cur.name or nil
+end
+Guide.panelArg = function()
+	return Panels.cur and Panels.cur.args and Panels.cur.args[1]
+end
+Guide.slotPos = City.slotPos
+Guide.objPos = World.objPos
+Guide.toScreen = Cam.toScreen
+Guide.focus = function(p: Vector3)
+	Cam.focus(p)
+end
+
+-- ---------- estado vindo do servidor ----------
+local first = true
+local storyShownFor = 0
+Net.on(function(s, events)
+	World.state = s
+	City.update(s)
+	World.update(s)
+	Hud.update(s)
+	if Panels.isOpen() then
+		Panels.refresh()
+	end
+	if events then
+		for _, e in events do
+			Hud.toast(e.msg, e.kind)
+		end
+	end
+	if first then
+		first = false
+		Cam.fit(workspace.CurrentCamera.ViewportSize.X)
+		setView("city")
+		loading:Destroy()
+		if s.studio and not s.saving then
+			Hud.toast("Studio: ative 'Enable Studio Access to API Services' para salvar o progresso.", "bad")
+		end
+	end
+	-- capítulo novo da história: abre sozinho quando nenhuma janela está aberta
+	local n = G.storyUnlocked(s)
+	if n > (s.storySeen or 0) and not Panels.isOpen() and storyShownFor ~= n then
+		storyShownFor = n
+		local nxt = (s.storySeen or 0) + 1
+		local ch = Data.STORY[nxt]
+		if ch then
+			Panels.open("story", ch.title, Panels.storyPanel, nxt)
+		end
+	end
+end)
+
+-- relógios do HUD e coordenadas do mapa
+local acc = 0
+RunService.Heartbeat:Connect(function(dt)
+	acc += dt
+	if acc < 0.25 then
+		return
+	end
+	acc = 0
+	Hud.tickTimers()
+	if view == "world" then
+		local f = Cam.getFocus() - Cam.WORLD_ORIGIN
+		Hud.setCoords(math.floor(f.X / 10), math.floor(f.Z / 10))
+	end
+end)
+
+workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+	Cam.fit(workspace.CurrentCamera.ViewportSize.X)
+end)

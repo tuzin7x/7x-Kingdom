@@ -1,0 +1,191 @@
+-- 7x Kingdom — câmera de estratégia (vista de cima): arrastar, pinça/roda para zoom, toque para selecionar
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+local Cam = {}
+local camera = workspace.CurrentCamera
+
+Cam.CITY_ORIGIN = Vector3.new(0, 0, 0)
+Cam.WORLD_ORIGIN = Vector3.new(3000, 0, 0)
+
+-- configuração por vista
+local VIEWS = {
+	city = { focus = Vector3.new(88, 0, 92), dist = 190, minD = 70, maxD = 330, yaw = math.rad(45), pitch = math.rad(52), lo = Vector3.new(-40, 0, -40), hi = Vector3.new(220, 0, 220) },
+	world = { focus = Vector3.new(3360, 0, 360), dist = 240, minD = 90, maxD = 560, yaw = math.rad(0), pitch = math.rad(62), lo = Vector3.new(3000, 0, 0), hi = Vector3.new(3720, 0, 720) },
+}
+Cam.view = "city"
+Cam.onTap = nil :: ((BasePart?, Vector3?) -> ())?
+Cam.include = {} :: { Instance } -- o que pode ser tocado
+
+local goal: Vector3? = nil
+local function V()
+	return VIEWS[Cam.view]
+end
+
+function Cam.set(view: string)
+	Cam.view = view
+	goal = nil
+end
+function Cam.focus(p: Vector3, instant: boolean?)
+	if instant then
+		V().focus = p
+		goal = nil
+	else
+		goal = p
+	end
+end
+function Cam.getFocus(): Vector3
+	return V().focus
+end
+function Cam.fit(vw: number)
+	-- em telas estreitas, afasta um pouco a câmera da base
+	VIEWS.city.dist = math.clamp(190 * 900 / math.max(500, vw), 150, 260)
+end
+
+local function clampFocus(v)
+	local p = v.focus
+	v.focus = Vector3.new(math.clamp(p.X, v.lo.X, v.hi.X), 0, math.clamp(p.Z, v.lo.Z, v.hi.Z))
+end
+
+-- ponto do chão (y = 0) sob um ponto da tela
+local function ground(x: number, y: number): Vector3?
+	local ray = camera:ScreenPointToRay(x, y)
+	if math.abs(ray.Direction.Y) < 1e-4 then
+		return nil
+	end
+	local t = -ray.Origin.Y / ray.Direction.Y
+	if t < 0 then
+		return nil
+	end
+	return ray.Origin + ray.Direction * t
+end
+
+local function apply()
+	local v = V()
+	local dir = Vector3.new(math.sin(v.yaw) * math.cos(v.pitch), math.sin(v.pitch), math.cos(v.yaw) * math.cos(v.pitch))
+	camera.CameraType = Enum.CameraType.Scriptable
+	camera.FieldOfView = 40
+	camera.CFrame = CFrame.lookAt(v.focus + dir * v.dist, v.focus)
+end
+
+-- ---------- entrada ----------
+local touches: { [InputObject]: Vector2 } = {}
+local dragStart: Vector2? = nil
+local moved = 0
+local lastPos: Vector2? = nil
+local pinching = false
+
+local function count()
+	local n = 0
+	for _ in touches do
+		n += 1
+	end
+	return n
+end
+
+UserInputService.InputBegan:Connect(function(input, gp)
+	if gp then
+		return
+	end
+	local t = input.UserInputType
+	if t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch then
+		local p = Vector2.new(input.Position.X, input.Position.Y)
+		if t == Enum.UserInputType.Touch then
+			touches[input] = p
+		end
+		if count() <= 1 then
+			dragStart, lastPos, moved = p, p, 0
+			goal = nil
+		end
+	end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+	local t = input.UserInputType
+	if (t == Enum.UserInputType.MouseMovement or t == Enum.UserInputType.Touch) and lastPos and not pinching then
+		if t == Enum.UserInputType.Touch then
+			if not touches[input] then
+				return
+			end
+			touches[input] = Vector2.new(input.Position.X, input.Position.Y)
+			if count() > 1 then
+				return
+			end
+		elseif not UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) then
+			return
+		end
+		local p = Vector2.new(input.Position.X, input.Position.Y)
+		local a, b = ground(lastPos.X, lastPos.Y), ground(p.X, p.Y)
+		if a and b and dragStart then
+			local v = V()
+			v.focus -= (b - a) * Vector3.new(1, 0, 1)
+			clampFocus(v)
+			moved = math.max(moved, (p - dragStart).Magnitude)
+			apply()
+		end
+		lastPos = p
+	elseif t == Enum.UserInputType.MouseWheel then
+		local v = V()
+		v.dist = math.clamp(v.dist * (input.Position.Z > 0 and 0.88 or 1.12), v.minD, v.maxD)
+	end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+	local t = input.UserInputType
+	if t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch then
+		local wasPinch = pinching or count() > 1
+		touches[input] = nil
+		if dragStart and moved < 12 and not wasPinch then
+			local p = Vector2.new(input.Position.X, input.Position.Y)
+			local ray = camera:ScreenPointToRay(p.X, p.Y)
+			local params = RaycastParams.new()
+			params.FilterType = Enum.RaycastFilterType.Include
+			params.FilterDescendantsInstances = Cam.include
+			local hit = workspace:Raycast(ray.Origin, ray.Direction * 2000, params)
+			if Cam.onTap then
+				Cam.onTap(hit and hit.Instance or nil, hit and hit.Position or nil)
+			end
+		end
+		if count() == 0 then
+			dragStart, lastPos = nil, nil
+			pinching = false
+		end
+	end
+end)
+
+local pinchStart = 0
+UserInputService.TouchPinch:Connect(function(_, scale, _, state, gp)
+	if gp then
+		return
+	end
+	local v = V()
+	if state == Enum.UserInputState.Begin then
+		pinching = true
+		pinchStart = v.dist
+	elseif state == Enum.UserInputState.Change then
+		v.dist = math.clamp(pinchStart / math.max(0.2, scale), v.minD, v.maxD)
+	else
+		pinching = false
+	end
+end)
+
+RunService.RenderStepped:Connect(function(dt)
+	local v = V()
+	if goal then
+		v.focus = v.focus:Lerp(goal, math.min(1, dt * 5))
+		if (v.focus - goal).Magnitude < 0.5 then
+			goal = nil
+		end
+		clampFocus(v)
+	end
+	apply()
+end)
+
+-- posição na tela de um ponto do mundo (para setas do tutorial)
+function Cam.toScreen(p: Vector3): (Vector2, boolean)
+	local sp, onScreen = camera:WorldToViewportPoint(p)
+	return Vector2.new(sp.X, sp.Y), onScreen and sp.Z > 0
+end
+
+apply()
+return Cam
