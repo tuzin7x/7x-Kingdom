@@ -231,14 +231,14 @@ local Figure = require(scripts["Client/Figure"])
 local gal = Instance.new("Folder")
 gal.Parent = workspace
 local G0 = Vector3.new(5000, 0, 5000)
-local per = math.ceil(#Data.HEROES / 2)
+local per = math.ceil(#Data.HEROES / 3)
 for i, h in Data.HEROES do
 	local row = (i - 1) // per
 	local col = (i - 1) % per
 	local fig = Figure.build(gal, h.id)
 	fig:PivotTo(CFrame.new(G0 + Vector3.new((col - (per - 1) / 2) * 4.2, 0, row * 9)))
 end
-workspace.CurrentCamera.CFrame = CFrame.lookAt(G0 + Vector3.new(0, 7, 38), G0 + Vector3.new(0, 3.5, 4))
+workspace.CurrentCamera.CFrame = CFrame.lookAt(G0 + Vector3.new(0, 16, 50), G0 + Vector3.new(0, 2.5, 9))
 dump("herois")
 workspace.CurrentCamera.CFrame = CFrame.lookAt(G0 + Vector3.new(-14.7 + 4, 5, 9 + 7), G0 + Vector3.new(-14.7, 4, 9))
 dump("heroi")

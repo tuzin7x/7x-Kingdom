@@ -1078,6 +1078,23 @@ do
 	ok(r3.hero == "konev" and G.heroData(st2, "konev") ~= nil, "ganha o comandante da nação")
 end
 
+-- relatório histórico em todas as fases da campanha
+do
+	local all = true
+	for _, path in Data.CAMPAIGN do
+		local info = Data.CAMP_INFO[path.id]
+		if not info or #info ~= #path.stages then
+			all = false
+		else
+			for _, it in info do
+				if type(it.y) ~= "string" or #it.x < 40 then
+					all = false
+				end
+			end
+		end
+	end
+	ok(all, "toda fase da campanha tem relatório histórico")
+end
 -- Transferência de Base
 do
 	local st = G.newState("Nomade", 1917)
