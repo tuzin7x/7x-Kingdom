@@ -169,8 +169,9 @@ function B.flagParts(m: Instance, x: number, y: number, z: number, h: number, co
 	f2.Name = "FlagB" .. flagN
 	f:SetAttribute("Pair", f2.Name)
 	local ph = math.random() * 6
-	local sa = swayBox(f, CFrame.new(x, top, z), 0.25, 2.4, ph)
-	local sb = swayBox(f2, CFrame.new(x, top, z), 0.45, 2.4, ph - 0.7)
+	-- as duas metades balançam quase juntas (a ponta um pouco mais e atrasada), sem degrau no meio do pano
+	local sa = swayBox(f, CFrame.new(x, top, z), 0.22, 2.4, ph)
+	local sb = swayBox(f2, CFrame.new(x, top, z), 0.27, 2.4, ph - 0.25)
 	return f, f2, sa, sb
 end
 function B.flag(m: Instance, x: number, y: number, z: number, h: number, color: Color3 | string): Part

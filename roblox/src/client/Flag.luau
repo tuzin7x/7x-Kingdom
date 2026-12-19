@@ -404,6 +404,7 @@ function Flag.cloth(part: BasePart, nid: string, x0: number?, x1: number?, flip:
 		faces, wide = { Enum.NormalId.Front, Enum.NormalId.Back }, sz.X
 	end
 	local A = (wide / (b - a)) / sz.Y
+	part:SetAttribute("Bandeira", string.format("%s:%.4f:%.4f:%d", nid, a, b, flip and 1 or 0))
 	-- com a imagem oficial enviada e a bandeira inteira na peça: Decal (mais leve e aparece também em ViewportFrame)
 	local id = ImageIds["bandeira_" .. nid]
 	if id and id > 0 and a <= 0 and b >= 1 then

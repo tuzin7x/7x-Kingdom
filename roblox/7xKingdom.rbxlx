@@ -16043,8 +16043,9 @@ function B.flagParts(m: Instance, x: number, y: number, z: number, h: number, co
 	f2.Name = "FlagB" .. flagN
 	f:SetAttribute("Pair", f2.Name)
 	local ph = math.random() * 6
-	local sa = swayBox(f, CFrame.new(x, top, z), 0.25, 2.4, ph)
-	local sb = swayBox(f2, CFrame.new(x, top, z), 0.45, 2.4, ph - 0.7)
+	-- as duas metades balançam quase juntas (a ponta um pouco mais e atrasada), sem degrau no meio do pano
+	local sa = swayBox(f, CFrame.new(x, top, z), 0.22, 2.4, ph)
+	local sb = swayBox(f2, CFrame.new(x, top, z), 0.27, 2.4, ph - 0.25)
 	return f, f2, sa, sb
 end
 function B.flag(m: Instance, x: number, y: number, z: number, h: number, color: Color3 | string): Part
@@ -21324,6 +21325,7 @@ function Flag.cloth(part: BasePart, nid: string, x0: number?, x1: number?, flip:
 		faces, wide = { Enum.NormalId.Front, Enum.NormalId.Back }, sz.X
 	end
 	local A = (wide / (b - a)) / sz.Y
+	part:SetAttribute("Bandeira", string.format("%s:%.4f:%.4f:%d", nid, a, b, flip and 1 or 0))
 	-- com a imagem oficial enviada e a bandeira inteira na peça: Decal (mais leve e aparece também em ViewportFrame)
 	local id = ImageIds["bandeira_" .. nid]
 	if id and id > 0 and a <= 0 and b >= 1 then

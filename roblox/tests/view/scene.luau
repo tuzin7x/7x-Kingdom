@@ -61,6 +61,10 @@ local function dump(view)
 					lt = string.format(',"l":[%s,%s,%s]', num(kp.Range or 8), num(kp.Brightness or 1), col(kp.Color or Color3.new(1, 1, 1)))
 				end
 			end
+			local fa = rawget(d, "_attrs") and rawget(d, "_attrs").Bandeira
+			if fa then
+				lt ..= ',"fl":"' .. fa .. '"'
+			end
 			table.insert(parts, string.format('{"s":[%s,%s,%s],"c":[%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s],"col":%s,"m":"%s","sh":"%s","t":%s,"n":%s' .. lt .. '}',
 				num(p.Size.X), num(p.Size.Y), num(p.Size.Z), num(x), num(y), num(z), num(r00), num(r01), num(r02), num(r10), num(r11), num(r12), num(r20), num(r21), num(r22),
 				col(c), mat, shape, num(p.Transparency or 0), (p.Material and p.Material.Name == "Neon") and "1" or "0"))
@@ -219,6 +223,12 @@ push()
 frames(2)
 workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(215, 26, 40), Vector3.new(180, 10, 64))
 dump("bandeiras")
+-- troca de nação: os panos mudam de desenho e de proporção
+s.nation = "us"
+push()
+frames(2)
+workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(205, 18, 48), Vector3.new(185, 12, 60))
+dump("bandeiras_us")
 -- estádio da Arena (fora da muralha, a leste)
 workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(246, 70, 40), Vector3.new(246, 0, 128))
 dump("estadio")

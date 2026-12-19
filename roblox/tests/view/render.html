@@ -74,8 +74,29 @@ function add(geo, mat, M, shadow) {
   mesh.receiveShadow = true;
   world.add(mesh);
 }
+// bandeiras (Flag.cloth): a imagem oficial nas duas faces largas, como os SurfaceGui do jogo
+const flagTex = {};
+for (const p of S.parts) if (p.fl) { const n = p.fl.split(':')[0]; flagTex[n] ||= await new THREE.TextureLoader().loadAsync('/bandeiras/' + n + '.png'); }
+function flagMats(p) {
+  const [n, a, b, flip] = p.fl.split(':'); const x0 = +a, x1 = +b;
+  const base = material(p.col, p.m, p.t, p.n);
+  const face = (mirror) => {
+    const tx = flagTex[n].clone(); tx.colorSpace = THREE.SRGBColorSpace; tx.wrapS = THREE.RepeatWrapping;
+    if (mirror) { tx.repeat.set(-(x1 - x0), 1); tx.offset.set(x1, 0); } else { tx.repeat.set(x1 - x0, 1); tx.offset.set(x0, 0); }
+    tx.needsUpdate = true;
+    return new THREE.MeshStandardMaterial({ map: tx, roughness: 1 });
+  };
+  // ordem das faces da caixa no three: +x, -x, +y, -y, +z, -z
+  const m = [base, base, base, base, base, base];
+  const thinX = p.s[0] <= p.s[1] && p.s[0] <= p.s[2];
+  const f = flip === '1';
+  if (thinX) { m[1] = face(f); m[0] = face(!f); } // Left (-X) é a frente, Right (+X) o verso
+  else { m[5] = face(f); m[4] = face(!f); } // Front (-Z) é a frente, Back (+Z) o verso
+  return m;
+}
 for (const p of S.parts) {
   if (p.t >= 0.99) continue;
+  if (p.fl && p.sh === 'Block') { add(GEO.box, flagMats(p), matrixOf(p.c, p.s[0], p.s[1], p.s[2], p.sh), false); continue; }
   const g = p.sh === 'Ball' ? GEO.ball : p.sh === 'Cylinder' ? GEO.cyl : p.sh === 'Wedge' ? GEO.wedge : GEO.box;
   add(g, material(p.col, p.m, p.t, p.n), matrixOf(p.c, p.s[0], p.s[1], p.s[2], p.sh), p.t < 0.5 && Math.hypot(...p.s) > 2);
 }
