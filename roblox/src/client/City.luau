@@ -128,7 +128,60 @@ local function clear(v: SlotView)
 	end
 end
 
+-- altura do platô de cada tipo de lote (a defesa fica colada na muralha, sem platô)
+local function plateauH(sl): number
+	if sl.type == "defense" then
+		return 0
+	end
+	return sl.type == "hq" and 3.8 or 2.8
+end
+City.plateauH = plateauH
+-- desenha o platô: saia de pedra larga embaixo, corpo de rocha, topo de grama (ou terra), pedras nos cantos e escadinha
+local ROCK, ROCK_DK, ROCK_LT = "#9c927e", "#7f776a", "#b3a994"
+local function plateau(m: Model, sl, c: Vector3, w: number, d: number, lvl: number, unlocked: boolean): number
+	local h = plateauH(sl)
+	if h <= 0 then
+		return 0
+	end
+	local pw, pd = w * 0.97, d * 0.97
+	local rock = unlocked and ROCK or ROCK_DK
+	B.part(m, Vector3.new(pw + 1.4, h * 0.5, pd + 1.4), CFrame.new(c.X, h * 0.25, c.Z), ROCK_DK, Enum.Material.Slate)
+	B.part(m, Vector3.new(pw, h - 0.3, pd), CFrame.new(c.X, (h - 0.3) / 2, c.Z), rock, Enum.Material.Rock)
+	-- faixa clara logo abaixo do topo (borda iluminada)
+	B.part(m, Vector3.new(pw + 0.3, 0.35, pd + 0.3), CFrame.new(c.X, h - 0.45, c.Z), ROCK_LT, Enum.Material.Rock)
+	local top = lvl == 0 and (unlocked and "#9b8358" or "#7d6e52") or "#7fae4a"
+	B.part(m, Vector3.new(pw - 0.2, 0.4, pd - 0.2), CFrame.new(c.X, h - 0.1, c.Z), top, lvl == 0 and Enum.Material.Ground or Enum.Material.Grass)
+	-- pedras encravadas nos cantos (tamanho varia com a posição para não ficar tudo igual)
+	for i, k in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
+		local r = 1.6 + ((sl.gx * 7 + sl.gy * 3 + i) % 3) * 0.5
+		local p = B.part(m, Vector3.new(r * 1.3, r, r), CFrame.new(c.X + k[1] * pw / 2, h * 0.35, c.Z + k[2] * pd / 2) * CFrame.Angles(0, i * 0.9, 0.3), ROCK_LT, Enum.Material.Rock, Enum.PartType.Ball)
+		p.CastShadow = false
+	end
+	-- pedras soltas no pé das encostas (lados virados para a câmera)
+	for i, k in { { 0.55, 1 }, { 1, -0.4 }, { 1, 0.45 }, { -0.6, 1 } } do
+		local r = 1.1 + ((sl.gx * 5 + sl.gy + i) % 3) * 0.35
+		local p = B.part(m, Vector3.new(r * 1.4, r * 0.8, r), CFrame.new(c.X + k[1] * (pw / 2 + 0.6), r * 0.25, c.Z + k[2] * (pd / 2 + 0.6)) * CFrame.Angles(0, i * 1.3, 0), ROCK, Enum.Material.Rock, Enum.PartType.Ball)
+		p.CastShadow = false
+	end
+	-- escadinha de pedra na frente (lado +Z, virado para a câmera)
+	local steps = 3
+	for i = 1, steps do
+		local sh = h * (steps - i + 1) / (steps + 1)
+		B.part(m, Vector3.new(3.4, sh, 1.1), CFrame.new(c.X, sh / 2, c.Z + pd / 2 + 0.55 + (i - 1) * 1.1), ROCK_LT, Enum.Material.Slate)
+	end
+	-- tufos de grama pendurados na borda
+	if lvl > 0 then
+		for _, k in { { -0.3, 1 }, { 0.32, 1 }, { 1, 0.2 }, { -1, -0.25 } } do
+			local gx, gz = c.X + k[1] * pw / 2, c.Z + k[2] * pd / 2
+			local g = B.part(m, Vector3.new(2.6, 0.9, 2.6), CFrame.new(gx, h - 0.35, gz), "#6f9e3f", Enum.Material.Grass, Enum.PartType.Ball)
+			g.CastShadow = false
+		end
+	end
+	return h
+end
+
 local function rebuild(s, sl, v: SlotView, lvl: number, inQueue: boolean, unlocked: boolean)
+	B.setLift(0)
 	local prev = (v :: any).lvl
 	clear(v)
 	;(v :: any).lvl = lvl
@@ -146,11 +199,14 @@ local function rebuild(s, sl, v: SlotView, lvl: number, inQueue: boolean, unlock
 	m:SetAttribute("Tap", "slot:" .. sl.id)
 	local c = City.slotCenter(sl)
 	local w, d = sl.w * C, sl.d * C
+	-- platô de pedra com topo de grama: cada prédio fica num degrau acima das ruas
+	local lift = plateau(m, sl, c, w, d, lvl, unlocked)
+	B.setLift(lift)
 	-- terreno vazio: chão batido com estacas nos cantos
 	if lvl == 0 then
-		B.part(m, Vector3.new(w * 0.94, 0.3, d * 0.94), CFrame.new(c.X, 0.55, c.Z), unlocked and "#8f7a52" or "#6b5f48", Enum.Material.Ground)
+		B.part(m, Vector3.new(w * 0.8, 0.3, d * 0.8), CFrame.new(c.X, 0.2, c.Z), unlocked and "#8f7a52" or "#6b5f48", Enum.Material.Ground)
 		for _, p in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
-			B.box(m, 0.4, 1.4, 0.4, c.X + p[1] * w * 0.44, 0.5, c.Z + p[2] * d * 0.44, unlocked and "#e9b949" or "#6b6b66", Enum.Material.Wood)
+			B.box(m, 0.4, 1.4, 0.4, c.X + p[1] * w * 0.38, 0, c.Z + p[2] * d * 0.38, unlocked and "#e9b949" or "#6b6b66", Enum.Material.Wood)
 		end
 	end
 	local anchor = B.part(m, Vector3.new(1, 1, 1), CFrame.new(c.X, 6, c.Z), "#ffffff")
@@ -194,6 +250,7 @@ local function rebuild(s, sl, v: SlotView, lvl: number, inQueue: boolean, unlock
 		dust.Opacity = 0.12
 		dust.Parent = anchor
 	end
+	B.setLift(0)
 	m.Parent = slotsFolder
 	v.model = m
 	if not unlocked then
