@@ -123,7 +123,7 @@ local Missions = require(UI:WaitForChild("Missions"))
 local Ally = require(UI:WaitForChild("Ally"))
 local Chat = require(UI:WaitForChild("Chat"))
 local Atw = require(UI:WaitForChild("Atw"))
-require(UI:WaitForChild("Guard"))
+local GuardUI = require(UI:WaitForChild("Guard"))
 local Bonds = require(UI:WaitForChild("Bonds"))
 local Chron = require(UI:WaitForChild("Chron"))
 
@@ -552,6 +552,8 @@ Cam.onTap = function(part, pos)
 		Panels.open("airdrop", "Ponte Aérea", Panels.airdropPanel, tonumber(arg))
 	elseif kind == "decor" and arg then
 		Panels.open("decor", "Decorações da base", Panels.decorPanel, tonumber(arg))
+	elseif t == "guard" then
+		GuardUI.open()
 	elseif t == "arena" then
 		Hud.handlers.arena()
 	elseif t == "museum" then

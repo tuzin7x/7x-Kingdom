@@ -87,6 +87,12 @@ local function dump(view)
 		num(x), num(y), num(z), num(r00), num(r01), num(r02), num(r10), num(r11), num(r12), num(r20), num(r21), num(r22), num(workspace.CurrentCamera.FieldOfView or 70), light))
 end
 dump("city")
+do
+	local camKeep = workspace.CurrentCamera.CFrame
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(196, 17, 54), Vector3.new(180, 12.5, 64))
+	dump("portao")
+	workspace.CurrentCamera.CFrame = camKeep
+end
 local cc = Vector3.new(69.8, 0, 69.8)
 local camSave = workspace.CurrentCamera.CFrame
 workspace.CurrentCamera.CFrame = CFrame.lookAt(cc + Vector3.new(-22, 16, -22), cc + Vector3.new(4, 4, 4))

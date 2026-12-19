@@ -11938,6 +11938,41 @@ local function updateStatue(s)
 	statue.model = m
 end
 
+-- Comandante da Guarnição em pé sobre o portão da muralha, olhando para fora (toque abre a escolha)
+local guardView = { key = "", model = nil :: Model? }
+local function updateGuard(s)
+	local hd = G.guardHero(s)
+	local id = hd and hd.id or nil
+	local key = id and (id .. ":" .. (Data.equippedSkins[id] or "")) or ""
+	if key == guardView.key then
+		return
+	end
+	guardView.key = key
+	if guardView.model then
+		guardView.model:Destroy()
+		guardView.model = nil
+	end
+	if not id then
+		return
+	end
+	local m = Instance.new("Model")
+	m.Name = "Guarnicao"
+	local x, y, z = 180, 11.7, Scene.AVE_Z
+	-- sacos de areia em volta, mastro com flâmula e o comandante de frente para a estrada
+	for i = 0, 5 do
+		local a = i / 6 * math.pi * 2
+		B.part(m, Vector3.new(1.2, 0.7, 0.7), CFrame.new(x + math.cos(a) * 1.5, y + 0.35, z + math.sin(a) * 1.5) * CFrame.Angles(0, -a, 0), "#b9a77a", Enum.Material.Fabric)
+	end
+	B.flag(m, x - 1.2, y, z - 2.6, 4.5, "#e9b949")
+	local ok, fig = pcall(Figure.build, m, id, Data.equippedSkins[id])
+	if ok and fig then
+		fig:PivotTo(CFrame.new(x, y, z) * CFrame.Angles(0, math.rad(-90), 0))
+	end
+	m:SetAttribute("Tap", "guard")
+	m.Parent = root
+	guardView.model = m
+end
+
 -- decorações nos 8 espaços fixos (refaz só o espaço que mudou)
 local decorFolder = Instance.new("Folder")
 decorFolder.Name = "Decoracoes"
@@ -11985,6 +12020,7 @@ function City.update(s)
 		paradeDot.Visible = G.paradeReady(s) > 0 and G.sumTroops(s.troops) >= Data.PARADE_MIN
 	end
 	updateStatue(s)
+	updateGuard(s)
 	updateDecor(s)
 	Pets.update(root, s)
 	Heli.update(root, s)
@@ -15732,7 +15768,7 @@ local Missions = require(UI:WaitForChild("Missions"))
 local Ally = require(UI:WaitForChild("Ally"))
 local Chat = require(UI:WaitForChild("Chat"))
 local Atw = require(UI:WaitForChild("Atw"))
-require(UI:WaitForChild("Guard"))
+local GuardUI = require(UI:WaitForChild("Guard"))
 local Bonds = require(UI:WaitForChild("Bonds"))
 local Chron = require(UI:WaitForChild("Chron"))
 
@@ -16161,6 +16197,8 @@ Cam.onTap = function(part, pos)
 		Panels.open("airdrop", "Ponte Aérea", Panels.airdropPanel, tonumber(arg))
 	elseif kind == "decor" and arg then
 		Panels.open("decor", "Decorações da base", Panels.decorPanel, tonumber(arg))
+	elseif t == "guard" then
+		GuardUI.open()
 	elseif t == "arena" then
 		Hud.handlers.arena()
 	elseif t == "museum" then
