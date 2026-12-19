@@ -369,6 +369,25 @@ local screens = {
 		end
 		Panels.open("march", "Marcha de ataque", Panels.marchPanel, mon.id, "attack")
 	end },
+	{ "marcha_formacao", function()
+		s.b.hq.lvl = math.max(s.b.hq.lvl, 8)
+		s.troops.inf1, s.troops.art1, s.troops.tnk1 = 900, 400, 300
+		s.formDef = "pinca"
+		push()
+		local mon
+		for _, o in s.world.objs do
+			if o.k == "mon" then
+				mon = o
+				break
+			end
+		end
+		Panels.open("march", "Marcha de ataque", Panels.marchPanel, mon.id, "attack")
+		for _, d in Hud.root:GetDescendants() do
+			if rawget(d, "_c") == "ScrollingFrame" and d.Parent and d.Parent.Name == "Sheet" then
+				d.CanvasPosition = Vector2.new(0, 210)
+			end
+		end
+	end },
 	{ "uniformes", function()
 		local hd = s.heroes[1]
 		hd.skins = { selva = true, gala = true }

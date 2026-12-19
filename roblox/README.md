@@ -101,6 +101,7 @@ As faixas de preço seguem as dos jogos do gênero: US$ 0,99 ≈ 80 R$, 4,99 ≈
 | Posto de Intendência | Na aba Membros da aliança (QG 5+): **📦 Enviar recursos** a outro membro — escolha Comida, Aço, Petróleo ou Ouro e a quantidade (10%, 25%, 50% ou o máximo); 15% ficam no transporte. Limite diário de 40.000 × nível do QG (Petróleo pesa 2,5× e Ouro 8×). Quem recebe é avisado mesmo offline, e as últimas remessas aparecem no topo da aba. O servidor confere que os dois são da mesma aliança, cobra e entrega pela caixa de eventos; se a entrega falhar, devolve tudo. Na base, dois caminhões carregados com caixotes da cor do recurso saem pelo portão (ou entram com a bandeira da aliança, ao receber) e a cancela sobe para eles passarem |
 | Roblox social | Placar na lista de jogadores do Roblox (**Poder** e **QG**, atualizado a cada 30 s), 12 **Emblemas do Roblox** entregues pelo servidor (seção no Perfil com os cumpridos acesos) e botão **👥 Convidar** no Perfil, que abre a janela oficial de convite do Roblox (sem prêmio pelo convite) |
 | Apoio Aéreo | Na janela de um acampamento inimigo (QG 6+): **✈️ Bombardear** manda uma esquadrilha (Hurricane, Il-2, P-47, Stuka, B-25) que abate 10% a 25% das tropas do acampamento (sobe com o QG) antes do seu ataque. Vale por 15 min ou até a próxima batalha ali; uma missão a cada 30 min. No mapa, três aviões em V saem da sua base, soltam bombas com explosões e o alvo fica com crateras em chamas e o selo "💥 -X%". Atalho na Central de Atividades leva ao acampamento mais perto. Calculado no servidor |
+| Formações de combate | Na marcha de ataque: ➖ **Linha** (equilibrada), 🔺 **Cunha** (QG 4: +8% ataque, −5% defesa), 🦔 **Ouriço** (QG 4: +8% defesa, −5% ataque) e 🦀 **Pinça** (QG 8: +5% ataque e +5% vida, só com os três tipos de tropa, 15% de cada). Cada uma com a história real da tática; a última escolhida vira o padrão. Aplicada na batalha pelo servidor |
 | Espionagem | Batedores (jipe com antena) revelam tropas, comandante e recursos de um alvo por 15 min. Custa ouro, no máximo 2 ao mesmo tempo; o jogador espionado recebe aviso. Sem espionar, o alvo mostra "?" |
 | Território | Capturar um Forte ou a Capital dá um bônus de território por 2 h, além de Diamantes e uma peça de equipamento |
 | Transferência de Base | Toque num lugar vazio do mapa-múndi: abre um radar 15 × 15 com o terreno e tudo o que há por perto (Fortes, nações rivais, jogadores, inimigos, recursos) e mostra o espaço que a base ocupa. Dá para levar a base inteira para lá: a primeira vez é grátis com QG abaixo de 6, depois usa o item Transferência de Base (loja) ou 1.000 diamantes. Precisa de terreno firme 5 × 5 livre e de todas as marchas em casa; o servidor confere tudo |
@@ -193,6 +194,7 @@ src/shared/Codes.luau         Códigos de Resgate (validade, datas e limite de t
 src/shared/Assist.luau        Posto de Intendência (remessas entre membros da aliança)
 src/shared/Badges.luau        metas dos Emblemas do Roblox
 src/shared/Air.luau           Apoio Aéreo (bombardeio antes do ataque)
+src/shared/Forms.luau         Formações de combate das marchas
 src/shared/AllyGift.luau      Presentes da Aliança (compra de um membro → caixa para todos)
 src/shared/Herald.luau        avisos do Estado-Maior para o Chat do Reino (lendário, QG 10/15/20/25, Corrida Espacial, Forte tomado)
 src/shared/Mines.luau         Sapadores: campo minado conferido no servidor (as minas ficam em s._mines, fora do que vai ao cliente)
@@ -233,7 +235,7 @@ Com o [Luau](https://github.com/luau-lang/luau/releases) instalado:
 
 ```bash
 cd roblox
-luau tests/run.luau          # 1122 testes da lógica do jogo
+luau tests/run.luau          # 1132 testes da lógica do jogo
 tests/smoke/run.sh           # interface: abre todos os painéis e clica em todos os botões num Roblox simulado
 ```
 

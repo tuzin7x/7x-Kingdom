@@ -130,6 +130,7 @@ require(UI:WaitForChild("Featured"))
 require(UI:WaitForChild("Codes"))
 require(UI:WaitForChild("Social"))
 local AirUI = require(UI:WaitForChild("Air"))
+require(UI:WaitForChild("Forms"))
 
 -- ---------- tela de carregamento ----------
 

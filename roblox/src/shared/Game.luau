@@ -1827,6 +1827,10 @@ local function battleMods(s)
 	return { atk = G.rbonus(s, "ballistics") + G.terr(s, "atk"), def = G.rbonus(s, "armor") + G.terr(s, "def"), hp = G.terr(s, "hp") }
 end
 G.battleMods = battleMods
+-- bônus da batalha de uma marcha (as Formações trocam esta função)
+function G.marchMods(s, _m)
+	return battleMods(s)
+end
 
 local function arrive(s, m)
 	local o = G.objAt(s, m.target)
@@ -1869,7 +1873,7 @@ local function arrive(s, m)
 		o.busy = m.id
 		return
 	end
-	local mods = battleMods(s)
+	local mods = G.marchMods(s, m)
 	if o.k == "boss" then
 		local b = G.bossReset(s)
 		if o.day ~= b.day or b.hits >= Data.BOSS_HITS then
@@ -5294,5 +5298,7 @@ local Badges = if script then require(script.Parent.Badges) else require("./Badg
 Badges(G)
 local Air = if script then require(script.Parent.Air) else require("./Air")
 Air(G)
+local Forms = if script then require(script.Parent.Forms) else require("./Forms")
+Forms(G)
 
 return G

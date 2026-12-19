@@ -1635,4 +1635,20 @@ function D.airPct(hq: number): number
 end
 D.AIR_PLANES = { "Hawker Hurricane", "Il-2 Sturmovik", "P-47 Thunderbolt", "Junkers Ju 87", "B-25 Mitchell" }
 
+-- ---------- Formações de combate (escolhidas na marcha de ataque) ----------
+D.FORMS = {
+	{ id = "linha", ic = "➖", name = "Linha", hq = 1, atk = 0, def = 0, hp = 0, text = "Equilibrada: sem bônus nem penalidade",
+		fact = "Tropas lado a lado numa frente larga, como nas ofensivas de infantaria da Primeira Guerra." },
+	{ id = "cunha", ic = "🔺", name = "Cunha", hq = 4, atk = 0.08, def = -0.05, hp = 0, text = "+8% ataque · −5% defesa",
+		fact = "Blindados em ponta de lança para romper a linha inimiga, tática usada pelos alemães em 1940." },
+	{ id = "ourico", ic = "🦔", name = "Ouriço", hq = 4, atk = -0.05, def = 0.08, hp = 0, text = "+8% defesa · −5% ataque",
+		fact = "Pontos fortes fechados que resistem mesmo cercados, defesa usada no inverno de 1941–1942 na frente oriental." },
+	{ id = "pinca", ic = "🦀", name = "Pinça", hq = 8, atk = 0.05, def = 0, hp = 0.05, need = 0.15, text = "+5% ataque e +5% vida com os 3 tipos de tropa (15% de cada)",
+		fact = "Ataque pelos dois lados para cercar o inimigo, como na Operação Urano, que cercou Stalingrado em novembro de 1942." },
+}
+D.FORM_BY_ID = {}
+for _, f in D.FORMS do
+	D.FORM_BY_ID[f.id] = f
+end
+
 return D

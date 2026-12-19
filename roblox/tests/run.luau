@@ -2297,6 +2297,45 @@ do
 	ok(Data.ACH_BY_ID.air ~= nil and Data.ACH_BY_ID.assist ~= nil and Data.ACH_BY_ID.codes ~= nil, "conquistas Ás da Aviação, Intendente e Mensageiro")
 	G.now = realNow
 end
+-- Formações de combate
+do
+	local st = G.newState("Formacao", 1952)
+	G.tick(st)
+	st.troops.inf1, st.troops.art1, st.troops.tnk1 = 5000, 5000, 5000
+	local mon
+	for _, o in st.world.objs do
+		if o.k == "mon" and not mon then
+			mon = o
+		end
+	end
+	local hero = st.heroes[1].id
+	local err = G.act(st, "march", { target = mon.id, type = "attack", hero = hero, troops = { inf1 = 100 }, form = "cunha" })
+	ok(err == "Formação indisponível", "Cunha abre no QG 4")
+	err = G.act(st, "march", { target = mon.id, type = "attack", hero = hero, troops = { inf1 = 100 }, form = 7 })
+	ok(err ~= nil, "formação inválida recusada")
+	st.b.hq.lvl = 8
+	err = G.act(st, "march", { target = mon.id, type = "attack", hero = hero, troops = { inf1 = 100 }, form = "cunha" })
+	ok(err == nil and st.marches[#st.marches].form == "cunha" and st.formDef == "cunha", "marcha leva a formação e ela vira padrão")
+	local m = st.marches[#st.marches]
+	local base = G.battleMods(st)
+	local mm = G.marchMods(st, m)
+	ok(math.abs(mm.atk - base.atk - 0.08) < 1e-9 and math.abs(mm.def - base.def + 0.05) < 1e-9, "Cunha: +8% ataque, −5% defesa")
+	local pin = Data.FORM_BY_ID.pinca
+	ok(not G.formOk(pin, { inf1 = 100 }), "Pinça pede os três tipos de tropa")
+	ok(G.formOk(pin, { inf1 = 40, art1 = 30, tnk1 = 30 }), "Pinça vale com tropas mistas")
+	ok(not G.formOk(pin, { inf1 = 90, art1 = 5, tnk1 = 5 }), "Pinça pede pelo menos 15% de cada")
+	local fm = G.formMods("pinca", { inf1 = 100 })
+	ok(fm.atk == 0 and fm.hp == 0, "sem a mistura, a Pinça não dá bônus")
+	ok(G.marchMods(st, { troops = {} }).atk == base.atk, "marcha sem formação: bônus de sempre")
+	-- a batalha com formação de ataque mata mais que com a de defesa
+	local foe = { troops = G.monsterTroops(8), mods = {} }
+	local function fight(id)
+		local f = G.formMods(id, { inf1 = 3000, art1 = 3000, tnk1 = 3000 })
+		local r = G.battle({ troops = { inf1 = 3000, art1 = 3000, tnk1 = 3000 }, mods = f }, { troops = table.clone(foe.troops), mods = {} })
+		return G.sumTroops(r.def.lost)
+	end
+	ok(fight("cunha") >= fight("ourico"), "Cunha causa mais perdas que o Ouriço")
+end
 -- Telégrafo Morse
 do
 	local realNow = G.now

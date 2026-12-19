@@ -3178,8 +3178,11 @@ function P.marchPanel(c, s, st, id: number, mtype: string)
 	if total > 0 then
 		K.label(c, "⏱ Viagem: " .. U.fmtTime(G.travelTime(s, dist, st.troops, hd)), 14, { TextColor3 = K.C.khaki })
 	end
+	if mtype == "attack" and P.hooks.formPicker then
+		P.hooks.formPicker(c, s, st)
+	end
 	local b = K.tag("btn:send", K.button(c, mtype == "gather" and "Enviar coleta" or "Enviar ataque", mtype == "gather" and "gold" or "red", function()
-		local ok = Net.act("march", { target = id, hero = st.hero, hero2 = vice, troops = st.troops, type = mtype })
+		local ok = Net.act("march", { target = id, hero = st.hero, hero2 = vice, troops = st.troops, type = mtype, form = mtype == "attack" and st.form or nil })
 		if ok then
 			P.close()
 		else
