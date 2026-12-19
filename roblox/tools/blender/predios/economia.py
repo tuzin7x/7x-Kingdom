@@ -252,6 +252,9 @@ def predio_steelmill():
         caixa("portao_friso", (cxs[3], fy - 0.1, z0 + 0.45 + k * 0.38), (1.7, 0.04, 0.05), ferro, 0)
     # janelas da lateral (+X)
     janelas("janela_lado", hy - 2.2, hy + 2.2, x1 + 0.03, z0 + 2.6, 3, 1.0, 1.3, ferro, eixo="y")
+    janelas("janela_lado", hy - 2.2, hy + 2.2, x0 - 0.03, z0 + 2.6, 3, 1.0, 1.3, ferro, eixo="y")
+    for sx, xx in ((1, x1), (-1, x0)):
+        janelas("verga_lado", hy - 2.2, hy + 2.2, xx + sx * 0.06, z0 + 3.4, 3, 1.3, 0.2, creme, prof=0.14, eixo="y")
 
     # ---- chaminés listradas (fundo, à esquerda)
     for cx, cy, r, h in ((-4.6, 5.3, 0.85, 10.0), (-2.0, 5.6, 0.75, 8.6)):
@@ -475,7 +478,7 @@ def predio_oilwell():
     tubo("valvula_haste", (3.4, -3.5, zp), (3.4, -3.5, zp + 0.35), 0.05, ferro, 6)
 
     # ---- torre de perfuração vermelha e branca (fundo, à esquerda)
-    dx, dy, dh = -4.5, 4.6, 11.2
+    dx, dy, dh = -4.5, 4.6, 10.6
     rb, rt = 1.6, 0.35
     cantos = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
     for c in cantos:
