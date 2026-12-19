@@ -17,6 +17,7 @@ local B3 = require(script.Parent.Parent:WaitForChild("Build3D"))
 local Units = require(script.Parent.Parent:WaitForChild("Units"))
 local Decor = require(script.Parent.Parent:WaitForChild("Decor"))
 local Pets = require(script.Parent.Parent:WaitForChild("Pets"))
+local Models3D = require(script.Parent.Parent:WaitForChild("Models3D"))
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 
@@ -167,8 +168,15 @@ local function buildingPreview(parent: Instance, btype: string, w: number, d: nu
 	if not fn then
 		return nil
 	end
-	return viewport3D(parent, btype .. ":" .. lvl, function(m)
-		fn(m, 0, 0, w, d, lvl)
+	-- modelo do Blender do prédio (versão da faixa de nível, se houver), igual ao da cidade
+	local nome = Models3D.building(btype, CityBuild.tier(lvl))
+	return viewport3D(parent, btype .. ":" .. lvl .. ":" .. tostring(nome), function(m)
+		local mdl = nome and Models3D.place(nome, CFrame.new(0, 0.3, 0), math.min(w, d) * 0.9)
+		if mdl then
+			mdl.Parent = m
+		else
+			fn(m, 0, 0, w, d, lvl)
+		end
 		local ground = Instance.new("Part")
 		ground.Anchored = true
 		ground.Size = Vector3.new(w + 14, 0.4, d + 14)
