@@ -1102,6 +1102,26 @@ D.SPACE = {
 }
 D.SPACE_KEY_NAME = { atk = "ataque", def = "defesa", hp = "vida das tropas", march = "velocidade de marcha", gather = "coleta", train = "velocidade de treino", build = "velocidade de construção", prod = "produção" }
 
+-- ---------- Datas Históricas (um dia de bônus e presente em datas marcantes, horário UTC) ----------
+D.HIST_DAYS = {
+	{ m = 2, d = 21, ic = "🇧🇷", name = "Monte Castelo", y = "1945", bonus = { atk = 0.1 }, rew = { gems = 50, items = { sp60 = 1 } },
+		x = "Em 21 de fevereiro de 1945, depois de várias tentativas, a Força Expedicionária Brasileira conquistou o Monte Castelo, no norte da Itália, sob neve e fogo inimigo." },
+	{ m = 4, d = 12, ic = "🚀", name = "Dia de Gagarin", y = "1961", bonus = { build = 0.1 }, rew = { gems = 50, items = { sp60 = 1 } },
+		x = "Em 12 de abril de 1961, Yuri Gagarin foi o primeiro ser humano a ir ao espaço, a bordo da Vostok 1." },
+	{ m = 5, d = 8, ic = "🕊️", name = "Dia da Vitória na Europa", y = "1945", bonus = { train = 0.1 }, rew = { gems = 50, items = { token = 1 } },
+		x = "Em 8 de maio de 1945 entrou em vigor a rendição incondicional da Alemanha. Multidões comemoraram nas ruas de Londres, Paris, Nova York e Rio de Janeiro." },
+	{ m = 6, d = 6, ic = "🪖", name = "Dia D", y = "1944", bonus = { march = 0.15 }, rew = { gems = 50, items = { sp60 = 1 } },
+		x = "Em 6 de junho de 1944, mais de 150 mil soldados aliados desembarcaram nas praias da Normandia, na maior operação anfíbia da história." },
+	{ m = 7, d = 20, ic = "🌕", name = "Pouso na Lua", y = "1969", bonus = { gather = 0.1 }, rew = { gems = 50, items = { sp60 = 1 } },
+		x = "Em 20 de julho de 1969, o módulo Eagle da Apollo 11 pousou na Lua. Horas depois, Neil Armstrong deu o primeiro passo no solo lunar." },
+	{ m = 8, d = 15, ic = "🎌", name = "Fim da Guerra no Pacífico", y = "1945", bonus = { def = 0.1 }, rew = { gems = 50, items = { token = 1 } },
+		x = "Em 15 de agosto de 1945, o imperador Hirohito anunciou pelo rádio a rendição do Japão. A assinatura formal foi em 2 de setembro, no encouraçado USS Missouri." },
+	{ m = 11, d = 9, ic = "🧱", name = "Queda do Muro de Berlim", y = "1989", bonus = { prod = 0.1 }, rew = { gems = 50, items = { sp60 = 1 } },
+		x = "Na noite de 9 de novembro de 1989, os portões do Muro de Berlim foram abertos. Berlinenses dos dois lados subiram no muro e começaram a derrubá-lo com martelos." },
+	{ m = 11, d = 11, ic = "🌺", name = "Armistício", y = "1918", bonus = { hp = 0.1 }, rew = { gems = 50, items = { token = 1 } },
+		x = "Às 11 horas de 11 de novembro de 1918, entrou em vigor o armistício assinado num vagão de trem em Compiègne. Os canhões da Primeira Guerra Mundial silenciaram." },
+}
+
 -- ---------- Comboios do Atlântico (porto no lago da base) ----------
 D.CONVOY_HQ = 5
 D.CONVOY_SHIPS = 3
@@ -1495,6 +1515,7 @@ function G.migrate(s)
 	s.xmas = s.xmas or { day = -1, n = 0 }
 	s.space = s.space or { stage = 0 }
 	s.cipher = s.cipher or { day = -1, n = 0 }
+	s.hist = s.hist or { day = -1, n = 0 }
 	s.convoy = s.convoy or { ships = { {}, {}, {} }, n = 0 }
 	s.airdrop = s.airdrop or { last = G.now(), seq = 0, n = 0, list = {} }
 	s.wheel = s.wheel or { day = -1, free = false, paid = 0 }
@@ -1750,7 +1771,7 @@ function G.terr(s, key: string): number
 			n += fo.buff[key] or 0
 		end
 	end
-	return n + G.allyTechBonus(s, key) + G.nationBonus(s, key) + G.relicBonus(s, key) + G.paradeBonus(s, key) + G.spaceBonus(s, key) - (key == "prod" and G.burning(s) and Data.FIRE_PROD or 0)
+	return n + G.allyTechBonus(s, key) + G.nationBonus(s, key) + G.relicBonus(s, key) + G.paradeBonus(s, key) + G.spaceBonus(s, key) + G.histBonus(key) - (key == "prod" and G.burning(s) and Data.FIRE_PROD or 0)
 end
 -- base pegando fogo depois de uma defesa perdida
 function G.burning(s): boolean
@@ -5380,6 +5401,53 @@ A.spaceLaunch = function(s)
 	return nil, { rew = { gems = nx.gems } }
 end
 
+-- ---------- Datas Históricas ----------
+function G.histToday(t: number?)
+	local d = os.date("!*t", math.floor(t or G.now())) :: any
+	for _, h in Data.HIST_DAYS do
+		if h.m == d.month and h.d == d.day then
+			return h
+		end
+	end
+	return nil
+end
+local histCache = { day = -1, h = nil :: any }
+function G.histBonus(key: string): number
+	local d = G.dayNum()
+	if histCache.day ~= d then
+		histCache.day, histCache.h = d, G.histToday()
+	end
+	local h = histCache.h
+	return h and h.bonus[key] or 0
+end
+-- próxima data histórica (para mostrar no painel do Jornal)
+function G.histNext(t: number?)
+	local base = math.floor(t or G.now())
+	for k = 1, 366 do
+		local h = G.histToday(base + k * 86400)
+		if h then
+			return h, k
+		end
+	end
+	return nil, 0
+end
+function G.histReady(s): number
+	return (G.histToday() and s.hist.day ~= G.dayNum()) and 1 or 0
+end
+A.histGift = function(s)
+	local h = G.histToday()
+	if not h then
+		return "Hoje não é uma data histórica"
+	end
+	if s.hist.day == G.dayNum() then
+		return "Você já pegou o presente de hoje"
+	end
+	s.hist.day = G.dayNum()
+	s.hist.n += 1
+	local rew = U.copy(h.rew)
+	G.give(s, rew)
+	return nil, { rew = rew }
+end
 -- ---------- Comboios do Atlântico ----------
 function G.convoyRoute(id: string)
 	for _, r in Data.CONVOY_ROUTES do
@@ -13163,6 +13231,9 @@ City.onDrop = function(id: number)
 		Panels.open("airdrop", "Ponte Aérea", Panels.airdropPanel, id)
 	end
 end
+Hud.handlers.hist = function()
+	Panels.open("hist", "Data Histórica", Panels.histPanel)
+end
 Hud.handlers.convoy = function()
 	Panels.open("convoy", "Porto dos Comboios", Panels.convoyPanel)
 end
@@ -13694,7 +13765,7 @@ local ON_ACT = {
 	claimQuest = "reward", claimDaily = "reward", claimDailyChest = "reward", claimAch = "fanfare", claimEvent = "fanfare",
 	claimMail = "reward", claimAllMail = "reward", claimGift = "reward", claimLogin = "reward", claimVipChest = "reward",
 	speedItem = "good", speedGems = "good", freeFinish = "good", heroXp = "good", starUp = "fanfare", talent = "good", equip = "build", recall = "march",
-	askHelp = "tab", joinAlliance = "fanfare", quiz = "tab", newsRead = "coin", parade = "fanfare", xmasGift = "fanfare", spaceLaunch = "fanfare", airdropOpen = "coin", extinguish = "good", cipherSolve = "fanfare", convoySend = "march", convoyClaim = "coin", relicUp = "build", bossClaim = "coin", bossGlobal = "fanfare", wheel = "coin", passClaim = "coin", promote = "good", decorBuy = "fanfare", merchantBuy = "coin", merchantRefresh = "tab", arenaBuy = "coin", nationSet = "fanfare", skinBuy = "fanfare", skinWear = "tab", gearUp = "build", honorBuy = "coin", arenaRefresh = "tab", arenaClaim = "fanfare", decorPlace = "build", passBuyLevel = "good", claimCard = "coin",
+	askHelp = "tab", joinAlliance = "fanfare", quiz = "tab", newsRead = "coin", parade = "fanfare", xmasGift = "fanfare", spaceLaunch = "fanfare", airdropOpen = "coin", extinguish = "good", cipherSolve = "fanfare", convoySend = "march", convoyClaim = "coin", histGift = "fanfare", relicUp = "build", bossClaim = "coin", bossGlobal = "fanfare", wheel = "coin", passClaim = "coin", promote = "good", decorBuy = "fanfare", merchantBuy = "coin", merchantRefresh = "tab", arenaBuy = "coin", nationSet = "fanfare", skinBuy = "fanfare", skinWear = "tab", gearUp = "build", honorBuy = "coin", arenaRefresh = "tab", arenaClaim = "fanfare", decorPlace = "build", passBuyLevel = "good", claimCard = "coin",
 }
 
 local folder = Instance.new("SoundGroup")
@@ -14834,6 +14905,9 @@ local function navButton(parent: Instance, icon: string, text: string, onClick: 
 end
 
 local sideDots: { Frame } = {}
+local histBtn: GuiObject? = nil
+local histIcon: TextLabel? = nil
+local histDot: Frame? = nil
 local sideToggleDot: Frame? = nil
 -- atalho lateral: ícone redondo com degradê e rótulo contornado embaixo (leve sobre a cidade)
 local function sideButton(parent: Instance, icon: string, text: string, color: string?, onClick: () -> ())
@@ -14994,6 +15068,11 @@ function H.init()
 	end)
 	xmasBtn, xmasDot = xb, xd
 	xb.Visible = false
+	local hb, hic, _, hd = sideButton(side, "📅", "Data", "#7a5a22", function()
+		fire("hist")
+	end)
+	histBtn, histIcon, histDot = hb, hic, hd
+	hb.Visible = false
 	-- aba para recolher os atalhos e ver a base inteira
 	local sideW = 7 * 58 + 6 * 4
 	local open = true
@@ -15490,6 +15569,12 @@ function H.update(s)
 	bossDot.Visible = s.boss ~= nil and G.castle(s) >= Data.BOSS_HQ and G.bossHitsLeft(s) > 0
 	xmasBtn.Visible = G.xmasOn()
 	xmasDot.Visible = G.xmasReady(s) > 0
+	local hday = G.histToday()
+	if histBtn and histIcon and histDot then
+		histBtn.Visible = hday ~= nil
+		histIcon.Text = hday and hday.ic or "📅"
+		histDot.Visible = G.histReady(s) > 0
+	end
 	if s.event then
 		eventIcon.Text = G.event(s).icon
 		eventDot.Visible = G.eventReady(s) > 0
@@ -16860,7 +16945,7 @@ end
 
 -- executa ação e redesenha
 -- ações cujo resgate abre a janela de recompensas
-local SHOW_REWARDS = { merchantBuy = true, newsRead = true, xmasGift = true, airdropOpen = true, cipherSolve = true, convoyClaim = true, bossClaim = true, bossGlobal = true, claimLogin = true, claimVipChest = true, claimGift = true, claimAch = true, claimMail = true, claimAllMail = true,
+local SHOW_REWARDS = { merchantBuy = true, newsRead = true, xmasGift = true, airdropOpen = true, cipherSolve = true, convoyClaim = true, histGift = true, bossClaim = true, bossGlobal = true, claimLogin = true, claimVipChest = true, claimGift = true, claimAch = true, claimMail = true, claimAllMail = true,
 	claimDailyChest = true, claimEvent = true, claimCard = true, passClaim = true, arenaClaim = true, honorBuy = true }
 local function act(name: string, args: any?): (boolean, any)
 	local ok, res = Net.act(name, args)
@@ -17907,6 +17992,55 @@ end
 local function pct(v: number): string
 	return (string.gsub(string.format("%.1f", v * 100), "%.0$", ""):gsub("%.", ",")) .. "%"
 end
+-- Data histórica do dia: cartaz, bônus de 24 h e presente
+function P.histPanel(c, s, st)
+	local h = G.histToday()
+	if not h then
+		local nx, k = G.histNext()
+		local box = K.card(c, Color3.fromHex("#2e3326"))
+		K.label(box, "Hoje não é uma data histórica.", 17, { Font = K.BOLD, TextColor3 = K.C.gold })
+		if nx then
+			K.label(box, string.format("Próxima: %s %s em %d dia(s)", nx.ic, nx.name, k), 15)
+		end
+		P.histCalendar(c)
+		return
+	end
+	local poster = K.card(c, Color3.fromHex("#efe5c8"))
+	K.stroke(poster, Color3.fromHex("#7a5a22"), 3, 0)
+	K.label(poster, string.format("%s  DATA HISTÓRICA  ·  %02d/%02d/%s", h.ic, h.d, h.m, h.y), 14, { Font = K.BOLD, TextColor3 = Color3.fromHex("#7a5a22") })
+	K.label(poster, h.name, 28, { Font = Enum.Font.Merriweather, TextColor3 = Color3.fromHex("#2a2418") })
+	K.label(poster, h.x, 15, { Font = Enum.Font.Merriweather, TextColor3 = Color3.fromHex("#4a3e2a") })
+	local box = K.card(c, Color3.fromHex("#2e3326"))
+	K.stroke(box, K.C.gold, 1.5, 0.3)
+	local parts = {}
+	for k, v in h.bonus do
+		table.insert(parts, "+" .. math.floor(v * 100 + 0.5) .. "% " .. (Data.SPACE_KEY_NAME[k] or k))
+	end
+	K.label(box, "<b>Bônus de hoje para todos:</b> " .. table.concat(parts, ", ") .. "  ·  acaba em " .. U.fmtTime((G.dayNum() + 1) * 86400 - G.now()), 16)
+	K.label(box, "Presente da data: " .. K.rewardText(h.rew), 15, { TextColor3 = K.C.khaki })
+	local b = K.button(box, "🎁  Pegar presente", "gold", function()
+		act("histGift")
+	end)
+	K.tag("btn:histGift", b)
+	if G.histReady(s) == 0 then
+		K.disable(b, "✔ Presente de hoje já pego")
+	end
+	P.histCalendar(c)
+end
+-- todas as datas do ano, com o bônus de cada uma
+function P.histCalendar(c)
+	K.label(c, "<b>Calendário de datas históricas</b>  ·  um dia de bônus e presente em cada", 16, { Font = K.HEAD, TextColor3 = K.C.khaki })
+	local today = G.histToday()
+	for _, h in Data.HIST_DAYS do
+		local parts = {}
+		for k, v in h.bonus do
+			table.insert(parts, "+" .. math.floor(v * 100 + 0.5) .. "% " .. (Data.SPACE_KEY_NAME[k] or k))
+		end
+		local on = today == h
+		K.label(c, string.format("%s  <b>%02d/%02d</b>  ·  %s (%s)  ·  %s", h.ic, h.d, h.m, h.name, h.y, table.concat(parts, ", ")), 14, { TextColor3 = on and K.C.gold or K.C.paper })
+	end
+end
+
 -- Ponte Aérea: caixas de suprimentos que caem de paraquedas na base
 function P.airdropPanel(c, s, st, id: number?)
 	local ad = s.airdrop or { list = {}, n = 0 }

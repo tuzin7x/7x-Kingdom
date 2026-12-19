@@ -244,6 +244,9 @@ City.onDrop = function(id: number)
 		Panels.open("airdrop", "Ponte Aérea", Panels.airdropPanel, id)
 	end
 end
+Hud.handlers.hist = function()
+	Panels.open("hist", "Data Histórica", Panels.histPanel)
+end
 Hud.handlers.convoy = function()
 	Panels.open("convoy", "Porto dos Comboios", Panels.convoyPanel)
 end

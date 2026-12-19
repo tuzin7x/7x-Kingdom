@@ -221,7 +221,7 @@ end
 
 -- executa ação e redesenha
 -- ações cujo resgate abre a janela de recompensas
-local SHOW_REWARDS = { merchantBuy = true, newsRead = true, xmasGift = true, airdropOpen = true, cipherSolve = true, convoyClaim = true, bossClaim = true, bossGlobal = true, claimLogin = true, claimVipChest = true, claimGift = true, claimAch = true, claimMail = true, claimAllMail = true,
+local SHOW_REWARDS = { merchantBuy = true, newsRead = true, xmasGift = true, airdropOpen = true, cipherSolve = true, convoyClaim = true, histGift = true, bossClaim = true, bossGlobal = true, claimLogin = true, claimVipChest = true, claimGift = true, claimAch = true, claimMail = true, claimAllMail = true,
 	claimDailyChest = true, claimEvent = true, claimCard = true, passClaim = true, arenaClaim = true, honorBuy = true }
 local function act(name: string, args: any?): (boolean, any)
 	local ok, res = Net.act(name, args)
@@ -1268,6 +1268,55 @@ end
 local function pct(v: number): string
 	return (string.gsub(string.format("%.1f", v * 100), "%.0$", ""):gsub("%.", ",")) .. "%"
 end
+-- Data histórica do dia: cartaz, bônus de 24 h e presente
+function P.histPanel(c, s, st)
+	local h = G.histToday()
+	if not h then
+		local nx, k = G.histNext()
+		local box = K.card(c, Color3.fromHex("#2e3326"))
+		K.label(box, "Hoje não é uma data histórica.", 17, { Font = K.BOLD, TextColor3 = K.C.gold })
+		if nx then
+			K.label(box, string.format("Próxima: %s %s em %d dia(s)", nx.ic, nx.name, k), 15)
+		end
+		P.histCalendar(c)
+		return
+	end
+	local poster = K.card(c, Color3.fromHex("#efe5c8"))
+	K.stroke(poster, Color3.fromHex("#7a5a22"), 3, 0)
+	K.label(poster, string.format("%s  DATA HISTÓRICA  ·  %02d/%02d/%s", h.ic, h.d, h.m, h.y), 14, { Font = K.BOLD, TextColor3 = Color3.fromHex("#7a5a22") })
+	K.label(poster, h.name, 28, { Font = Enum.Font.Merriweather, TextColor3 = Color3.fromHex("#2a2418") })
+	K.label(poster, h.x, 15, { Font = Enum.Font.Merriweather, TextColor3 = Color3.fromHex("#4a3e2a") })
+	local box = K.card(c, Color3.fromHex("#2e3326"))
+	K.stroke(box, K.C.gold, 1.5, 0.3)
+	local parts = {}
+	for k, v in h.bonus do
+		table.insert(parts, "+" .. math.floor(v * 100 + 0.5) .. "% " .. (Data.SPACE_KEY_NAME[k] or k))
+	end
+	K.label(box, "<b>Bônus de hoje para todos:</b> " .. table.concat(parts, ", ") .. "  ·  acaba em " .. U.fmtTime((G.dayNum() + 1) * 86400 - G.now()), 16)
+	K.label(box, "Presente da data: " .. K.rewardText(h.rew), 15, { TextColor3 = K.C.khaki })
+	local b = K.button(box, "🎁  Pegar presente", "gold", function()
+		act("histGift")
+	end)
+	K.tag("btn:histGift", b)
+	if G.histReady(s) == 0 then
+		K.disable(b, "✔ Presente de hoje já pego")
+	end
+	P.histCalendar(c)
+end
+-- todas as datas do ano, com o bônus de cada uma
+function P.histCalendar(c)
+	K.label(c, "<b>Calendário de datas históricas</b>  ·  um dia de bônus e presente em cada", 16, { Font = K.HEAD, TextColor3 = K.C.khaki })
+	local today = G.histToday()
+	for _, h in Data.HIST_DAYS do
+		local parts = {}
+		for k, v in h.bonus do
+			table.insert(parts, "+" .. math.floor(v * 100 + 0.5) .. "% " .. (Data.SPACE_KEY_NAME[k] or k))
+		end
+		local on = today == h
+		K.label(c, string.format("%s  <b>%02d/%02d</b>  ·  %s (%s)  ·  %s", h.ic, h.d, h.m, h.name, h.y, table.concat(parts, ", ")), 14, { TextColor3 = on and K.C.gold or K.C.paper })
+	end
+end
+
 -- Ponte Aérea: caixas de suprimentos que caem de paraquedas na base
 function P.airdropPanel(c, s, st, id: number?)
 	local ad = s.airdrop or { list = {}, n = 0 }

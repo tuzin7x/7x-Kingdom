@@ -1174,6 +1174,30 @@ do
 	ok(math.abs(G.spaceBonus(st, "prod") - 0.05) < 1e-9, "bônus somados")
 	ok(st.stats.space == #Data.SPACE, "conquista conta os lançamentos")
 end
+-- Datas Históricas
+do
+	local realNow = G.now
+	local function at(y, m, d)
+		local t = os.time({ year = y, month = m, day = d, hour = 12 })
+		G.now = function()
+			return t
+		end
+	end
+	at(2027, 6, 5)
+	ok(G.histToday() == nil and G.histBonus("march") == 0, "dia comum: sem data histórica")
+	local nx, k = G.histNext()
+	ok(nx and nx.name == "Dia D" and k == 1, "próxima data: Dia D amanhã")
+	at(2027, 6, 6)
+	local st = G.newState("Normandia", 1944)
+	ok(G.histToday().name == "Dia D" and math.abs(G.histBonus("march") - 0.15) < 1e-9, "Dia D: +15% marcha")
+	ok(G.histReady(st) == 1, "presente do dia pronto")
+	local g0 = st.gems
+	ok(G.act(st, "histGift") == nil and st.gems - g0 == 50, "pega o presente")
+	ok(G.act(st, "histGift") ~= nil and G.histReady(st) == 0, "um presente por data")
+	at(2027, 6, 7)
+	ok(G.act(st, "histGift") ~= nil, "fora da data: sem presente")
+	G.now = realNow
+end
 -- Comboios do Atlântico
 do
 	local realNow = G.now

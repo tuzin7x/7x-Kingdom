@@ -610,6 +610,14 @@ local screens = {
 		push()
 		Panels.open("convoy", "Porto dos Comboios", Panels.convoyPanel)
 	end },
+	{ "data_historica", function()
+		local G = require(scripts["Shared/Game"])
+		local t = os.time({ year = 2027, month = 2, day = 21, hour = 12 })
+		G.now = function()
+			return t
+		end
+		Panels.open("hist", "Data Histórica", Panels.histPanel)
+	end },
 	{ "desfile", function()
 		Panels.open("parade", "Desfile Militar", Panels.paradePanel)
 	end },

@@ -106,6 +106,9 @@ local function navButton(parent: Instance, icon: string, text: string, onClick: 
 end
 
 local sideDots: { Frame } = {}
+local histBtn: GuiObject? = nil
+local histIcon: TextLabel? = nil
+local histDot: Frame? = nil
 local sideToggleDot: Frame? = nil
 -- atalho lateral: ícone redondo com degradê e rótulo contornado embaixo (leve sobre a cidade)
 local function sideButton(parent: Instance, icon: string, text: string, color: string?, onClick: () -> ())
@@ -266,6 +269,11 @@ function H.init()
 	end)
 	xmasBtn, xmasDot = xb, xd
 	xb.Visible = false
+	local hb, hic, _, hd = sideButton(side, "📅", "Data", "#7a5a22", function()
+		fire("hist")
+	end)
+	histBtn, histIcon, histDot = hb, hic, hd
+	hb.Visible = false
 	-- aba para recolher os atalhos e ver a base inteira
 	local sideW = 7 * 58 + 6 * 4
 	local open = true
@@ -762,6 +770,12 @@ function H.update(s)
 	bossDot.Visible = s.boss ~= nil and G.castle(s) >= Data.BOSS_HQ and G.bossHitsLeft(s) > 0
 	xmasBtn.Visible = G.xmasOn()
 	xmasDot.Visible = G.xmasReady(s) > 0
+	local hday = G.histToday()
+	if histBtn and histIcon and histDot then
+		histBtn.Visible = hday ~= nil
+		histIcon.Text = hday and hday.ic or "📅"
+		histDot.Visible = G.histReady(s) > 0
+	end
 	if s.event then
 		eventIcon.Text = G.event(s).icon
 		eventDot.Visible = G.eventReady(s) > 0

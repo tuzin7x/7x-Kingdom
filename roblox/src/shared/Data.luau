@@ -1013,6 +1013,26 @@ D.SPACE = {
 }
 D.SPACE_KEY_NAME = { atk = "ataque", def = "defesa", hp = "vida das tropas", march = "velocidade de marcha", gather = "coleta", train = "velocidade de treino", build = "velocidade de construção", prod = "produção" }
 
+-- ---------- Datas Históricas (um dia de bônus e presente em datas marcantes, horário UTC) ----------
+D.HIST_DAYS = {
+	{ m = 2, d = 21, ic = "🇧🇷", name = "Monte Castelo", y = "1945", bonus = { atk = 0.1 }, rew = { gems = 50, items = { sp60 = 1 } },
+		x = "Em 21 de fevereiro de 1945, depois de várias tentativas, a Força Expedicionária Brasileira conquistou o Monte Castelo, no norte da Itália, sob neve e fogo inimigo." },
+	{ m = 4, d = 12, ic = "🚀", name = "Dia de Gagarin", y = "1961", bonus = { build = 0.1 }, rew = { gems = 50, items = { sp60 = 1 } },
+		x = "Em 12 de abril de 1961, Yuri Gagarin foi o primeiro ser humano a ir ao espaço, a bordo da Vostok 1." },
+	{ m = 5, d = 8, ic = "🕊️", name = "Dia da Vitória na Europa", y = "1945", bonus = { train = 0.1 }, rew = { gems = 50, items = { token = 1 } },
+		x = "Em 8 de maio de 1945 entrou em vigor a rendição incondicional da Alemanha. Multidões comemoraram nas ruas de Londres, Paris, Nova York e Rio de Janeiro." },
+	{ m = 6, d = 6, ic = "🪖", name = "Dia D", y = "1944", bonus = { march = 0.15 }, rew = { gems = 50, items = { sp60 = 1 } },
+		x = "Em 6 de junho de 1944, mais de 150 mil soldados aliados desembarcaram nas praias da Normandia, na maior operação anfíbia da história." },
+	{ m = 7, d = 20, ic = "🌕", name = "Pouso na Lua", y = "1969", bonus = { gather = 0.1 }, rew = { gems = 50, items = { sp60 = 1 } },
+		x = "Em 20 de julho de 1969, o módulo Eagle da Apollo 11 pousou na Lua. Horas depois, Neil Armstrong deu o primeiro passo no solo lunar." },
+	{ m = 8, d = 15, ic = "🎌", name = "Fim da Guerra no Pacífico", y = "1945", bonus = { def = 0.1 }, rew = { gems = 50, items = { token = 1 } },
+		x = "Em 15 de agosto de 1945, o imperador Hirohito anunciou pelo rádio a rendição do Japão. A assinatura formal foi em 2 de setembro, no encouraçado USS Missouri." },
+	{ m = 11, d = 9, ic = "🧱", name = "Queda do Muro de Berlim", y = "1989", bonus = { prod = 0.1 }, rew = { gems = 50, items = { sp60 = 1 } },
+		x = "Na noite de 9 de novembro de 1989, os portões do Muro de Berlim foram abertos. Berlinenses dos dois lados subiram no muro e começaram a derrubá-lo com martelos." },
+	{ m = 11, d = 11, ic = "🌺", name = "Armistício", y = "1918", bonus = { hp = 0.1 }, rew = { gems = 50, items = { token = 1 } },
+		x = "Às 11 horas de 11 de novembro de 1918, entrou em vigor o armistício assinado num vagão de trem em Compiègne. Os canhões da Primeira Guerra Mundial silenciaram." },
+}
+
 -- ---------- Comboios do Atlântico (porto no lago da base) ----------
 D.CONVOY_HQ = 5
 D.CONVOY_SHIPS = 3

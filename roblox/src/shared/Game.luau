@@ -176,6 +176,7 @@ function G.migrate(s)
 	s.xmas = s.xmas or { day = -1, n = 0 }
 	s.space = s.space or { stage = 0 }
 	s.cipher = s.cipher or { day = -1, n = 0 }
+	s.hist = s.hist or { day = -1, n = 0 }
 	s.convoy = s.convoy or { ships = { {}, {}, {} }, n = 0 }
 	s.airdrop = s.airdrop or { last = G.now(), seq = 0, n = 0, list = {} }
 	s.wheel = s.wheel or { day = -1, free = false, paid = 0 }
@@ -431,7 +432,7 @@ function G.terr(s, key: string): number
 			n += fo.buff[key] or 0
 		end
 	end
-	return n + G.allyTechBonus(s, key) + G.nationBonus(s, key) + G.relicBonus(s, key) + G.paradeBonus(s, key) + G.spaceBonus(s, key) - (key == "prod" and G.burning(s) and Data.FIRE_PROD or 0)
+	return n + G.allyTechBonus(s, key) + G.nationBonus(s, key) + G.relicBonus(s, key) + G.paradeBonus(s, key) + G.spaceBonus(s, key) + G.histBonus(key) - (key == "prod" and G.burning(s) and Data.FIRE_PROD or 0)
 end
 -- base pegando fogo depois de uma defesa perdida
 function G.burning(s): boolean
@@ -4061,6 +4062,53 @@ A.spaceLaunch = function(s)
 	return nil, { rew = { gems = nx.gems } }
 end
 
+-- ---------- Datas Históricas ----------
+function G.histToday(t: number?)
+	local d = os.date("!*t", math.floor(t or G.now())) :: any
+	for _, h in Data.HIST_DAYS do
+		if h.m == d.month and h.d == d.day then
+			return h
+		end
+	end
+	return nil
+end
+local histCache = { day = -1, h = nil :: any }
+function G.histBonus(key: string): number
+	local d = G.dayNum()
+	if histCache.day ~= d then
+		histCache.day, histCache.h = d, G.histToday()
+	end
+	local h = histCache.h
+	return h and h.bonus[key] or 0
+end
+-- próxima data histórica (para mostrar no painel do Jornal)
+function G.histNext(t: number?)
+	local base = math.floor(t or G.now())
+	for k = 1, 366 do
+		local h = G.histToday(base + k * 86400)
+		if h then
+			return h, k
+		end
+	end
+	return nil, 0
+end
+function G.histReady(s): number
+	return (G.histToday() and s.hist.day ~= G.dayNum()) and 1 or 0
+end
+A.histGift = function(s)
+	local h = G.histToday()
+	if not h then
+		return "Hoje não é uma data histórica"
+	end
+	if s.hist.day == G.dayNum() then
+		return "Você já pegou o presente de hoje"
+	end
+	s.hist.day = G.dayNum()
+	s.hist.n += 1
+	local rew = U.copy(h.rew)
+	G.give(s, rew)
+	return nil, { rew = rew }
+end
 -- ---------- Comboios do Atlântico ----------
 function G.convoyRoute(id: string)
 	for _, r in Data.CONVOY_ROUTES do
