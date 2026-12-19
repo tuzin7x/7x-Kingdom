@@ -12211,24 +12211,42 @@ function P.campaignPanel(c, s, st)
 		if locked then
 			K.label(card, "🔒 Precisa do QG " .. path.hq .. (pi > 1 and " e 4 fases do caminho anterior" or ""), 13, { TextColor3 = Color3.fromHex("#ff8a7a") })
 		else
-			local r = K.row(card, 6)
+			-- trilha da campanha: fases em círculos ligados por uma linha
+			local track = K.frame(card, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 86) })
+			local n = #path.stages
+			local line = K.new("Frame", { Position = UDim2.new(0.5 / n, 0, 0, 23), Size = UDim2.new(1 - 1 / n, 0, 0, 6), BackgroundColor3 = Color3.fromHex("#1b2015"), BorderSizePixel = 0 }, track)
+			K.corner(line, 3)
+			if prog > 0 then
+				local done = K.new("Frame", { Size = UDim2.fromScale(math.min(1, (prog - (prog >= n and 1 or 0.5)) / (n - 1)), 1), BackgroundColor3 = K.C.gold, BorderSizePixel = 0 }, line)
+				K.corner(done, 3)
+			end
 			for si, name in path.stages do
 				local cleared = si <= prog
 				local nextOne = si == prog + 1
 				local enemy = Data.campEnemy(pi, si)
-				local b = K.button(r, (cleared and "✔ " or "") .. si .. ". " .. name, cleared and "ghost" or (nextOne and "gold" or "ghost"), function()
-					local ok, res = Net.act("campaign", { path = pi, stage = si, hero = st.hero })
-					if ok and res then
-						st.result = res
-						if res.tl then
-							P.replay({ tl = res.tl, win = res.win, me = st.hero, foe = name, foeHero = res.foeHero })
-						end
-					end
-					P.refresh()
-				end, { TextSize = 13, Size = UDim2.new(0, 0, 0, 32) })
+				local x = (si - 0.5) / n
+				local b = K.new("TextButton", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(x, 0, 0, 4), Size = UDim2.fromOffset(nextOne and 46 or 40, nextOne and 46 or 40), AutoButtonColor = nextOne or cleared,
+					BackgroundColor3 = cleared and K.C.gold or (nextOne and Color3.fromHex("#c8322b") or Color3.fromHex("#2a2f22")), Font = K.HEAD, TextSize = nextOne and 22 or 18,
+					TextColor3 = cleared and Color3.fromHex("#2a2414") or (nextOne and K.C.paper or K.C.dim), Text = cleared and "✔" or (nextOne and "⚔" or tostring(si)), ZIndex = 2 }, track)
+				K.round(b)
+				K.stroke(b, nextOne and K.C.gold or Color3.new(0, 0, 0), nextOne and 3 or 1, nextOne and 0 or 0.5)
+				if nextOne then
+					K.pulse(b)
+				end
+				K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(x, 0, 0, 54), Size = UDim2.new(1 / n, -4, 0, 30), BackgroundTransparency = 1, Font = nextOne and K.BOLD or K.BODY, TextSize = 12, TextWrapped = true,
+					TextColor3 = (cleared or nextOne) and K.C.paper or K.C.dim, Text = si .. ". " .. name, ZIndex = 2 }, track)
 				b:SetAttribute("Enemy", G.sumTroops(enemy))
-				if si > prog + 1 then
-					K.disable(b)
+				if si <= prog + 1 then
+					b.Activated:Connect(function()
+						local ok, res = Net.act("campaign", { path = pi, stage = si, hero = st.hero })
+						if ok and res then
+							st.result = res
+							if res.tl then
+								P.replay({ tl = res.tl, win = res.win, me = st.hero, foe = name, foeHero = res.foeHero })
+							end
+						end
+						P.refresh()
+					end)
 				end
 				if pi == 1 and si == 1 then
 					K.tag("btn:camp1", b)
