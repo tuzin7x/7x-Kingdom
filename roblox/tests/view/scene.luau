@@ -777,6 +777,30 @@ for i, h in Data.HEROES do
 end
 workspace.CurrentCamera.CFrame = CFrame.lookAt(G0 + Vector3.new(0, 16, 50), G0 + Vector3.new(0, 2.5, 9))
 dump("herois")
+
+-- blindados da Oficina (garagem longe do mapa)
+local Vehicles = require(scripts["Client/Vehicles"])
+local AR = require(scripts["Shared/Armory"])
+local gar = Instance.new("Folder")
+gar.Parent = workspace
+local V0 = Vector3.new(6000, 0, 6000)
+local ground = Instance.new("Part")
+ground.Anchored = true
+ground.Size = Vector3.new(60, 0.4, 30)
+ground.CFrame = CFrame.new(V0 + Vector3.new(0, -0.2, 0))
+ground.Color = Color3.fromHex("#8a8f7a")
+ground.Material = Enum.Material.Concrete
+ground.Parent = gar
+for i, v in AR.VEHICLES do
+	local mdl = Vehicles.build(gar, v.id, 1, i == 4 and AR.WS_MAX or 3)
+	mdl:PivotTo(CFrame.new(V0 + Vector3.new((i - 2.5) * 9, 0, 0)) * CFrame.Angles(0, math.rad(-140), 0))
+end
+workspace.CurrentCamera.CFrame = CFrame.lookAt(V0 + Vector3.new(0, 11, 26), V0 + Vector3.new(0, 1.5, 0))
+dump("blindados")
+local only = Vehicles.build(gar, "t34", 1, 1)
+only:PivotTo(CFrame.new(V0 + Vector3.new(0, 0, 14)) * CFrame.Angles(0, math.rad(-120), 0))
+workspace.CurrentCamera.CFrame = CFrame.lookAt(V0 + Vector3.new(-6, 5, 22), V0 + Vector3.new(0, 1.5, 14))
+dump("blindado_t34")
 workspace.CurrentCamera.CFrame = CFrame.lookAt(G0 + Vector3.new(-14.7 + 4, 5, 9 + 7), G0 + Vector3.new(-14.7, 4, 9))
 dump("heroi")
 -- galeria das tropas (3 tipos × 3 níveis)

@@ -5,6 +5,7 @@ local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Data = require(Shared:WaitForChild("Data"))
+local AR = require(Shared:WaitForChild("Armory"))
 local U = require(Shared:WaitForChild("Util"))
 local G = require(Shared:WaitForChild("Game"))
 local B = require(script.Parent:WaitForChild("Build3D"))
@@ -17,6 +18,7 @@ local Pets = require(script.Parent:WaitForChild("Pets"))
 local Heli = require(script.Parent:WaitForChild("Heli"))
 local Siren = require(script.Parent:WaitForChild("Siren"))
 local Activity = require(script.Parent:WaitForChild("Activity"))
+local Vehicles = require(script.Parent:WaitForChild("Vehicles"))
 
 local City = {}
 local C = 8 -- studs por célula da grade
@@ -386,6 +388,42 @@ local function updateGuard(s)
 	guardView.model = m
 end
 
+-- blindado da Oficina desfilando pelas avenidas (mesmo circuito do jipe, meia volta atrás dele),
+-- com uma flâmula dourada no nível máximo
+local showView = { key = "", model = nil :: Model? }
+local function updateShowcase(s)
+	local id = type(s.ws) == "table" and s.ws.show or ""
+	local lv = id ~= "" and G.wsLevel(s, id) or 0
+	local key = lv > 0 and (id .. ":" .. tostring(lv >= AR.WS_MAX)) or ""
+	if key == showView.key then
+		return
+	end
+	showView.key = key
+	if showView.model then
+		showView.model:Destroy()
+		showView.model = nil
+	end
+	if key == "" then
+		return
+	end
+	local m = Vehicles.build(root, id, 0.62, lv)
+	if lv >= AR.WS_MAX then
+		B.flag(m, -0.6, 2.2, 1.2, 2.2, "#e9b949")
+	end
+	local az, ax = Scene.AVE_Z, Scene.AVE_X
+	local pts = { Vector3.new(8, 0, az + 1.5), Vector3.new(ax - 1.5, 0, az + 1.5), Vector3.new(ax - 1.5, 0, 172), Vector3.new(ax + 1.5, 0, 172), Vector3.new(ax + 1.5, 0, az - 1.5), Vector3.new(172, 0, az - 1.5), Vector3.new(172, 0, az + 1.5), Vector3.new(ax + 1.5, 0, az + 1.5), Vector3.new(ax + 1.5, 0, 6), Vector3.new(ax - 1.5, 0, 6), Vector3.new(ax - 1.5, 0, az - 1.5), Vector3.new(8, 0, az - 1.5) }
+	local total = 0
+	for i, p in pts do
+		total += (pts[i % #pts + 1] - p).Magnitude
+	end
+	Anim.path(m, pts, 14, 0.1, total / 2)
+	m:SetAttribute("Tap", "ws")
+	showView.model = m
+end
+City.showcase = function()
+	return showView.model
+end
+
 -- decorações nos 8 espaços fixos (refaz só o espaço que mudou)
 local decorFolder = Instance.new("Folder")
 decorFolder.Name = "Decoracoes"
@@ -435,6 +473,7 @@ function City.update(s)
 	updateStatue(s)
 	updateGuard(s)
 	updateDecor(s)
+	updateShowcase(s)
 	Pets.update(root, s)
 	Heli.update(root, s)
 	Siren.update(root, s, Scene.AVE_Z)

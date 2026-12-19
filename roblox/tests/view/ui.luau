@@ -268,6 +268,32 @@ local screens = {
 		push()
 		Panels.open("hub", "Atividades", Panels.hubPanel)
 	end },
+	{ "oficina", function()
+		s.b.hq.lvl = math.max(s.b.hq.lvl, 12)
+		s.res.gold = 10 ^ 7
+		G.act(s, "wsCollect", {})
+		G.wsState(s).parts = 40
+		G.act(s, "wsUp", { id = "willys" })
+		G.act(s, "wsUp", { id = "t34" })
+		G.act(s, "wsUp", { id = "t34" })
+		G.act(s, "wsUp", { id = "t34" })
+		push()
+		local ov = Hud.root:FindFirstChild("Oficina")
+		if ov then
+			ov:Destroy()
+		end
+		clean(false)
+		local W = require(scripts["Client/UI/Workshop"])
+		W.open("t34")
+	end },
+	{ "oficina_montado", function()
+		local W = require(scripts["Client/UI/Workshop"])
+		local ov = Hud.root:FindFirstChild("Oficina")
+		if ov then
+			ov:Destroy()
+		end
+		W.rollout(Hud.root, "m48", 10, true)
+	end },
 	{ "atividades_inicio", function()
 		s.b.hq.lvl = 3
 		push()

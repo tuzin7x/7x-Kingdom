@@ -141,6 +141,7 @@ local NationWarUI = require(UI:WaitForChild("NationWar"))
 local ForgeUI = require(UI:WaitForChild("Forge"))
 local MonumentUI = require(UI:WaitForChild("Monument"))
 local AntiairUI = require(UI:WaitForChild("Antiair"))
+local WorkshopUI = require(UI:WaitForChild("Workshop"))
 
 -- ---------- tela de carregamento ----------
 
@@ -462,6 +463,10 @@ end
 Hud.handlers.monu = function()
 	MonumentUI.open()
 end
+-- Oficina de Blindados
+Hud.handlers.ws = function()
+	WorkshopUI.open()
+end
 -- Defesa Antiaérea
 Hud.handlers.flak = function()
 	AntiairUI.open()
@@ -651,6 +656,8 @@ Cam.onTap = function(part, pos)
 		Hud.handlers.space()
 	elseif t == "convoy" then
 		Hud.handlers.convoy()
+	elseif t == "ws" then
+		Hud.handlers.ws()
 	elseif t == "home" then
 		setView("city")
 	end
@@ -747,6 +754,10 @@ Net.on(function(s, events)
 			if e.fx and e.fx.t == "monu" then
 				Sfx.play("fanfare")
 				MonumentUI.unveil(Hud.root, e.fx.stage)
+			end
+			if e.fx and e.fx.t == "ws" then
+				Sfx.play("build")
+				WorkshopUI.rollout(Hud.root, e.fx.id, e.fx.lv)
 			end
 			if e.fx and e.fx.t == "forge" then
 				Sfx.play("build")

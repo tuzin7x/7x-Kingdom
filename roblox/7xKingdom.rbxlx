@@ -293,6 +293,41 @@ end
       </Item>
       <Item class="ModuleScript" referent="10">
         <Properties>
+          <string name="Name">Armory</string>
+          <string name="Source"><![CDATA[-- 7x Kingdom — dados da Oficina de Blindados (fora do Data.luau para não pesar no verificador de tipos)
+local AR = {}
+-- Oficina de Blindados: quatro veículos históricos que dão bônus permanentes a todo o exército.
+-- A linha de montagem fabrica Peças com o tempo (e inimigos derrotados às vezes deixam algumas);
+-- cada nível custa Peças e Ouro. O veículo escolhido desfila pelas avenidas da base.
+AR.WS_HQ = 7
+AR.WS_RATE = 3600 -- segundos por Peça na linha de montagem
+AR.WS_CAP = 12 -- quantas Peças a linha guarda antes de parar
+AR.WS_START = 6 -- Peças de presente ao abrir a oficina
+AR.WS_MAX = 10 -- nível máximo de cada veículo
+AR.WS_KILL_CHANCE = 0.25
+AR.WS_KILL = { 1, 2 }
+AR.WS_GEMS = 20 -- diamantes por Peça comprada
+AR.WS_BUY_DAY = 10 -- Peças compráveis por dia
+AR.WS_PARTS = { 4, 6, 9, 12, 16, 20, 26, 32, 40, 50 } -- Peças para chegar a cada nível
+AR.WS_GOLD = { 20000, 40000, 70000, 110000, 160000, 220000, 300000, 400000, 520000, 680000 }
+AR.VEHICLES = {
+	{ id = "willys", name = "Jipe Willys MB", ic = "🚙", hq = 7, key = "march", per = 0.01, color = "#76854f", era = "Segunda Guerra", fact = "Jipe leve fabricado a partir de 1941; serviu aos Aliados em praticamente todas as frentes da Segunda Guerra." },
+	{ id = "markv", name = "Tanque Mark V", ic = "🛡️", hq = 9, key = "def", per = 0.006, color = "#8c7550", era = "Primeira Guerra", fact = "Tanque britânico de 1918, da Primeira Guerra. Foi o primeiro tanque britânico que um único condutor conseguia manobrar." },
+	{ id = "t34", name = "T-34", ic = "💥", hq = 12, key = "atk", per = 0.006, color = "#62764a", era = "Segunda Guerra", fact = "Tanque médio soviético que entrou em serviço em 1940. A blindagem inclinada influenciou muitos projetos posteriores." },
+	{ id = "m48", name = "M48 Patton", ic = "❤️", hq = 15, key = "hp", per = 0.006, color = "#737d58", era = "Guerra Fria", fact = "Tanque médio americano dos anos 1950, da Guerra Fria. Foi usado por dezenas de países." },
+}
+AR.VEHICLE_BY_ID = {}
+for _, v in AR.VEHICLES do
+	AR.VEHICLE_BY_ID[v.id] = v
+end
+AR.WS_KEY_NAME = { march = "velocidade de marcha", def = "defesa", atk = "ataque", hp = "vida das tropas" }
+
+return AR
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="11">
+        <Properties>
           <string name="Name">Assist</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Posto de Intendência (lógica pura): mandar recursos a um membro da aliança.
 -- Quem envia paga a remessa e uma taxa de transporte, até um limite diário pelo nível do QG.
@@ -392,7 +427,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="11">
+      <Item class="ModuleScript" referent="12">
         <Properties>
           <string name="Name">Atw</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Muralha do Atlântico (lógica pura): torre de 40 casamatas, resolvida no servidor.
@@ -478,7 +513,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="12">
+      <Item class="ModuleScript" referent="13">
         <Properties>
           <string name="Name">Badges</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Emblemas do Roblox (lógica pura): quais metas o jogador já cumpriu. Quem entrega o
@@ -566,7 +601,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="13">
+      <Item class="ModuleScript" referent="14">
         <Properties>
           <string name="Name">Bonds</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Títulos de Guerra (lógica pura): no Banco Nacional o jogador aplica Ouro por
@@ -693,7 +728,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="14">
+      <Item class="ModuleScript" referent="15">
         <Properties>
           <string name="Name">Chron</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Crônica da Guerra (lógica pura): metas de todos os servidores juntos.
@@ -869,7 +904,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="15">
+      <Item class="ModuleScript" referent="16">
         <Properties>
           <string name="Name">Codes</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Códigos de Resgate (lógica pura): cada código vale uma vez por conta; alguns só
@@ -947,7 +982,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="16">
+      <Item class="ModuleScript" referent="17">
         <Properties>
           <string name="Name">Data</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — dados do jogo (compartilhado entre servidor e cliente)
@@ -1900,6 +1935,7 @@ D.ACHIEVEMENTS = {
 	{ id = "nwar", name = "Patriota", text = "Pontos de guerra somados para a sua nação: %s", stat = "nwPts", tiers = { 1000, 10000, 50000, 200000 }, gems = { 20, 60, 150, 400 } },
 	{ id = "forged", name = "Mestre Ferreiro", text = "Peças forjadas na Forja de Campanha: %s", stat = "forged", tiers = { 1, 5, 20, 60 }, gems = { 20, 60, 150, 400 } },
 	{ id = "monu", name = "Pedra Fundamental", text = "Blocos doados ao Monumento da Vitória: %s", stat = "monu", tiers = { 1, 10, 50, 150 }, gems = { 20, 60, 150, 400 } },
+	{ id = "ws", name = "Mestre Mecânico", text = "Níveis de blindados melhorados na Oficina: %s", stat = "ws", tiers = { 1, 5, 15, 40 }, gems = { 20, 60, 150, 400 } },
 	{ id = "flak", name = "Ás da Antiaérea", text = "Bombardeiros derrubados na Defesa Antiaérea: %s", stat = "flak", tiers = { 10, 50, 200, 600 }, gems = { 20, 60, 150, 400 } },
 	{ id = "radar", name = "Sentinela", text = "Ataques de outros comandantes vistos pelo radar: %s", stat = "radar", tiers = { 1, 10, 40, 120 }, gems = { 20, 50, 120, 300 } },
 	{ id = "codes", name = "Mensageiro", text = "Códigos de Resgate usados: %s", stat = "codes", tiers = { 1, 3, 6, 10 }, gems = { 10, 30, 60, 120 } },
@@ -2203,6 +2239,7 @@ D.UNLOCKS = {
 	{ hq = 4, ic = "🗺️", name = "Caça ao Tesouro", text = "Mapas do Esconderijo marcam um X no mapa-múndi: mande os sapadores cavar e abra o baú.", go = "treasure" },
 	{ hq = 6, ic = "🚩", name = "Território da Aliança", text = "Oficiais fincam bandeiras no mapa-múndi: bases dentro do território coletam e defendem melhor.", go = "flags" },
 	{ hq = 6, ic = "🗽", name = "Monumento da Vitória", text = "Doe recursos para o monumento da Capital: a meta da semana de todos os servidores, com baús a cada etapa.", go = "monu" },
+	{ hq = 7, ic = "🛠️", name = "Oficina de Blindados", text = "Monte e melhore blindados históricos com Peças da linha de montagem: cada nível dá bônus a todo o exército.", go = "ws" },
 	{ hq = 4, ic = "✈️", name = "Defesa Antiaérea", text = "Três ondas de bombardeiros por dia: toque no céu à frente dos aviões para derrubá-los com o canhão antiaéreo.", go = "flak" },
 	{ hq = 8, ic = "🚀", name = "Corrida Espacial", text = "Lance o Sputnik e siga até a Apollo–Soyuz.", go = "space" },
 }
@@ -2775,7 +2812,7 @@ return D
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="17">
+      <Item class="ModuleScript" referent="18">
         <Properties>
           <string name="Name">Featured</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Convocação Especial (lógica pura): a cada semana um comandante lendário fica em
@@ -2895,7 +2932,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="18">
+      <Item class="ModuleScript" referent="19">
         <Properties>
           <string name="Name">Flags</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Território da Aliança (lógica pura): oficiais fincam bandeiras no mapa-múndi; cada
@@ -3054,7 +3091,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="19">
+      <Item class="ModuleScript" referent="20">
         <Properties>
           <string name="Name">Flak</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Defesa Antiaérea (lógica pura): três ondas de bombardeiros por dia. O servidor sorteia
@@ -3224,7 +3261,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="20">
+      <Item class="ModuleScript" referent="21">
         <Properties>
           <string name="Name">Forge</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Forja de Campanha (lógica pura): peças de equipamento sobrando (que nenhum comandante
@@ -3353,7 +3390,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="21">
+      <Item class="ModuleScript" referent="22">
         <Properties>
           <string name="Name">Forms</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Formações de combate (lógica pura): a marcha de ataque leva uma formação que muda
@@ -3428,7 +3465,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="22">
+      <Item class="ModuleScript" referent="23">
         <Properties>
           <string name="Name">Fund</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Bônus de Guerra (lógica pura): o fundo de crescimento. Depois da compra (produto
@@ -3521,7 +3558,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="23">
+      <Item class="ModuleScript" referent="24">
         <Properties>
           <string name="Name">Game</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — lógica do jogo (pura: sem APIs do Roblox).
@@ -8826,34 +8863,15 @@ local Air = if script then require(script.Parent.Air) else require("./Air")
 Air(G)
 local Forms = if script then require(script.Parent.Forms) else require("./Forms")
 Forms(G)
-local Titles = if script then require(script.Parent.Titles) else require("./Titles")
-Titles(G)
-local Radar = if script then require(script.Parent.Radar) else require("./Radar")
-Radar(G)
-local Reinf = if script then require(script.Parent.Reinf) else require("./Reinf")
-Reinf(G)
-local Flags = if script then require(script.Parent.Flags) else require("./Flags")
-Flags(G)
-local Treasure = if script then require(script.Parent.Treasure) else require("./Treasure")
-Treasure(G)
-local NationWar = if script then require(script.Parent.NationWar) else require("./NationWar")
-NationWar(G)
-local Forge = if script then require(script.Parent.Forge) else require("./Forge")
-Forge(G)
-local Monument = if script then require(script.Parent.Monument) else require("./Monument")
-Monument(G)
-local Fund = if script then require(script.Parent.Fund) else require("./Fund")
-Fund(G)
-local Ranks = if script then require(script.Parent.Ranks) else require("./Ranks")
-Ranks(G)
-local Flak = if script then require(script.Parent.Flak) else require("./Flak")
-Flak(G)
+-- os sistemas mais novos ficam num carregador à parte (mesma ordem de antes)
+local Systems = if script then require(script.Parent.Systems) else require("./Systems")
+Systems(G)
 
 return G
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="24">
+      <Item class="ModuleScript" referent="25">
         <Properties>
           <string name="Name">GemMine</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Jazidas de Diamantes (lógica pura): recursos raros no mapa-múndi a partir do QG 4.
@@ -8900,7 +8918,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="25">
+      <Item class="ModuleScript" referent="26">
         <Properties>
           <string name="Name">Guard</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Comandante da Guarnição (lógica pura): o jogador escolhe quem defende a base
@@ -8958,7 +8976,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="26">
+      <Item class="ModuleScript" referent="27">
         <Properties>
           <string name="Name">Herald</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Arauto do Reino (lógica pura): feitos que viram aviso do Estado-Maior no Chat do Reino.
@@ -9030,7 +9048,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="27">
+      <Item class="ModuleScript" referent="28">
         <Properties>
           <string name="Name">Hub</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Central de Atividades (lógica pura): a lista dos sistemas da base com o que há
@@ -9087,7 +9105,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="28">
+      <Item class="ModuleScript" referent="29">
         <Properties>
           <string name="Name">Mascots</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Mascotes de Guerra (lógica pura, chamada pelo Game: registra as funções e as ações)
@@ -9222,7 +9240,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="29">
+      <Item class="ModuleScript" referent="30">
         <Properties>
           <string name="Name">Mines</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Sapadores (lógica pura): campo minado diário.
@@ -9438,7 +9456,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="30">
+      <Item class="ModuleScript" referent="31">
         <Properties>
           <string name="Name">Monument</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Monumento da Vitória (lógica pura): meta da semana de todos os servidores juntos.
@@ -9597,7 +9615,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="31">
+      <Item class="ModuleScript" referent="32">
         <Properties>
           <string name="Name">NationWar</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Guerra das Nações (lógica pura): cada semana as nações disputam quem soma mais pontos
@@ -9764,7 +9782,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="32">
+      <Item class="ModuleScript" referent="33">
         <Properties>
           <string name="Name">Ops</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Operações Especiais (lógica pura, chamada pelo Game: registra as funções e as ações)
@@ -9942,7 +9960,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="33">
+      <Item class="ModuleScript" referent="34">
         <Properties>
           <string name="Name">Products</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — catálogo de compras com Robux (Developer Products)
@@ -10086,7 +10104,7 @@ return P
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="34">
+      <Item class="ModuleScript" referent="35">
         <Properties>
           <string name="Name">Radar</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Radar de Alerta: quando outro comandante marcha contra a sua base, o radar avisa
@@ -10299,7 +10317,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="35">
+      <Item class="ModuleScript" referent="36">
         <Properties>
           <string name="Name">Ranks</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Ranking de Alianças (lógica pura): soma o poder dos membros de cada aliança que
@@ -10344,7 +10362,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="36">
+      <Item class="ModuleScript" referent="37">
         <Properties>
           <string name="Name">Reinf</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Reforços da Aliança (lógica pura): um membro manda tropas para guarnecer a base de
@@ -10678,7 +10696,42 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="37">
+      <Item class="ModuleScript" referent="38">
+        <Properties>
+          <string name="Name">Systems</string>
+          <string name="Source"><![CDATA[-- 7x Kingdom — carregador dos sistemas mais novos: cada módulo recebe a tabela G e acrescenta ações,
+-- consultas e embrulhos. Fica fora do Game.luau porque o verificador de tipos tem limite por arquivo.
+-- A ordem importa (embrulhos de G.activities, G.track e G.terr vão se empilhando).
+return function(G: any)
+	local Titles = if script then require(script.Parent.Titles) else require("./Titles")
+	Titles(G)
+	local Radar = if script then require(script.Parent.Radar) else require("./Radar")
+	Radar(G)
+	local Reinf = if script then require(script.Parent.Reinf) else require("./Reinf")
+	Reinf(G)
+	local Flags = if script then require(script.Parent.Flags) else require("./Flags")
+	Flags(G)
+	local Treasure = if script then require(script.Parent.Treasure) else require("./Treasure")
+	Treasure(G)
+	local NationWar = if script then require(script.Parent.NationWar) else require("./NationWar")
+	NationWar(G)
+	local Forge = if script then require(script.Parent.Forge) else require("./Forge")
+	Forge(G)
+	local Monument = if script then require(script.Parent.Monument) else require("./Monument")
+	Monument(G)
+	local Fund = if script then require(script.Parent.Fund) else require("./Fund")
+	Fund(G)
+	local Ranks = if script then require(script.Parent.Ranks) else require("./Ranks")
+	Ranks(G)
+	local Flak = if script then require(script.Parent.Flak) else require("./Flak")
+	Flak(G)
+	local Workshop = if script then require(script.Parent.Workshop) else require("./Workshop")
+	Workshop(G)
+end
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="39">
         <Properties>
           <string name="Name">Titles</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Títulos do Reino (lógica pura): o líder da aliança que domina a Capital Central
@@ -10770,7 +10823,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="38">
+      <Item class="ModuleScript" referent="40">
         <Properties>
           <string name="Name">Treasure</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Caça ao Tesouro (lógica pura): um mapa de esconderijo revela um ponto de escavação
@@ -11051,7 +11104,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="39">
+      <Item class="ModuleScript" referent="41">
         <Properties>
           <string name="Name">Util</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — utilidades compartilhadas (formatação, tabelas, RNG com semente)
@@ -11155,7 +11208,7 @@ return U
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="40">
+      <Item class="ModuleScript" referent="42">
         <Properties>
           <string name="Name">Visit</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — visitas a bases de outros jogadores (lógica pura, chamada pelo Game).
@@ -11282,17 +11335,254 @@ end
 ]]></string>
         </Properties>
       </Item>
+      <Item class="ModuleScript" referent="43">
+        <Properties>
+          <string name="Name">Workshop</string>
+          <string name="Source"><![CDATA[-- 7x Kingdom — Oficina de Blindados (lógica pura): a linha de montagem fabrica Peças com o tempo,
+-- inimigos derrotados às vezes deixam Peças e cada nível de veículo custa Peças e Ouro. Os níveis
+-- dão bônus permanentes (marcha, defesa, ataque, vida) somados aos bônus de território (G.terr).
+-- Tudo é conferido aqui, no servidor: o cliente só pede "coletar", "melhorar" e "exibir".
+local U = if script then require(script.Parent.Util) else require("./Util")
+local AR = if script then require(script.Parent.Armory) else require("./Armory")
+
+return function(G: any)
+	local A = G.actions
+	local emit = G.emit
+	G.Armory = AR
+
+	local function st(s)
+		local w = s.ws
+		if type(w) ~= "table" then
+			w = { t = 0, parts = 0, lv = {}, show = "", day = 0, bought = 0 }
+			s.ws = w
+		end
+		if type(w.lv) ~= "table" then
+			w.lv = {}
+		end
+		-- a linha de montagem começa a contar quando a oficina abre (com um presente inicial)
+		if w.t == 0 and G.castle(s) >= AR.WS_HQ then
+			w.t = G.now()
+			w.parts = (tonumber(w.parts) or 0) + AR.WS_START
+		end
+		local day = G.dayNum()
+		if w.day ~= day then
+			w.day, w.bought = day, 0
+		end
+		return w
+	end
+	G.wsState = st
+
+	function G.wsLevel(s, id: string): number
+		return math.clamp(tonumber(st(s).lv[id]) or 0, 0, AR.WS_MAX)
+	end
+	function G.wsParts(s): number
+		return tonumber(st(s).parts) or 0
+	end
+	-- Peças prontas na linha de montagem (ainda não coletadas)
+	function G.wsLine(s): number
+		local w = st(s)
+		if w.t == 0 then
+			return 0
+		end
+		return math.clamp(math.floor((G.now() - w.t) / AR.WS_RATE), 0, AR.WS_CAP)
+	end
+	-- segundos até a próxima Peça (0 quando a linha está cheia)
+	function G.wsNext(s): number
+		local w = st(s)
+		if w.t == 0 or G.wsLine(s) >= AR.WS_CAP then
+			return 0
+		end
+		return AR.WS_RATE - (G.now() - w.t) % AR.WS_RATE
+	end
+	function G.wsCost(s, id: string)
+		local l = G.wsLevel(s, id)
+		if l >= AR.WS_MAX then
+			return nil
+		end
+		return { parts = AR.WS_PARTS[l + 1], gold = AR.WS_GOLD[l + 1] }
+	end
+	function G.wsCan(s, id: string): string?
+		local v = AR.VEHICLE_BY_ID[id]
+		if not v then
+			return "Inválido"
+		end
+		if G.castle(s) < AR.WS_HQ then
+			return "A Oficina de Blindados libera no QG " .. AR.WS_HQ
+		end
+		if G.castle(s) < v.hq then
+			return v.name .. " libera no QG " .. v.hq
+		end
+		local c = G.wsCost(s, id)
+		if not c then
+			return "Nível máximo"
+		end
+		if G.wsParts(s) < c.parts then
+			return "Faltam " .. (c.parts - G.wsParts(s)) .. " Peça(s)"
+		end
+		if (s.res.gold or 0) < c.gold then
+			return "Falta Ouro"
+		end
+		return nil
+	end
+	function G.wsBonus(s, key: string): number
+		if type(s.ws) ~= "table" or type(s.ws.lv) ~= "table" then
+			return 0
+		end
+		local n = 0
+		for _, v in AR.VEHICLES do
+			if v.key == key then
+				n += v.per * math.clamp(tonumber(s.ws.lv[v.id]) or 0, 0, AR.WS_MAX)
+			end
+		end
+		return n
+	end
+	function G.wsTotal(s): number
+		local n = 0
+		for _, v in AR.VEHICLES do
+			n += G.wsLevel(s, v.id)
+		end
+		return n
+	end
+	-- algum veículo dá para melhorar agora?
+	function G.wsAny(s): boolean
+		for _, v in AR.VEHICLES do
+			if G.wsCan(s, v.id) == nil then
+				return true
+			end
+		end
+		return false
+	end
+
+	local baseTerr = G.terr
+	G.terr = function(s, key: string): number
+		return baseTerr(s, key) + G.wsBonus(s, key)
+	end
+
+	A.wsCollect = function(s)
+		if G.castle(s) < AR.WS_HQ then
+			return "A Oficina de Blindados libera no QG " .. AR.WS_HQ
+		end
+		local w = st(s)
+		local n = G.wsLine(s)
+		if n <= 0 then
+			return "A próxima Peça fica pronta em " .. U.fmtTime(G.wsNext(s))
+		end
+		if n >= AR.WS_CAP then
+			w.t = G.now()
+		else
+			w.t += n * AR.WS_RATE
+		end
+		w.parts = G.wsParts(s) + n
+		emit(s, "🔩 Linha de montagem: +" .. n .. " Peça(s)", "good")
+		return nil, { n = n }
+	end
+
+	A.wsBuy = function(s, a)
+		if G.castle(s) < AR.WS_HQ then
+			return "A Oficina de Blindados libera no QG " .. AR.WS_HQ
+		end
+		local n = math.floor(tonumber(a.n) or 1)
+		local w = st(s)
+		if n < 1 or n > AR.WS_BUY_DAY then
+			return "Inválido"
+		end
+		if w.bought + n > AR.WS_BUY_DAY then
+			return "Limite de hoje: mais " .. (AR.WS_BUY_DAY - w.bought) .. " Peça(s)"
+		end
+		local c = n * AR.WS_GEMS
+		if (s.gems or 0) < c then
+			return "Diamantes insuficientes"
+		end
+		s.gems -= c
+		w.bought += n
+		w.parts = G.wsParts(s) + n
+		emit(s, "🔩 +" .. n .. " Peça(s) compradas", "good")
+		return nil, { n = n }
+	end
+
+	A.wsUp = function(s, a)
+		local id = a.id
+		if type(id) ~= "string" then
+			return "Inválido"
+		end
+		local err = G.wsCan(s, id)
+		if err then
+			return err
+		end
+		local w = st(s)
+		local c = G.wsCost(s, id) :: any
+		w.parts = G.wsParts(s) - c.parts
+		s.res.gold -= c.gold
+		local lv = G.wsLevel(s, id) + 1
+		w.lv[id] = lv
+		if w.show == "" then
+			w.show = id
+		end
+		s.stats.ws = (s.stats.ws or 0) + 1
+		local v = AR.VEHICLE_BY_ID[id]
+		local first = lv == 1
+		emit(s, (first and "🛠️ Montado: " or "🛠️ Melhorado: ") .. v.name .. " nível " .. lv .. "!", "good", lv == AR.WS_MAX and "level" or nil, { t = "ws", id = id, lv = lv })
+		return nil, { lv = lv }
+	end
+
+	-- veículo que desfila pelas avenidas da base ("" = nenhum)
+	A.wsShow = function(s, a)
+		local id = a.id
+		if id ~= "" and (type(id) ~= "string" or not AR.VEHICLE_BY_ID[id]) then
+			return "Inválido"
+		end
+		if id ~= "" and G.wsLevel(s, id) < 1 then
+			return "Monte este veículo primeiro"
+		end
+		st(s).show = id
+		return nil
+	end
+
+	-- inimigos derrotados às vezes deixam Peças
+	local baseTrack = G.track
+	G.track = function(s, key: string, n: number?)
+		baseTrack(s, key, n)
+		if key == "kill" and G.castle(s) >= AR.WS_HQ and math.random() < AR.WS_KILL_CHANCE then
+			local got = math.random(AR.WS_KILL[1], AR.WS_KILL[2])
+			local w = st(s)
+			w.parts = G.wsParts(s) + got
+			emit(s, "🔩 Os mecânicos aproveitaram " .. got .. " Peça(s) dos veículos inimigos.", "info")
+		end
+	end
+
+	-- Central de Atividades
+	local baseAct = G.activities
+	G.activities = function(s)
+		local list = baseAct(s)
+		local open = G.castle(s) >= AR.WS_HQ
+		local line = open and G.wsLine(s) or 0
+		local can = open and G.wsAny(s)
+		local text
+		if can then
+			text = "Dá para melhorar um blindado!"
+		elseif line > 0 then
+			text = line .. " Peça(s) prontas na linha"
+		else
+			text = "Peças: " .. (open and G.wsParts(s) or 0) .. " · níveis: " .. (open and G.wsTotal(s) or 0)
+		end
+		table.insert(list, { id = "ws", ic = "🛠️", name = "Oficina de Blindados", hq = AR.WS_HQ, open = open, ready = open and (can or line >= AR.WS_CAP // 2), text = text })
+		return list
+	end
+end
+]]></string>
+        </Properties>
+      </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="41">
+  <Item class="ServerScriptService" referent="44">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="42">
+    <Item class="Folder" referent="45">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="ModuleScript" referent="43">
+      <Item class="ModuleScript" referent="46">
         <Properties>
           <string name="Name">Alliance</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — alianças de jogadores (valem em todos os servidores)
@@ -12549,7 +12839,7 @@ return A
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="44">
+      <Item class="ModuleScript" referent="47">
         <Properties>
           <string name="Name">Badges</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — entrega dos Emblemas do Roblox (BadgeService) e o placar da lista de jogadores
@@ -12622,7 +12912,7 @@ return B
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="45">
+      <Item class="ModuleScript" referent="48">
         <Properties>
           <string name="Name">Chronicle</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Crônica da Guerra no servidor: um registro global no DataStore com a etapa atual e o
@@ -12736,7 +13026,7 @@ return C
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="46">
+      <Item class="ModuleScript" referent="49">
         <Properties>
           <string name="Name">Flags</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Território da Aliança no servidor: o registro global das bandeiras no DataStore.
@@ -12926,7 +13216,7 @@ return F
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="47">
+      <Item class="ModuleScript" referent="50">
         <Properties>
           <string name="Name">Kingdom</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — reino compartilhado entre todos os servidores:
@@ -13436,7 +13726,7 @@ return Kingdom
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="48">
+      <Item class="Script" referent="51">
         <Properties>
           <string name="Name">Main</string>
           <token name="RunContext">0</token>
@@ -13934,7 +14224,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="49">
+      <Item class="ModuleScript" referent="52">
         <Properties>
           <string name="Name">Monument</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Monumento da Vitória no servidor: o total de blocos da semana no DataStore (uma chave
@@ -14063,7 +14353,7 @@ return M
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="50">
+      <Item class="ModuleScript" referent="53">
         <Properties>
           <string name="Name">NationWar</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Guerra das Nações no servidor: o placar global da semana no DataStore (uma chave por
@@ -14225,7 +14515,7 @@ return N
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="51">
+      <Item class="ModuleScript" referent="54">
         <Properties>
           <string name="Name">Store</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — salvar e carregar o progresso no DataStore, com trava de sessão
@@ -14325,7 +14615,7 @@ return Store
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="52">
+      <Item class="ModuleScript" referent="55">
         <Properties>
           <string name="Name">Titles</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Títulos do Reino no servidor: um registro global no DataStore com quem ocupa cada
@@ -14502,29 +14792,29 @@ return T
       </Item>
     </Item>
   </Item>
-  <Item class="StarterGui" referent="53">
+  <Item class="StarterGui" referent="56">
     <Properties>
       <string name="Name">StarterGui</string>
       <bool name="ResetPlayerGuiOnSpawn">false</bool>
       <token name="ScreenOrientation">2</token>
     </Properties>
   </Item>
-  <Item class="StarterPlayer" referent="54">
+  <Item class="StarterPlayer" referent="57">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <float name="CameraMaxZoomDistance">400</float>
       <token name="DevComputerMovementMode">3</token>
       <token name="DevTouchMovementMode">5</token>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="55">
+    <Item class="StarterPlayerScripts" referent="58">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="56">
+      <Item class="Folder" referent="59">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="57">
+        <Item class="ModuleScript" referent="60">
           <Properties>
             <string name="Name">Activity</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — a base trabalhando: cenas que aparecem só enquanto a tarefa corre.
@@ -14762,7 +15052,7 @@ return Act
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="58">
+        <Item class="ModuleScript" referent="61">
           <Properties>
             <string name="Name">AirFx</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Apoio Aéreo no mapa-múndi: três aviões em V saem da sua base, soltam bombas sobre o
@@ -14863,7 +15153,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="59">
+        <Item class="ModuleScript" referent="62">
           <Properties>
             <string name="Name">Anim</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — animações das peças 3D (bandeiras, radares, bombas de petróleo, guindastes, veículos)
@@ -15041,7 +15331,7 @@ return Anim
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="60">
+        <Item class="ModuleScript" referent="63">
           <Properties>
             <string name="Name">Build3D</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — peças 3D reutilizáveis (caixas, cilindros, telhados, tanques, soldados, bandeiras)
@@ -15353,7 +15643,7 @@ return B
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="61">
+        <Item class="ModuleScript" referent="64">
           <Properties>
             <string name="Name">Cam</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — câmera de estratégia (vista de cima): arrastar, pinça/roda para zoom, toque para selecionar
@@ -15626,7 +15916,7 @@ return Cam
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="62">
+        <Item class="ModuleScript" referent="65">
           <Properties>
             <string name="Name">City</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — base 3D do jogador (montada no cliente a partir do estado)
@@ -15636,6 +15926,7 @@ local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Data = require(Shared:WaitForChild("Data"))
+local AR = require(Shared:WaitForChild("Armory"))
 local U = require(Shared:WaitForChild("Util"))
 local G = require(Shared:WaitForChild("Game"))
 local B = require(script.Parent:WaitForChild("Build3D"))
@@ -15648,6 +15939,7 @@ local Pets = require(script.Parent:WaitForChild("Pets"))
 local Heli = require(script.Parent:WaitForChild("Heli"))
 local Siren = require(script.Parent:WaitForChild("Siren"))
 local Activity = require(script.Parent:WaitForChild("Activity"))
+local Vehicles = require(script.Parent:WaitForChild("Vehicles"))
 
 local City = {}
 local C = 8 -- studs por célula da grade
@@ -16017,6 +16309,42 @@ local function updateGuard(s)
 	guardView.model = m
 end
 
+-- blindado da Oficina desfilando pelas avenidas (mesmo circuito do jipe, meia volta atrás dele),
+-- com uma flâmula dourada no nível máximo
+local showView = { key = "", model = nil :: Model? }
+local function updateShowcase(s)
+	local id = type(s.ws) == "table" and s.ws.show or ""
+	local lv = id ~= "" and G.wsLevel(s, id) or 0
+	local key = lv > 0 and (id .. ":" .. tostring(lv >= AR.WS_MAX)) or ""
+	if key == showView.key then
+		return
+	end
+	showView.key = key
+	if showView.model then
+		showView.model:Destroy()
+		showView.model = nil
+	end
+	if key == "" then
+		return
+	end
+	local m = Vehicles.build(root, id, 0.62, lv)
+	if lv >= AR.WS_MAX then
+		B.flag(m, -0.6, 2.2, 1.2, 2.2, "#e9b949")
+	end
+	local az, ax = Scene.AVE_Z, Scene.AVE_X
+	local pts = { Vector3.new(8, 0, az + 1.5), Vector3.new(ax - 1.5, 0, az + 1.5), Vector3.new(ax - 1.5, 0, 172), Vector3.new(ax + 1.5, 0, 172), Vector3.new(ax + 1.5, 0, az - 1.5), Vector3.new(172, 0, az - 1.5), Vector3.new(172, 0, az + 1.5), Vector3.new(ax + 1.5, 0, az + 1.5), Vector3.new(ax + 1.5, 0, 6), Vector3.new(ax - 1.5, 0, 6), Vector3.new(ax - 1.5, 0, az - 1.5), Vector3.new(8, 0, az - 1.5) }
+	local total = 0
+	for i, p in pts do
+		total += (pts[i % #pts + 1] - p).Magnitude
+	end
+	Anim.path(m, pts, 14, 0.1, total / 2)
+	m:SetAttribute("Tap", "ws")
+	showView.model = m
+end
+City.showcase = function()
+	return showView.model
+end
+
 -- decorações nos 8 espaços fixos (refaz só o espaço que mudou)
 local decorFolder = Instance.new("Folder")
 decorFolder.Name = "Decoracoes"
@@ -16066,6 +16394,7 @@ function City.update(s)
 	updateStatue(s)
 	updateGuard(s)
 	updateDecor(s)
+	updateShowcase(s)
 	Pets.update(root, s)
 	Heli.update(root, s)
 	Siren.update(root, s, Scene.AVE_Z)
@@ -17615,7 +17944,7 @@ return City
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="63">
+        <Item class="ModuleScript" referent="66">
           <Properties>
             <string name="Name">CityBuild</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — modelos 3D dos edifícios da base.
@@ -18257,7 +18586,7 @@ return BUILD
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="64">
+        <Item class="ModuleScript" referent="67">
           <Properties>
             <string name="Name">CityScene</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — cenário fixo da base: muralha com torres e portão, avenidas, praça do QG,
@@ -19218,7 +19547,7 @@ return Scene
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="65">
+        <Item class="ModuleScript" referent="68">
           <Properties>
             <string name="Name">Decor</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — modelos 3D das decorações da base (cada uma cabe num quadrado de ~7 studs)
@@ -19393,7 +19722,7 @@ return Decor
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="66">
+        <Item class="ModuleScript" referent="69">
           <Properties>
             <string name="Name">Figure</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — estátua 3D de um comandante (a partir do mesmo "look" dos retratos)
@@ -19567,7 +19896,7 @@ return Figure
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="67">
+        <Item class="ModuleScript" referent="70">
           <Properties>
             <string name="Name">Flak</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Defesa Antiaérea em 3D (cenário próprio, longe da base): canhão antiaéreo de dois canos
@@ -19986,7 +20315,7 @@ return Flak
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="68">
+        <Item class="ModuleScript" referent="71">
           <Properties>
             <string name="Name">Heli</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — helicóptero das Operações Especiais no heliponto da base.
@@ -20173,7 +20502,7 @@ return Heli
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="69">
+        <Item class="LocalScript" referent="72">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — cliente: liga câmera, base 3D, mapa, HUD, painéis, loja e tutorial.
@@ -20319,6 +20648,7 @@ local NationWarUI = require(UI:WaitForChild("NationWar"))
 local ForgeUI = require(UI:WaitForChild("Forge"))
 local MonumentUI = require(UI:WaitForChild("Monument"))
 local AntiairUI = require(UI:WaitForChild("Antiair"))
+local WorkshopUI = require(UI:WaitForChild("Workshop"))
 
 -- ---------- tela de carregamento ----------
 
@@ -20640,6 +20970,10 @@ end
 Hud.handlers.monu = function()
 	MonumentUI.open()
 end
+-- Oficina de Blindados
+Hud.handlers.ws = function()
+	WorkshopUI.open()
+end
 -- Defesa Antiaérea
 Hud.handlers.flak = function()
 	AntiairUI.open()
@@ -20829,6 +21163,8 @@ Cam.onTap = function(part, pos)
 		Hud.handlers.space()
 	elseif t == "convoy" then
 		Hud.handlers.convoy()
+	elseif t == "ws" then
+		Hud.handlers.ws()
 	elseif t == "home" then
 		setView("city")
 	end
@@ -20925,6 +21261,10 @@ Net.on(function(s, events)
 			if e.fx and e.fx.t == "monu" then
 				Sfx.play("fanfare")
 				MonumentUI.unveil(Hud.root, e.fx.stage)
+			end
+			if e.fx and e.fx.t == "ws" then
+				Sfx.play("build")
+				WorkshopUI.rollout(Hud.root, e.fx.id, e.fx.lv)
 			end
 			if e.fx and e.fx.t == "forge" then
 				Sfx.play("build")
@@ -21152,7 +21492,7 @@ end)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="70">
+        <Item class="ModuleScript" referent="73">
           <Properties>
             <string name="Name">Net</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — rede do cliente: recebe o estado do servidor e pede ações.
@@ -21293,7 +21633,7 @@ return Net
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="71">
+        <Item class="ModuleScript" referent="74">
           <Properties>
             <string name="Name">Pets</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Mascotes de Guerra em 3D: cão, gato, cavalo e urso montados com peças,
@@ -21599,7 +21939,7 @@ return Pets
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="72">
+        <Item class="ModuleScript" referent="75">
           <Properties>
             <string name="Name">Range</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Campo de Tiro de Artilharia em 3D (cenário próprio, longe da base)
@@ -21846,7 +22186,7 @@ return Range
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="73">
+        <Item class="ModuleScript" referent="76">
           <Properties>
             <string name="Name">Sfx</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — efeitos sonoros e música
@@ -22010,7 +22350,7 @@ return Sfx
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="74">
+        <Item class="ModuleScript" referent="77">
           <Properties>
             <string name="Name">Siren</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — alerta na base: quando o radar vê uma ofensiva a caminho (IA ou outro comandante),
@@ -22089,7 +22429,7 @@ return Siren
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="75">
+        <Item class="ModuleScript" referent="78">
           <Properties>
             <string name="Name">Sky</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — ciclo de dia e noite suave (só visual, no cliente)
@@ -22207,11 +22547,11 @@ return Sky
 ]]></string>
           </Properties>
         </Item>
-        <Item class="Folder" referent="76">
+        <Item class="Folder" referent="79">
           <Properties>
             <string name="Name">UI</string>
           </Properties>
-          <Item class="ModuleScript" referent="77">
+          <Item class="ModuleScript" referent="80">
             <Properties>
               <string name="Name">Air</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Apoio Aéreo: botão de bombardeio na janela do acampamento inimigo e o atalho da
@@ -22261,7 +22601,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="78">
+          <Item class="ModuleScript" referent="81">
             <Properties>
               <string name="Name">Ally</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — painel da aliança de jogadores: geral, membros, ajuda, chat e ataque em grupo
@@ -22939,7 +23279,7 @@ return A
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="79">
+          <Item class="ModuleScript" referent="82">
             <Properties>
               <string name="Name">Antiair</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Defesa Antiaérea na interface: o painel (ondas de hoje, recorde, regras e prêmios), a
@@ -23086,7 +23426,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="80">
+          <Item class="ModuleScript" referent="83">
             <Properties>
               <string name="Name">Atw</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Muralha do Atlântico: painel da torre de 40 casamatas (a luta é resolvida no servidor)
@@ -23294,7 +23634,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="81">
+          <Item class="ModuleScript" referent="84">
             <Properties>
               <string name="Name">Bonds</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Títulos de Guerra: cofre 3D do Banco Nacional, cartaz de época, os três títulos
@@ -23486,7 +23826,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="82">
+          <Item class="ModuleScript" referent="85">
             <Properties>
               <string name="Name">Chat</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Chat do Reino: mensagens de todos os servidores e avisos do Estado-Maior.
@@ -23670,7 +24010,7 @@ return C
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="83">
+          <Item class="ModuleScript" referent="86">
             <Properties>
               <string name="Name">Chron</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Crônica da Guerra: linha do tempo das 8 etapas, etapa atual com o progresso de todos
@@ -23781,7 +24121,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="84">
+          <Item class="ModuleScript" referent="87">
             <Properties>
               <string name="Name">Codes</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Códigos de Resgate: um bilhete de racionamento para digitar o código e a lista dos já
@@ -23890,7 +24230,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="85">
+          <Item class="ModuleScript" referent="88">
             <Properties>
               <string name="Name">Featured</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Convocação Especial: faixa no topo do recrutamento com o comandante lendário da semana
@@ -24024,7 +24364,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="86">
+          <Item class="ModuleScript" referent="89">
             <Properties>
               <string name="Name">Flags</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Território da Aliança na interface: o cartão "🚩 Território" no painel de cada lugar
@@ -24175,7 +24515,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="87">
+          <Item class="ModuleScript" referent="90">
             <Properties>
               <string name="Name">Forge</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Forja de Campanha na interface: a grade dos 4 conjuntos × 4 encaixes com quantas peças
@@ -24315,7 +24655,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="88">
+          <Item class="ModuleScript" referent="91">
             <Properties>
               <string name="Name">Forms</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Formações de combate: escolha na marcha de ataque, com o bônus e a história de cada uma.
@@ -24353,7 +24693,7 @@ return {}
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="89">
+          <Item class="ModuleScript" referent="92">
             <Properties>
               <string name="Name">Guard</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Comandante da Guarnição: cartão nas Fortificações, botão na tela do comandante e
@@ -24459,7 +24799,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="90">
+          <Item class="ModuleScript" referent="93">
             <Properties>
               <string name="Name">Guide</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — tutorial: seta que mostra onde tocar para cumprir cada missão inicial
@@ -24679,7 +25019,7 @@ return Guide
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="91">
+          <Item class="ModuleScript" referent="94">
             <Properties>
               <string name="Name">Hud</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — HUD: perfil, recursos, filas, missão, atalhos (Loja, Ofertas, VIP, Campanha, Login), menu e avisos
@@ -25717,7 +26057,7 @@ return H
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="92">
+          <Item class="ModuleScript" referent="95">
             <Properties>
               <string name="Name">Kit</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — kit de interface (cores, fontes e componentes reutilizáveis)
@@ -26098,7 +26438,7 @@ return K
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="93">
+          <Item class="ModuleScript" referent="96">
             <Properties>
               <string name="Name">Missions</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — missões (principal, diárias, conquistas), correio e ranking
@@ -26272,7 +26612,7 @@ local function dailyTab(c, s, st)
 	end
 end
 
-local ACH_ICON = { hq = "🏛️", power = "💪", built = "🏗️", trained = "🪖", kills = "⚔️", gathers = "🚚", camp = "🗺️", forts = "🏰", heroes = "🎖️", research = "🔬", bossDmg = "🚂", parades = "🎺", arenaWins = "🏟️", league = "🏆", bossKills = "🛡️", pvpWins = "🏴", bonds = "📜", chron = "📖", guard = "🛡️", mines = "💣", atw = "🏰", morse = "📡", ciphers = "🔐", airdrops = "📦", space = "🚀", ops = "🚁", air = "✈️", assist = "📦", codes = "🎟️", reinf = "🪖", radar = "📡", flags = "🚩", digs = "🗺️", nwar = "🌍", forged = "⚒️", monu = "🗽", flak = "✈️" }
+local ACH_ICON = { hq = "🏛️", power = "💪", built = "🏗️", trained = "🪖", kills = "⚔️", gathers = "🚚", camp = "🗺️", forts = "🏰", heroes = "🎖️", research = "🔬", bossDmg = "🚂", parades = "🎺", arenaWins = "🏟️", league = "🏆", bossKills = "🛡️", pvpWins = "🏴", bonds = "📜", chron = "📖", guard = "🛡️", mines = "💣", atw = "🏰", morse = "📡", ciphers = "🔐", airdrops = "📦", space = "🚀", ops = "🚁", air = "✈️", assist = "📦", codes = "🎟️", reinf = "🪖", radar = "📡", flags = "🚩", digs = "🗺️", nwar = "🌍", forged = "⚒️", monu = "🗽", flak = "✈️", ws = "🛠️" }
 local function achTab(c, s)
 	K.label(c, "Conquistas valem para sempre. Cada degrau dá Diamantes.", 14, { TextColor3 = K.C.khaki })
 	local list = table.clone(Data.ACHIEVEMENTS)
@@ -27195,7 +27535,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="94">
+          <Item class="ModuleScript" referent="97">
             <Properties>
               <string name="Name">Monument</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Monumento da Vitória na interface: o desenho do monumento subindo etapa por etapa
@@ -27446,7 +27786,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="95">
+          <Item class="ModuleScript" referent="98">
             <Properties>
               <string name="Name">NationWar</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Guerra das Nações na interface: o placar global da semana (barras nas cores de cada
@@ -27627,7 +27967,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="96">
+          <Item class="ModuleScript" referent="99">
             <Properties>
               <string name="Name">Panels</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — painéis (janela central com rolagem) de todas as telas do jogo
@@ -31691,7 +32031,7 @@ return P
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="97">
+          <Item class="ModuleScript" referent="100">
             <Properties>
               <string name="Name">Portrait</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — retratos estilizados dos comandantes, feitos só com Frames
@@ -31843,7 +32183,7 @@ return P
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="98">
+          <Item class="ModuleScript" referent="101">
             <Properties>
               <string name="Name">Reinf</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Reforços da Aliança: o quadro de guarnição (quem defende sua base e onde estão as
@@ -31991,7 +32331,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="99">
+          <Item class="ModuleScript" referent="102">
             <Properties>
               <string name="Name">Shop</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Loja (Robux): Diamantes, Ofertas do QG, VIP 0–15 e Campanha do Deserto (Lawrence)
@@ -32553,7 +32893,7 @@ return S
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="100">
+          <Item class="ModuleScript" referent="103">
             <Properties>
               <string name="Name">Social</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Roblox social: os Emblemas no Perfil e o convite para amigos jogarem junto
@@ -32616,7 +32956,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="101">
+          <Item class="ModuleScript" referent="104">
             <Properties>
               <string name="Name">Titles</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Títulos do Reino: o Gabinete do Marechal. Mostra quem domina a Capital, os quatro
@@ -32880,7 +33220,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="102">
+          <Item class="ModuleScript" referent="105">
             <Properties>
               <string name="Name">Treasure</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Caça ao Tesouro na interface: o mapa velho com o X, o andamento da expedição dos
@@ -33106,8 +33446,260 @@ return M
 ]]></string>
             </Properties>
           </Item>
+          <Item class="ModuleScript" referent="106">
+            <Properties>
+              <string name="Name">Workshop</string>
+              <string name="Source"><![CDATA[-- 7x Kingdom — Oficina de Blindados na interface: a linha de montagem (Peças prontas, coletar,
+-- comprar), a vitrine 3D girando com o veículo escolhido, o bônus atual e o próximo, e os quatro
+-- veículos para escolher. Quando o servidor confirma a melhoria, o blindado entra em cena (M.rollout).
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AR = require(Shared:WaitForChild("Armory"))
+local U = require(Shared:WaitForChild("Util"))
+local G = require(Shared:WaitForChild("Game"))
+local K = require(script.Parent:WaitForChild("Kit"))
+local Panels = require(script.Parent:WaitForChild("Panels"))
+local Vehicles = require(script.Parent.Parent:WaitForChild("Vehicles"))
+
+local M = {}
+
+local function pct(x: number): string
+	local v = math.floor(x * 1000 + 0.5) / 10
+	return (v == math.floor(v) and tostring(math.floor(v)) or tostring(v)) .. "%"
+end
+local function stars(lv: number): string
+	local full = math.floor(lv / 2)
+	return string.rep("★", full) .. (lv % 2 == 1 and "☆" or "") .. string.rep("·", AR.WS_MAX // 2 - full - lv % 2)
+end
+M.stars = stars
+
+function M.panel(c, s, st)
+	if G.castle(s) < AR.WS_HQ then
+		K.label(c, "<b>🛠️ Oficina de Blindados</b>", 20, { Font = K.HEAD, TextColor3 = K.C.gold })
+		K.label(c, "🔒 Abre no QG nível " .. AR.WS_HQ .. ".", 17, { Font = K.BOLD, TextColor3 = K.C.gold })
+		K.label(c, "Monte e melhore blindados históricos: cada nível dá bônus permanente a todo o exército.", 13, { TextColor3 = K.C.dim })
+		return
+	end
+	local w = G.wsState(s)
+	if not st.pick or not AR.VEHICLE_BY_ID[st.pick] then
+		st.pick = (w.show ~= "" and w.show) or AR.VEHICLES[1].id
+	end
+	local v = AR.VEHICLE_BY_ID[st.pick]
+	local lv = G.wsLevel(s, v.id)
+
+	-- linha de montagem
+	local head = K.card(c, Color3.fromHex("#23261f"))
+	K.stroke(head, Color3.fromHex("#9aa07a"), 1.5, 0.3)
+	local hr = K.row(head, 10)
+	local line = G.wsLine(s)
+	K.label(hr, string.format("<b>🔩 Peças: %d</b>", G.wsParts(s)), 18, { TextColor3 = K.C.gold, Size = UDim2.fromOffset(140, 0) })
+	local lane = K.frame(hr, { Size = UDim2.fromOffset(250, 40), BackgroundTransparency = 1 })
+	K.new("TextLabel", { Size = UDim2.new(1, 0, 0, 18), BackgroundTransparency = 1, Font = K.BODY, TextSize = 13, TextColor3 = K.C.khaki, TextXAlignment = Enum.TextXAlignment.Left,
+		Text = string.format("🏭 Linha: %d/%d%s", line, AR.WS_CAP, line < AR.WS_CAP and (" · próxima em " .. U.fmtTime(G.wsNext(s))) or " · cheia!") }, lane)
+	local bar = K.new("Frame", { Position = UDim2.fromOffset(0, 22), Size = UDim2.new(1, 0, 0, 12), BackgroundColor3 = Color3.fromHex("#14170f") }, lane)
+	K.corner(bar, 6)
+	-- cada Peça pronta é um encaixe na esteira
+	for i = 1, AR.WS_CAP do
+		local cell = K.new("Frame", { Position = UDim2.new((i - 1) / AR.WS_CAP, 1, 0, 2), Size = UDim2.new(1 / AR.WS_CAP, -2, 1, -4), BackgroundColor3 = i <= line and K.C.gold or Color3.fromHex("#30352a") }, bar)
+		K.corner(cell, 3)
+	end
+	local col = K.tag("btn:ws-collect", K.button(hr, line > 0 and ("📥 " .. line) or "📥 Coletar", "gold", function()
+		Panels.act("wsCollect", {})
+	end))
+	if line <= 0 then
+		K.disable(col, "Linha vazia")
+	end
+	local left = AR.WS_BUY_DAY - (tonumber(w.bought) or 0)
+	for _, n in { 1, 5 } do
+		local b = K.tag("btn:ws-buy" .. n, K.button(hr, string.format("+%d🔩 %d💎", n, n * AR.WS_GEMS), "ghost", function()
+			Panels.act("wsBuy", { n = n })
+		end))
+		if left < n then
+			K.disable(b, "Limite de hoje")
+		end
+	end
+
+	local body = K.row(c, 12)
+	-- vitrine 3D
+	local pv = K.frame(body, { Size = UDim2.fromOffset(360, 206), BackgroundTransparency = 1 })
+	local len = Vehicles.len(v.id)
+	local vp = Panels.viewport3D(pv, "ws:" .. v.id .. ":" .. tostring(lv >= AR.WS_MAX) .. ":" .. tostring(lv > 0), function(m)
+		local mdl = Vehicles.build(m, v.id, 1, math.max(lv, 1))
+		local g = Instance.new("Part")
+		g.Anchored = true
+		g.Size = Vector3.new(len * 2.2, 0.3, len * 2.2)
+		g.CFrame = CFrame.new(0, -0.15, 0)
+		g.Color = Color3.fromHex("#8a8f7a")
+		g.Material = Enum.Material.Concrete
+		g.Parent = m
+		-- antes de montar, o veículo aparece como silhueta
+		if lv <= 0 then
+			for _, p in mdl:GetDescendants() do
+				if p:IsA("BasePart") then
+					p.Color = Color3.fromHex("#2a2e26")
+					p.Material = Enum.Material.SmoothPlastic
+				end
+			end
+		end
+	end, Vector3.new(0, 1.4, 0), len * 1.35 + 3, false, { "#c9d3c0", "#55604a" })
+	if vp then
+		vp.Size = UDim2.fromScale(1, 1)
+	end
+	local tagL = K.new("TextLabel", { Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(0, 26), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = K.C.ink, BackgroundTransparency = 0.25, Font = K.BOLD, TextSize = 14, TextColor3 = K.C.paper, ZIndex = 3,
+		Text = lv > 0 and string.format("  %s  Nv %d/%d  ", stars(lv), lv, AR.WS_MAX) or "  Ainda não montado  " }, pv)
+	K.corner(tagL, 8)
+	if w.show == v.id and lv > 0 then
+		local sh = K.new("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.fromOffset(0, 26), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Color3.fromHex("#6b4f12"), BackgroundTransparency = 0.1, Font = K.BOLD, TextSize = 13, TextColor3 = K.C.gold, ZIndex = 3, Text = "  🎖️ Desfilando na base  " }, pv)
+		K.corner(sh, 8)
+	end
+
+	-- ficha do veículo
+	local side = K.auto(body, 6, { Size = UDim2.new(1, -376, 0, 0) })
+	K.label(side, string.format("<b>%s %s</b>  <font color=\"#bfb58f\" size=\"13\">%s</font>", v.ic, v.name, v.era), 20, { TextColor3 = K.C.paper })
+	K.label(side, v.fact, 13, { TextColor3 = K.C.dim })
+	local now = v.per * lv
+	local nxt = v.per * math.min(lv + 1, AR.WS_MAX)
+	local kn = AR.WS_KEY_NAME[v.key] or v.key
+	if lv >= AR.WS_MAX then
+		K.label(side, string.format("<b>+%s de %s</b>  ·  nível máximo! ✨", pct(now), kn), 16, { TextColor3 = Color3.fromHex("#b8f0a0") })
+	else
+		K.label(side, string.format("Bônus de %s: <b>+%s</b>  ➜  <b><font color=\"#ffd76a\">+%s</font></b>", kn, pct(now), pct(nxt)), 16, { TextColor3 = K.C.paper })
+	end
+	-- trilha de níveis
+	local trail = K.frame(side, { Size = UDim2.new(1, 0, 0, 16), BackgroundTransparency = 1 })
+	for i = 1, AR.WS_MAX do
+		local d = K.new("Frame", { Position = UDim2.new((i - 1) / AR.WS_MAX, 2, 0, 2), Size = UDim2.new(1 / AR.WS_MAX, -4, 0, 12), BackgroundColor3 = i <= lv and K.C.gold or Color3.fromHex("#33382c") }, trail)
+		K.corner(d, 4)
+	end
+	local cost = G.wsCost(s, v.id)
+	local row = K.row(side, 8, 44)
+	if cost then
+		local err = G.wsCan(s, v.id)
+		local label = (lv == 0 and "🛠️ Montar" or "⬆️ Melhorar") .. string.format(" · %d 🔩 + %s 🪙", cost.parts, U.fmt(cost.gold))
+		local up = K.tag("btn:ws-up", K.button(row, label, "gold", function()
+			Panels.act("wsUp", { id = v.id })
+		end))
+		if err then
+			K.disable(up, err)
+		end
+	end
+	if lv > 0 then
+		local on = w.show == v.id
+		K.tag("btn:ws-show", K.button(row, on and "🚫 Tirar do desfile" or "🎖️ Desfilar na base", "ghost", function()
+			Panels.act("wsShow", { id = on and "" or v.id })
+		end))
+	end
+
+	-- os quatro veículos
+	local grid = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 84) })
+	K.new("UIGridLayout", { CellSize = UDim2.new(0.25, -8, 0, 84), CellPadding = UDim2.fromOffset(10, 0), SortOrder = Enum.SortOrder.LayoutOrder }, grid)
+	for i, x in AR.VEHICLES do
+		local l = G.wsLevel(s, x.id)
+		local open = G.castle(s) >= x.hq
+		local picked = x.id == v.id
+		local cell = K.new("TextButton", { BackgroundColor3 = picked and Color3.fromHex("#3a4030") or Color3.fromHex("#23271e"), Text = "", AutoButtonColor = true, LayoutOrder = i }, grid)
+		K.corner(cell, 10)
+		K.stroke(cell, picked and K.C.gold or K.C.khaki, picked and 2.5 or 1, picked and 0 or 0.5)
+		K.tag("btn:ws-pick-" .. x.id, cell)
+		K.new("TextLabel", { Position = UDim2.fromOffset(8, 4), Size = UDim2.fromOffset(44, 44), BackgroundTransparency = 1, Text = x.ic, TextSize = 30, TextTransparency = open and 0 or 0.5 }, cell)
+		K.new("TextLabel", { Position = UDim2.fromOffset(56, 8), Size = UDim2.new(1, -62, 0, 22), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 15, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = open and K.C.paper or K.C.dim, Text = x.name }, cell)
+		K.new("TextLabel", { Position = UDim2.fromOffset(56, 30), Size = UDim2.new(1, -62, 0, 18), BackgroundTransparency = 1, Font = K.BODY, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = K.C.khaki,
+			Text = open and string.format("+%s de %s", pct(x.per * l), AR.WS_KEY_NAME[x.key]) or ("🔒 QG " .. x.hq) }, cell)
+		local tb = K.new("Frame", { Position = UDim2.new(0, 10, 1, -26), Size = UDim2.new(1, -20, 0, 10), BackgroundColor3 = Color3.fromHex("#14170f") }, cell)
+		K.corner(tb, 5)
+		local fill = K.new("Frame", { Size = UDim2.new(l / AR.WS_MAX, 0, 1, 0), BackgroundColor3 = l >= AR.WS_MAX and Color3.fromHex("#b8f0a0") or K.C.gold }, tb)
+		K.corner(fill, 5)
+		K.new("TextLabel", { Position = UDim2.new(0, 10, 1, -16), Size = UDim2.new(1, -20, 0, 14), BackgroundTransparency = 1, Font = K.BODY, TextSize = 11, TextColor3 = K.C.dim, Text = "Nv " .. l .. "/" .. AR.WS_MAX }, cell)
+		if open and G.wsCan(s, x.id) == nil then
+			local dot = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.fromOffset(14, 14), BackgroundColor3 = K.C.red, ZIndex = 3 }, cell)
+			K.round(dot)
+			K.stroke(dot, K.C.paper, 1.5, 0)
+		end
+		cell.MouseButton1Click:Connect(function()
+			st.pick = x.id
+			Panels.refresh()
+		end)
+	end
+	K.label(c, string.format("A linha de montagem faz 1 Peça a cada %s e guarda até %d. Inimigos derrotados no mapa deixam Peças (%d%% de chance, %d a %d). Compra: até %d Peças por dia.",
+		U.fmtTime(AR.WS_RATE), AR.WS_CAP, math.floor(AR.WS_KILL_CHANCE * 100 + 0.5), AR.WS_KILL[1], AR.WS_KILL[2], AR.WS_BUY_DAY), 12, { TextColor3 = K.C.dim })
+end
+
+function M.open(id: string?)
+	Panels.open("ws", "Oficina de Blindados", M.panel)
+	if id and Panels.cur and Panels.cur.st then
+		Panels.cur.st.pick = id
+		Panels.refresh()
+	end
+end
+
+-- o blindado entra em cena girando, com faixa do nível
+function M.rollout(root: Instance?, id: string?, lv: number?, parked: boolean?)
+	local v = id and AR.VEHICLE_BY_ID[id]
+	if not root or not v or root:FindFirstChild("Oficina") then
+		return
+	end
+	local l = lv or 1
+	local ov = K.new("TextButton", { Name = "Oficina", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromHex("#07090c"), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, ZIndex = 80 }, root)
+	K.tween(ov, 0.25, { BackgroundTransparency = 0.25 })
+	local vpf = K.new("ViewportFrame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.47), Size = UDim2.fromOffset(520, 300), BackgroundColor3 = Color3.new(1, 1, 1), Ambient = Color3.fromHex("#a8a8a8"), LightColor = Color3.fromHex("#fff4dc"), LightDirection = Vector3.new(-1, -1.5, -1), ZIndex = 81 }, ov) :: ViewportFrame
+	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#3a4130"), Color3.fromHex("#14170f")) }, vpf)
+	K.corner(vpf, 14)
+	K.stroke(vpf, K.C.gold, 2.5, 0)
+	local wm = K.new("WorldModel", {}, vpf)
+	local mdl = Vehicles.build(wm, v.id, 1, l)
+	local len = Vehicles.len(v.id)
+	local cam = Instance.new("Camera")
+	cam.FieldOfView = 38
+	cam.Parent = vpf
+	vpf.CurrentCamera = cam
+	local d = len * 1.3 + 3
+	cam.CFrame = CFrame.lookAt(Vector3.new(d * 0.7, d * 0.42, d * 0.7), Vector3.new(0, 1.3, 0))
+	-- entra rodando pela esquerda, freia no centro e depois gira devagar (parked = já parado)
+	local t0 = os.clock() - (parked and 2 or 0)
+	local function place()
+		local t = os.clock() - t0
+		local z = math.max(0, 1 - t / 1.1)
+		mdl:PivotTo(CFrame.new(-z * z * len * 2.5, 0, 0) * CFrame.Angles(0, -math.pi / 2 + math.max(0, t - 1.1) * 0.6, 0))
+	end
+	place()
+	local conn
+	conn = RunService.RenderStepped:Connect(function()
+		if not mdl.Parent then
+			conn:Disconnect()
+			return
+		end
+		place()
+	end)
+	local title = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 18), Size = UDim2.new(1, 0, 0, 34), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 30, TextColor3 = Color3.fromHex("#ffd76a"), Text = l == 1 and "BLINDADO MONTADO!" or (l >= AR.WS_MAX and "NÍVEL MÁXIMO!" or "BLINDADO MELHORADO!"), ZIndex = 84 }, ov)
+	K.pop(title, 1.2, 0.35)
+	local name = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.86), Size = UDim2.fromOffset(560, 56), BackgroundColor3 = Color3.fromHex("#1d2117"), BackgroundTransparency = 0.1, Font = K.HEAD, TextSize = 26, TextColor3 = K.C.paper, RichText = true,
+		Text = string.format("%s  %s  <font color=\"#ffd76a\">%s</font>  +%s de %s", v.ic, v.name, stars(l), pct(v.per * l), AR.WS_KEY_NAME[v.key]), ZIndex = 84 }, ov)
+	K.corner(name, 10)
+	K.stroke(name, K.C.gold, 2.5, 0)
+	K.pop(name, 1.1, 0.35)
+	local closing = false
+	local function close()
+		if closing then
+			return
+		end
+		closing = true
+		K.tween(ov, 0.25, { BackgroundTransparency = 1 })
+		task.delay(0.25, function()
+			ov:Destroy()
+		end)
+	end
+	ov.MouseButton1Click:Connect(close)
+	task.delay(4.5, close)
+	return ov
+end
+
+return M
+]]></string>
+            </Properties>
+          </Item>
         </Item>
-        <Item class="ModuleScript" referent="103">
+        <Item class="ModuleScript" referent="107">
           <Properties>
             <string name="Name">Units</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — modelos 3D das tropas por tipo e nível (frente para +X, apoiados em y = 0)
@@ -33231,7 +33823,264 @@ return Units
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="104">
+        <Item class="ModuleScript" referent="108">
+          <Properties>
+            <string name="Name">Vehicles</string>
+            <string name="Source"><![CDATA[-- 7x Kingdom — blindados da Oficina em 3D (Jipe Willys MB, Mark V, T-34, M48 Patton).
+-- V.build(parent, id, k?, lv?) devolve um Model com frente para -Z e pivô no chão; k = escala.
+-- Com nível 10 o veículo ganha detalhes dourados (faixas e estrela de honra).
+local B = require(script.Parent:WaitForChild("Build3D"))
+local AR = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Armory"))
+
+local V = {}
+local M = Enum.Material
+local DARK = "#262624"
+local STEEL = "#4a4d4f"
+
+type Kit = any -- caixa, rampa, roda, cano, cilindro e disco já na escala do veículo
+
+local function kit(m: Model, k: number): Kit
+	local o = {} :: any
+	-- caixa apoiada em y (base), com giro opcional no eixo X (rx, em graus) para placas inclinadas
+	function o.box(sx: number, sy: number, sz: number, x: number, y: number, z: number, col: Color3 | string, mat: Enum.Material?, rx: number?)
+		local cf = CFrame.new(x * k, (y + sy / 2) * k, z * k)
+		if rx then
+			cf *= CFrame.Angles(math.rad(rx), 0, 0)
+		end
+		return B.part(m, Vector3.new(sx, sy, sz) * k, cf, col, mat or M.Metal)
+	end
+	-- rampa: aresta alta atrás; rot = 180 vira a rampa para trás
+	function o.wedge(sx: number, sy: number, sz: number, x: number, y: number, z: number, col: Color3 | string, rot: number?)
+		local cf = CFrame.new(x * k, (y + sy / 2) * k, z * k) * CFrame.Angles(0, math.rad(rot or 0), 0)
+		return B.part(m, Vector3.new(sx, sy, sz) * k, cf, col, M.Metal, Enum.PartType.Wedge)
+	end
+	-- roda com eixo ao longo de X (centro em y)
+	function o.wheel(d: number, w: number, x: number, y: number, z: number, col: (Color3 | string)?)
+		return B.cylH(m, d * k, w * k, CFrame.new(x * k, y * k, z * k), col or DARK, M.Metal)
+	end
+	-- cano ao longo de -Z começando em z (centro em y)
+	function o.barrel(d: number, len: number, x: number, y: number, z: number, col: Color3 | string)
+		return B.cylH(m, d * k, len * k, CFrame.new(x * k, y * k, (z - len / 2) * k) * CFrame.Angles(0, math.pi / 2, 0), col, M.Metal)
+	end
+	function o.cyl(d: number, h: number, x: number, y: number, z: number, col: Color3 | string, mat: Enum.Material?)
+		return B.cyl(m, d * k, h * k, x * k, y * k, z * k, col, mat or M.Metal)
+	end
+	-- disco de frente para -Z (faróis, estepe), centro em y
+	function o.disc(d: number, th: number, x: number, y: number, z: number, col: Color3 | string, mat: Enum.Material?)
+		return B.cylH(m, d * k, th * k, CFrame.new(x * k, y * k, z * k) * CFrame.Angles(0, math.pi / 2, 0), col, mat or M.Metal)
+	end
+	return o
+end
+
+-- esteira de um lado: faixa de cima, faixa de baixo, rodas e paralamas
+local function track(o: Kit, x: number, len: number, wheels: number, d: number, col: string, z0: number?)
+	local zc = z0 or 0
+	o.box(0.9, 0.35, len, x, 0, zc, DARK)
+	o.box(0.9, 0.3, len - 0.6, x, d + 0.05, zc, DARK)
+	local step = (len - d) / math.max(1, wheels - 1)
+	for i = 0, wheels - 1 do
+		o.wheel(d, 0.7, x, d / 2 + 0.08, zc - (len - d) / 2 + i * step, col)
+		o.wheel(d * 0.45, 0.74, x, d / 2 + 0.08, zc - (len - d) / 2 + i * step, "#3a3a36")
+	end
+	o.wheel(d * 0.8, 0.8, x, d * 0.55, zc - len / 2 + 0.15, DARK)
+	o.wheel(d * 0.8, 0.8, x, d * 0.55, zc + len / 2 - 0.15, DARK)
+end
+
+local function gold(o: Kit, y: number, w: number, z: number)
+	o.box(w + 0.04, 0.12, 0.3, 0, y, z, "#e9b949", M.Neon)
+end
+
+local BUILD: { [string]: (Model, Kit, string, number) -> () } = {}
+
+-- Jipe Willys MB: capô baixo, para-brisa rebatível, estepe atrás, antena
+BUILD.willys = function(_m: Model, o: Kit, col: any, lv: number)
+	o.box(2.3, 0.7, 4.2, 0, 0.75, 0, col)
+	o.box(2.1, 0.55, 1.6, 0, 1.45, -1.2, col)
+	o.box(1.5, 0.5, 0.12, 0, 1.15, -2.12, "#2f3428")
+	for i = -3, 3 do
+		o.box(0.07, 0.42, 0.06, i * 0.18, 1.2, -2.2, "#1f221c")
+	end
+	o.disc(0.32, 0.08, -0.62, 1.65, -2.2, "#f4f0d8", M.Neon)
+	o.disc(0.32, 0.08, 0.62, 1.65, -2.2, "#f4f0d8", M.Neon)
+	-- para-lamas
+	for _, sx in { -1, 1 } do
+		o.box(0.55, 0.12, 1.3, sx * 1.05, 1.55, -1.3, col)
+		o.box(0.55, 0.12, 1.1, sx * 1.05, 1.55, 1.4, col)
+	end
+	-- estrela branca de identificação no capô
+	o.box(0.5, 0.03, 0.5, 0, 2.0, -1.2, "#f2f2ea", M.SmoothPlastic)
+	-- para-brisa
+	o.box(2.1, 0.9, 0.08, 0, 2.0, -0.35, "#3a3f32")
+	o.box(1.8, 0.7, 0.04, 0, 2.08, -0.36, "#9fb6c4", M.Glass)
+	-- bancos e volante
+	o.box(0.8, 0.5, 0.7, -0.5, 1.45, 0.4, "#3b3326", M.Fabric)
+	o.box(0.8, 0.5, 0.7, 0.5, 1.45, 0.4, "#3b3326", M.Fabric)
+	o.box(0.8, 0.8, 0.15, -0.5, 1.45, 0.8, "#3b3326", M.Fabric)
+	o.box(0.8, 0.8, 0.15, 0.5, 1.45, 0.8, "#3b3326", M.Fabric)
+	o.disc(0.5, 0.06, -0.5, 2.15, -0.1, "#1e1e1e")
+	o.box(2.0, 0.5, 1.0, 0, 1.45, 1.5, "#4a4a3a", M.Fabric)
+	-- estepe e galão atrás
+	o.disc(1.05, 0.35, 0, 1.4, 2.28, DARK)
+	o.disc(0.5, 0.38, 0, 1.4, 2.28, "#5a5e48")
+	o.box(0.45, 0.6, 0.3, 0.8, 1.0, 2.2, "#3f4a2e")
+	o.box(0.45, 0.6, 0.3, -0.8, 1.0, 2.2, "#3f4a2e")
+	-- rodas
+	for _, w in { { 1.15, -1.35 }, { -1.15, -1.35 }, { 1.15, 1.4 }, { -1.15, 1.4 } } do
+		o.wheel(1.1, 0.45, w[1], 0.55, w[2])
+		o.wheel(0.5, 0.48, w[1], 0.55, w[2], "#5a5e48")
+	end
+	-- antena
+	o.cyl(0.05, 2.6, -1.0, 1.4, 1.9, "#2a2a2a")
+	if lv >= AR.WS_MAX then
+		gold(o, 1.42, 2.3, 0)
+	end
+end
+
+-- Mark V: casco losango com a esteira contornando tudo, canhões nas laterais e cabine no alto
+BUILD.markv = function(_m: Model, o: Kit, col: any, lv: number)
+	for _, sx in { -1.45, 1.45 } do
+		-- lateral losango: corpo, rampa da frente subindo e traseira
+		o.box(0.8, 2.6, 5.4, sx, 0.2, 0.2, col)
+		o.wedge(0.8, 1.6, 2.2, sx, 1.2, -3.5, col)
+		o.wedge(0.8, 1.4, 1.2, sx, 0.2, -3.1, col, 180)
+		o.box(0.82, 0.25, 7.6, sx, 2.8, -0.8, DARK)
+		o.box(0.82, 0.25, 6.4, sx, 0.0, 0.0, DARK)
+		for i = 0, 15 do
+			o.box(0.86, 0.12, 0.1, sx, 2.94, -4.4 + i * 0.47, "#3a3a36")
+		end
+		for i = 0, 5 do
+			o.wheel(0.3, 0.84, sx, 1.3, -2.2 + i * 0.9, "#7a6a4a")
+		end
+		-- casamata lateral com canhão de 6 libras
+		local side = sx > 0 and 1 or -1
+		o.box(0.8, 1.2, 1.6, sx + side * 0.75, 1.1, -0.4, col)
+		o.wedge(0.8, 0.45, 1.6, sx + side * 0.75, 2.3, -0.4, col, side * 90)
+		o.wheel(0.22, 1.4, sx + side * 1.75, 1.7, -0.4, STEEL)
+	end
+	-- casco entre as esteiras
+	o.box(2.1, 2.0, 5.2, 0, 0.6, 0.3, col)
+	-- cabine do condutor na frente e torre de observação
+	o.box(1.9, 0.9, 1.3, 0, 2.6, -1.9, col)
+	for i = -1, 1 do
+		o.box(0.3, 0.12, 0.05, i * 0.5, 3.1, -2.56, "#14140f")
+	end
+	o.box(1.4, 0.7, 1.2, 0, 2.6, 1.5, col)
+	-- trilhos e viga de desatolar no teto
+	o.box(0.15, 0.25, 6.2, -0.9, 2.6, -0.2, "#3a3a36")
+	o.box(0.15, 0.25, 6.2, 0.9, 2.6, -0.2, "#3a3a36")
+	o.wheel(0.45, 2.8, 0, 3.1, 2.6, "#6a4a2a")
+	-- escapamento
+	o.cyl(0.25, 0.9, 0.6, 2.6, 2.3, "#3a332c")
+	if lv >= AR.WS_MAX then
+		gold(o, 2.62, 2.05, 0.4)
+	end
+end
+
+-- T-34: placa frontal inclinada, torre baixa, cinco rodas grandes, tambores de combustível
+BUILD.t34 = function(_m: Model, o: Kit, col: any, lv: number)
+	track(o, -1.45, 6.8, 5, 1.25, "#45503a")
+	track(o, 1.45, 6.8, 5, 1.25, "#45503a")
+	o.box(2.0, 1.0, 6.0, 0, 0.5, 0.2, col)
+	o.box(3.6, 0.7, 4.4, 0, 1.45, 0.7, col)
+	o.wedge(3.6, 0.7, 1.9, 0, 1.45, -2.45, col)
+	o.wedge(3.6, 0.6, 1.1, 0, 1.45, 3.45, col, 180)
+	o.box(3.6, 0.2, 7.4, 0, 1.35, 0, col)
+	-- escotilha do motorista e metralhadora frontal
+	o.box(0.7, 0.12, 0.5, -0.8, 1.7, -2.3, STEEL, nil, -18)
+	o.barrel(0.12, 0.5, 0.8, 1.75, -2.6, DARK)
+	-- torre
+	o.box(2.5, 0.85, 2.6, 0, 2.15, -0.1, col)
+	o.wedge(2.5, 0.85, 0.9, 0, 2.15, -1.85, col)
+	o.box(2.1, 0.25, 2.2, 0, 3.0, 0.05, col)
+	o.box(0.9, 0.6, 0.5, 0, 2.3, -2.3, col)
+	o.barrel(0.28, 4.2, 0, 2.6, -2.5, STEEL)
+	o.barrel(0.36, 0.5, 0, 2.6, -2.5, STEEL)
+	-- escotilhas e alças
+	o.cyl(0.9, 0.15, -0.4, 3.25, 0.3, STEEL)
+	o.cyl(0.9, 0.15, 0.5, 3.25, 0.3, STEEL)
+	for _, sx in { -1.27, 1.27 } do
+		o.box(0.06, 0.06, 1.4, sx, 2.7, -0.1, "#2f2f2f")
+	end
+	-- tambores de combustível laterais e caixa de ferramentas
+	for _, sx in { -1.55, 1.55 } do
+		o.barrel(0.6, 1.2, sx, 1.95, 3.0, "#3e4a32")
+	end
+	o.box(1.0, 0.4, 0.5, -1.2, 1.55, -1.0, "#3d4630")
+	-- número branco na torre
+	o.box(0.04, 0.42, 0.7, 1.27, 2.35, 0.3, "#f2f2ea", M.SmoothPlastic)
+	o.box(0.04, 0.42, 0.7, -1.27, 2.35, 0.3, "#f2f2ea", M.SmoothPlastic)
+	if lv >= AR.WS_MAX then
+		gold(o, 2.95, 2.55, -0.1)
+	end
+end
+
+-- M48 Patton: casco largo, torre arredondada, cano com evacuador, holofote e cúpula do comandante
+BUILD.m48 = function(_m: Model, o: Kit, col: any, lv: number)
+	track(o, -1.6, 7.0, 6, 1.0, "#4f5640")
+	track(o, 1.6, 7.0, 6, 1.0, "#4f5640")
+	for _, sx in { -1.6, 1.6 } do
+		for i = 0, 2 do
+			o.wheel(0.32, 0.5, sx, 1.08, -1.8 + i * 1.8, DARK)
+		end
+		-- para-lamas com caixas de equipamento
+		o.box(1.1, 0.1, 7.4, sx * 1.05, 1.3, 0, col)
+		o.box(0.8, 0.5, 1.4, sx * 1.15, 1.4, 1.6, "#4a5236")
+	end
+	o.box(2.4, 1.0, 6.2, 0, 0.45, 0, col)
+	o.box(3.4, 0.6, 4.6, 0, 1.4, 0.5, col)
+	o.wedge(3.4, 0.6, 1.7, 0, 1.4, -2.65, col)
+	o.box(3.4, 0.5, 1.2, 0, 1.4, 3.3, col)
+	-- grade do motor
+	for i = 0, 6 do
+		o.box(2.6, 0.06, 0.12, 0, 2.0, 1.5 + i * 0.3, "#2c2f26")
+	end
+	-- torre arredondada (cilindros empilhados) e frente em bico
+	o.cyl(3.0, 0.75, 0, 2.0, 0.0, col)
+	o.cyl(2.5, 0.35, 0, 2.75, 0.0, col)
+	o.wedge(2.2, 0.75, 1.2, 0, 2.0, -1.75, col)
+	o.box(2.0, 0.6, 0.7, 0, 2.0, 1.6, col)
+	-- mantelete, cano e evacuador de fumaça
+	o.box(1.1, 0.7, 0.4, 0, 2.05, -2.45, STEEL)
+	o.barrel(0.26, 4.6, 0, 2.4, -2.6, STEEL)
+	o.barrel(0.42, 0.7, 0, 2.4, -4.3, STEEL)
+	o.barrel(0.34, 0.35, 0, 2.4, -7.1, STEEL)
+	-- holofote acima do canhão
+	o.box(0.8, 0.7, 0.6, 0, 2.95, -2.2, "#3a3f32")
+	o.disc(0.55, 0.05, 0, 3.3, -2.52, "#f4f0d8", M.Neon)
+	-- cúpula do comandante com metralhadora
+	o.cyl(0.9, 0.45, 0.55, 3.1, 0.4, col)
+	o.barrel(0.1, 0.9, 0.55, 3.35, -0.05, DARK)
+	o.cyl(0.7, 0.15, -0.6, 3.1, 0.5, STEEL)
+	o.cyl(0.05, 2.2, -0.9, 3.1, 1.1, "#2a2a2a")
+	if lv >= AR.WS_MAX then
+		gold(o, 2.76, 2.55, 0)
+	end
+end
+
+function V.build(parent: Instance, id: string, k: number?, lv: number?): Model
+	local m = Instance.new("Model")
+	m.Name = "Blindado_" .. id
+	B.root(m)
+	local v = AR.VEHICLE_BY_ID[id]
+	local col = Color3.fromHex(v and v.color or "#56603e")
+	local fn = BUILD[id]
+	if fn then
+		fn(m, kit(m, k or 1), col :: any, lv or 1)
+	end
+	m.Parent = parent
+	return m
+end
+
+-- tamanho aproximado (comprimento) para enquadrar a câmera
+function V.len(id: string): number
+	return ({ willys = 4.6, markv = 8.4, t34 = 7.6, m48 = 9.5 })[id] or 7
+end
+
+return V
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="109">
           <Properties>
             <string name="Name">Weather</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — clima (só visual, no cliente): céu limpo, nublado, chuva com relâmpagos ou neve.
@@ -33489,7 +34338,7 @@ return Weather
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="105">
+        <Item class="ModuleScript" referent="110">
           <Properties>
             <string name="Name">World</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — mapa-múndi 3D (Capital Central, 4 Fortes, nações rivais, recursos, inimigos e marchas)
@@ -35149,7 +35998,7 @@ return World
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="106">
+        <Item class="ModuleScript" referent="111">
           <Properties>
             <string name="Name">WorldDecor</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — cenário vivo do mapa-múndi: bosques, plantações com fardos de feno, cercas vivas,
@@ -35552,7 +36401,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="107">
+        <Item class="ModuleScript" referent="112">
           <Properties>
             <string name="Name">WorldDig</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Caça ao Tesouro no mapa-múndi: o X vermelho do esconderijo com o facho de luz na cor
@@ -35820,7 +36669,7 @@ end
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="108">
+  <Item class="Workspace" referent="113">
     <Properties>
       <string name="Name">Workspace</string>
       <float name="Gravity">196.2</float>

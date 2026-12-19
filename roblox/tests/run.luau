@@ -2,6 +2,7 @@
 --   luau roblox/tests/run.luau
 local G = require("../src/shared/Game")
 local Data = G.Data
+local AR = G.Armory
 local P = G.Products
 
 local T = 1_000_000_000
@@ -2978,6 +2979,59 @@ do
 	ok(hub and hub.open, "Antiaérea na Central de Atividades")
 end
 
+-- Oficina de Blindados
+do
+	local fs = G.newState("Mecânica", 7902)
+	G.tick(fs)
+	ok(act(fs, "wsUp", { id = "willys" }) ~= nil and G.wsParts(fs) == 0, "oficina trancada antes do QG")
+	fs.b.hq.lvl = AR.WS_HQ
+	ok(G.wsParts(fs) == AR.WS_START and G.wsLine(fs) == 0, "presente inicial de Peças ao abrir")
+	ok(act(fs, "wsCollect") ~= nil, "linha vazia não coleta")
+	ok(act(fs, "wsUp", { id = "markv" }) ~= nil, "Mark V ainda trancado no QG " .. AR.WS_HQ)
+	ok(act(fs, "wsUp", { id = "tiger" }) ~= nil and act(fs, "wsUp", { id = 5 }) ~= nil, "veículo inválido recusa")
+	fs.res.gold = 10 ^ 7
+	local atk0, march0 = G.terr(fs, "atk"), G.terr(fs, "march")
+	local e = act(fs, "wsUp", { id = "willys" })
+	ok(e == nil and G.wsLevel(fs, "willys") == 1 and G.wsParts(fs) == AR.WS_START - AR.WS_PARTS[1], "monta o jipe (" .. tostring(e) .. ")")
+	ok(math.abs(G.terr(fs, "march") - march0 - AR.VEHICLE_BY_ID.willys.per) < 1e-9 and G.terr(fs, "atk") == atk0, "bônus de marcha entra no exército")
+	ok(fs.ws.show == "willys" and fs.stats.ws == 1, "primeiro veículo vai desfilar")
+	ok(act(fs, "wsUp", { id = "willys" }) ~= nil, "sem Peças não melhora")
+	adv(AR.WS_RATE * 3 + 10)
+	ok(G.wsLine(fs) == 3, "linha fabrica uma Peça por hora")
+	local e2, r2 = act(fs, "wsCollect")
+	ok(e2 == nil and r2.n == 3 and G.wsLine(fs) == 0 and G.wsNext(fs) > AR.WS_RATE - 20, "coleta e mantém o relógio da linha")
+	adv(AR.WS_RATE * 50)
+	ok(G.wsLine(fs) == AR.WS_CAP, "linha para quando enche")
+	act(fs, "wsCollect")
+	ok(G.wsLine(fs) == 0 and G.wsNext(fs) == AR.WS_RATE, "linha cheia recomeça do zero")
+	fs.gems = 1000
+	ok(act(fs, "wsBuy", { n = AR.WS_BUY_DAY + 1 }) ~= nil, "não compra acima do limite do dia")
+	local p0 = G.wsParts(fs)
+	ok(act(fs, "wsBuy", { n = 5 }) == nil and G.wsParts(fs) == p0 + 5 and fs.gems == 1000 - 5 * AR.WS_GEMS, "compra Peças com diamantes")
+	ok(act(fs, "wsBuy", { n = AR.WS_BUY_DAY }) ~= nil, "limite diário conta o que já comprou")
+	fs.gems = 0
+	ok(act(fs, "wsBuy", { n = 1 }) ~= nil, "sem diamantes não compra")
+	ok(act(fs, "wsShow", { id = "t34" }) ~= nil and act(fs, "wsShow", { id = "xx" }) ~= nil, "só desfila veículo montado")
+	ok(act(fs, "wsShow", { id = "" }) == nil and fs.ws.show == "", "pode tirar o veículo do desfile")
+	fs.b.hq.lvl = 15
+	fs.ws.parts = 10 ^ 4
+	for _ = 1, AR.WS_MAX + 2 do
+		act(fs, "wsUp", { id = "t34" })
+	end
+	ok(G.wsLevel(fs, "t34") == AR.WS_MAX and G.wsCost(fs, "t34") == nil, "para no nível máximo")
+	ok(math.abs(G.wsBonus(fs, "atk") - AR.VEHICLE_BY_ID.t34.per * AR.WS_MAX) < 1e-9, "bônus de ataque do T-34 no máximo")
+	fs.ws.lv.m48 = 99
+	ok(G.wsLevel(fs, "m48") == AR.WS_MAX and math.abs(G.wsBonus(fs, "hp") - AR.VEHICLE_BY_ID.m48.per * AR.WS_MAX) < 1e-9, "nível corrompido fica preso no máximo")
+	ok(jsonSafe(G.saveCopy(fs), "s"), "oficina grava no DataStore")
+	local hub
+	for _, h in G.activities(fs) do
+		if h.id == "ws" then
+			hub = h
+		end
+	end
+	ok(hub and hub.open and hub.ready, "Oficina na Central de Atividades")
+end
+
 -- Telégrafo Morse
 do
 	local realNow = G.now
@@ -3016,7 +3070,7 @@ do
 end
 -- avisos de recursos novos por nível do QG
 do
-	local hqs = { range = Data.RANGE_HQ, morse = Data.MORSE_HQ, airdrop = Data.AIRDROP_HQ, boss = Data.BOSS_HQ, villages = Data.VIL_HQ, parade = Data.PARADE_HQ, convoy = Data.CONVOY_HQ, chron = Data.CHRON_HQ, bonds = Data.BOND_HQ, air = Data.AIR_HQ, alliance = Data.ASSIST_HQ, reinf = Data.REINF_HQ, flags = Data.FLAG_HQ, treasure = Data.DIG_HQ, nwar = Data.NW_HQ, forge = Data.FORGE_HQ, monu = Data.MONU_HQ, flak = Data.FLAK_HQ }
+	local hqs = { range = Data.RANGE_HQ, morse = Data.MORSE_HQ, airdrop = Data.AIRDROP_HQ, boss = Data.BOSS_HQ, villages = Data.VIL_HQ, parade = Data.PARADE_HQ, convoy = Data.CONVOY_HQ, chron = Data.CHRON_HQ, bonds = Data.BOND_HQ, air = Data.AIR_HQ, alliance = Data.ASSIST_HQ, reinf = Data.REINF_HQ, flags = Data.FLAG_HQ, treasure = Data.DIG_HQ, nwar = Data.NW_HQ, forge = Data.FORGE_HQ, monu = Data.MONU_HQ, flak = Data.FLAK_HQ, ws = AR.WS_HQ }
 	local good = true
 	for _, u in Data.UNLOCKS do
 		local want = hqs[u.tab or u.go]
