@@ -23,6 +23,7 @@ local missionDot, mailDot
 local eventIcon, eventTime, eventDot
 local wheelDot
 local passDot
+local arenaDot
 local toastsFrame, alertFrame, alertText, worldHud, coordsLabel
 local avatarId = ""
 
@@ -184,8 +185,8 @@ function H.init()
 	K.tag("quest", questBox)
 
 	-- atalhos laterais
-	-- duas fileiras de 6, alinhadas à direita (cabe em celular deitado)
-	local side = K.new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 106), Size = UDim2.fromOffset(6 * 58 + 5 * 4, 2 * 62 + 4), BackgroundTransparency = 1 }, root)
+	-- duas fileiras de 7, alinhadas à direita (cabe em celular deitado)
+	local side = K.new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 106), Size = UDim2.fromOffset(7 * 58 + 6 * 4, 2 * 62 + 4), BackgroundTransparency = 1 }, root)
 	local sg = K.grid(side, 58, 62, 4)
 	sg.HorizontalAlignment = Enum.HorizontalAlignment.Right
 	local shopB = sideButton(side, "💎", "Loja", "#2f5f7a", function()
@@ -209,6 +210,11 @@ function H.init()
 		fire("campaign")
 	end)
 	K.tag("side:camp", cb)
+	local arB, _, _, ad = sideButton(side, "🏟️", "Arena", "#7a3b5a", function()
+		fire("arena")
+	end)
+	arenaDot = ad
+	K.tag("side:arena", arB)
 	local _, _, _, ld = sideButton(side, "📅", "Login", nil, function()
 		fire("login")
 	end)
@@ -699,6 +705,11 @@ function H.update(s)
 	missionDot.Visible = G.dailyReady(s) + G.achReady(s) + G.quizReady(s) > 0
 	wheelDot.Visible = G.wheelReady(s) > 0
 	passDot.Visible = G.passReady(s) > 0 or G.cardReady(s)
+	if s.arena then
+		local ar = s.arena
+		local today = G.dayNum() ~= ar.day
+		arenaDot.Visible = G.castle(s) >= 3 and (ar.pending ~= nil or today or ar.tickets > 0 or ar.week ~= G.arenaWeek())
+	end
 	mailDot.Visible = G.mailUnread(s) > 0
 	if s.event then
 		eventIcon.Text = G.event(s).icon

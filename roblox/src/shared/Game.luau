@@ -138,7 +138,7 @@ function G.migrate(s)
 	s.settings = s.settings or { sound = true, music = true, tutorial = true, daynight = true }
 	s.storySeen = s.storySeen or 0
 	local st = s.stats or {}
-	for _, k in { "collected", "trained", "kills", "gathers", "pvpWins", "bossKills", "built", "gathered", "forts", "camp" } do
+	for _, k in { "collected", "trained", "kills", "gathers", "pvpWins", "bossKills", "built", "gathered", "forts", "camp", "arena" } do
 		st[k] = st[k] or 0
 	end
 	s.stats = st
@@ -174,6 +174,7 @@ function G.migrate(s)
 	s.card = s.card or { last = -1, got = -1 }
 	s.decor = s.decor or { own = {}, spots = {} }
 	s.merchant = s.merchant or { day = -1, ref = 0, bought = {} }
+	s.arena = s.arena or { week = -1, pts = Data.ARENA_START, best = Data.ARENA_START, wins = 0, losses = 0, day = -1, tickets = Data.ARENA_TICKETS, bought = 0, seed = 0, oppSeed = -1, opp = {}, log = {} }
 	s.intel = s.intel or {}
 	if not s.mail then
 		s.mail = {}
@@ -2924,6 +2925,182 @@ A.claimVipChest = function(s)
 	s.vip.chestDay = G.dayNum()
 	return nil, { rew = rew }
 end
+-- ======================================================================
+-- Arena de Guerra: 3 adversários gerados perto dos seus pontos; temporada semanal com prêmio por liga
+-- ======================================================================
+function G.arenaWeek(t: number?): number
+	return math.floor(((t or G.now()) - 3 * 86400) / 604800) -- semana começa na segunda 00:00 UTC
+end
+function G.arenaLeft(): number
+	local w = G.arenaWeek()
+	return (w + 1) * 604800 + 3 * 86400 - G.now()
+end
+-- vira o dia (lutas grátis) e a semana (prêmio da liga, pontos voltam pela metade)
+function G.arenaCheck(s)
+	local ar = s.arena
+	local d = G.dayNum()
+	if ar.day ~= d then
+		ar.day = d
+		ar.tickets = Data.ARENA_TICKETS
+		ar.bought = 0
+	end
+	local w = G.arenaWeek()
+	if ar.week ~= w then
+		if ar.week >= 0 and (ar.wins + ar.losses) > 0 then
+			ar.pending = Data.league(ar.best)
+		end
+		ar.week = w
+		ar.pts = math.max(Data.ARENA_START, math.floor(Data.ARENA_START + (ar.pts - Data.ARENA_START) * 0.5))
+		ar.best = ar.pts
+		ar.wins, ar.losses = 0, 0
+		ar.log = {}
+	end
+	return ar
+end
+local function bestHero(s)
+	local best
+	for _, hd in s.heroes do
+		if not best or G.leadership(s, hd) > G.leadership(s, best) then
+			best = hd
+		end
+	end
+	return best
+end
+-- gera (e guarda) os 3 adversários da rodada atual
+function G.arenaOpps(s)
+	local ar = G.arenaCheck(s)
+	if ar.oppSeed == ar.seed and #ar.opp == 3 then
+		return ar.opp
+	end
+	local rnd = U.rng(ar.seed * 15485863 + (s.uid or 0) % 1000003 + ar.week * 101 + 7)
+	local hd = bestHero(s)
+	local base = hd and G.campArmy(s, hd) or { inf1 = 200, art1 = 150, tnk1 = 150 }
+	local lvl = hd and hd.lvl or 1
+	local stars = hd and hd.stars or 0
+	local pool = {}
+	for _, h in Data.HEROES do
+		if h.id ~= "lawrence" then
+			table.insert(pool, h.id)
+		end
+	end
+	local out = {}
+	for i, df in Data.ARENA_DIFF do
+		local pts = math.max(0, ar.pts + math.floor((i - 2) * 60 + (rnd() - 0.5) * 80))
+		local mult = df.mult * (0.96 + rnd() * 0.08)
+		local troops = {}
+		-- mistura diferente da sua: o adversário puxa um tipo de tropa
+		local fav = Data.TROOP_TYPES[1 + math.floor(rnd() * #Data.TROOP_TYPES)]
+		for k, n in base do
+			local f = Data.troopType(k) == fav and 1.35 or 0.82
+			troops[k] = math.max(1, math.floor(n * mult * f))
+		end
+		local rank = Data.ARENA_RANKS[math.clamp(Data.league(pts) + math.floor(rnd() * 2), 1, #Data.ARENA_RANKS)]
+		table.insert(out, {
+			name = rank .. " " .. Data.ARENA_NAMES[1 + math.floor(rnd() * #Data.ARENA_NAMES)],
+			tag = Data.ARENA_TAGS[1 + math.floor(rnd() * #Data.ARENA_TAGS)],
+			hero = pool[1 + math.floor(rnd() * #pool)],
+			lvl = math.max(1, lvl + (i - 2) * 2 + math.floor(rnd() * 3) - 1),
+			stars = math.clamp(stars + (i == 3 and 1 or 0) - (i == 1 and 1 or 0), 0, 5),
+			pts = pts, diff = i, troops = troops,
+		})
+	end
+	ar.opp = out
+	ar.oppSeed = ar.seed
+	return out
+end
+function G.arenaPower(o): number
+	local p = 0
+	for k, n in o.troops do
+		p += n * (Data.troopDef(k).power or 1)
+	end
+	return math.floor(p + o.lvl * 120 + o.stars * 900)
+end
+A.arenaFight = function(s, a)
+	if not isInt(a.i, 1, 3) or not isStr(a.hero) then
+		return "Inválido"
+	end
+	local hd = G.heroData(s, a.hero)
+	if not hd then
+		return "Escolha um comandante"
+	end
+	local ar = G.arenaCheck(s)
+	if ar.tickets <= 0 then
+		return "Sem lutas hoje: compre mais ou volte amanhã"
+	end
+	local o = G.arenaOpps(s)[a.i]
+	ar.tickets -= 1
+	local r = G.battle({ troops = G.campArmy(s, hd), hero = hd, mods = battleMods(s) }, { troops = o.troops, hero = { id = o.hero, lvl = o.lvl, stars = o.stars, talents = {}, gear = {} }, mods = battleMods(s) })
+	local df = Data.ARENA_DIFF[o.diff]
+	local delta
+	if r.win then
+		delta = df.win + math.clamp(math.floor((o.pts - ar.pts) / 20), -5, 10)
+		ar.wins += 1
+	else
+		delta = -df.lose
+		ar.losses += 1
+	end
+	local before = Data.league(ar.pts)
+	ar.pts = math.max(0, ar.pts + delta)
+	ar.best = math.max(ar.best, ar.pts)
+	local out = { win = r.win, rounds = r.rounds, log = r.log, tl = r.tl, mix = r.mix, foeHero = o.hero, foe = o.name, delta = delta, pts = ar.pts, rewards = {} }
+	if r.win then
+		local rew = { gold = 250 * (G.castle(s) + 2) * o.diff }
+		G.give(s, rew)
+		out.rewards = rew
+		out.xp = 200 * (G.castle(s) + 1) * o.diff
+		G.addXp(s, hd, out.xp)
+	else
+		G.addXp(s, hd, 60 * (G.castle(s) + 1))
+	end
+	local after = Data.league(ar.pts)
+	if after > before then
+		out.promoted = after
+		emit(s, "Arena: você subiu para a Liga " .. Data.LEAGUES[after].name .. "!", "good", "Liga " .. Data.LEAGUES[after].name)
+	else
+		emit(s, string.format("Arena: %s contra %s (%+d pontos)", r.win and "vitória" or "derrota", o.name, delta), r.win and "good" or "bad")
+	end
+	table.insert(ar.log, 1, { foe = o.name, win = r.win, d = delta, at = G.now() })
+	while #ar.log > 8 do
+		table.remove(ar.log)
+	end
+	ar.seed += 1 -- adversários novos depois de cada luta
+	s.stats.arena += 1
+	return nil, out
+end
+A.arenaRefresh = function(s, _a)
+	local ar = G.arenaCheck(s)
+	if s.gems < Data.ARENA_REFRESH_GEMS then
+		return "Diamantes insuficientes"
+	end
+	s.gems -= Data.ARENA_REFRESH_GEMS
+	ar.seed += 1
+	return nil
+end
+A.arenaBuy = function(s, _a)
+	local ar = G.arenaCheck(s)
+	if ar.bought >= Data.ARENA_BUY_MAX then
+		return "Limite de lutas extras de hoje"
+	end
+	if s.gems < Data.ARENA_BUY_GEMS then
+		return "Diamantes insuficientes"
+	end
+	s.gems -= Data.ARENA_BUY_GEMS
+	ar.bought += 1
+	ar.tickets += 1
+	return nil
+end
+A.arenaClaim = function(s, _a)
+	local ar = G.arenaCheck(s)
+	local li = ar.pending
+	if not li or not Data.LEAGUES[li] then
+		return "Nada para resgatar"
+	end
+	ar.pending = nil
+	local rew = Data.LEAGUES[li].season
+	G.give(s, rew)
+	emit(s, "Prêmio da temporada da Arena: Liga " .. Data.LEAGUES[li].name, "good")
+	return nil, { rew = rew }
+end
 A.campaign = function(s, a)
 	if not isInt(a.path, 1, 10) or not isInt(a.stage, 1, 20) or not isStr(a.hero) then
 		return "Inválido"
@@ -3426,7 +3603,7 @@ A.readReports = function(s)
 end
 
 -- Executa uma ação. Retorna (erro, resultado).
-local TRACK = { collect = "collect", collectAll = "collect", build = "build", train = "train", promote = "train", research = "research", recruit = "recruit", speedItem = "speed", speedGems = "speed", askHelp = "help", campaign = "camp", heal = "heal" }
+local TRACK = { collect = "collect", collectAll = "collect", build = "build", train = "train", promote = "train", research = "research", recruit = "recruit", speedItem = "speed", speedGems = "speed", askHelp = "help", campaign = "camp", arenaFight = "camp", heal = "heal" }
 function G.act(s, name: string, args)
 	local f = type(name) == "string" and A[name]
 	if not f then

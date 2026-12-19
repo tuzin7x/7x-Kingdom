@@ -200,6 +200,9 @@ end
 Hud.handlers.shop = function(tab)
 	openShop(tab)
 end
+Hud.handlers.arena = function()
+	Panels.open("arena", "Arena de Guerra", Panels.arenaPanel)
+end
 Hud.handlers.campaign = function()
 	Panels.open("campaign", "Campanha", Panels.campaignPanel)
 end

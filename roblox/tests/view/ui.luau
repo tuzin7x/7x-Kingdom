@@ -181,7 +181,7 @@ local H = Hud.handlers
 local function clean(banners: boolean)
 	Panels.close()
 	for _, d in Hud.root:GetDescendants() do
-		if (banners and d.Name == "Banner") or (rawget(d, "_c") == "TextLabel" and d.ZIndex == 51) then
+		if d.Name == "Intro" or (banners and d.Name == "Banner") or (rawget(d, "_c") == "TextLabel" and d.ZIndex == 51) then
 			d:Destroy()
 		end
 	end
@@ -216,6 +216,25 @@ local screens = {
 		s.b.tankfactory = s.b.tankfactory or { lvl = 0, acc = 0, at = G.now() }
 		s.b.tankfactory.lvl = math.max(s.b.tankfactory.lvl, 5)
 		Panels.open("train", "Treinar", Panels.trainPanel, "tnk")
+	end },
+	{ "arena", function()
+		s.gems = 400
+		G.arenaCheck(s)
+		s.arena.pts, s.arena.best, s.arena.wins, s.arena.losses, s.arena.tickets = 1312, 1340, 6, 2, 3
+		s.arena.pending = 2
+		push()
+		Panels.open("arena", "Arena de Guerra", Panels.arenaPanel)
+	end },
+	{ "arena_lutas", function()
+		push()
+		Panels.open("arena", "Arena de Guerra", Panels.arenaPanel)
+		Panels.cur.st.result = { win = true, foe = "Major Trovão", rounds = 9, delta = 34, rewards = { gold = 2750 }, xp = 4000 }
+		Panels.refresh()
+		for _, d in Hud.root:GetDescendants() do
+			if rawget(d, "_c") == "ScrollingFrame" and d.Parent and d.Parent.Name == "Sheet" then
+				d.CanvasPosition = Vector2.new(0, 330)
+			end
+		end
 	end },
 	{ "mercador", function()
 		s.res.gold = 6000

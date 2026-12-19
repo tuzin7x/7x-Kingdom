@@ -895,6 +895,55 @@ do
 	ok(sum.gems == 3 and sum.items.token == 1, "soma de recompensas")
 end
 
+-- Arena de Guerra
+do
+	local st = G.newState("Arena", 4242)
+	local ar = G.arenaCheck(st)
+	ok(ar.tickets == Data.ARENA_TICKETS and ar.pts == Data.ARENA_START, "arena começa com 5 lutas e 1000 pontos")
+	local opp = G.arenaOpps(st)
+	ok(#opp == 3 and opp[1].diff == 1 and opp[3].diff == 3, "3 adversários: fácil, médio, difícil")
+	ok(G.arenaOpps(st) == opp, "adversários ficam guardados até lutar")
+	ok(G.arenaPower(opp[3]) > G.arenaPower(opp[1]), "difícil é mais forte que fácil")
+	local hid = st.heroes[1].id
+	ok(G.act(st, "arenaFight", { i = 4, hero = hid }) ~= nil, "índice inválido recusado")
+	ok(G.act(st, "arenaFight", { i = 1, hero = "ninguem" }) ~= nil, "comandante inexistente recusado")
+	local pts0 = ar.pts
+	local err, res = G.act(st, "arenaFight", { i = 1, hero = hid })
+	ok(err == nil and res and res.tl ~= nil and res.foe == opp[1].name, "luta na arena devolve replay")
+	ok(ar.pts == math.max(0, pts0 + res.delta) and ar.tickets == Data.ARENA_TICKETS - 1, "pontos e lutas atualizados")
+	ok((res.win and res.delta > 0) or (not res.win and res.delta < 0), "vitória soma, derrota tira")
+	ok(G.arenaOpps(st) ~= opp, "adversários novos depois da luta")
+	ok(#ar.log == 1, "histórico registrado")
+	-- lutas acabam
+	ar.tickets = 0
+	ok(G.act(st, "arenaFight", { i = 2, hero = hid }) ~= nil, "sem lutas: recusado")
+	st.gems = 1000
+	ok(G.act(st, "arenaBuy", {}) == nil and ar.tickets == 1 and st.gems == 1000 - Data.ARENA_BUY_GEMS, "compra luta extra")
+	for _ = 1, Data.ARENA_BUY_MAX - 1 do
+		G.act(st, "arenaBuy", {})
+	end
+	ok(G.act(st, "arenaBuy", {}) ~= nil, "limite de lutas extras")
+	local seed = ar.seed
+	ok(G.act(st, "arenaRefresh", {}) == nil and ar.seed == seed + 1, "trocar adversários custa diamantes")
+	-- ligas
+	ok(Data.league(0) == 1 and Data.league(1100) == 2 and Data.league(2500) == #Data.LEAGUES, "ligas por pontos")
+	-- virada da semana: prêmio da melhor liga e pontos pela metade
+	ar.best = 1500
+	ar.pts = 1400
+	ar.week -= 1
+	G.arenaCheck(st)
+	ok(ar.pending == Data.league(1500) and ar.pts == 1200 and ar.wins == 0, "temporada nova: prêmio pendente e pontos pela metade")
+	local g0 = st.gems
+	local e2, r2 = G.act(st, "arenaClaim", {})
+	ok(e2 == nil and r2.rew and st.gems == g0 + Data.LEAGUES[Data.league(1500)].season.gems, "resgata prêmio da temporada")
+	ok(G.act(st, "arenaClaim", {}) ~= nil, "não resgata duas vezes")
+	-- dia novo devolve as lutas
+	ar.tickets = 0
+	ar.day -= 1
+	G.arenaCheck(st)
+	ok(ar.tickets == Data.ARENA_TICKETS and ar.bought == 0, "dia novo: 5 lutas de novo")
+end
+
 -- configurações (abertura e clima)
 do
 	local st = G.newState("Config")

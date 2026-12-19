@@ -418,6 +418,40 @@ function D.gearName(setId: string, slotId: string)
 	return setId
 end
 
+-- ---------- Arena de Guerra (PvP assíncrono por ligas, temporada semanal) ----------
+D.ARENA_START = 1000
+D.ARENA_TICKETS = 5 -- lutas grátis por dia
+D.ARENA_BUY_GEMS = 50 -- lutas extras (até ARENA_BUY_MAX por dia)
+D.ARENA_BUY_MAX = 5
+D.ARENA_REFRESH_GEMS = 20 -- trocar adversários (grátis depois de cada luta)
+D.ARENA_DIFF = {
+	{ name = "Fácil", mult = 0.82, win = 20, lose = 12, color = "#4f8a3a" },
+	{ name = "Médio", mult = 1.0, win = 30, lose = 9, color = "#c79a2a" },
+	{ name = "Difícil", mult = 1.18, win = 40, lose = 6, color = "#c8322b" },
+}
+D.LEAGUES = {
+	{ name = "Bronze", min = 0, color = "#a0673a", icon = "🥉", season = { gems = 100, items = { sp60 = 2 } } },
+	{ name = "Prata", min = 1100, color = "#b9c2c9", icon = "🥈", season = { gems = 200, items = { sp60 = 4, xp5 = 1 } } },
+	{ name = "Ouro", min = 1250, color = "#e9b949", icon = "🥇", season = { gems = 350, items = { sp480 = 1, xp5 = 2 } } },
+	{ name = "Platina", min = 1450, color = "#7fd6ff", icon = "💠", season = { gems = 500, items = { sp480 = 1, xp5 = 3, token = 1 } } },
+	{ name = "Diamante", min = 1700, color = "#9a7bff", icon = "💎", season = { gems = 800, items = { sp480 = 2, xp5 = 4, token = 2 } } },
+	{ name = "Lendária", min = 2000, color = "#ff7a3d", icon = "🏆", season = { gems = 1200, items = { sp480 = 3, xp5 = 6, token = 3 } } },
+}
+function D.league(pts: number): number
+	local li = 1
+	for i, l in D.LEAGUES do
+		if pts >= l.min then
+			li = i
+		end
+	end
+	return li
+end
+-- codinomes dos adversários gerados (combinados com uma patente)
+D.ARENA_RANKS = { "Cabo", "Sargento", "Tenente", "Capitão", "Major", "Coronel", "General" }
+D.ARENA_NAMES = { "Lobo Cinzento", "Falcão de Aço", "Tormenta", "Raposa do Deserto", "Urso Vermelho", "Águia Negra", "Trovão", "Martelo", "Corvo", "Escorpião",
+	"Cobra Fumante", "Pantera", "Tufão", "Granito", "Relâmpago", "Lince", "Fortaleza", "Ciclone", "Bisão", "Vulcão", "Sentinela", "Ferrolho", "Avalanche", "Baioneta" }
+D.ARENA_TAGS = { "ACO", "FER", "TRV", "LBO", "VRM", "NRT", "SUL", "EXP", "BLD", "ART", "GRD", "CAV" }
+
 -- ---------- Campanha por caminhos (fases PvE que dropam peças de conjunto) ----------
 -- As tropas da campanha são simuladas: você não perde soldados da base.
 D.CAMP_ENERGY_MAX = 60

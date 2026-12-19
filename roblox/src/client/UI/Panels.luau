@@ -221,7 +221,7 @@ end
 -- executa ação e redesenha
 -- ações cujo resgate abre a janela de recompensas
 local SHOW_REWARDS = { merchantBuy = true, claimLogin = true, claimVipChest = true, claimGift = true, claimAch = true, claimMail = true, claimAllMail = true,
-	claimDailyChest = true, claimEvent = true, claimCard = true, passClaim = true }
+	claimDailyChest = true, claimEvent = true, claimCard = true, passClaim = true, arenaClaim = true }
 local function act(name: string, args: any?): (boolean, any)
 	local ok, res = Net.act(name, args)
 	P.refresh()
@@ -1930,6 +1930,185 @@ function P.campaignPanel(c, s, st)
 			end
 		end
 	end
+end
+
+-- ======================================================================
+-- Arena de Guerra: liga, 3 adversários, lutas do dia e prêmios da temporada
+-- ======================================================================
+function P.arenaPanel(c, s, st)
+	local ar = G.arenaCheck(s)
+	if G.castle(s) < 3 then
+		K.label(c, "🔒 A Arena abre no QG nível 3.", 16, { TextColor3 = Color3.fromHex("#ff8a7a") })
+		return
+	end
+	local li = Data.league(ar.pts)
+	local lg = Data.LEAGUES[li]
+	local nextL = Data.LEAGUES[li + 1]
+	local lcol = K.hex(lg.color)
+	-- cabeçalho: brasão da liga, pontos e barra até a próxima
+	local head = K.frame(c, { BackgroundColor3 = lcol:Lerp(Color3.new(0, 0, 0), 0.62), Size = UDim2.new(1, 0, 0, 104) })
+	K.corner(head, 12)
+	K.stroke(head, lcol, 2, 0.1)
+	K.new("UIGradient", { Rotation = 0, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromHex("#8a8a8a")) }, head)
+	local badge = K.new("Frame", { Position = UDim2.fromOffset(12, 12), Size = UDim2.fromOffset(80, 80), BackgroundColor3 = lcol }, head)
+	K.round(badge)
+	K.stroke(badge, Color3.new(1, 1, 1), 2, 0.4)
+	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(lcol:Lerp(Color3.new(1, 1, 1), 0.35), lcol:Lerp(Color3.new(0, 0, 0), 0.4)) }, badge)
+	K.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = lg.icon, TextSize = 44 }, badge)
+	K.pulse(badge)
+	K.new("TextLabel", { Position = UDim2.fromOffset(106, 10), Size = UDim2.new(1, -120, 0, 30), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 28, TextXAlignment = Enum.TextXAlignment.Left,
+		TextColor3 = lcol:Lerp(Color3.new(1, 1, 1), 0.3), TextStrokeTransparency = 0.5, Text = "Liga " .. lg.name }, head)
+	K.new("TextLabel", { Position = UDim2.fromOffset(106, 40), Size = UDim2.new(1, -120, 0, 20), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 16, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = K.C.paper, RichText = true,
+		Text = string.format("🏅 <b>%s</b> pontos   ·   ✅ %d   ❌ %d   ·   melhor da semana: %s", U.fmt(ar.pts), ar.wins, ar.losses, U.fmt(ar.best)) }, head)
+	local frac = nextL and (ar.pts - lg.min) / (nextL.min - lg.min) or 1
+	local barBg = K.new("Frame", { Position = UDim2.fromOffset(106, 66), Size = UDim2.new(1, -122, 0, 10), BackgroundColor3 = Color3.fromHex("#1b2015") }, head)
+	K.corner(barBg, 5)
+	local fill = K.new("Frame", { Size = UDim2.fromScale(math.clamp(frac, 0, 1), 1), BackgroundColor3 = lcol }, barBg)
+	K.corner(fill, 5)
+	K.new("TextLabel", { Position = UDim2.fromOffset(106, 79), Size = UDim2.new(1, -120, 0, 18), BackgroundTransparency = 1, Font = K.BODY, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = K.C.khaki,
+		Text = (nextL and string.format("Faltam %d pontos para a Liga %s", nextL.min - ar.pts, nextL.name) or "Liga máxima!") .. "  ·  temporada termina em " .. U.fmtTime(G.arenaLeft()) }, head)
+
+	-- prêmio da temporada passada
+	if ar.pending and Data.LEAGUES[ar.pending] then
+		local pl = Data.LEAGUES[ar.pending]
+		local card = K.card(c, Color3.fromHex("#4a3a14"))
+		K.stroke(card, K.C.gold, 2, 0)
+		K.label(card, "🏆 <b>Temporada encerrada!</b> Sua melhor liga foi <b>" .. pl.icon .. " " .. pl.name .. "</b>.", 16)
+		K.rewardTiles(card, pl.season, 58)
+		local b = K.button(card, "Resgatar prêmio", "gold", function()
+			act("arenaClaim")
+		end)
+		K.glow(b)
+		K.tag("btn:arena-claim", b)
+	end
+
+	-- lutas do dia
+	local bar = K.row(c, 8)
+	K.label(bar, string.format("⚔️ Lutas hoje: <b>%d</b>  ", ar.tickets), 16, { Size = UDim2.fromOffset(150, 36), AutomaticSize = Enum.AutomaticSize.None, TextYAlignment = Enum.TextYAlignment.Center })
+	local bb = K.button(bar, string.format("+1 luta  💎 %d", Data.ARENA_BUY_GEMS), "gem", function()
+		act("arenaBuy")
+	end)
+	K.tag("btn:arena-buy", bb)
+	if ar.bought >= Data.ARENA_BUY_MAX then
+		K.disable(bb, "Limite de hoje")
+	end
+	K.tag("btn:arena-refresh", K.button(bar, string.format("🔄 Trocar adversários  💎 %d", Data.ARENA_REFRESH_GEMS), "ghost", function()
+		act("arenaRefresh")
+	end))
+
+	-- comandante
+	if not st.hero or not G.heroData(s, st.hero) then
+		local best
+		for _, hd in s.heroes do
+			if not best or G.leadership(s, hd) > G.leadership(s, best) then
+				best = hd
+			end
+		end
+		st.hero = best and best.id
+	end
+	K.label(c, "Comandante que vai lutar (as tropas são simuladas pela liderança, ninguém morre de verdade):", 13, { TextColor3 = K.C.khaki })
+	local pickRow = K.row(c, 6)
+	for _, x in s.heroes do
+		local b = K.new("TextButton", { Size = UDim2.fromOffset(52, 52), BackgroundTransparency = 1, Text = "" }, pickRow)
+		local pic = K.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, b)
+		Portrait.make(pic, x.id)
+		if x.id == st.hero then
+			K.stroke(b, K.C.gold, 3)
+		end
+		b.Activated:Connect(function()
+			st.hero = x.id
+			P.refresh()
+		end)
+	end
+
+	-- resultado da última luta
+	if st.result then
+		local r = st.result
+		local card = K.card(c, r.win and Color3.fromHex("#33452a") or Color3.fromHex("#4a2a24"))
+		K.label(card, string.format("<b>%s</b> contra %s · %d rodadas · <b>%+d</b> pontos", r.win and "Vitória!" or "Derrota", r.foe or "?", r.rounds, r.delta or 0), 16)
+		if r.win and r.rewards then
+			K.label(card, "Recompensas: " .. K.rewardText(r.rewards) .. (r.xp and (" · XP do comandante +" .. U.fmt(r.xp)) or ""), 14)
+		end
+		if r.promoted then
+			K.label(card, "⬆️ Você subiu para a Liga <b>" .. Data.LEAGUES[r.promoted].name .. "</b>!", 15, { TextColor3 = K.C.gold })
+		end
+	end
+
+	-- os 3 adversários
+	local opps = G.arenaOpps(s)
+	local myPow = 0
+	local hd = st.hero and G.heroData(s, st.hero)
+	if hd then
+		myPow = G.arenaPower({ troops = G.campArmy(s, hd), lvl = hd.lvl, stars = hd.stars })
+	end
+	local grid = gridOf(c, 3, 236, 10)
+	for i, o in opps do
+		local df = Data.ARENA_DIFF[o.diff]
+		local dcol = K.hex(df.color)
+		local card = K.new("Frame", { LayoutOrder = i, BackgroundColor3 = K.C.olive2 }, grid)
+		K.corner(card, 12)
+		K.stroke(card, dcol, 2, 0.2)
+		K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromHex("#9a9a9a")) }, card)
+		local chipF = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, -1), Size = UDim2.fromOffset(86, 20), BackgroundColor3 = dcol, Font = K.BOLD, TextSize = 13, TextColor3 = K.C.paper, Text = df.name, ZIndex = 3 }, card)
+		K.corner(chipF, 6)
+		local pic = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 24), Size = UDim2.fromOffset(72, 72), BackgroundTransparency = 1 }, card)
+		Portrait.make(pic, o.hero)
+		local heroDef = Data.heroById(o.hero)
+		local em = K.emblem(card, o.tag, 26, { Position = UDim2.fromOffset(8, 26) })
+		em.ZIndex = 3
+		K.new("TextLabel", { Position = UDim2.fromOffset(6, 100), Size = UDim2.new(1, -12, 0, 20), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 17, TextColor3 = K.C.paper, TextScaled = true, Text = "[" .. o.tag .. "] " .. o.name }, card)
+		K.new("TextLabel", { Position = UDim2.fromOffset(6, 120), Size = UDim2.new(1, -12, 0, 16), BackgroundTransparency = 1, Font = K.BODY, TextSize = 12, TextColor3 = K.C.khaki, TextScaled = true,
+			Text = (heroDef and heroDef.name or o.hero) .. " · Nv " .. o.lvl .. (o.stars > 0 and (" · " .. string.rep("★", o.stars)) or "") }, card)
+		local pow = G.arenaPower(o)
+		local ratio = myPow > 0 and pow / myPow or 1
+		K.new("TextLabel", { Position = UDim2.fromOffset(6, 140), Size = UDim2.new(1, -12, 0, 18), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 14, RichText = true,
+			TextColor3 = ratio > 1.08 and Color3.fromHex("#ff8a7a") or (ratio < 0.92 and Color3.fromHex("#9be07a") or K.C.paper), Text = "⚡ " .. U.fmt(pow) .. "   🏅 " .. U.fmt(o.pts) }, card)
+		K.new("TextLabel", { Position = UDim2.fromOffset(6, 160), Size = UDim2.new(1, -12, 0, 18), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 13, RichText = true, TextColor3 = K.C.paper,
+			Text = string.format("<font color='#9be07a'>+%d</font> se vencer · <font color='#ff8a7a'>-%d</font> se perder", df.win + math.clamp(math.floor((o.pts - ar.pts) / 20), -5, 10), df.lose) }, card)
+		local fb = K.new("TextButton", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = UDim2.new(1, -20, 0, 38), BackgroundColor3 = ar.tickets > 0 and K.C.red or Color3.fromHex("#3a3a32"),
+			Font = K.HEAD, TextSize = 20, TextColor3 = K.C.paper, Text = ar.tickets > 0 and "⚔ LUTAR" or "Sem lutas", AutoButtonColor = ar.tickets > 0 }, card)
+		K.corner(fb, 8)
+		K.stroke(fb, Color3.new(0, 0, 0), 1, 0.5)
+		K.tag("btn:arena-fight" .. i, fb)
+		K.squish(fb)
+		if ar.tickets > 0 and i == 2 then
+			K.glow(fb)
+		end
+		fb.Activated:Connect(function()
+			if ar.tickets <= 0 or not st.hero then
+				return
+			end
+			local ok, res = Net.act("arenaFight", { i = i, hero = st.hero })
+			if ok and res then
+				st.result = res
+				if res.tl then
+					P.replay({ tl = res.tl, mix = res.mix, win = res.win, me = st.hero, foe = res.foe, foeHero = res.foeHero })
+				end
+			end
+			P.refresh()
+		end)
+	end
+
+	-- ligas e prêmios da temporada
+	K.h(c, "Ligas e prêmios da temporada (toda segunda-feira)", 17)
+	for i, l in Data.LEAGUES do
+		local row = K.frame(c, { BackgroundColor3 = i == li and K.hex(l.color):Lerp(Color3.new(0, 0, 0), 0.55) or Color3.fromHex("#2a3122"), Size = UDim2.new(1, 0, 0, 54) })
+		K.corner(row, 8)
+		if i == li then
+			K.stroke(row, K.hex(l.color), 2, 0)
+		end
+		K.new("TextLabel", { Position = UDim2.fromOffset(8, 0), Size = UDim2.fromOffset(40, 54), BackgroundTransparency = 1, Text = l.icon, TextSize = 28 }, row)
+		K.new("TextLabel", { Position = UDim2.fromOffset(52, 6), Size = UDim2.fromOffset(150, 22), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 18, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = K.hex(l.color):Lerp(Color3.new(1, 1, 1), 0.3), Text = l.name }, row)
+		K.new("TextLabel", { Position = UDim2.fromOffset(52, 28), Size = UDim2.fromOffset(150, 18), BackgroundTransparency = 1, Font = K.BODY, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = K.C.khaki, Text = l.min > 0 and (U.fmt(l.min) .. "+ pontos") or "início" }, row)
+		K.new("TextLabel", { Position = UDim2.fromOffset(206, 0), Size = UDim2.new(1, -214, 1, 0), BackgroundTransparency = 1, Font = K.BODY, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true, TextColor3 = K.C.paper, Text = K.rewardText(l.season) }, row)
+	end
+	if #ar.log > 0 then
+		K.h(c, "Últimas lutas", 17)
+		for _, e in ar.log do
+			K.label(c, string.format("%s %s  <b>%+d</b>", e.win and "✅" or "❌", e.foe, e.d), 14)
+		end
+	end
+	K.label(c, "Os adversários são comandantes gerados com força parecida com a sua. Vencer dá Ouro e XP ao comandante; perder só tira pontos.", 12, { TextColor3 = K.C.dim })
 end
 
 -- ======================================================================
