@@ -43,7 +43,6 @@
     ui.cur = fn ? { fn, arg } : null;
     ui.curName = fn ? fn.name : 'static';
     ui.openedAt = Date.now();
-    G.sfx && G.sfx('open');
   }
   function close() { $('modal').hidden = true; ui.cur = null; ui.curName = null; }
   ui.refresh = () => { if (ui.cur) { const sc = $('mbody').scrollTop; ui.cur.fn(ui.cur.arg); $('mbody').scrollTop = sc; } };
@@ -357,9 +356,13 @@
     let h = '<h3>Nome do comandante</h3><form id="namef" class="btns" style="margin-top:0"><input type="text" id="namein" maxlength="20" value="' + esc(s.name) + '" style="flex:1" aria-label="Nome"><button class="btn">Salvar</button></form>' +
       '<div class="stats"><div class="stat"><small>Poder</small><b>' + G.fmt(G.power(s)) + '</b></div><div class="stat"><small>Batalhas vencidas</small><b>' + s.stats.kills + '</b></div><div class="stat"><small>Saques</small><b>' + s.stats.pvpWins + '</b></div><div class="stat"><small>Tropas treinadas</small><b>' + G.fmt(s.stats.trained) + '</b></div></div>' +
       '<h3>Ranking de poder</h3><div class="list">' + rank.map((r, i) => '<div class="card"' + (r.me ? ' style="border-color:var(--gold)"' : '') + '><b style="width:28px">' + (i + 1) + '</b><div class="grow">' + esc(r.n) + '</div><b>' + G.fmt(r.p) + '</b></div>').join('') + '</div>' +
+      '<h3>Configurações</h3><div class="list">' + [['sound', 'Efeitos sonoros'], ['music', 'Música'], ['tutorial', 'Setas do tutorial']].map(([k, n]) =>
+        '<label class="card toggle"><span class="grow"><b>' + n + '</b></span><input type="checkbox" data-set="' + k + '"' + (s.settings[k] ? ' checked' : '') + '></label>').join('') +
+      '</div><div class="btns"><button class="btn ghost" data-act="fullscreen">Tela cheia na horizontal</button></div>' +
       '<h3>Jogo</h3><p class="muted">O progresso é salvo automaticamente neste navegador.</p><div class="btns">' +
       (confirmReset ? '<button class="btn red" data-act="reset2">Sim, apagar tudo</button><button class="btn ghost" data-act="profile">Cancelar</button>' : '<button class="btn ghost" data-act="reset1">Recomeçar do zero</button>') + '</div>';
     open('Perfil', h, profilePanel, confirmReset);
+    document.querySelectorAll('#mbody [data-set]').forEach(e => e.onchange = () => { s.settings[e.dataset.set] = e.checked; G.music(); G.sfx('click'); });
     $('namef').onsubmit = e => { e.preventDefault(); const v = $('namein').value.trim().slice(0, 20); if (v) { s.name = v; ui.toast('Nome atualizado', 'good'); ui.hud(); } };
   }
 
@@ -434,7 +437,7 @@
 
   // ---------- ações ----------
   const A = {
-    close, profile: () => profilePanel(false), reset1: () => profilePanel(true),
+    close, profile: () => profilePanel(false), fullscreen: () => G.fullscreen(), reset1: () => profilePanel(true),
     reset2: () => { G.S = G.reset(); G.onReset && G.onReset(); close(); ui.toast('Novo jogo iniciado', 'good'); },
     heroes: heroesPanel, hero: heroPanel, army: armyPanel, research: researchPanel, alliance: alliancePanel, items: itemsPanel, reports: reportsPanel, quests: questsPanel,
     story: () => chapterPanel(G.STORY.reduce((a, c, i) => c.cond(S()) ? i : a, 0)), chapter: a => chapterPanel(+a),
@@ -443,14 +446,14 @@
     toggleview: () => { close(); G.setView(G.view === 'city' ? 'world' : 'city'); },
     gohome: () => G.centerWorld(S().world.home.x, S().world.home.y),
     center: id => { const m = S().marches.find(x => x.id === +id); if (!m) return; G.setView('world'); const p = G.marchPos(S(), m, now()); G.centerWorld(p.x, p.y); },
-    build: id => { if (err(G.startBuild(S(), id))) { ui.toast('Obra iniciada', 'good'); close(); } },
-    collect: id => { const v = G.collect(S(), id); if (v) ui.toast('+' + G.fmt(v) + ' coletado', 'good'); ui.refresh(); },
+    build: id => { if (err(G.startBuild(S(), id))) { ui.toast('Obra iniciada', 'good'); G.sfx('build'); close(); } },
+    collect: id => { const v = G.collect(S(), id); if (v) { ui.toast('+' + G.fmt(v) + ' coletado', 'good'); G.sfx('coin'); } ui.refresh(); },
     tier: (type, t) => { trainTier[type] = +t; trainPanel(type); },
     tmax: n => { const tn = $('tn'); if (tn) { tn.value = Math.max(1, +n); tn.oninput(); } },
-    dotrain: key => { const n = +$('tn').value; if (err(G.startTrain(S(), key, n))) { ui.toast('Treinamento iniciado', 'good'); trainPanel(key.slice(0, 3)); } },
+    dotrain: key => { const n = +$('tn').value; if (err(G.startTrain(S(), key, n))) { ui.toast('Treinamento iniciado', 'good'); G.sfx('train'); trainPanel(key.slice(0, 3)); } },
     heal: () => { if (err(G.startHeal(S()))) { ui.toast('Cura iniciada', 'good'); healPanel(); } },
     doresearch: id => { if (err(G.startResearch(S(), id))) { ui.toast('Pesquisa iniciada', 'good'); researchPanel(); } },
-    recruit: how => { const r = G.recruit(S(), how); if (r.err) return ui.toast(r.err, 'bad'); recruitPanel(r); },
+    recruit: how => { const r = G.recruit(S(), how); if (r.err) return ui.toast(r.err, 'bad'); G.sfx(r.hero.rarity >= 2 ? 'legend' : 'recruit'); recruitPanel(r); },
     usexp: id => { const s = S(); if (!s.items.xp1) return; s.items.xp1--; const up = G.addXp(s, G.heroData(s, id), G.ITEMS.xp1.amt); ui.toast(up ? 'Subiu ' + up + ' nível!' : '+600 XP', 'good'); heroPanel(id); },
     starup: id => { if (err(G.starUp(S(), G.heroData(S(), id)))) { ui.toast('Nova estrela!', 'good'); heroPanel(id); } },
     speed: (kind, i) => speedPanel({ kind, i }),
@@ -482,13 +485,13 @@
     msend: () => {
       const arg = ui.cur && ui.cur.arg, s = S(), o = G.objAt(s, arg.id);
       if (!o) return close();
-      if (err(G.sendMarch(s, o, mSel, ui.marchTroops(), arg.type))) { ui.toast('Marcha enviada!', 'good'); close(); }
+      if (err(G.sendMarch(s, o, mSel, ui.marchTroops(), arg.type))) { ui.toast('Marcha enviada!', 'good'); G.sfx('march'); close(); }
     },
     recall: id => { const m = S().marches.find(x => x.id === +id); if (m) { G.recall(S(), m); ui.toast('Tropas recuando'); } },
   };
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
-    const f = A[b.dataset.act]; if (f) { e.preventDefault(); f(b.dataset.a, b.dataset.b); ui.hud(); }
+    const f = A[b.dataset.act]; if (f) { e.preventDefault(); G.sfx('click'); f(b.dataset.a, b.dataset.b); ui.hud(); }
   });
   $('modal').addEventListener('click', e => { if (e.target.id === 'modal') close(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });

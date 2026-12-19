@@ -73,13 +73,13 @@
       const hits = G.cityHits.filter(h => p.x >= h.x && p.x <= h.x + h.w && p.y >= h.y && p.y <= h.y + h.h).sort((a, b) => b.d - a.d);
       if (!hits.length) return;
       const h = hits[0];
-      if (h.bubble) { const v = G.collect(s, h.slot); if (v) G.ui.toast('+' + G.fmt(v) + ' ' + G.RES_NAME[G.BUILDINGS[G.SLOTS.find(x => x.id === h.slot).type].prod], 'good'); G.ui.hud(); return; }
+      if (h.bubble) { const v = G.collect(s, h.slot); if (v) { G.ui.toast('+' + G.fmt(v) + ' ' + G.RES_NAME[G.BUILDINGS[G.SLOTS.find(x => x.id === h.slot).type].prod], 'good'); G.sfx('coin'); } G.ui.hud(); return; }
       const sl = G.SLOTS.find(x => x.id === h.slot);
       if (!G.lvl(s, h.slot) && G.castle(s) < sl.unlock) { G.ui.toast('Libera com Quartel-General nível ' + sl.unlock); return; }
-      G.ui.slotPanel(h.slot);
+      G.sfx('open'); G.ui.slotPanel(h.slot);
     } else {
       const o = G.worldHit(s, p.x, p.y);
-      if (o) G.ui.objPanel(o);
+      if (o) { G.sfx('open'); G.ui.objPanel(o); }
       else { const tx = Math.floor(p.x / G.WT), ty = Math.floor(p.y / G.WT); if (tx >= 0 && ty >= 0 && tx < G.MAP && ty < G.MAP) G.ui.toast('X ' + tx + ' · Y ' + ty + ' · terreno vazio'); }
     }
   }
@@ -119,6 +119,8 @@
     if (G.events.length) {
       const evs = G.events.splice(0);
       evs.slice(-3).forEach(e => G.ui.toast(e.msg, e.kind));
+      const last = evs[evs.length - 1];
+      G.sfx(/^Vitória|saqueou|repeliu/.test(last.msg) ? 'win' : /^Derrota|falhou|venceu e saqueou/.test(last.msg) ? 'lose' : last.kind === 'bad' ? 'alarm' : 'done');
       if (G.ui.cur && !document.querySelector('#mbody input')) G.ui.refresh();
     }
     if (t - lastHud > 250) { G.ui.hud(); lastHud = t; checkStory(s); }
