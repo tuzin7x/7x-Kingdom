@@ -588,26 +588,54 @@ function P.healPanel(c, s)
 	end
 end
 
+local RESEARCH_ICON = { agri = "🚜", metal = "⚙️", refine = "🛢️", economy = "🏦", build = "🏗️", drill = "🎖️", ballistics = "🎯", armor = "🛡️", logistics = "🚂", gathering = "⛏️", medicine = "💉", radio = "📡" }
 function P.researchPanel(c, s)
 	local lab = G.lvl(s, "lab")
 	K.label(c, "Centro de Pesquisa Nv " .. lab .. " · cada nível de pesquisa exige o mesmo nível do Centro.", 14, { TextColor3 = K.C.khaki })
 	if s.researchQ then
 		queueBlock(c, s, "research", 0, s.researchQ)
 	end
+	local grid = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
+	K.new("UIGridLayout", { CellSize = UDim2.new(1 / 3, -6, 0, 150), CellPadding = UDim2.fromOffset(9, 9), SortOrder = Enum.SortOrder.LayoutOrder }, grid)
 	local tagged = false
-	for _, r in Data.RESEARCH do
+	for i, r in Data.RESEARCH do
 		local lv = G.rlv(s, r.id)
-		local card = K.card(c)
-		K.label(card, "<b>" .. r.name .. "</b> · Nv " .. lv .. "/" .. Data.RESEARCH_MAX .. " · " .. r.desc, 15)
-		if lv < Data.RESEARCH_MAX then
+		local maxed = lv >= Data.RESEARCH_MAX
+		local running = s.researchQ and s.researchQ.id == r.id
+		local card = K.new("Frame", { LayoutOrder = i, BackgroundColor3 = maxed and Color3.fromHex("#3a4a2c") or K.C.olive2 }, grid)
+		K.corner(card, 10)
+		K.stroke(card, running and K.C.gold or Color3.fromHex("#4a5238"), running and 2 or 1, 0)
+		local icon = K.new("TextLabel", { Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(46, 46), BackgroundColor3 = Color3.fromHex("#20261a"), Text = RESEARCH_ICON[r.id] or "🔬", TextSize = 28, ZIndex = 2 }, card)
+		K.corner(icon, 10)
+		K.stroke(icon, K.C.gold, 1, 0.5)
+		K.new("TextLabel", { Position = UDim2.fromOffset(62, 6), Size = UDim2.new(1, -68, 0, 20), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 14, TextColor3 = K.C.paper, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Text = r.name, ZIndex = 2 }, card)
+		K.new("TextLabel", { Position = UDim2.fromOffset(62, 26), Size = UDim2.new(1, -68, 0, 30), BackgroundTransparency = 1, Font = K.BODY, TextSize = 12, TextColor3 = K.C.khaki, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true, Text = r.desc .. " por nível", ZIndex = 2 }, card)
+		-- barra de nível
+		local barBg = K.new("Frame", { Position = UDim2.fromOffset(8, 62), Size = UDim2.new(1, -16, 0, 10), BackgroundColor3 = Color3.fromHex("#1b2015"), ZIndex = 2 }, card)
+		K.corner(barBg, 5)
+		local fill = K.new("Frame", { Size = UDim2.fromScale(lv / Data.RESEARCH_MAX, 1), BackgroundColor3 = maxed and K.C.green or K.C.gold, ZIndex = 3 }, barBg)
+		K.corner(fill, 5)
+		K.new("TextLabel", { Position = UDim2.fromOffset(8, 74), Size = UDim2.new(1, -16, 0, 16), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 12, TextColor3 = K.C.dim, TextXAlignment = Enum.TextXAlignment.Left, Text = "Nv " .. lv .. " / " .. Data.RESEARCH_MAX, ZIndex = 2 }, card)
+		if maxed then
+			K.new("TextLabel", { Position = UDim2.new(0, 8, 1, -40), Size = UDim2.new(1, -16, 0, 32), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 18, TextColor3 = K.C.green, Text = "✔ Completa", ZIndex = 2 }, card)
+		else
 			local nxt = lv + 1
 			local cost = Data.researchCost(r, nxt)
-			K.costs(card, cost, s)
-			local b = K.button(card, "Pesquisar · " .. U.fmtTime(Data.researchTime(r, nxt) / G.researchSpeed(s)), "gold", function()
+			local costRow = K.new("Frame", { Position = UDim2.fromOffset(8, 90), Size = UDim2.new(1, -16, 0, 20), BackgroundTransparency = 1, ZIndex = 2 }, card)
+			K.list(costRow, 8, true)
+			for _, res in Data.RES do
+				local v = cost[res]
+				if v and v > 0 then
+					local enough = (s.res[res] or 0) >= v
+					K.new("TextLabel", { Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, Font = K.BOLD, TextSize = 12, ZIndex = 2,
+						TextColor3 = enough and K.C.paper or Color3.fromHex("#ff8a7a"), Text = Data.RES_ICON[res] .. " " .. U.fmt(v) }, costRow)
+				end
+			end
+			local b = K.button(card, (running and "⏳ " or "Pesquisar · ") .. U.fmtTime(Data.researchTime(r, nxt) / G.researchSpeed(s)), running and "ghost" or "gold", function()
 				act("research", { id = r.id })
-			end)
+			end, { Position = UDim2.new(0, 8, 1, -36), Size = UDim2.new(1, -16, 0, 30), AutomaticSize = Enum.AutomaticSize.None, TextSize = 14 })
 			if s.researchQ then
-				K.disable(b, "Pesquisa em andamento")
+				K.disable(b, running and "Em andamento" or "Pesquisa em andamento")
 			elseif lab < nxt then
 				K.disable(b, "Centro de Pesquisa Nv " .. nxt)
 			elseif not tagged then
