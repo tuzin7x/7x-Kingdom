@@ -96,24 +96,28 @@ def bandeira(pos, alt, cores, escala=1.0):
     madeira, ouro = mat("mastro", "#d9d4c4", 0.5, 0.3), mat("ouro", "#e0b84a", 0.35, 0.8)
     cilindro("mastro", (pos[0], pos[1], pos[2] + alt / 2), 0.06 * escala, alt, madeira, 8, bevel=0)
     esfera("pontaMastro", (pos[0], pos[1], pos[2] + alt + 0.08), 0.12 * escala, ouro, 8)
-    w, h = 2.2 * escala, 1.4 * escala
-    bpy.ops.mesh.primitive_grid_add(x_subdivisions=16, y_subdivisions=6, size=1, location=(pos[0] + w / 2 + 0.05, pos[1], pos[2] + alt - h / 2))
+    # pano com a imagem da bandeira oficial (assets/bandeiras/<nação>.png), na proporção certa de cada país
+    img = bpy.data.images.load(cores["img"], check_existing=True)
+    h = 1.4 * escala
+    w = h * img.size[0] / img.size[1]
+    bpy.ops.mesh.primitive_grid_add(x_subdivisions=28, y_subdivisions=14, size=1, location=(pos[0] + w / 2 + 0.05, pos[1], pos[2] + alt - h / 2))
     f = bpy.context.object
     f.name = "bandeira"
     f.scale = (w, h, 1)
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     # fica em pé girando o objeto (sem aplicar): assim a onda do vento empurra no eixo Z local, que é a normal do pano
     f.rotation_euler = (math.radians(90), 0, 0)
-    # tecido: cor principal + losango na segunda cor + círculo na terceira (pinta as faces pelo centro)
-    f.data.materials.append(mat("pano1_" + cores["c1"], cores["c1"], 0.8))
-    f.data.materials.append(mat("pano2_" + cores["c2"], cores["c2"], 0.8))
-    f.data.materials.append(mat("pano3_" + cores["c3"], cores["c3"], 0.8))
-    for p in f.data.polygons:
-        u, v = p.center.x / (w / 2), p.center.y / (h / 2)
-        if abs(u) + abs(v) * 1.4 < 0.75:
-            p.material_index = 1
-            if u * u + (v * 1.2) ** 2 < 0.12:
-                p.material_index = 2
+    m = bpy.data.materials.get("pano_" + img.name)
+    if not m:
+        m = bpy.data.materials.new("pano_" + img.name)
+        m.use_nodes = True
+        nt = m.node_tree
+        tex = nt.nodes.new("ShaderNodeTexImage")
+        tex.image = img
+        bsdf = nt.nodes["Principled BSDF"]
+        bsdf.inputs["Roughness"].default_value = 0.8
+        nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    f.data.materials.append(m)
     for p in f.data.polygons:
         p.use_smooth = True
     sol = f.modifiers.new("espessura", "SOLIDIFY")
@@ -218,7 +222,21 @@ def centro_vila(cores):
     caixa("portao", (12.9, 0, Z + 1.7), (0.3, 3.0, 3.4), mad, 0.06)
     for i in range(4):
         caixa("portaoFerro", (13.07, -1.1 + i * 0.73, Z + 1.7), (0.06, 0.12, 3.3), mat("ferro", "#2f2f2f", 0.5, 0.7), 0)
-    caixa("brasao", (13.62, 0, Z + 4.3), (0.1, 1.2, 1.2), mat("pano1_" + cores["c1"], cores["c1"], 0.8), 0.04, rot=(math.radians(45), 0, 0))
+    # placa com a bandeira oficial em cima do portão
+    img = bpy.data.images.load(cores["img"], check_existing=True)
+    ph = 1.3
+    pw = ph * img.size[0] / img.size[1]
+    caixa("placaMoldura", (13.6, 0, Z + 4.3), (0.12, pw + 0.25, ph + 0.25), ouro, 0.04)
+    bpy.ops.mesh.primitive_plane_add(size=1, location=(13.68, 0, Z + 4.3), rotation=(math.radians(90), 0, math.radians(90)))
+    pl = bpy.context.object
+    pl.name = "placaBandeira"
+    pl.scale = (pw, ph, 1)
+    mt = bpy.data.materials.new("placa_" + img.name)
+    mt.use_nodes = True
+    tx = mt.node_tree.nodes.new("ShaderNodeTexImage")
+    tx.image = img
+    mt.node_tree.links.new(tx.outputs["Color"], mt.node_tree.nodes["Principled BSDF"].inputs["Base Color"])
+    pl.data.materials.append(mt)
 
     # ---------- prefeitura / salão central com torre do relógio
     caixa("salaoBase", (-2, 0, Z + 0.6), (10, 13, 0.9), pedra2, 0.1)
@@ -438,7 +456,9 @@ def main():
     quadro = "--quadro" in args
     args = [a for a in args if not a.startswith("--")]
     saida = os.path.abspath(args[0] if args else "saida_vila")
-    na = NACOES[args[1] if len(args) > 1 else "br"]
+    nid = args[1] if len(args) > 1 else "br"
+    na = dict(NACOES[nid])
+    na["img"] = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "bandeiras", nid + ".png")
     os.makedirs(saida, exist_ok=True)
     limpar()
     try:

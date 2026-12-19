@@ -9,6 +9,7 @@ local AR = require(Shared:WaitForChild("Armory"))
 local U = require(Shared:WaitForChild("Util"))
 local G = require(Shared:WaitForChild("Game"))
 local B = require(script.Parent:WaitForChild("Build3D"))
+local Flag = require(script.Parent:WaitForChild("Flag"))
 local Scene = require(script.Parent:WaitForChild("CityScene"))
 local Anim = require(script.Parent:WaitForChild("Anim"))
 local Figure = require(script.Parent:WaitForChild("Figure"))
@@ -565,9 +566,8 @@ function City.update(s)
 	-- bandeiras da base nas cores da nação escolhida
 	if s.nation ~= natShown then
 		natShown = s.nation
-		local na = s.nation and Data.NATION_BY_ID[s.nation]
-		if na then
-			B.setNation(Color3.fromHex(na.c1), Color3.fromHex(na.c2))
+		if s.nation and Data.NATION_BY_ID[s.nation] then
+			B.setNation(s.nation)
 		end
 	end
 	local castle = G.castle(s)
@@ -804,10 +804,18 @@ local function flagBearer(holder: Model)
 	B.soldier(holder, CFrame.new(-0.3, 0, 0), "#2e3a26")
 	B.cyl(holder, 0.2, 6, 0.4, 0, -0.2, "#d0d0d0", Enum.Material.Metal)
 	B.ball(holder, 0.45, 0.4, 6.1, -0.2, "#e9b949", Enum.Material.Metal)
-	local cols = B.natColors or { Color3.fromHex("#8b3a2b"), Color3.fromHex("#e9b949") }
-	local a = B.part(holder, Vector3.new(0.12, 0.9, 2.6), CFrame.new(0.4, 5.35, 1.1), cols[1], Enum.Material.Fabric)
-	local b = B.part(holder, Vector3.new(0.12, 0.9, 2.6), CFrame.new(0.4, 4.45, 1.1), cols[2], Enum.Material.Fabric)
-	a.CastShadow, b.CastShadow = false, false
+	local nid = B.natId
+	if nid then
+		-- bandeira oficial da nação, 2,6 de largura na proporção exata
+		local fh = 2.6 / Flag.ratio(nid)
+		local a = B.part(holder, Vector3.new(0.12, fh, 2.6), CFrame.new(0.4, 5.8 - fh / 2, 1.1), Flag.main(nid), Enum.Material.Fabric)
+		a.CastShadow = false
+		Flag.cloth(a, nid)
+	else
+		local a = B.part(holder, Vector3.new(0.12, 0.9, 2.6), CFrame.new(0.4, 5.35, 1.1), "#8b3a2b", Enum.Material.Fabric)
+		local b = B.part(holder, Vector3.new(0.12, 0.9, 2.6), CFrame.new(0.4, 4.45, 1.1), "#e9b949", Enum.Material.Fabric)
+		a.CastShadow, b.CastShadow = false, false
+	end
 end
 local function drummer(holder: Model, big: boolean)
 	B.soldier(holder, CFrame.new(), "#2e3a5a")
@@ -836,10 +844,10 @@ local function civilian(m: Instance, cf: CFrame, shirt: string, r: () -> number)
 	end
 	if r() < 0.35 then
 		-- bandeirinha erguida
-		local cols = B.natColors or { Color3.fromHex("#8b3a2b"), Color3.fromHex("#e9b949") }
+		-- (bandeirinha simples, na cor principal da nação: são muitas e ficam pequenas)
+		local main = B.natId and Flag.main(B.natId) or Color3.fromHex("#8b3a2b")
 		B.part(p, Vector3.new(0.08, 1.6, 0.08), cf * CFrame.new(0.55, 2.4, -0.1), "#8a6a3a", Enum.Material.Wood)
-		B.part(p, Vector3.new(0.05, 0.4, 0.7), cf * CFrame.new(0.55, 3.0, 0.25), cols[1], Enum.Material.Fabric)
-		B.part(p, Vector3.new(0.05, 0.4, 0.7), cf * CFrame.new(0.55, 2.6, 0.25), cols[2], Enum.Material.Fabric)
+		B.part(p, Vector3.new(0.05, 0.8, 0.7), cf * CFrame.new(0.55, 2.8, 0.25), main, Enum.Material.Fabric)
 	end
 	p.Parent = m
 end

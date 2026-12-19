@@ -1,5 +1,6 @@
 -- 7x Kingdom — peças 3D reutilizáveis (caixas, cilindros, telhados, tanques, soldados, bandeiras)
 local Anim = require(script.Parent:WaitForChild("Anim"))
+local Flag = require(script.Parent:WaitForChild("Flag"))
 local B = {}
 -- altura extra somada a toda peça criada (prédios da cidade em cima dos platôs)
 B.lift = 0
@@ -57,35 +58,106 @@ function B.gable(m: Instance, sx: number, sz: number, x: number, y: number, z: n
 	return rise
 end
 -- bandeira que tremula (dois panos que balançam em tempos diferentes)
--- bandeiras da nação do jogador (recoloridas quando ele escolhe ou troca de nação)
-local natFlags: { { a: BasePart, b: BasePart } } = {}
-B.natColors = nil :: { Color3 }?
-function B.setNation(c1: Color3, c2: Color3)
-	B.natColors = { c1, c2 }
+-- bandeiras da nação do jogador: desenho oficial exato (Flag.cloth) e pano na proporção certa
+type SwayBox = { pivot: CFrame, off: CFrame }
+type NatEntry = { kind: string, a: BasePart, b: BasePart?, sa: SwayBox?, sb: SwayBox?, em: BasePart?, plate: BasePart?, tips: { BasePart }? }
+local natFlags: { NatEntry } = {}
+B.natId = nil :: string?
+local FLAG_AREA = 3.45 * 2.2 -- área do pano padrão (largura × altura), mantida em qualquer proporção
+
+-- balanço com deslocamento ajustável (o pano muda de largura quando a nação muda)
+local function swayBox(part: BasePart, pivot: CFrame, amp: number, freq: number, ph: number): SwayBox
+	if Anim.lift ~= 0 then
+		pivot += Vector3.new(0, Anim.lift, 0)
+	end
+	local box: SwayBox = { pivot = pivot, off = pivot:ToObjectSpace(part.CFrame) }
+	Anim.add(part, function(t)
+		return box.pivot * CFrame.Angles(0, math.sin(t * freq + ph) * amp, 0) * box.off
+	end)
+	return box
+end
+
+-- os dois panos de um mastro: mesma altura, largura total = altura × proporção da bandeira
+local function layPair(e: NatEntry, nid: string)
+	local R = Flag.ratio(nid)
+	local H = math.sqrt(FLAG_AREA / R)
+	local W = H * R
+	local hw = W / 2
+	local a, b, sa, sb = e.a, e.b :: BasePart, e.sa :: SwayBox, e.sb :: SwayBox
+	a.Size = Vector3.new(0.15, H, hw + 0.06)
+	b.Size = Vector3.new(0.12, H, hw)
+	sa.off = CFrame.new(sa.off.X, sa.off.Y, 0.1 + (hw + 0.06) / 2)
+	sb.off = CFrame.new(sb.off.X, sb.off.Y, 0.1 + hw + hw / 2)
+	a.CFrame = sa.pivot * sa.off
+	b.CFrame = sb.pivot * sb.off
+	Flag.cloth(a, nid, 0, (hw + 0.06) / W)
+	Flag.cloth(b, nid, 0.5, 1)
+end
+
+-- estandarte: pano na cor principal e, no lugar do losango, a bandeira inteira numa placa
+local function layBanner(e: NatEntry, nid: string)
+	local main = Flag.main(nid)
+	e.a.Color = main
+	for _, tp in e.tips or {} do
+		tp.Color = main
+	end
+	local em = e.em :: BasePart
+	em.Transparency = 1
+	local plate = e.plate
+	local w = e.a.Size.X * 0.82
+	local h = w / Flag.ratio(nid)
+	if not plate then
+		local np = Instance.new("Part")
+		np.Name = "BandeiraPlaca"
+		np.Anchored = true
+		np.CanCollide = false
+		np.CanQuery = false
+		np.CastShadow = false
+		np.Material = Enum.Material.Fabric
+		np.TopSurface = Enum.SurfaceType.Smooth
+		np.BottomSurface = Enum.SurfaceType.Smooth
+		np.Parent = e.a.Parent
+		e.plate = np
+		plate = np
+	end
+	local pl = plate :: BasePart
+	pl.Size = Vector3.new(w, h, 0.06)
+	-- mesma posição do losango, sem o giro de 45°
+	pl.CFrame = em.CFrame * CFrame.Angles(0, 0, -math.pi / 4)
+	-- o lado da frente do estandarte é +Z (o verso fica espelhado)
+	Flag.cloth(pl, nid, 0, 1, true)
+end
+
+local function applyNat(e: NatEntry, nid: string)
+	if e.kind == "pair" then
+		layPair(e, nid)
+	else
+		layBanner(e, nid)
+	end
+end
+
+function B.setNation(nid: string)
+	B.natId = nid
 	for i = #natFlags, 1, -1 do
 		local e = natFlags[i]
 		if not e.a.Parent then
 			table.remove(natFlags, i)
 		else
-			e.a.Color = c1
-			e.b.Color = c2
+			applyNat(e, nid)
 		end
 	end
 end
 function B.natFlag(m: Instance, x: number, y: number, z: number, h: number, fallback: Color3 | string): Part
-	local f = B.flag(m, x, y, z, h, fallback)
-	local f2 = f:GetAttribute("Pair") and m:FindFirstChild(f:GetAttribute("Pair")) or nil
-	if f2 and f2:IsA("BasePart") then
-		table.insert(natFlags, { a = f, b = f2 })
-		if B.natColors then
-			f.Color = B.natColors[1]
-			f2.Color = B.natColors[2]
-		end
+	local f, f2, sa, sb = B.flagParts(m, x, y, z, h, fallback)
+	local e: NatEntry = { kind = "pair", a = f, b = f2, sa = sa, sb = sb }
+	table.insert(natFlags, e)
+	if B.natId then
+		applyNat(e, B.natId)
 	end
 	return f
 end
 local flagN = 0
-function B.flag(m: Instance, x: number, y: number, z: number, h: number, color: Color3 | string): Part
+function B.flagParts(m: Instance, x: number, y: number, z: number, h: number, color: Color3 | string): (Part, Part, SwayBox, SwayBox)
 	B.cyl(m, 0.35, h, x, y, z, "#d0d0d0", Enum.Material.Metal)
 	B.ball(m, 0.6, x, y + h + 0.1, z, "#e9b949", Enum.Material.Metal)
 	local top = y + h - 1.3
@@ -97,8 +169,12 @@ function B.flag(m: Instance, x: number, y: number, z: number, h: number, color: 
 	f2.Name = "FlagB" .. flagN
 	f:SetAttribute("Pair", f2.Name)
 	local ph = math.random() * 6
-	Anim.sway(f, CFrame.new(x, top, z), 0.25, 2.4, ph)
-	Anim.sway(f2, CFrame.new(x, top, z), 0.45, 2.4, ph - 0.7)
+	local sa = swayBox(f, CFrame.new(x, top, z), 0.25, 2.4, ph)
+	local sb = swayBox(f2, CFrame.new(x, top, z), 0.45, 2.4, ph - 0.7)
+	return f, f2, sa, sb
+end
+function B.flag(m: Instance, x: number, y: number, z: number, h: number, color: Color3 | string): Part
+	local f = B.flagParts(m, x, y, z, h, color)
 	return f
 end
 -- janelas que acendem de noite (o ciclo de dia e noite chama B.setNight)
@@ -374,12 +450,10 @@ function B.banner(m: Instance, cf: CFrame, w: number, h: number, color: Color3 |
 	local em = B.part(m, Vector3.new(w * 0.5, w * 0.5, 0.1), cf * CFrame.new(0, -h * 0.45, 0.22) * CFrame.Angles(0, 0, math.pi / 4), trim or "#e9b949", Enum.Material.SmoothPlastic)
 	em.CastShadow = false
 	if nation then
-		for _, p in { cloth, tips[1], tips[2] } do
-			table.insert(natFlags, { a = p, b = em })
-			if B.natColors then
-				p.Color = B.natColors[1]
-				em.Color = B.natColors[2]
-			end
+		local e: NatEntry = { kind = "banner", a = cloth, em = em, tips = tips }
+		table.insert(natFlags, e)
+		if B.natId then
+			applyNat(e, B.natId)
 		end
 	end
 	return cloth

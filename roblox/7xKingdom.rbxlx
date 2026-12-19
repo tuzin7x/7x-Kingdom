@@ -9223,6 +9223,16 @@ end
       </Item>
       <Item class="ModuleScript" referent="30">
         <Properties>
+          <string name="Name">ImageIds</string>
+          <string name="Source"><![CDATA[-- 7x Kingdom — IDs das imagens enviadas ao Roblox (gerado por tools/enviar_modelos.py; não edite à mão).
+-- nome → ID do asset (ex.: bandeira_br). Sem ID, as bandeiras são desenhadas por código (Client/Flag).
+return {
+}
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="31">
+        <Properties>
           <string name="Name">Mascots</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Mascotes de Guerra (lógica pura, chamada pelo Game: registra as funções e as ações)
 -- Fica num arquivo próprio porque o verificador de tipos do Luau tem limite de complexidade por módulo.
@@ -9356,7 +9366,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="31">
+      <Item class="ModuleScript" referent="32">
         <Properties>
           <string name="Name">Mines</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Sapadores (lógica pura): campo minado diário.
@@ -9572,7 +9582,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="32">
+      <Item class="ModuleScript" referent="33">
         <Properties>
           <string name="Name">ModelIds</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — IDs dos modelos 3D enviados ao Roblox (gerado por tools/enviar_modelos.py; não edite à mão).
@@ -9582,7 +9592,7 @@ return {
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="33">
+      <Item class="ModuleScript" referent="34">
         <Properties>
           <string name="Name">Monument</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Monumento da Vitória (lógica pura): meta da semana de todos os servidores juntos.
@@ -9741,7 +9751,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="34">
+      <Item class="ModuleScript" referent="35">
         <Properties>
           <string name="Name">Nation</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Nações (lógica pura): cada nação tem uma vantagem e uma desvantagem permanentes e dá
@@ -9798,7 +9808,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="35">
+      <Item class="ModuleScript" referent="36">
         <Properties>
           <string name="Name">NationWar</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Guerra das Nações (lógica pura): cada semana as nações disputam quem soma mais pontos
@@ -9965,7 +9975,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="36">
+      <Item class="ModuleScript" referent="37">
         <Properties>
           <string name="Name">Ops</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Operações Especiais (lógica pura, chamada pelo Game: registra as funções e as ações)
@@ -10143,7 +10153,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="37">
+      <Item class="ModuleScript" referent="38">
         <Properties>
           <string name="Name">Products</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — catálogo de compras com Robux (Developer Products)
@@ -10287,7 +10297,7 @@ return P
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="38">
+      <Item class="ModuleScript" referent="39">
         <Properties>
           <string name="Name">Radar</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Radar de Alerta: quando outro comandante marcha contra a sua base, o radar avisa
@@ -10500,7 +10510,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="39">
+      <Item class="ModuleScript" referent="40">
         <Properties>
           <string name="Name">Ranks</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Ranking de Alianças (lógica pura): soma o poder dos membros de cada aliança que
@@ -10545,7 +10555,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="40">
+      <Item class="ModuleScript" referent="41">
         <Properties>
           <string name="Name">Reinf</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Reforços da Aliança (lógica pura): um membro manda tropas para guarnecer a base de
@@ -10879,7 +10889,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="41">
+      <Item class="ModuleScript" referent="42">
         <Properties>
           <string name="Name">Sea</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Caça aos Submarinos (lógica pura): a frota inimiga fica escondida num quadriculado de mar
@@ -11108,7 +11118,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="42">
+      <Item class="ModuleScript" referent="43">
         <Properties>
           <string name="Name">SeaData</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — dados da Caça aos Submarinos (fora do Data.luau para não pesar no verificador de tipos)
@@ -11134,7 +11144,7 @@ return SD
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="43">
+      <Item class="ModuleScript" referent="44">
         <Properties>
           <string name="Name">Systems</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — carregador dos sistemas mais novos: cada módulo recebe a tabela G e acrescenta ações,
@@ -11175,7 +11185,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="44">
+      <Item class="ModuleScript" referent="45">
         <Properties>
           <string name="Name">Titles</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Títulos do Reino (lógica pura): o líder da aliança que domina a Capital Central
@@ -11267,7 +11277,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="45">
+      <Item class="ModuleScript" referent="46">
         <Properties>
           <string name="Name">Treasure</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Caça ao Tesouro (lógica pura): um mapa de esconderijo revela um ponto de escavação
@@ -11548,7 +11558,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="46">
+      <Item class="ModuleScript" referent="47">
         <Properties>
           <string name="Name">Util</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — utilidades compartilhadas (formatação, tabelas, RNG com semente)
@@ -11652,7 +11662,7 @@ return U
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="47">
+      <Item class="ModuleScript" referent="48">
         <Properties>
           <string name="Name">Visit</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — visitas a bases de outros jogadores (lógica pura, chamada pelo Game).
@@ -11779,7 +11789,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="48">
+      <Item class="ModuleScript" referent="49">
         <Properties>
           <string name="Name">Workshop</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Oficina de Blindados (lógica pura): a linha de montagem fabrica Peças com o tempo,
@@ -12018,15 +12028,15 @@ end
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="49">
+  <Item class="ServerScriptService" referent="50">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="50">
+    <Item class="Folder" referent="51">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="ModuleScript" referent="51">
+      <Item class="ModuleScript" referent="52">
         <Properties>
           <string name="Name">Alliance</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — alianças de jogadores (valem em todos os servidores)
@@ -13283,7 +13293,7 @@ return A
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="52">
+      <Item class="ModuleScript" referent="53">
         <Properties>
           <string name="Name">Badges</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — entrega dos Emblemas do Roblox (BadgeService) e o placar da lista de jogadores
@@ -13356,7 +13366,7 @@ return B
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="53">
+      <Item class="ModuleScript" referent="54">
         <Properties>
           <string name="Name">Chronicle</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Crônica da Guerra no servidor: um registro global no DataStore com a etapa atual e o
@@ -13470,7 +13480,7 @@ return C
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="54">
+      <Item class="ModuleScript" referent="55">
         <Properties>
           <string name="Name">Flags</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Território da Aliança no servidor: o registro global das bandeiras no DataStore.
@@ -13660,7 +13670,7 @@ return F
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="55">
+      <Item class="ModuleScript" referent="56">
         <Properties>
           <string name="Name">Kingdom</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — reino compartilhado entre todos os servidores:
@@ -14170,7 +14180,7 @@ return Kingdom
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="56">
+      <Item class="Script" referent="57">
         <Properties>
           <string name="Name">Main</string>
           <token name="RunContext">0</token>
@@ -14703,7 +14713,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="57">
+      <Item class="ModuleScript" referent="58">
         <Properties>
           <string name="Name">Models3D</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — carrega os modelos 3D feitos no Blender (IDs em Shared/ModelIds) e deixa uma cópia de
@@ -14744,7 +14754,7 @@ return M
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="58">
+      <Item class="ModuleScript" referent="59">
         <Properties>
           <string name="Name">Monument</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Monumento da Vitória no servidor: o total de blocos da semana no DataStore (uma chave
@@ -14873,7 +14883,7 @@ return M
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="59">
+      <Item class="ModuleScript" referent="60">
         <Properties>
           <string name="Name">NationWar</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Guerra das Nações no servidor: o placar global da semana no DataStore (uma chave por
@@ -15035,7 +15045,7 @@ return N
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="60">
+      <Item class="ModuleScript" referent="61">
         <Properties>
           <string name="Name">Store</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — salvar e carregar o progresso no DataStore, com trava de sessão
@@ -15135,7 +15145,7 @@ return Store
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="61">
+      <Item class="ModuleScript" referent="62">
         <Properties>
           <string name="Name">Titles</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Títulos do Reino no servidor: um registro global no DataStore com quem ocupa cada
@@ -15312,29 +15322,29 @@ return T
       </Item>
     </Item>
   </Item>
-  <Item class="StarterGui" referent="62">
+  <Item class="StarterGui" referent="63">
     <Properties>
       <string name="Name">StarterGui</string>
       <bool name="ResetPlayerGuiOnSpawn">false</bool>
       <token name="ScreenOrientation">2</token>
     </Properties>
   </Item>
-  <Item class="StarterPlayer" referent="63">
+  <Item class="StarterPlayer" referent="64">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <float name="CameraMaxZoomDistance">400</float>
       <token name="DevComputerMovementMode">3</token>
       <token name="DevTouchMovementMode">5</token>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="64">
+    <Item class="StarterPlayerScripts" referent="65">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="65">
+      <Item class="Folder" referent="66">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="66">
+        <Item class="ModuleScript" referent="67">
           <Properties>
             <string name="Name">Activity</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — a base trabalhando: cenas que aparecem só enquanto a tarefa corre.
@@ -15572,7 +15582,7 @@ return Act
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="67">
+        <Item class="ModuleScript" referent="68">
           <Properties>
             <string name="Name">AirFx</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Apoio Aéreo no mapa-múndi: três aviões em V saem da sua base, soltam bombas sobre o
@@ -15673,7 +15683,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="68">
+        <Item class="ModuleScript" referent="69">
           <Properties>
             <string name="Name">Anim</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — animações das peças 3D (bandeiras, radares, bombas de petróleo, guindastes, veículos)
@@ -15859,11 +15869,12 @@ return Anim
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="69">
+        <Item class="ModuleScript" referent="70">
           <Properties>
             <string name="Name">Build3D</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — peças 3D reutilizáveis (caixas, cilindros, telhados, tanques, soldados, bandeiras)
 local Anim = require(script.Parent:WaitForChild("Anim"))
+local Flag = require(script.Parent:WaitForChild("Flag"))
 local B = {}
 -- altura extra somada a toda peça criada (prédios da cidade em cima dos platôs)
 B.lift = 0
@@ -15921,35 +15932,106 @@ function B.gable(m: Instance, sx: number, sz: number, x: number, y: number, z: n
 	return rise
 end
 -- bandeira que tremula (dois panos que balançam em tempos diferentes)
--- bandeiras da nação do jogador (recoloridas quando ele escolhe ou troca de nação)
-local natFlags: { { a: BasePart, b: BasePart } } = {}
-B.natColors = nil :: { Color3 }?
-function B.setNation(c1: Color3, c2: Color3)
-	B.natColors = { c1, c2 }
+-- bandeiras da nação do jogador: desenho oficial exato (Flag.cloth) e pano na proporção certa
+type SwayBox = { pivot: CFrame, off: CFrame }
+type NatEntry = { kind: string, a: BasePart, b: BasePart?, sa: SwayBox?, sb: SwayBox?, em: BasePart?, plate: BasePart?, tips: { BasePart }? }
+local natFlags: { NatEntry } = {}
+B.natId = nil :: string?
+local FLAG_AREA = 3.45 * 2.2 -- área do pano padrão (largura × altura), mantida em qualquer proporção
+
+-- balanço com deslocamento ajustável (o pano muda de largura quando a nação muda)
+local function swayBox(part: BasePart, pivot: CFrame, amp: number, freq: number, ph: number): SwayBox
+	if Anim.lift ~= 0 then
+		pivot += Vector3.new(0, Anim.lift, 0)
+	end
+	local box: SwayBox = { pivot = pivot, off = pivot:ToObjectSpace(part.CFrame) }
+	Anim.add(part, function(t)
+		return box.pivot * CFrame.Angles(0, math.sin(t * freq + ph) * amp, 0) * box.off
+	end)
+	return box
+end
+
+-- os dois panos de um mastro: mesma altura, largura total = altura × proporção da bandeira
+local function layPair(e: NatEntry, nid: string)
+	local R = Flag.ratio(nid)
+	local H = math.sqrt(FLAG_AREA / R)
+	local W = H * R
+	local hw = W / 2
+	local a, b, sa, sb = e.a, e.b :: BasePart, e.sa :: SwayBox, e.sb :: SwayBox
+	a.Size = Vector3.new(0.15, H, hw + 0.06)
+	b.Size = Vector3.new(0.12, H, hw)
+	sa.off = CFrame.new(sa.off.X, sa.off.Y, 0.1 + (hw + 0.06) / 2)
+	sb.off = CFrame.new(sb.off.X, sb.off.Y, 0.1 + hw + hw / 2)
+	a.CFrame = sa.pivot * sa.off
+	b.CFrame = sb.pivot * sb.off
+	Flag.cloth(a, nid, 0, (hw + 0.06) / W)
+	Flag.cloth(b, nid, 0.5, 1)
+end
+
+-- estandarte: pano na cor principal e, no lugar do losango, a bandeira inteira numa placa
+local function layBanner(e: NatEntry, nid: string)
+	local main = Flag.main(nid)
+	e.a.Color = main
+	for _, tp in e.tips or {} do
+		tp.Color = main
+	end
+	local em = e.em :: BasePart
+	em.Transparency = 1
+	local plate = e.plate
+	local w = e.a.Size.X * 0.82
+	local h = w / Flag.ratio(nid)
+	if not plate then
+		local np = Instance.new("Part")
+		np.Name = "BandeiraPlaca"
+		np.Anchored = true
+		np.CanCollide = false
+		np.CanQuery = false
+		np.CastShadow = false
+		np.Material = Enum.Material.Fabric
+		np.TopSurface = Enum.SurfaceType.Smooth
+		np.BottomSurface = Enum.SurfaceType.Smooth
+		np.Parent = e.a.Parent
+		e.plate = np
+		plate = np
+	end
+	local pl = plate :: BasePart
+	pl.Size = Vector3.new(w, h, 0.06)
+	-- mesma posição do losango, sem o giro de 45°
+	pl.CFrame = em.CFrame * CFrame.Angles(0, 0, -math.pi / 4)
+	-- o lado da frente do estandarte é +Z (o verso fica espelhado)
+	Flag.cloth(pl, nid, 0, 1, true)
+end
+
+local function applyNat(e: NatEntry, nid: string)
+	if e.kind == "pair" then
+		layPair(e, nid)
+	else
+		layBanner(e, nid)
+	end
+end
+
+function B.setNation(nid: string)
+	B.natId = nid
 	for i = #natFlags, 1, -1 do
 		local e = natFlags[i]
 		if not e.a.Parent then
 			table.remove(natFlags, i)
 		else
-			e.a.Color = c1
-			e.b.Color = c2
+			applyNat(e, nid)
 		end
 	end
 end
 function B.natFlag(m: Instance, x: number, y: number, z: number, h: number, fallback: Color3 | string): Part
-	local f = B.flag(m, x, y, z, h, fallback)
-	local f2 = f:GetAttribute("Pair") and m:FindFirstChild(f:GetAttribute("Pair")) or nil
-	if f2 and f2:IsA("BasePart") then
-		table.insert(natFlags, { a = f, b = f2 })
-		if B.natColors then
-			f.Color = B.natColors[1]
-			f2.Color = B.natColors[2]
-		end
+	local f, f2, sa, sb = B.flagParts(m, x, y, z, h, fallback)
+	local e: NatEntry = { kind = "pair", a = f, b = f2, sa = sa, sb = sb }
+	table.insert(natFlags, e)
+	if B.natId then
+		applyNat(e, B.natId)
 	end
 	return f
 end
 local flagN = 0
-function B.flag(m: Instance, x: number, y: number, z: number, h: number, color: Color3 | string): Part
+function B.flagParts(m: Instance, x: number, y: number, z: number, h: number, color: Color3 | string): (Part, Part, SwayBox, SwayBox)
 	B.cyl(m, 0.35, h, x, y, z, "#d0d0d0", Enum.Material.Metal)
 	B.ball(m, 0.6, x, y + h + 0.1, z, "#e9b949", Enum.Material.Metal)
 	local top = y + h - 1.3
@@ -15961,8 +16043,12 @@ function B.flag(m: Instance, x: number, y: number, z: number, h: number, color: 
 	f2.Name = "FlagB" .. flagN
 	f:SetAttribute("Pair", f2.Name)
 	local ph = math.random() * 6
-	Anim.sway(f, CFrame.new(x, top, z), 0.25, 2.4, ph)
-	Anim.sway(f2, CFrame.new(x, top, z), 0.45, 2.4, ph - 0.7)
+	local sa = swayBox(f, CFrame.new(x, top, z), 0.25, 2.4, ph)
+	local sb = swayBox(f2, CFrame.new(x, top, z), 0.45, 2.4, ph - 0.7)
+	return f, f2, sa, sb
+end
+function B.flag(m: Instance, x: number, y: number, z: number, h: number, color: Color3 | string): Part
+	local f = B.flagParts(m, x, y, z, h, color)
 	return f
 end
 -- janelas que acendem de noite (o ciclo de dia e noite chama B.setNight)
@@ -16238,12 +16324,10 @@ function B.banner(m: Instance, cf: CFrame, w: number, h: number, color: Color3 |
 	local em = B.part(m, Vector3.new(w * 0.5, w * 0.5, 0.1), cf * CFrame.new(0, -h * 0.45, 0.22) * CFrame.Angles(0, 0, math.pi / 4), trim or "#e9b949", Enum.Material.SmoothPlastic)
 	em.CastShadow = false
 	if nation then
-		for _, p in { cloth, tips[1], tips[2] } do
-			table.insert(natFlags, { a = p, b = em })
-			if B.natColors then
-				p.Color = B.natColors[1]
-				em.Color = B.natColors[2]
-			end
+		local e: NatEntry = { kind = "banner", a = cloth, em = em, tips = tips }
+		table.insert(natFlags, e)
+		if B.natId then
+			applyNat(e, B.natId)
 		end
 	end
 	return cloth
@@ -16274,7 +16358,7 @@ return B
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="70">
+        <Item class="ModuleScript" referent="71">
           <Properties>
             <string name="Name">Cam</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — câmera de estratégia (vista de cima): arrastar, pinça/roda para zoom, toque para selecionar
@@ -16547,7 +16631,7 @@ return Cam
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="71">
+        <Item class="ModuleScript" referent="72">
           <Properties>
             <string name="Name">City</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — base 3D do jogador (montada no cliente a partir do estado)
@@ -16561,6 +16645,7 @@ local AR = require(Shared:WaitForChild("Armory"))
 local U = require(Shared:WaitForChild("Util"))
 local G = require(Shared:WaitForChild("Game"))
 local B = require(script.Parent:WaitForChild("Build3D"))
+local Flag = require(script.Parent:WaitForChild("Flag"))
 local Scene = require(script.Parent:WaitForChild("CityScene"))
 local Anim = require(script.Parent:WaitForChild("Anim"))
 local Figure = require(script.Parent:WaitForChild("Figure"))
@@ -17117,9 +17202,8 @@ function City.update(s)
 	-- bandeiras da base nas cores da nação escolhida
 	if s.nation ~= natShown then
 		natShown = s.nation
-		local na = s.nation and Data.NATION_BY_ID[s.nation]
-		if na then
-			B.setNation(Color3.fromHex(na.c1), Color3.fromHex(na.c2))
+		if s.nation and Data.NATION_BY_ID[s.nation] then
+			B.setNation(s.nation)
 		end
 	end
 	local castle = G.castle(s)
@@ -17356,10 +17440,18 @@ local function flagBearer(holder: Model)
 	B.soldier(holder, CFrame.new(-0.3, 0, 0), "#2e3a26")
 	B.cyl(holder, 0.2, 6, 0.4, 0, -0.2, "#d0d0d0", Enum.Material.Metal)
 	B.ball(holder, 0.45, 0.4, 6.1, -0.2, "#e9b949", Enum.Material.Metal)
-	local cols = B.natColors or { Color3.fromHex("#8b3a2b"), Color3.fromHex("#e9b949") }
-	local a = B.part(holder, Vector3.new(0.12, 0.9, 2.6), CFrame.new(0.4, 5.35, 1.1), cols[1], Enum.Material.Fabric)
-	local b = B.part(holder, Vector3.new(0.12, 0.9, 2.6), CFrame.new(0.4, 4.45, 1.1), cols[2], Enum.Material.Fabric)
-	a.CastShadow, b.CastShadow = false, false
+	local nid = B.natId
+	if nid then
+		-- bandeira oficial da nação, 2,6 de largura na proporção exata
+		local fh = 2.6 / Flag.ratio(nid)
+		local a = B.part(holder, Vector3.new(0.12, fh, 2.6), CFrame.new(0.4, 5.8 - fh / 2, 1.1), Flag.main(nid), Enum.Material.Fabric)
+		a.CastShadow = false
+		Flag.cloth(a, nid)
+	else
+		local a = B.part(holder, Vector3.new(0.12, 0.9, 2.6), CFrame.new(0.4, 5.35, 1.1), "#8b3a2b", Enum.Material.Fabric)
+		local b = B.part(holder, Vector3.new(0.12, 0.9, 2.6), CFrame.new(0.4, 4.45, 1.1), "#e9b949", Enum.Material.Fabric)
+		a.CastShadow, b.CastShadow = false, false
+	end
 end
 local function drummer(holder: Model, big: boolean)
 	B.soldier(holder, CFrame.new(), "#2e3a5a")
@@ -17388,10 +17480,10 @@ local function civilian(m: Instance, cf: CFrame, shirt: string, r: () -> number)
 	end
 	if r() < 0.35 then
 		-- bandeirinha erguida
-		local cols = B.natColors or { Color3.fromHex("#8b3a2b"), Color3.fromHex("#e9b949") }
+		-- (bandeirinha simples, na cor principal da nação: são muitas e ficam pequenas)
+		local main = B.natId and Flag.main(B.natId) or Color3.fromHex("#8b3a2b")
 		B.part(p, Vector3.new(0.08, 1.6, 0.08), cf * CFrame.new(0.55, 2.4, -0.1), "#8a6a3a", Enum.Material.Wood)
-		B.part(p, Vector3.new(0.05, 0.4, 0.7), cf * CFrame.new(0.55, 3.0, 0.25), cols[1], Enum.Material.Fabric)
-		B.part(p, Vector3.new(0.05, 0.4, 0.7), cf * CFrame.new(0.55, 2.6, 0.25), cols[2], Enum.Material.Fabric)
+		B.part(p, Vector3.new(0.05, 0.8, 0.7), cf * CFrame.new(0.55, 2.8, 0.25), main, Enum.Material.Fabric)
 	end
 	p.Parent = m
 end
@@ -18478,7 +18570,7 @@ return City
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="72">
+        <Item class="ModuleScript" referent="73">
           <Properties>
             <string name="Name">CityBuild</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — modelos 3D dos edifícios da base.
@@ -19460,7 +19552,7 @@ return BUILD
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="73">
+        <Item class="ModuleScript" referent="74">
           <Properties>
             <string name="Name">CityScene</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — cenário fixo da base: muralha com torres e portão, avenidas, praça do QG,
@@ -20464,7 +20556,7 @@ return Scene
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="74">
+        <Item class="ModuleScript" referent="75">
           <Properties>
             <string name="Name">Decor</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — modelos 3D das decorações da base (cada uma cabe num quadrado de ~7 studs)
@@ -20639,7 +20731,7 @@ return Decor
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="75">
+        <Item class="ModuleScript" referent="76">
           <Properties>
             <string name="Name">Figure</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — estátua 3D de um comandante (a partir do mesmo "look" dos retratos)
@@ -20813,7 +20905,436 @@ return Figure
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="76">
+        <Item class="ModuleScript" referent="77">
+          <Properties>
+            <string name="Name">Flag</string>
+            <string name="Source"><![CDATA[-- 7x Kingdom — bandeiras nacionais desenhadas com a geometria oficial de cada país.
+-- Fontes: os SVGs de domínio público em assets/bandeiras/svg (proporções e cores oficiais).
+--   Flag.icon(parent, nid, w, h, props)  → bandeira na interface (mantém a proporção certa dentro de w×h)
+--   Flag.cloth(part, nid, x0, x1)        → bandeira no pano 3D (SurfaceGui dos dois lados; x0..x1 = pedaço da
+--                                            bandeira que fica nesta peça, para os panos divididos em dois)
+-- Se a imagem oficial já foi enviada ao Roblox (Shared/ImageIds: bandeira_<nação>), usa a imagem idêntica.
+-- Sem ela, desenha com quadros: losango, círculo, faixa e estrelas do Brasil; listras e 50 estrelas dos EUA;
+-- foice, martelo e estrela da URSS; cruzes do Reino Unido; faixas da França.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Flag = {}
+
+local ok, ImageIds = pcall(function()
+	return require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ImageIds"))
+end)
+if not ok or type(ImageIds) ~= "table" then
+	ImageIds = {}
+end
+
+-- largura × altura oficiais (em unidades do desenho) e tamanho da imagem PNG gerada (1024 de largura)
+local SPEC = {
+	br = { w = 20, h = 14, px = Vector2.new(1024, 718), main = "#009b3a" },
+	us = { w = 7410, h = 3900, px = Vector2.new(1024, 539), main = "#b22234" },
+	su = { w = 1200, h = 600, px = Vector2.new(1024, 512), main = "#cc0000" },
+	uk = { w = 60, h = 30, px = Vector2.new(1024, 512), main = "#012169" },
+	fr = { w = 3, h = 2, px = Vector2.new(1024, 683), main = "#002395" },
+}
+Flag.SPEC = SPEC
+
+function Flag.ratio(nid: string): number
+	local sp = SPEC[nid]
+	return sp and sp.w / sp.h or 1.5
+end
+function Flag.main(nid: string): Color3
+	local sp = SPEC[nid]
+	return Color3.fromHex(sp and sp.main or "#8b3a2b")
+end
+
+local function hex(c: string): Color3
+	return Color3.fromHex(c)
+end
+
+-- ---------------------------------------------------------------- desenho
+-- D: contexto de um desenho. Coordenadas em unidades do desenho (x para a direita, y para baixo).
+-- A = proporção em pixels do quadro (largura/altura); as medidas ficam isotrópicas pela altura.
+type Ctx = { root: GuiObject, sp: any, A: number, mirror: boolean, lite: boolean, z: number }
+
+local function nx(D: Ctx, x: number): number
+	if D.mirror then
+		x = D.sp.w - x
+	end
+	return x / D.sp.w
+end
+
+local function newFrame(D: Ctx, parent: Instance?, color: Color3): Frame
+	D.z += 1
+	local f = Instance.new("Frame")
+	f.BorderSizePixel = 0
+	f.BackgroundColor3 = color
+	f.ZIndex = D.z
+	f.Parent = parent or D.root
+	return f
+end
+
+-- retângulo alinhado aos eixos
+local function rect(D: Ctx, x: number, y: number, w: number, h: number, color: string, parent: Instance?)
+	local f = newFrame(D, parent, hex(color))
+	local x0 = D.mirror and (x + w) or x
+	f.Position = UDim2.fromScale(nx(D, x0), y / D.sp.h)
+	f.Size = UDim2.fromScale(w / D.sp.w, h / D.sp.h)
+	return f
+end
+
+-- faixa girada entre dois pontos, com espessura t (unidades do desenho)
+local function band(D: Ctx, x0: number, y0: number, x1: number, y1: number, t: number, color: string, parent: Instance?)
+	local H = D.sp.h
+	-- pontos normalizados pela altura (isotrópico): X = fração da largura × A
+	local ax, ay = nx(D, x0) * D.A, y0 / H
+	local bx, by = nx(D, x1) * D.A, y1 / H
+	local len = math.sqrt((bx - ax) ^ 2 + (by - ay) ^ 2)
+	local f = newFrame(D, parent, hex(color))
+	f.AnchorPoint = Vector2.new(0.5, 0.5)
+	f.Position = UDim2.fromScale((ax + bx) / 2 / D.A, (ay + by) / 2)
+	f.Size = UDim2.fromScale(len / D.A, t / H)
+	f.Rotation = math.deg(math.atan2(by - ay, bx - ax))
+	return f
+end
+
+-- círculo (r em unidades do desenho), opcionalmente como grupo que recorta o que vai dentro
+local function disc(D: Ctx, cx: number, cy: number, r: number, color: string, clip: boolean?, parent: Instance?)
+	local H = D.sp.h
+	local f: GuiObject
+	if clip then
+		D.z += 1
+		local g = Instance.new("CanvasGroup")
+		g.BorderSizePixel = 0
+		g.BackgroundColor3 = hex(color)
+		g.ZIndex = D.z
+		g.ClipsDescendants = true
+		g.Parent = parent or D.root
+		f = g
+	else
+		f = newFrame(D, parent, hex(color))
+	end
+	f.AnchorPoint = Vector2.new(0.5, 0.5)
+	f.Position = UDim2.fromScale(nx(D, cx), cy / H)
+	f.Size = UDim2.fromScale(2 * r / H / D.A, 2 * r / H)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0.5, 0)
+	c.Parent = f
+	return f
+end
+
+-- triângulo retângulo com os catetos nos eixos: q é o canto do ângulo reto, p0 e p1 as pontas da hipotenusa.
+-- Feito com um quadrado girado dentro de um quadro que recorta (forma exata, sem degraus).
+local function tri(D: Ctx, p0: Vector2, p1: Vector2, q: Vector2, color: string)
+	local H = D.sp.h
+	-- pontos normalizados pela altura (contas só com números)
+	local ax, ay = nx(D, p0.X) * D.A, p0.Y / H
+	local bx, by = nx(D, p1.X) * D.A, p1.Y / H
+	local cx, cy = nx(D, q.X) * D.A, q.Y / H
+	local minX, maxX = math.min(ax, bx, cx), math.max(ax, bx, cx)
+	local minY, maxY = math.min(ay, by, cy), math.max(ay, by, cy)
+	local bw, bh = maxX - minX, maxY - minY
+	local clipF = newFrame(D, nil, Color3.new())
+	clipF.BackgroundTransparency = 1
+	clipF.ClipsDescendants = true
+	clipF.Position = UDim2.fromScale(minX / D.A, minY)
+	clipF.Size = UDim2.fromScale(bw / D.A, bh)
+	-- quadrado grande com um lado sobre a hipotenusa, do lado do ângulo reto
+	local L = math.sqrt((bx - ax) ^ 2 + (by - ay) ^ 2)
+	local dx, dy = (bx - ax) / L, (by - ay) / L
+	local nX, nY = -dy, dx
+	if (cx - ax) * nX + (cy - ay) * nY < 0 then
+		nX, nY = -nX, -nY
+	end
+	local S = (bw + bh) * 2
+	local mx, my = (ax + bx) / 2 + nX * S / 2, (ay + by) / 2 + nY * S / 2
+	local sq = newFrame(D, clipF, hex(color))
+	sq.AnchorPoint = Vector2.new(0.5, 0.5)
+	sq.Position = UDim2.fromScale((mx - minX) / bw, (my - minY) / bh)
+	sq.Size = UDim2.fromScale(S / bw, S / bh)
+	sq.Rotation = math.deg(math.atan2(dy, dx))
+	return clipF
+end
+
+-- texto (estrelas e letras): tamanho s = altura da caixa em unidades do desenho
+local function glyph(D: Ctx, ch: string, cx: number, cy: number, s: number, color: string, rot: number?, font: Enum.Font?, parent: Instance?)
+	local H = D.sp.h
+	D.z += 1
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.ZIndex = D.z
+	t.Text = ch
+	t.TextScaled = true
+	t.Font = font or Enum.Font.GothamBold
+	t.TextColor3 = hex(color)
+	t.AnchorPoint = Vector2.new(0.5, 0.5)
+	t.Position = UDim2.fromScale(nx(D, cx), cy / H)
+	t.Size = UDim2.fromScale(s / H / D.A, s / H)
+	t.Rotation = (D.mirror and -1 or 1) * (rot or 0)
+	t.Parent = parent or D.root
+	return t
+end
+
+-- ---------------------------------------------------------------- as bandeiras
+local DRAW = {}
+
+-- França (3:2): azul, branco e vermelho em faixas verticais iguais
+DRAW.fr = function(D: Ctx)
+	rect(D, 0, 0, 1, 2, "#002395")
+	rect(D, 1, 0, 1, 2, "#ffffff")
+	rect(D, 2, 0, 1, 2, "#ed2939")
+end
+
+-- Reino Unido (2:1, desenho 60×30): fundo azul, aspas brancas (6), aspas vermelhas contratrocadas (2),
+-- cruz branca (10) e cruz vermelha (6)
+DRAW.uk = function(D: Ctx)
+	rect(D, 0, 0, 60, 30, "#012169")
+	band(D, 0, 0, 60, 30, 6, "#ffffff")
+	band(D, 60, 0, 0, 30, 6, "#ffffff")
+	-- vermelho de largura 2 encostado na linha central, de um lado em cada quarto (como o recorte do SVG oficial)
+	local function redHalf(cx: number, cy: number, ex: number, ey: number, sx: number, sy: number)
+		local dx, dy = ex - cx, ey - cy
+		local L = math.sqrt(dx * dx + dy * dy)
+		local px, py = -dy / L, dx / L
+		if px * sx + py * sy < 0 then
+			px, py = -px, -py
+		end
+		band(D, cx + px * 1, cy + py * 1, ex + px * 1, ey + py * 1, 2, "#C8102E")
+	end
+	-- (a ponta do quarto, e um ponto do lado onde fica o vermelho)
+	redHalf(30, 15, 0, 0, -1, 1) -- quarto de cima, junto ao mastro: vermelho abaixo da diagonal
+	redHalf(30, 15, 60, 0, -1, -1) -- quarto de cima, na ponta: vermelho acima/à esquerda
+	redHalf(30, 15, 60, 30, 1, -1) -- quarto de baixo, na ponta: vermelho acima
+	redHalf(30, 15, 0, 30, 1, 1) -- quarto de baixo, junto ao mastro: vermelho abaixo/à direita
+	rect(D, 25, 0, 10, 30, "#ffffff")
+	rect(D, 0, 10, 60, 10, "#ffffff")
+	rect(D, 27, 0, 6, 30, "#C8102E")
+	rect(D, 0, 12, 60, 6, "#C8102E")
+end
+
+-- Estados Unidos (19:10, desenho 7410×3900): 13 listras, cantão azul e 50 estrelas (9 fileiras de 6 e 5)
+DRAW.us = function(D: Ctx)
+	rect(D, 0, 0, 7410, 3900, "#b22234")
+	for i = 1, 12, 2 do
+		rect(D, 0, i * 300, 7410, 300, "#ffffff")
+	end
+	rect(D, 0, 0, 2964, 2100, "#3c3b6e")
+	for row = 0, 8 do
+		local y = 210 + row * 210
+		local n, x0 = 6, 247
+		if row % 2 == 1 then
+			n, x0 = 5, 494
+		end
+		if D.lite then
+			-- versão leve (3D): uma linha de texto por fileira
+			local x1 = x0 + (n - 1) * 494
+			local stars = table.create(n, "★")
+			local s = table.concat(stars, " ")
+			glyph(D, s, (x0 + x1) / 2, y, 150, "#ffffff", 0, Enum.Font.Arial)
+		else
+			for k = 0, n - 1 do
+				glyph(D, "★", x0 + k * 494, y, 300, "#ffffff", 0, Enum.Font.Arial)
+			end
+		end
+	end
+end
+
+-- União Soviética (2:1, desenho 1200×600): fundo vermelho, estrela de contorno dourado, foice e martelo
+DRAW.su = function(D: Ctx)
+	rect(D, 0, 0, 1200, 600, "#cc0000")
+	-- estrela de 5 pontas só com o contorno dourado: 10 traços entre as pontas e os cantos internos
+	local cx, cy, R, r = 201, 74, 34, 13
+	local pts = {}
+	for i = 0, 9 do
+		local a = math.rad(-90 + i * 36)
+		local rr = (i % 2 == 0) and R or r
+		pts[i + 1] = { cx + math.cos(a) * rr, cy + math.sin(a) * rr }
+	end
+	for i = 1, 10 do
+		local p, q = pts[i], pts[i % 10 + 1]
+		-- cada traço sobra um pouco nas pontas para fechar os cantos
+		local dx, dy = q[1] - p[1], q[2] - p[2]
+		local L = math.sqrt(dx * dx + dy * dy)
+		local ex, ey = dx / L * 2, dy / L * 2
+		band(D, p[1] - ex, p[2] - ey, q[1] + ex, q[2] + ey, 4.5, "#ffd700")
+	end
+	-- lâmina da foice: meia-lua (disco dourado menos disco vermelho deslocado para cima e para a esquerda)
+	disc(D, 205, 180, 60, "#ffd700")
+	disc(D, 192, 166, 52, "#cc0000")
+	-- cabo da foice, descendo para a esquerda, com a ponta arredondada
+	band(D, 166, 224, 130, 252, 14, "#ffd700")
+	disc(D, 127, 254, 9, "#ffd700")
+	-- martelo: cabo na diagonal (por cima da foice) e cabeça
+	band(D, 172, 172, 270, 254, 16, "#ffd700")
+	band(D, 140, 182, 192, 134, 27, "#ffd700")
+end
+
+-- Brasil (10:7, desenho 20×14 módulos, Lei 5.700): losango, círculo, faixa, lema e 27 estrelas
+local BR_STARS = { -- x, y relativos ao centro em unidades de 1/210 do módulo; tamanho 1 (maior) a 5 (menor)
+	{ -600, -132, 1 }, { -535, 177, 1 }, { -625, 243, 2 }, { -463, 132, 4 }, { -382, 250, 2 }, { -404, 323, 3 },
+	{ 228, -228, 1 }, { 515, 258, 1 }, { 617, 265, 3 }, { 545, 323, 2 }, { 368, 477, 2 }, { 367, 551, 3 },
+	{ 441, 419, 3 }, { 500, 382, 2 }, { 365, 405, 3 }, { -280, 30, 2 }, { 200, -37, 3 }, { 0, 330, 1 },
+	{ 85, 184, 2 }, { 0, 118, 2 }, { -74, 184, 3 }, { -37, 235, 4 }, { 220, 495, 2 }, { 283, 430, 3 },
+	{ 162, 412, 3 }, { -295, 390, 1 }, { 0, 575, 5 },
+}
+local BR_R = { 0.3, 0.25, 0.2, 0.14, 0.1 } -- raio de cada tamanho, em módulos
+DRAW.br = function(D: Ctx)
+	rect(D, 0, 0, 20, 14, "#009b3a")
+	-- losango amarelo: 4 triângulos exatos (vértices a 1,7 módulo das bordas)
+	local L, T, R, B, C = Vector2.new(1.7, 7), Vector2.new(10, 1.7), Vector2.new(18.3, 7), Vector2.new(10, 12.3), Vector2.new(10, 7)
+	tri(D, L, T, C, "#fedf00")
+	tri(D, T, R, C, "#fedf00")
+	tri(D, R, B, C, "#fedf00")
+	tri(D, B, L, C, "#fedf00")
+	-- círculo azul (raio 3,5) com a faixa branca: arcos de raio 8 e 8,5 com centro 2 módulos à esquerda do
+	-- centro, na borda de baixo (recortados pelo círculo)
+	local g = disc(D, 10, 7, 3.5, "#002776", true)
+	local sub: Ctx = { root = g, sp = { w = 7, h = 7 }, A = 1, mirror = D.mirror, lite = D.lite, z = D.z }
+	local ox, oy = 8 - 6.5, 14 - 3.5 -- centro dos arcos no sistema do círculo (canto de cima à esquerda = 6,5; 3,5)
+	disc(sub, ox, oy, 8.5, "#ffffff")
+	disc(sub, ox, oy, 8.0, "#002776")
+	if not D.lite then
+		-- lema "ORDEM E PROGRESSO" seguindo o arco (raio 8,08 módulos), letra por letra como no desenho oficial
+		local letters = { "O", "R", "D", "E", "M", "E", "P", "R", "O", "G", "R", "E", "S", "S", "O" }
+		local angs = { -7, -4, -1, 2, 5, 9.75, 14.5, 17.5, 20.5, 23.5, 26.5, 29.5, 32.5, 35.5, 38.5 }
+		for i, ch in letters do
+			local a = math.rad(angs[i])
+			local r = 1697.5 / 210 + 0.12
+			local x, y = ox + math.sin(a) * r, oy - math.cos(a) * r
+			glyph(sub, ch, x, y, 0.42, "#009b3a", angs[i], Enum.Font.GothamBlack)
+		end
+		-- estrelas (constelações do céu do Rio em 15/11/1889)
+		for _, st in BR_STARS do
+			local x, y = 3.5 + st[1] / 210, 3.5 + st[2] / 210
+			glyph(sub, "★", x, y, BR_R[st[3]] * 2.6, "#ffffff", 0, Enum.Font.Arial)
+		end
+	end
+	D.z = sub.z
+end
+
+-- ---------------------------------------------------------------- montagem
+-- desenha a bandeira dentro de "holder" (que precisa recortar). x0..x1: pedaço horizontal mostrado.
+local function render(holder: GuiObject, nid: string, A: number, x0: number, x1: number, mirror: boolean, lite: boolean)
+	local sp = SPEC[nid]
+	if not sp then
+		return
+	end
+	local span = x1 - x0
+	local id = ImageIds["bandeira_" .. nid]
+	if id and id > 0 then
+		local im = Instance.new("ImageLabel")
+		im.BackgroundTransparency = 1
+		im.Size = UDim2.fromScale(1, 1)
+		im.Image = "rbxassetid://" .. id
+		local W, Hh = sp.px.X, sp.px.Y
+		if mirror then
+			im.ImageRectOffset = Vector2.new(x1 * W, 0)
+			im.ImageRectSize = Vector2.new(-span * W, Hh)
+		else
+			im.ImageRectOffset = Vector2.new(x0 * W, 0)
+			im.ImageRectSize = Vector2.new(span * W, Hh)
+		end
+		im.Parent = holder
+		return
+	end
+	local canvas = Instance.new("Frame")
+	canvas.Name = "Desenho"
+	canvas.BackgroundTransparency = 1
+	canvas.BorderSizePixel = 0
+	canvas.Size = UDim2.fromScale(1 / span, 1)
+	canvas.Position = UDim2.fromScale(-(mirror and (1 - x1) or x0) / span, 0)
+	canvas.Parent = holder
+	local D: Ctx = { root = canvas, sp = sp, A = A, mirror = mirror, lite = lite, z = 1 }
+	DRAW[nid](D)
+end
+
+-- bandeira na interface: cabe dentro de w×h mantendo a proporção oficial
+function Flag.icon(parent: Instance, nid: string, w: number, h: number, props: { [string]: any }?): Frame
+	local box = Instance.new("Frame")
+	box.Name = "Bandeira"
+	box.BackgroundTransparency = 1
+	box.Size = UDim2.fromOffset(w, h)
+	for k, v in props or {} do
+		(box :: any)[k] = v
+	end
+	local ratio = Flag.ratio(nid)
+	local inner = Instance.new("Frame")
+	inner.Name = "Pano"
+	inner.AnchorPoint = Vector2.new(0.5, 0.5)
+	inner.Position = UDim2.fromScale(0.5, 0.5)
+	-- tamanho exato em pixels (cabe em w×h); a restrição de proporção fica de reserva para tamanhos em escala
+	local fw, fh = w, w / ratio
+	if fh > h then
+		fw, fh = h * ratio, h
+	end
+	inner.Size = UDim2.fromOffset(math.floor(fw + 0.5), math.floor(fh + 0.5))
+	inner.BackgroundColor3 = Flag.main(nid)
+	inner.BorderSizePixel = 0
+	inner.ClipsDescendants = true
+	local ar = Instance.new("UIAspectRatioConstraint")
+	ar.AspectRatio = ratio
+	ar.Parent = inner
+	local st = Instance.new("UIStroke")
+	st.Color = Color3.new(0, 0, 0)
+	st.Transparency = 0.55
+	st.Thickness = 1
+	st.Parent = inner
+	inner.Parent = box
+	render(inner, nid, ratio, 0, 1, false, false)
+	box.Parent = parent
+	return box
+end
+
+-- bandeira no pano 3D (peça fina): desenha nas duas faces largas; o verso aparece espelhado, como no tecido real.
+-- x0..x1: pedaço da bandeira nesta peça (0..1 = inteira). A largura da peça vai no eixo de "along".
+function Flag.cloth(part: BasePart, nid: string, x0: number?, x1: number?, flip: boolean?)
+	if not SPEC[nid] then
+		return
+	end
+	for _, c in part:GetChildren() do
+		if c.Name == "BandeiraGui" then
+			c:Destroy()
+		end
+	end
+	local a, b = x0 or 0, x1 or 1
+	local sz = part.Size
+	-- faces largas: a menor dimensão é a espessura
+	local faces, wide
+	if sz.X <= sz.Y and sz.X <= sz.Z then
+		faces, wide = { Enum.NormalId.Left, Enum.NormalId.Right }, sz.Z
+	else
+		faces, wide = { Enum.NormalId.Front, Enum.NormalId.Back }, sz.X
+	end
+	local A = (wide / (b - a)) / sz.Y
+	for i, face in faces do
+		local sg = Instance.new("SurfaceGui")
+		sg.Name = "BandeiraGui"
+		sg.Face = face
+		sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		sg.PixelsPerStud = 36
+		sg.LightInfluence = 1
+		sg.ClipsDescendants = true
+		local holder = Instance.new("Frame")
+		holder.BackgroundColor3 = Flag.main(nid)
+		holder.BorderSizePixel = 0
+		holder.Size = UDim2.fromScale(1, 1)
+		holder.ClipsDescendants = true
+		holder.Parent = sg
+		-- Left/Front mostram a bandeira com o mastro à esquerda; Right/Back, o verso (espelhado)
+		-- (flip: a frente é Right/Back, para panos vistos do outro lado)
+		local mir = (i == 2)
+		if flip then
+			mir = not mir
+		end
+		render(holder, nid, A, a, b, mir, true)
+		sg.Parent = part
+	end
+	part.Color = Flag.main(nid)
+end
+
+return Flag
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="78">
           <Properties>
             <string name="Name">Flak</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Defesa Antiaérea em 3D (cenário próprio, longe da base): canhão antiaéreo de dois canos
@@ -21232,7 +21753,7 @@ return Flak
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="77">
+        <Item class="ModuleScript" referent="79">
           <Properties>
             <string name="Name">Heli</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — helicóptero das Operações Especiais no heliponto da base.
@@ -21419,7 +21940,7 @@ return Heli
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="78">
+        <Item class="ModuleScript" referent="80">
           <Properties>
             <string name="Name">Lang</string>
             <string name="Source"><![CDATA[--!strict
@@ -21877,11 +22398,11 @@ return L
 ]]></string>
           </Properties>
         </Item>
-        <Item class="Folder" referent="79">
+        <Item class="Folder" referent="81">
           <Properties>
             <string name="Name">Locale</string>
           </Properties>
-          <Item class="ModuleScript" referent="80">
+          <Item class="ModuleScript" referent="82">
             <Properties>
               <string name="Name">EN1</string>
               <string name="Source"><![CDATA[--!strict
@@ -23035,7 +23556,7 @@ return T
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="81">
+          <Item class="ModuleScript" referent="83">
             <Properties>
               <string name="Name">EN2</string>
               <string name="Source"><![CDATA[--!strict
@@ -23943,7 +24464,7 @@ return T
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="82">
+          <Item class="ModuleScript" referent="84">
             <Properties>
               <string name="Name">EN3</string>
               <string name="Source"><![CDATA[--!strict
@@ -24950,7 +25471,7 @@ return T
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="83">
+          <Item class="ModuleScript" referent="85">
             <Properties>
               <string name="Name">EN4</string>
               <string name="Source"><![CDATA[--!strict
@@ -25921,7 +26442,7 @@ return T
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="84">
+          <Item class="ModuleScript" referent="86">
             <Properties>
               <string name="Name">ES1</string>
               <string name="Source"><![CDATA[--!strict
@@ -26962,7 +27483,7 @@ return T
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="85">
+          <Item class="ModuleScript" referent="87">
             <Properties>
               <string name="Name">ES2</string>
               <string name="Source"><![CDATA[--!strict
@@ -27763,7 +28284,7 @@ return T
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="86">
+          <Item class="ModuleScript" referent="88">
             <Properties>
               <string name="Name">ES3</string>
               <string name="Source"><![CDATA[--!strict
@@ -28665,7 +29186,7 @@ return T
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="87">
+          <Item class="ModuleScript" referent="89">
             <Properties>
               <string name="Name">ES4</string>
               <string name="Source"><![CDATA[--!strict
@@ -29535,7 +30056,7 @@ return T
             </Properties>
           </Item>
         </Item>
-        <Item class="LocalScript" referent="88">
+        <Item class="LocalScript" referent="90">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — cliente: liga câmera, base 3D, mapa, HUD, painéis, loja e tutorial.
@@ -30574,7 +31095,7 @@ end)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="89">
+        <Item class="ModuleScript" referent="91">
           <Properties>
             <string name="Name">Models3D</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — modelos 3D do Blender no cliente. M.get(nome, tamanho) devolve uma cópia pronta para usar
@@ -30618,7 +31139,7 @@ return M
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="90">
+        <Item class="ModuleScript" referent="92">
           <Properties>
             <string name="Name">Net</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — rede do cliente: recebe o estado do servidor e pede ações.
@@ -30759,7 +31280,7 @@ return Net
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="91">
+        <Item class="ModuleScript" referent="93">
           <Properties>
             <string name="Name">Perf</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — medidor de desempenho: na primeira vez, mede os quadros por segundo por alguns
@@ -30813,7 +31334,7 @@ return Perf
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="92">
+        <Item class="ModuleScript" referent="94">
           <Properties>
             <string name="Name">Pets</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Mascotes de Guerra em 3D: cão, gato, cavalo e urso montados com peças,
@@ -31119,7 +31640,7 @@ return Pets
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="93">
+        <Item class="ModuleScript" referent="95">
           <Properties>
             <string name="Name">Range</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Campo de Tiro de Artilharia em 3D (cenário próprio, longe da base)
@@ -31366,7 +31887,7 @@ return Range
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="94">
+        <Item class="ModuleScript" referent="96">
           <Properties>
             <string name="Name">Sea</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Caça aos Submarinos em 3D (cenário próprio, longe da base): mar aberto com o quadriculado
@@ -31848,7 +32369,7 @@ return Sea
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="95">
+        <Item class="ModuleScript" referent="97">
           <Properties>
             <string name="Name">Sfx</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — efeitos sonoros e música
@@ -32012,7 +32533,7 @@ return Sfx
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="96">
+        <Item class="ModuleScript" referent="98">
           <Properties>
             <string name="Name">Siege</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — cerco à base: batalha grande na muralha leste
@@ -33727,7 +34248,7 @@ return Siege
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="97">
+        <Item class="ModuleScript" referent="99">
           <Properties>
             <string name="Name">Siren</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — alerta na base: quando o radar vê uma ofensiva a caminho (IA ou outro comandante),
@@ -33806,7 +34327,7 @@ return Siren
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="98">
+        <Item class="ModuleScript" referent="100">
           <Properties>
             <string name="Name">Sky</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — ciclo de dia e noite suave (só visual, no cliente)
@@ -33924,11 +34445,11 @@ return Sky
 ]]></string>
           </Properties>
         </Item>
-        <Item class="Folder" referent="99">
+        <Item class="Folder" referent="101">
           <Properties>
             <string name="Name">UI</string>
           </Properties>
-          <Item class="ModuleScript" referent="100">
+          <Item class="ModuleScript" referent="102">
             <Properties>
               <string name="Name">Air</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Apoio Aéreo: botão de bombardeio na janela do acampamento inimigo e o atalho da
@@ -33978,7 +34499,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="101">
+          <Item class="ModuleScript" referent="103">
             <Properties>
               <string name="Name">Ally</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — painel da aliança de jogadores: geral, membros, ajuda, chat e ataque em grupo
@@ -34657,7 +35178,7 @@ return A
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="102">
+          <Item class="ModuleScript" referent="104">
             <Properties>
               <string name="Name">Antiair</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Defesa Antiaérea na interface: o painel (ondas de hoje, recorde, regras e prêmios), a
@@ -34804,7 +35325,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="103">
+          <Item class="ModuleScript" referent="105">
             <Properties>
               <string name="Name">Atw</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Muralha do Atlântico: painel da torre de 40 casamatas (a luta é resolvida no servidor)
@@ -35012,7 +35533,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="104">
+          <Item class="ModuleScript" referent="106">
             <Properties>
               <string name="Name">Bonds</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Títulos de Guerra: cofre 3D do Banco Nacional, cartaz de época, os três títulos
@@ -35204,7 +35725,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="105">
+          <Item class="ModuleScript" referent="107">
             <Properties>
               <string name="Name">Chat</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Chat do Reino: mensagens de todos os servidores e avisos do Estado-Maior.
@@ -35390,7 +35911,7 @@ return C
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="106">
+          <Item class="ModuleScript" referent="108">
             <Properties>
               <string name="Name">Chron</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Crônica da Guerra: linha do tempo das 8 etapas, etapa atual com o progresso de todos
@@ -35501,7 +36022,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="107">
+          <Item class="ModuleScript" referent="109">
             <Properties>
               <string name="Name">Codes</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Códigos de Resgate: um bilhete de racionamento para digitar o código e a lista dos já
@@ -35610,7 +36131,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="108">
+          <Item class="ModuleScript" referent="110">
             <Properties>
               <string name="Name">Featured</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Convocação Especial: faixa no topo do recrutamento com o comandante lendário da semana
@@ -35744,7 +36265,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="109">
+          <Item class="ModuleScript" referent="111">
             <Properties>
               <string name="Name">Flags</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Território da Aliança na interface: o cartão "🚩 Território" no painel de cada lugar
@@ -35895,7 +36416,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="110">
+          <Item class="ModuleScript" referent="112">
             <Properties>
               <string name="Name">Forge</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Forja de Campanha na interface: a grade dos 4 conjuntos × 4 encaixes com quantas peças
@@ -36035,7 +36556,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="111">
+          <Item class="ModuleScript" referent="113">
             <Properties>
               <string name="Name">Forms</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Formações de combate: escolha na marcha de ataque, com o bônus e a história de cada uma.
@@ -36073,7 +36594,7 @@ return {}
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="112">
+          <Item class="ModuleScript" referent="114">
             <Properties>
               <string name="Name">Guard</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Comandante da Guarnição: cartão nas Fortificações, botão na tela do comandante e
@@ -36179,7 +36700,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="113">
+          <Item class="ModuleScript" referent="115">
             <Properties>
               <string name="Name">Guide</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — tutorial: seta que mostra onde tocar para cumprir cada missão inicial
@@ -36399,7 +36920,7 @@ return Guide
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="114">
+          <Item class="ModuleScript" referent="116">
             <Properties>
               <string name="Name">Hud</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — HUD: perfil, recursos, filas, missão, atalhos (Loja, Ofertas, VIP, Campanha, Login), menu e avisos
@@ -36411,6 +36932,7 @@ local Data = require(Shared:WaitForChild("Data"))
 local U = require(Shared:WaitForChild("Util"))
 local G = require(Shared:WaitForChild("Game"))
 local K = require(script.Parent:WaitForChild("Kit"))
+local Flag = require(script.Parent.Parent:WaitForChild("Flag"))
 local Portrait = require(script.Parent:WaitForChild("Portrait"))
 
 local H = {}
@@ -36431,7 +36953,7 @@ local passDot
 local arenaDot
 local hubDot: GuiObject? = nil
 local xmasBtn, xmasDot
-local natFlag, natFlagB
+local natFlag, natFlagId
 local toastsFrame, alertFrame, alertText, worldHud, coordsLabel
 local miniFrame: TextButton? = nil
 local miniScroll: TextButton? = nil
@@ -36572,10 +37094,7 @@ function H.init()
 	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#4c5a3a"), Color3.fromHex("#1e2417")) }, prof)
 	avatarBox = K.new("Frame", { Position = UDim2.fromOffset(3, 3), Size = UDim2.fromOffset(46, 46), BackgroundTransparency = 1 }, prof)
 	profileName = K.new("TextLabel", { Position = UDim2.fromOffset(56, 4), Size = UDim2.new(1, -110, 0, 22), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 18, TextColor3 = K.C.paper, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd }, prof)
-	natFlag = K.new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 30), Size = UDim2.fromOffset(26, 17), BackgroundColor3 = K.C.olive3, Visible = false, ClipsDescendants = true }, prof)
-	K.corner(natFlag, 3)
-	K.stroke(natFlag, Color3.new(0, 0, 0), 1, 0.4)
-	natFlagB = K.new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromScale(0.5, 1), BorderSizePixel = 0 }, natFlag)
+	natFlag = K.new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 30), Size = UDim2.fromOffset(26, 17), BackgroundTransparency = 1, Visible = false }, prof)
 	profilePower = K.new("TextLabel", { Position = UDim2.fromOffset(56, 26), Size = UDim2.new(1, -60, 0, 20), BackgroundTransparency = 1, Font = K.BODY, TextSize = 14, TextColor3 = K.C.khaki, TextXAlignment = Enum.TextXAlignment.Left }, prof)
 	vipBadge = K.new("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 6), Size = UDim2.fromOffset(52, 20), BackgroundColor3 = K.C.gold, Font = K.BOLD, TextSize = 13, TextColor3 = K.C.ink, Text = "VIP 0" }, prof)
 	K.corner(vipBadge, 6)
@@ -37234,8 +37753,11 @@ function H.update(s)
 	local na = s.nation and Data.NATION_BY_ID[s.nation]
 	natFlag.Visible = na ~= nil
 	if na then
-		natFlag.BackgroundColor3 = Color3.fromHex(na.c1)
-		natFlagB.BackgroundColor3 = Color3.fromHex(na.c2)
+		if natFlagId ~= na.id then
+			natFlagId = na.id
+			natFlag:ClearAllChildren()
+			Flag.icon(natFlag, na.id, 26, 17)
+		end
 	end
 	local v = G.vipLevel(s)
 	vipBadge.Text = "VIP " .. v
@@ -37512,7 +38034,7 @@ return H
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="115">
+          <Item class="ModuleScript" referent="117">
             <Properties>
               <string name="Name">Kit</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — kit de interface (cores, fontes e componentes reutilizáveis)
@@ -37900,7 +38422,7 @@ return K
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="116">
+          <Item class="ModuleScript" referent="118">
             <Properties>
               <string name="Name">Missions</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — missões (principal, diárias, conquistas), correio e ranking
@@ -38997,7 +39519,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="117">
+          <Item class="ModuleScript" referent="119">
             <Properties>
               <string name="Name">Monument</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Monumento da Vitória na interface: o desenho do monumento subindo etapa por etapa
@@ -39248,7 +39770,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="118">
+          <Item class="ModuleScript" referent="120">
             <Properties>
               <string name="Name">NationWar</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Guerra das Nações na interface: o placar global da semana (barras nas cores de cada
@@ -39261,6 +39783,7 @@ local Data = require(Shared:WaitForChild("Data"))
 local U = require(Shared:WaitForChild("Util"))
 local G = require(Shared:WaitForChild("Game"))
 local K = require(script.Parent:WaitForChild("Kit"))
+local Flag = require(script.Parent.Parent:WaitForChild("Flag"))
 local Panels = require(script.Parent:WaitForChild("Panels"))
 
 local M = {}
@@ -39301,9 +39824,7 @@ local function board(c, s)
 		end
 		K.new("TextLabel", { Position = UDim2.fromOffset(6, 0), Size = UDim2.fromOffset(34, 34), BackgroundTransparency = 1, Font = K.HEAD, TextSize = i <= 3 and 22 or 16, TextColor3 = K.C.paper, Text = MEDAL[i] }, row)
 		-- bandeira
-		local flag = K.new("Frame", { Position = UDim2.fromOffset(44, 7), Size = UDim2.fromOffset(30, 20), BackgroundColor3 = Color3.fromHex(na.c1), BorderSizePixel = 0 }, row)
-		K.corner(flag, 3)
-		K.new("Frame", { Position = UDim2.fromScale(0, 0.5), Size = UDim2.fromScale(1, 0.5), BackgroundColor3 = Color3.fromHex(na.c2), BorderSizePixel = 0 }, flag)
+		Flag.icon(row, na.id, 30, 20, { Position = UDim2.fromOffset(44, 7) })
 		K.new("TextLabel", { Position = UDim2.fromOffset(82, 0), Size = UDim2.fromOffset(150, 34), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 14, TextColor3 = K.C.paper, TextXAlignment = Enum.TextXAlignment.Left, Text = na.name .. (mine and " (sua)" or "") }, row)
 		local track = K.new("Frame", { Position = UDim2.fromOffset(236, 9), Size = UDim2.new(1, -350, 0, 16), BackgroundColor3 = Color3.fromHex("#0e1216") }, row)
 		K.corner(track, 8)
@@ -39429,7 +39950,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="119">
+          <Item class="ModuleScript" referent="121">
             <Properties>
               <string name="Name">Overview</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Visão do Reino: mapa de pergaminho com a sua base, a Capital, os quatro Fortes,
@@ -39693,7 +40214,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="120">
+          <Item class="ModuleScript" referent="122">
             <Properties>
               <string name="Name">Panels</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — painéis (janela central com rolagem) de todas as telas do jogo
@@ -39708,6 +40229,7 @@ local K = require(script.Parent:WaitForChild("Kit"))
 local Portrait = require(script.Parent:WaitForChild("Portrait"))
 local Net = require(script.Parent.Parent:WaitForChild("Net"))
 local Lang = require(script.Parent.Parent:WaitForChild("Lang"))
+local Flag = require(script.Parent.Parent:WaitForChild("Flag"))
 local CityBuild = require(script.Parent.Parent:WaitForChild("CityBuild"))
 local Figure = require(script.Parent.Parent:WaitForChild("Figure"))
 local B3 = require(script.Parent.Parent:WaitForChild("Build3D"))
@@ -43444,15 +43966,8 @@ end
 -- Nação: 5 cartões com bandeira, bônus e comandante de presente
 -- ======================================================================
 local function flagIcon(parent: Instance, na, w: number, h: number, props: { [string]: any }?)
-	local f = K.new("Frame", { Size = UDim2.fromOffset(w, h), BackgroundColor3 = Color3.fromHex(na.c1), ClipsDescendants = true }, parent)
-	K.corner(f, 4)
-	K.stroke(f, Color3.new(0, 0, 0), 1, 0.4)
-	K.new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromScale(0.5, 1), BackgroundColor3 = Color3.fromHex(na.c2), BorderSizePixel = 0 }, f)
-	K.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "★", TextScaled = true, Font = K.BOLD, TextColor3 = Color3.new(1, 1, 1), TextTransparency = 0.15 }, f)
-	for k, v in props or {} do
-		(f :: any)[k] = v
-	end
-	return f
+	-- bandeira oficial exata, na proporção certa dentro de w×h
+	return Flag.icon(parent, na.id, w, h, props)
 end
 P.flagIcon = flagIcon
 function P.nationPanel(c, s)
@@ -43823,7 +44338,7 @@ return P
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="121">
+          <Item class="ModuleScript" referent="123">
             <Properties>
               <string name="Name">Portrait</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — retratos estilizados dos comandantes, feitos só com Frames
@@ -43975,7 +44490,7 @@ return P
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="122">
+          <Item class="ModuleScript" referent="124">
             <Properties>
               <string name="Name">Reinf</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Reforços da Aliança: o quadro de guarnição (quem defende sua base e onde estão as
@@ -44123,7 +44638,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="123">
+          <Item class="ModuleScript" referent="125">
             <Properties>
               <string name="Name">SeaHunt</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Caça aos Submarinos na interface: o painel (caçadas de hoje, recorde, regras e prêmios),
@@ -44338,7 +44853,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="124">
+          <Item class="ModuleScript" referent="126">
             <Properties>
               <string name="Name">Shop</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Loja (Robux): Diamantes, Ofertas do QG, VIP 0–15 e Campanha do Deserto (Lawrence)
@@ -44900,7 +45415,7 @@ return S
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="125">
+          <Item class="ModuleScript" referent="127">
             <Properties>
               <string name="Name">Social</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Roblox social: os Emblemas no Perfil e o convite para amigos jogarem junto
@@ -44963,7 +45478,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="126">
+          <Item class="ModuleScript" referent="128">
             <Properties>
               <string name="Name">Titles</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Títulos do Reino: o Gabinete do Marechal. Mostra quem domina a Capital, os quatro
@@ -45227,7 +45742,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="127">
+          <Item class="ModuleScript" referent="129">
             <Properties>
               <string name="Name">Treasure</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Caça ao Tesouro na interface: o mapa velho com o X, o andamento da expedição dos
@@ -45453,7 +45968,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="128">
+          <Item class="ModuleScript" referent="130">
             <Properties>
               <string name="Name">Workshop</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Oficina de Blindados na interface: a linha de montagem (Peças prontas, coletar,
@@ -45706,7 +46221,7 @@ return M
             </Properties>
           </Item>
         </Item>
-        <Item class="ModuleScript" referent="129">
+        <Item class="ModuleScript" referent="131">
           <Properties>
             <string name="Name">Units</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — modelos 3D das tropas por tipo e nível (frente para +X, apoiados em y = 0)
@@ -45830,7 +46345,7 @@ return Units
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="130">
+        <Item class="ModuleScript" referent="132">
           <Properties>
             <string name="Name">Vehicles</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — blindados da Oficina em 3D (Jipe Willys MB, Mark V, T-34, M48 Patton).
@@ -46087,7 +46602,7 @@ return V
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="131">
+        <Item class="ModuleScript" referent="133">
           <Properties>
             <string name="Name">Weather</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — clima (só visual, no cliente): céu limpo, nublado, chuva com relâmpagos ou neve.
@@ -46345,7 +46860,7 @@ return Weather
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="132">
+        <Item class="ModuleScript" referent="134">
           <Properties>
             <string name="Name">World</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — mapa-múndi 3D (Capital Central, 4 Fortes, nações rivais, recursos, inimigos e marchas)
@@ -46357,6 +46872,7 @@ local Data = require(Shared:WaitForChild("Data"))
 local U = require(Shared:WaitForChild("Util"))
 local G = require(Shared:WaitForChild("Game"))
 local B = require(script.Parent:WaitForChild("Build3D"))
+local Flag = require(script.Parent:WaitForChild("Flag"))
 local Units = require(script.Parent:WaitForChild("Units"))
 local Pets = require(script.Parent:WaitForChild("Pets"))
 local Anim = require(script.Parent:WaitForChild("Anim"))
@@ -47030,12 +47546,12 @@ local function capitalFame(m, p, size: number)
 		B.cyl(m, 0.6, 20, fx, 1, front, "#d8d8d8", M.Metal)
 		B.ball(m, 1, fx, 21.2, front, "#e9b949", M.Foil)
 		local top2 = 18.4
-		local f1 = B.part(m, Vector3.new(0.2, 2.2, 6), CFrame.new(fx, top2 + 1.1, front + 3.2), na.c1, M.Fabric)
-		local f2 = B.part(m, Vector3.new(0.2, 2.2, 6), CFrame.new(fx, top2 - 1.1, front + 3.2), na.c2, M.Fabric)
-		for _, f in { f1, f2 } do
-			f.CastShadow = false
-			Anim.sway(f, CFrame.new(fx, top2, front), 0.18, 1.8, 0.4)
-		end
+		-- bandeira oficial da nação que lidera: pano com 6 de largura na proporção exata
+		local fh = 6 / Flag.ratio(na.id)
+		local f1 = B.part(m, Vector3.new(0.2, fh, 6), CFrame.new(fx, top2 + 2.2 - fh / 2, front + 3.2), na.c1, M.Fabric)
+		f1.CastShadow = false
+		Flag.cloth(f1, na.id)
+		Anim.sway(f1, CFrame.new(fx, top2, front), 0.18, 1.8, 0.4)
 		local b, l = label(f1, "🌍 Lidera a semana: " .. na.name, "#ffe38a", 4, 210)
 		b.MaxDistance = 260
 		l.TextSize = 12
@@ -47905,7 +48421,7 @@ return World
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="133">
+        <Item class="ModuleScript" referent="135">
           <Properties>
             <string name="Name">WorldArt</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — modelos caprichados do mapa-múndi: castelos que crescem com o QG (em cima de um
@@ -48353,7 +48869,7 @@ return A
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="134">
+        <Item class="ModuleScript" referent="136">
           <Properties>
             <string name="Name">WorldDecor</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — cenário vivo do mapa-múndi: bosques, plantações com fardos de feno, cercas vivas,
@@ -48786,7 +49302,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="135">
+        <Item class="ModuleScript" referent="137">
           <Properties>
             <string name="Name">WorldDig</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Caça ao Tesouro no mapa-múndi: o X vermelho do esconderijo com o facho de luz na cor
@@ -49054,7 +49570,7 @@ end
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="136">
+  <Item class="Workspace" referent="138">
     <Properties>
       <string name="Name">Workspace</string>
       <float name="Gravity">196.2</float>

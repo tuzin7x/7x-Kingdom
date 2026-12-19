@@ -7,6 +7,7 @@ local Data = require(Shared:WaitForChild("Data"))
 local U = require(Shared:WaitForChild("Util"))
 local G = require(Shared:WaitForChild("Game"))
 local K = require(script.Parent:WaitForChild("Kit"))
+local Flag = require(script.Parent.Parent:WaitForChild("Flag"))
 local Portrait = require(script.Parent:WaitForChild("Portrait"))
 
 local H = {}
@@ -27,7 +28,7 @@ local passDot
 local arenaDot
 local hubDot: GuiObject? = nil
 local xmasBtn, xmasDot
-local natFlag, natFlagB
+local natFlag, natFlagId
 local toastsFrame, alertFrame, alertText, worldHud, coordsLabel
 local miniFrame: TextButton? = nil
 local miniScroll: TextButton? = nil
@@ -168,10 +169,7 @@ function H.init()
 	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#4c5a3a"), Color3.fromHex("#1e2417")) }, prof)
 	avatarBox = K.new("Frame", { Position = UDim2.fromOffset(3, 3), Size = UDim2.fromOffset(46, 46), BackgroundTransparency = 1 }, prof)
 	profileName = K.new("TextLabel", { Position = UDim2.fromOffset(56, 4), Size = UDim2.new(1, -110, 0, 22), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 18, TextColor3 = K.C.paper, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd }, prof)
-	natFlag = K.new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 30), Size = UDim2.fromOffset(26, 17), BackgroundColor3 = K.C.olive3, Visible = false, ClipsDescendants = true }, prof)
-	K.corner(natFlag, 3)
-	K.stroke(natFlag, Color3.new(0, 0, 0), 1, 0.4)
-	natFlagB = K.new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromScale(0.5, 1), BorderSizePixel = 0 }, natFlag)
+	natFlag = K.new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 30), Size = UDim2.fromOffset(26, 17), BackgroundTransparency = 1, Visible = false }, prof)
 	profilePower = K.new("TextLabel", { Position = UDim2.fromOffset(56, 26), Size = UDim2.new(1, -60, 0, 20), BackgroundTransparency = 1, Font = K.BODY, TextSize = 14, TextColor3 = K.C.khaki, TextXAlignment = Enum.TextXAlignment.Left }, prof)
 	vipBadge = K.new("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 6), Size = UDim2.fromOffset(52, 20), BackgroundColor3 = K.C.gold, Font = K.BOLD, TextSize = 13, TextColor3 = K.C.ink, Text = "VIP 0" }, prof)
 	K.corner(vipBadge, 6)
@@ -830,8 +828,11 @@ function H.update(s)
 	local na = s.nation and Data.NATION_BY_ID[s.nation]
 	natFlag.Visible = na ~= nil
 	if na then
-		natFlag.BackgroundColor3 = Color3.fromHex(na.c1)
-		natFlagB.BackgroundColor3 = Color3.fromHex(na.c2)
+		if natFlagId ~= na.id then
+			natFlagId = na.id
+			natFlag:ClearAllChildren()
+			Flag.icon(natFlag, na.id, 26, 17)
+		end
 	end
 	local v = G.vipLevel(s)
 	vipBadge.Text = "VIP " .. v

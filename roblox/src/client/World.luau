@@ -7,6 +7,7 @@ local Data = require(Shared:WaitForChild("Data"))
 local U = require(Shared:WaitForChild("Util"))
 local G = require(Shared:WaitForChild("Game"))
 local B = require(script.Parent:WaitForChild("Build3D"))
+local Flag = require(script.Parent:WaitForChild("Flag"))
 local Units = require(script.Parent:WaitForChild("Units"))
 local Pets = require(script.Parent:WaitForChild("Pets"))
 local Anim = require(script.Parent:WaitForChild("Anim"))
@@ -680,12 +681,12 @@ local function capitalFame(m, p, size: number)
 		B.cyl(m, 0.6, 20, fx, 1, front, "#d8d8d8", M.Metal)
 		B.ball(m, 1, fx, 21.2, front, "#e9b949", M.Foil)
 		local top2 = 18.4
-		local f1 = B.part(m, Vector3.new(0.2, 2.2, 6), CFrame.new(fx, top2 + 1.1, front + 3.2), na.c1, M.Fabric)
-		local f2 = B.part(m, Vector3.new(0.2, 2.2, 6), CFrame.new(fx, top2 - 1.1, front + 3.2), na.c2, M.Fabric)
-		for _, f in { f1, f2 } do
-			f.CastShadow = false
-			Anim.sway(f, CFrame.new(fx, top2, front), 0.18, 1.8, 0.4)
-		end
+		-- bandeira oficial da nação que lidera: pano com 6 de largura na proporção exata
+		local fh = 6 / Flag.ratio(na.id)
+		local f1 = B.part(m, Vector3.new(0.2, fh, 6), CFrame.new(fx, top2 + 2.2 - fh / 2, front + 3.2), na.c1, M.Fabric)
+		f1.CastShadow = false
+		Flag.cloth(f1, na.id)
+		Anim.sway(f1, CFrame.new(fx, top2, front), 0.18, 1.8, 0.4)
 		local b, l = label(f1, "🌍 Lidera a semana: " .. na.name, "#ffe38a", 4, 210)
 		b.MaxDistance = 260
 		l.TextSize = 12

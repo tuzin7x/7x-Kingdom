@@ -10,6 +10,7 @@ local K = require(script.Parent:WaitForChild("Kit"))
 local Portrait = require(script.Parent:WaitForChild("Portrait"))
 local Net = require(script.Parent.Parent:WaitForChild("Net"))
 local Lang = require(script.Parent.Parent:WaitForChild("Lang"))
+local Flag = require(script.Parent.Parent:WaitForChild("Flag"))
 local CityBuild = require(script.Parent.Parent:WaitForChild("CityBuild"))
 local Figure = require(script.Parent.Parent:WaitForChild("Figure"))
 local B3 = require(script.Parent.Parent:WaitForChild("Build3D"))
@@ -3746,15 +3747,8 @@ end
 -- Nação: 5 cartões com bandeira, bônus e comandante de presente
 -- ======================================================================
 local function flagIcon(parent: Instance, na, w: number, h: number, props: { [string]: any }?)
-	local f = K.new("Frame", { Size = UDim2.fromOffset(w, h), BackgroundColor3 = Color3.fromHex(na.c1), ClipsDescendants = true }, parent)
-	K.corner(f, 4)
-	K.stroke(f, Color3.new(0, 0, 0), 1, 0.4)
-	K.new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromScale(0.5, 1), BackgroundColor3 = Color3.fromHex(na.c2), BorderSizePixel = 0 }, f)
-	K.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "★", TextScaled = true, Font = K.BOLD, TextColor3 = Color3.new(1, 1, 1), TextTransparency = 0.15 }, f)
-	for k, v in props or {} do
-		(f :: any)[k] = v
-	end
-	return f
+	-- bandeira oficial exata, na proporção certa dentro de w×h
+	return Flag.icon(parent, na.id, w, h, props)
 end
 P.flagIcon = flagIcon
 function P.nationPanel(c, s)

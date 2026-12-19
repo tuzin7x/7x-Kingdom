@@ -8,6 +8,7 @@ local Data = require(Shared:WaitForChild("Data"))
 local U = require(Shared:WaitForChild("Util"))
 local G = require(Shared:WaitForChild("Game"))
 local K = require(script.Parent:WaitForChild("Kit"))
+local Flag = require(script.Parent.Parent:WaitForChild("Flag"))
 local Panels = require(script.Parent:WaitForChild("Panels"))
 
 local M = {}
@@ -48,9 +49,7 @@ local function board(c, s)
 		end
 		K.new("TextLabel", { Position = UDim2.fromOffset(6, 0), Size = UDim2.fromOffset(34, 34), BackgroundTransparency = 1, Font = K.HEAD, TextSize = i <= 3 and 22 or 16, TextColor3 = K.C.paper, Text = MEDAL[i] }, row)
 		-- bandeira
-		local flag = K.new("Frame", { Position = UDim2.fromOffset(44, 7), Size = UDim2.fromOffset(30, 20), BackgroundColor3 = Color3.fromHex(na.c1), BorderSizePixel = 0 }, row)
-		K.corner(flag, 3)
-		K.new("Frame", { Position = UDim2.fromScale(0, 0.5), Size = UDim2.fromScale(1, 0.5), BackgroundColor3 = Color3.fromHex(na.c2), BorderSizePixel = 0 }, flag)
+		Flag.icon(row, na.id, 30, 20, { Position = UDim2.fromOffset(44, 7) })
 		K.new("TextLabel", { Position = UDim2.fromOffset(82, 0), Size = UDim2.fromOffset(150, 34), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 14, TextColor3 = K.C.paper, TextXAlignment = Enum.TextXAlignment.Left, Text = na.name .. (mine and " (sua)" or "") }, row)
 		local track = K.new("Frame", { Position = UDim2.fromOffset(236, 9), Size = UDim2.new(1, -350, 0, 16), BackgroundColor3 = Color3.fromHex("#0e1216") }, row)
 		K.corner(track, 8)

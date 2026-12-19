@@ -1203,6 +1203,35 @@ local screens = {
 			print("SELOS: nenhum selo; descendentes", #all, "billboards", bb)
 		end
 	end },
+	{ "bandeiras", function()
+		local Flag = require(scripts["Client/Flag"])
+		push()
+		Panels.open("bandeiras", "Bandeiras", function(c)
+			local row = Instance.new("Frame")
+			row.BackgroundTransparency = 1
+			row.Size = UDim2.new(1, 0, 0, 110)
+			row.Parent = c
+			local lay = Instance.new("UIListLayout")
+			lay.FillDirection = Enum.FillDirection.Horizontal
+			lay.Padding = UDim.new(0, 10)
+			lay.Parent = row
+			for _, nid in { "br", "us", "su", "uk", "fr" } do
+				Flag.icon(row, nid, 150, 100)
+			end
+			local row2 = Instance.new("Frame")
+			row2.BackgroundTransparency = 1
+			row2.Size = UDim2.new(1, 0, 0, 40)
+			row2.Parent = c
+			local lay2 = Instance.new("UIListLayout")
+			lay2.FillDirection = Enum.FillDirection.Horizontal
+			lay2.Padding = UDim.new(0, 10)
+			lay2.Parent = row2
+			for _, nid in { "br", "us", "su", "uk", "fr" } do
+				Flag.icon(row2, nid, 52, 34)
+			end
+		end)
+		frames(2)
+	end },
 	{ "reino", function()
 		H.toggleView()
 		frames(2)
