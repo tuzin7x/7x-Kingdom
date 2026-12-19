@@ -1445,6 +1445,42 @@ do
 	ok(has.questsrange, "lista lembra do Campo de Tiro")
 	G.now = realNow
 end
+-- Telégrafo Morse
+do
+	local realNow = G.now
+	local t = 7000000
+	G.now = function()
+		return t
+	end
+	ok(G.morseOf("SOS") == ".../---/...", "SOS em Morse")
+	local n = 0
+	for _ in Data.MORSE do
+		n += 1
+	end
+	ok(n == 26, "alfabeto completo")
+	for _, w in Data.MORSE_WORDS do
+		assert(not string.find(w.w, "[^A-Z]"), "palavra só com A-Z: " .. w.w)
+	end
+	ok(true, "palavras transmissíveis")
+	local st = G.newState("Telegrafista", 1837)
+	st.b.hq.lvl = 1
+	ok(G.act(st, "morseSend", { code = "..." }) ~= nil and G.morseReady(st) == 0, "telégrafo fechado antes do QG 2")
+	st.b.hq.lvl = 3
+	ok(G.morseReady(st) == 1, "mensagem do dia pronta")
+	ok(G.act(st, "morseSend", { code = "abc" }) ~= nil and G.act(st, "morseSend", { code = 5 }) ~= nil, "só pontos, traços e barras")
+	local word = G.morseWord().w
+	local right = G.morseOf(word)
+	local wrong = (string.gsub(right, "^[%.%-]+", "........"))
+	local e1 = G.act(st, "morseSend", { code = wrong })
+	ok(e1 ~= nil and string.find(e1, "letra 1") ~= nil, "aponta a letra errada")
+	local g0, gem0 = st.res.gold, st.gems
+	local e2, r2 = G.act(st, "morseSend", { code = right })
+	ok(e2 == nil and st.gems - gem0 == Data.MORSE_GEMS and st.res.gold - g0 >= Data.MORSE_GOLD * 3 * 0.99 and r2.rew.gems == Data.MORSE_GEMS, "transmissão certa dá prêmio")
+	ok(G.act(st, "morseSend", { code = right }) ~= nil and G.morseReady(st) == 0 and st.stats.morse == 1, "uma por dia")
+	t += 86400
+	ok(G.morseReady(st) == 1, "palavra nova no dia seguinte")
+	G.now = realNow
+end
 -- Sala de Criptografia
 do
 	ok(G.caesar("ABC XYZ", 3) == "DEF ABC", "cifra de César")

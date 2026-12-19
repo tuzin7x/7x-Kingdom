@@ -919,6 +919,7 @@ D.ACHIEVEMENTS = {
 	{ id = "convoys", name = "Senhor dos Mares", text = "Comboios que voltaram ao porto: %s", stat = "convoys", tiers = { 3, 20, 80, 300 }, gems = { 20, 60, 150, 400 } },
 	{ id = "villages", name = "Libertador", text = "Vilarejos libertados: %s", stat = "villages", tiers = { 1, 4, 8, 12 }, gems = { 20, 60, 150, 400 } },
 	{ id = "bullseyes", name = "Olho de Artilheiro", text = "Tiros na mosca no Campo de Tiro: %s", stat = "bullseyes", tiers = { 1, 10, 40, 150 }, gems = { 20, 60, 150, 400 } },
+	{ id = "morse", name = "Telegrafista", text = "Mensagens transmitidas em Morse: %s", stat = "morse", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
 	{ id = "ciphers", name = "Criptoanalista", text = "Mensagens decifradas: %s", stat = "ciphers", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
 	{ id = "airdrops", name = "Ponte Aérea", text = "Caixas de suprimentos abertas: %s", stat = "airdrops", tiers = { 5, 30, 100, 500 }, gems = { 20, 50, 120, 300 } },
 	{ id = "space", name = "Rumo às Estrelas", text = "Lançamentos espaciais feitos: %s", stat = "space", tiers = { 1, 3, 5, 7 }, gems = { 30, 80, 150, 300 } },
@@ -1163,6 +1164,31 @@ D.RANGE_TEXT = "Na Primeira Guerra Mundial, a artilharia causou a maior parte da
 
 -- painel "Bem-vindo de volta": aparece se o jogador ficou fora pelo menos isso
 D.AWAY_MIN = 20 * 60
+
+-- ---------- Telégrafo Morse (minijogo diário: transmitir uma palavra em pontos e traços) ----------
+D.MORSE = {
+	A = ".-", B = "-...", C = "-.-.", D = "-..", E = ".", F = "..-.", G = "--.", H = "....", I = "..", J = ".---", K = "-.-", L = ".-..", M = "--",
+	N = "-.", O = "---", P = ".--.", Q = "--.-", R = ".-.", S = "...", T = "-", U = "..-", V = "...-", W = ".--", X = "-..-", Y = "-.--", Z = "--..",
+}
+-- palavras do dia (só A-Z) e de onde vêm
+D.MORSE_WORDS = {
+	{ w = "SOS", why = "pedido de socorro internacional, adotado em 1906 por ser fácil de transmitir: três pontos, três traços, três pontos" },
+	{ w = "RADAR", why = "o radar britânico avisava da chegada dos bombardeiros na Batalha da Inglaterra, em 1940" },
+	{ w = "ENIGMA", why = "a máquina de cifra alemã da Segunda Guerra" },
+	{ w = "FEB", why = "a Força Expedicionária Brasileira, que lutou na Itália em 1944 e 1945" },
+	{ w = "OVERLORD", why = "o nome da operação do Dia D, em 6 de junho de 1944" },
+	{ w = "PAZ", why = "o fim da guerra na Europa, em 8 de maio de 1945" },
+	{ w = "TITANIC", why = "o navio pediu socorro pelo telégrafo sem fio em abril de 1912" },
+	{ w = "SPUTNIK", why = "o primeiro satélite artificial, lançado pela União Soviética em 1957, transmitia bipes de rádio" },
+	{ w = "BERLIM", why = "a cidade dividida da Guerra Fria" },
+	{ w = "TANQUE", why = "os primeiros tanques entraram em combate no Somme, em 1916" },
+	{ w = "ALIADOS", why = "os países que lutaram juntos contra o Eixo na Segunda Guerra" },
+	{ w = "NAVAJO", why = "soldados navajos dos Estados Unidos criaram um código falado que nunca foi quebrado" },
+}
+D.MORSE_GEMS = 15
+D.MORSE_GOLD = 120 -- × nível do QG
+D.MORSE_HQ = 2
+D.MORSE_TEXT = "O código Morse, criado por Samuel Morse e Alfred Vail na década de 1830, troca cada letra por sinais curtos (pontos) e longos (traços). Nas duas guerras mundiais, telegrafistas transmitiam ordens e notícias por fio e por rádio; um bom operador mandava mais de 20 palavras por minuto. Navios usaram Morse até 1999."
 
 -- ---------- Trégua de Natal (evento de fim de ano: 15/12 a 6/1, horário UTC) ----------
 D.XMAS_TEXT = "Na noite de 24 de dezembro de 1914, em vários trechos da frente ocidental, soldados britânicos e alemães pararam de atirar e cantaram canções de Natal. No dia seguinte, muitos saíram das trincheiras, trocaram presentes na terra de ninguém e enterraram seus mortos. Em alguns lugares houve até partidas de futebol. Os comandos dos dois lados proibiram novas tréguas nos anos seguintes."

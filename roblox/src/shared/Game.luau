@@ -219,6 +219,7 @@ function G.migrate(s)
 	s.convoy = s.convoy or { ships = { {}, {}, {} }, n = 0 }
 	s.vil = s.vil or { freed = {}, trip = false, day = 0, n = 0 }
 	s.range = s.range or { day = 0, shots = {} }
+	s.morse = s.morse or { day = 0, n = 0 }
 	s.airdrop = s.airdrop or { last = G.now(), seq = 0, n = 0, list = {} }
 	s.wheel = s.wheel or { day = -1, free = false, paid = 0 }
 	s.pass = s.pass or { season = -1, xp = 0, prem = false, free = {}, paid = {} }
@@ -4683,6 +4684,9 @@ function G.awayList(s)
 	if G.cipherReady(s) > 0 then
 		add("🔐", "Mensagem cifrada nova na Sala de Criptografia", "quests", "cipher")
 	end
+	if s.morse and G.morseReady(s) > 0 then
+		add("📡", "Mensagem nova para transmitir no Telégrafo", "quests", "morse")
+	end
 	if G.quizReady(s) > 0 then
 		add("🎓", "Perguntas novas na Academia Militar", "quests", "quiz")
 	end
@@ -4705,6 +4709,55 @@ function G.awayList(s)
 		add("📅", "Hoje é uma data histórica: presente e bônus", "hist")
 	end
 	return out
+end
+
+-- ---------- Telégrafo Morse ----------
+function G.morseWord(day: number?)
+	local d = day or G.dayNum()
+	local list = Data.MORSE_WORDS
+	return list[(d * 5 + 2) % #list + 1]
+end
+-- palavra em Morse com "/" entre as letras
+function G.morseOf(word: string): string
+	local parts = {}
+	for i = 1, #word do
+		table.insert(parts, Data.MORSE[string.sub(word, i, i)] or "")
+	end
+	return table.concat(parts, "/")
+end
+function G.morseReady(s): number
+	return (G.castle(s) >= Data.MORSE_HQ and s.morse.day ~= G.dayNum()) and 1 or 0
+end
+A.morseSend = function(s, a)
+	if G.castle(s) < Data.MORSE_HQ then
+		return "O telégrafo abre no QG nível " .. Data.MORSE_HQ
+	end
+	local d = G.dayNum()
+	if s.morse.day == d then
+		return "Você já transmitiu a mensagem de hoje"
+	end
+	local code = a and a.code
+	if type(code) ~= "string" or #code > 120 or string.find(code, "[^%.%-/]") then
+		return "Transmissão inválida"
+	end
+	local word = G.morseWord(d).w
+	local want = G.morseOf(word)
+	if code ~= want then
+		-- diz qual letra está errada, para o jogador corrigir
+		local got = string.split(code, "/")
+		for i = 1, #word do
+			if got[i] ~= Data.MORSE[string.sub(word, i, i)] then
+				return "A letra " .. i .. " (" .. string.sub(word, i, i) .. ") chegou errada. Confira os sinais."
+			end
+		end
+		return "Sinais demais no fim da mensagem"
+	end
+	s.morse.day = d
+	s.morse.n += 1
+	s.stats.morse = (s.stats.morse or 0) + 1
+	local rew = { gems = Data.MORSE_GEMS, gold = Data.MORSE_GOLD * G.castle(s) }
+	G.give(s, rew)
+	return nil, { rew = rew }
 end
 
 -- ---------- Trégua de Natal ----------

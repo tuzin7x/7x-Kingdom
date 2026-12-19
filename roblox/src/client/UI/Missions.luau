@@ -388,6 +388,106 @@ local function rangeTab(c, s)
 	K.label(c, Data.RANGE_TEXT, 13, { TextColor3 = K.C.dim })
 end
 
+-- Telégrafo Morse: o jogador monta a palavra do dia com pontos e traços
+local tele = { day = -1, letters = { "" } }
+local function morseTab(c, s)
+	local d = G.dayNum()
+	local wd = G.morseWord(d)
+	local word = wd.w
+	if tele.day ~= d then
+		tele.day, tele.letters = d, { "" }
+	end
+	local head = K.card(c, Color3.fromHex("#1e2430"))
+	K.stroke(head, Color3.fromHex("#7fb0e0"), 1.5, 0.3)
+	K.label(head, "<b>📡 Telégrafo</b>  ·  transmita a palavra do dia em código Morse", 16, { TextColor3 = Color3.fromHex("#cfe4ff") })
+	K.label(head, string.format("Prêmio: %d 💎 e %s 🪙  ·  %d mensagens transmitidas", Data.MORSE_GEMS, U.fmt(Data.MORSE_GOLD * G.castle(s)), s.morse and s.morse.n or 0), 13, { TextColor3 = K.C.gold })
+	if G.castle(s) < Data.MORSE_HQ then
+		K.label(c, "🔒 O telégrafo abre no QG " .. Data.MORSE_HQ .. ".", 17, { Font = K.BOLD, TextColor3 = K.C.gold })
+		return
+	end
+	local done = s.morse and s.morse.day == d
+	-- fita: cada letra com os sinais digitados embaixo
+	local tape = K.card(c, Color3.fromHex("#efe5c8"))
+	K.label(tape, "MENSAGEM PARA TRANSMITIR", 12, { Font = K.BOLD, TextColor3 = Color3.fromHex("#8a1f1f") })
+	local row = K.row(tape, 6)
+	local cur = #tele.letters
+	for i = 1, #word do
+		local ch = string.sub(word, i, i)
+		local typed = done and Data.MORSE[ch] or (tele.letters[i] or "")
+		local okL = typed == Data.MORSE[ch]
+		local active = not done and i == cur
+		local cell = K.frame(row, { Size = UDim2.fromOffset(78, 66), BackgroundColor3 = active and Color3.fromHex("#fff6d8") or Color3.fromHex("#e4d8b4") })
+		K.corner(cell, 8)
+		K.stroke(cell, active and Color3.fromHex("#c8322b") or (okL and typed ~= "" and Color3.fromHex("#2e7d32") or Color3.fromHex("#8a7a5a")), active and 2.5 or 1.5, 0)
+		K.new("TextLabel", { Size = UDim2.new(1, 0, 0, 34), BackgroundTransparency = 1, Font = MONO, TextSize = 28, TextColor3 = Color3.fromHex("#2a2418"), Text = ch }, cell)
+		K.new("TextLabel", { Position = UDim2.fromOffset(0, 34), Size = UDim2.new(1, 0, 0, 28), BackgroundTransparency = 1, Font = MONO, TextSize = 20, TextColor3 = okL and Color3.fromHex("#1b5e20") or Color3.fromHex("#3d5a80"), Text = (string.gsub(string.gsub(typed, "%.", "•"), "%-", "–")) }, cell)
+	end
+	if done then
+		local ok = K.card(c, Color3.fromHex("#2c4a2a"))
+		K.label(ok, "<b>✔ Mensagem transmitida!</b>  " .. word .. ": " .. wd.why .. ".", 15, { TextColor3 = Color3.fromHex("#b8f0a0") })
+		K.label(ok, "Nova palavra em " .. U.fmtTime((d + 1) * 86400 - G.now()), 13, { TextColor3 = K.C.khaki })
+		K.label(c, Data.MORSE_TEXT, 13, { TextColor3 = K.C.dim })
+		return
+	end
+	-- manipulador do telégrafo
+	local box = K.card(c, K.C.olive3)
+	local keys = K.row(box, 10)
+	local function key(label: string, tagName: string, style: string, fn: () -> ())
+		local b = K.button(keys, label, style, function()
+			fn()
+			Sfx.play("tab")
+			Panels.refresh()
+		end, { TextSize = 26, Size = UDim2.fromOffset(84, 52), AutomaticSize = Enum.AutomaticSize.None, TextXAlignment = Enum.TextXAlignment.Center })
+		K.tag(tagName, b)
+		return b
+	end
+	key("•", "btn:morseDot", "gold", function()
+		if #tele.letters[cur] < 6 then
+			tele.letters[cur] ..= "."
+		end
+	end)
+	key("–", "btn:morseDash", "gold", function()
+		if #tele.letters[cur] < 6 then
+			tele.letters[cur] ..= "-"
+		end
+	end)
+	key("⌫", "btn:morseBack", "ghost", function()
+		if tele.letters[cur] ~= "" then
+			tele.letters[cur] = string.sub(tele.letters[cur], 1, -2)
+		elseif cur > 1 then
+			table.remove(tele.letters)
+		end
+	end)
+	local nb = key("▶", "btn:morseNext", "ghost", function()
+		if cur < #word and tele.letters[cur] ~= "" then
+			table.insert(tele.letters, "")
+		end
+	end)
+	if cur >= #word then
+		K.disable(nb, "Última letra")
+	end
+	K.label(box, "• = ponto (sinal curto), – = traço (sinal longo). Termine uma letra e toque ▶ para a próxima.", 12, { TextColor3 = K.C.dim })
+	local send = K.button(box, "📨  Transmitir", "green", function()
+		act("morseSend", { code = table.concat(tele.letters, "/") })
+	end)
+	K.tag("btn:morseSend", send)
+	-- tabela do código
+	local chart = K.card(c, Color3.fromHex("#22261e"))
+	K.label(chart, "<b>Tabela do código Morse</b>", 14, { TextColor3 = K.C.khaki })
+	local alpha = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+	local lines = {}
+	for i = 1, 26, 7 do
+		local parts = {}
+		for j = i, math.min(26, i + 6) do
+			local ch = string.sub(alpha, j, j)
+			table.insert(parts, ch .. " " .. (string.gsub(string.gsub(Data.MORSE[ch], "%.", "•"), "%-", "–")))
+		end
+		table.insert(lines, table.concat(parts, "   "))
+	end
+	K.label(chart, table.concat(lines, "\n"), 15, { Font = MONO, TextColor3 = K.C.paper })
+	K.label(c, Data.MORSE_TEXT, 13, { TextColor3 = K.C.dim })
+end
+
 -- Jornal do Front: "neste dia na história"
 local MONTHS = { "janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro" }
 local WEEKDAYS = { "Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado" }
@@ -465,7 +565,7 @@ end
 
 function M.questsPanel(c, s, st, tab: string?)
 	st.tab = st.tab or tab or "main"
-	tabs(c, st, { { "main", "Principal" }, { "daily", "Diárias", G.dailyReady(s) }, { "ach", "Conquistas", G.achReady(s) }, { "quiz", "🎓 Academia", G.quizReady(s) }, { "cipher", "🔐 Código", G.cipherReady(s) }, { "range", "🎯 Tiro", G.rangeReady(s) }, { "news", "📰 Jornal", G.newsReady(s) } })
+	tabs(c, st, { { "main", "Principal" }, { "daily", "Diárias", G.dailyReady(s) }, { "ach", "Conquistas", G.achReady(s) }, { "quiz", "🎓 Academia", G.quizReady(s) }, { "cipher", "🔐 Código", G.cipherReady(s) }, { "range", "🎯 Tiro", G.rangeReady(s) }, { "morse", "📡 Morse", G.morseReady(s) }, { "news", "📰 Jornal", G.newsReady(s) } })
 	if st.tab == "daily" then
 		dailyTab(c, s, st)
 	elseif st.tab == "ach" then
@@ -478,6 +578,8 @@ function M.questsPanel(c, s, st, tab: string?)
 		cipherTab(c, s, st)
 	elseif st.tab == "range" then
 		rangeTab(c, s)
+	elseif st.tab == "morse" then
+		morseTab(c, s)
 	else
 		Panels.questsPanel(c, s)
 	end
@@ -791,6 +893,18 @@ function M.wheelPanel(c, s, st)
 			Text = ic .. " " .. val .. '  <font color="#e9b949"><b>' .. string.format("%g", math.floor(odds[i] * 10 + 0.5) / 10) .. "%</b></font>" }, og)
 		K.corner(chip, 6)
 		K.pad(chip, 8, 0)
+	end
+end
+
+-- usado só nas fotos de teste: preenche parte da fita do telégrafo
+function M._tele(word: string)
+	tele.day = G.dayNum()
+	tele.letters = {}
+	for i = 1, math.min(2, #word) do
+		table.insert(tele.letters, Data.MORSE[string.sub(word, i, i)])
+	end
+	if #word > 2 then
+		table.insert(tele.letters, string.sub(Data.MORSE[string.sub(word, 3, 3)], 1, 1))
 	end
 end
 

@@ -651,6 +651,18 @@ local screens = {
 		push()
 		Panels.open("welcome", "Bem-vindo de volta", Panels.welcomePanel)
 	end },
+	{ "morse", function()
+		s.b.hq.lvl = 6
+		local G = require(scripts["Shared/Game"])
+		local w = G.morseWord().w
+		Panels.open("quests", "Missões", require(scripts["Client/UI/Missions"]).questsPanel, "morse")
+		-- duas letras já digitadas e a terceira pela metade
+		local Mi = require(scripts["Client/UI/Missions"])
+		if Mi._tele then
+			Mi._tele(w)
+		end
+		Panels.refresh()
+	end },
 	{ "data_historica", function()
 		local G = require(scripts["Shared/Game"])
 		local t = os.time({ year = 2027, month = 2, day = 21, hour = 12 })
