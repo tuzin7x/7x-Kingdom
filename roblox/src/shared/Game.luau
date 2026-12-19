@@ -102,7 +102,7 @@ end
 -- Estado inicial e migração
 -- ======================================================================
 local function newHero(id: string)
-	return { id = id, lvl = 1, xp = 0, stars = 0, medals = 0, talents = { atk = 0, def = 0, log = 0 }, gear = {} }
+	return { id = id, lvl = 1, xp = 0, stars = 0, medals = 0, talents = { atk = 0, def = 0, log = 0 }, gear = {}, gearLv = {} }
 end
 G.newHero = newHero
 
@@ -186,6 +186,7 @@ function G.migrate(s)
 	for _, h in s.heroes do
 		h.talents = h.talents or { atk = 0, def = 0, log = 0 }
 		h.gear = h.gear or {}
+		h.gearLv = h.gearLv or {}
 	end
 	return s
 end
@@ -618,10 +619,12 @@ function G.heroBonus(hd, key: string): number
 	local k = (1 + 0.03 * (hd.lvl - 1)) * (1 + 0.1 * hd.stars)
 	local v = (h.bonus[key] or 0) * k
 	local counts = {}
-	for _, setId in hd.gear do
+	local gl = type(hd.gearLv) == "table" and hd.gearLv or {}
+	for slot, setId in hd.gear do
 		local set = Data.SETS[setId]
 		if set then
-			v += set.piece[key] or 0
+			local up = math.clamp(tonumber(gl[slot]) or 0, 0, Data.GEAR_UP_MAX)
+			v += (set.piece[key] or 0) * (1 + Data.GEAR_UP_BONUS * up)
 			counts[setId] = (counts[setId] or 0) + 1
 		end
 	end
@@ -1848,7 +1851,7 @@ function G.card(s)
 	return {
 		uid = s.uid, name = s.name, hq = G.castle(s), power = G.power(s), tag = s.alliance or "",
 		x = s.world.home.x, y = s.world.home.y, troops = U.copy(s.troops),
-		hero = best and { id = best.id, lvl = best.lvl, stars = best.stars, talents = U.copy(best.talents), gear = U.copy(best.gear) } or false,
+		hero = best and { id = best.id, lvl = best.lvl, stars = best.stars, talents = U.copy(best.talents), gear = U.copy(best.gear), gearLv = U.copy(best.gearLv or {}) } or false,
 		mods = mods, stash = G.lootable(s), shield = G.pvpShield(s), seen = G.now(),
 		ev = s.event and { wk = s.event.wk, pts = s.event.pts } or false,
 		ar = G.arenaCard(s),
@@ -2913,6 +2916,37 @@ A.equip = function(s, a)
 	hd.gear[a.slot] = a.set
 	return nil
 end
+A.gearUp = function(s, a)
+	local hd = isStr(a.hero) and G.heroData(s, a.hero)
+	if not hd or not isStr(a.slot) then
+		return "Inválido"
+	end
+	if not U.find(Data.GEAR_SLOTS, function(x)
+		return x.id == a.slot
+	end) then
+		return "Inválido"
+	end
+	hd.gearLv = hd.gearLv or {}
+	local lv = hd.gearLv[a.slot] or 0
+	if lv >= Data.GEAR_UP_MAX then
+		return "Encaixe no nível máximo"
+	end
+	local cost = Data.gearUpCost(lv)
+	for r, v in cost do
+		if (s.res[r] or 0) < v then
+			return "Recursos insuficientes"
+		end
+	end
+	for r, v in cost do
+		s.res[r] -= v
+	end
+	hd.gearLv[a.slot] = lv + 1
+	local slotName = U.find(Data.GEAR_SLOTS, function(x)
+		return x.id == a.slot
+	end).name
+	emit(s, slotName .. " de " .. Data.heroById(hd.id).name .. " aprimorado para +" .. (lv + 1) .. "!", "good")
+	return nil, { lvl = lv + 1 }
+end
 A.march = function(s, a)
 	local troops = cleanTroops(a.troops)
 	if not isInt(a.target, 1, 1e9) or not isStr(a.hero) or not troops or not (a.type == "attack" or a.type == "gather") then
@@ -3083,7 +3117,7 @@ function G.arenaCard(s)
 	end
 	return {
 		wk = s.arena.week, pts = s.arena.pts, hero = hd.id, lvl = hd.lvl, stars = hd.stars,
-		talents = U.copy(hd.talents), gear = U.copy(hd.gear), troops = G.campArmy(s, hd), mods = battleMods(s),
+		talents = U.copy(hd.talents), gear = U.copy(hd.gear), gearLv = U.copy(hd.gearLv or {}), troops = G.campArmy(s, hd), mods = battleMods(s),
 	}
 end
 -- troca um adversário gerado por um jogador real de força parecida (lista do servidor em s._arenaPool)
@@ -3115,7 +3149,7 @@ local function realOpp(s, rnd, i: number, myPow: number, used)
 		lvl = math.clamp(tonumber(a.lvl) or 1, 1, 99), stars = math.clamp(tonumber(a.stars) or 0, 0, 5),
 		pts = a.wk == s.arena.week and math.max(0, tonumber(a.pts) or Data.ARENA_START) or Data.ARENA_START,
 		diff = i, troops = cleanTroops(a.troops) or {}, real = true, uid = c.uid,
-		talents = type(a.talents) == "table" and a.talents or {}, gear = type(a.gear) == "table" and a.gear or {}, mods = type(a.mods) == "table" and a.mods or {},
+		talents = type(a.talents) == "table" and a.talents or {}, gear = type(a.gear) == "table" and a.gear or {}, gearLv = type(a.gearLv) == "table" and a.gearLv or {}, mods = type(a.mods) == "table" and a.mods or {},
 	}
 end
 -- gera (e guarda) os 3 adversários da rodada atual
@@ -3192,7 +3226,7 @@ A.arenaFight = function(s, a)
 	if o.real then
 		foeMods = { atk = tonumber(o.mods.atk) or 0, def = tonumber(o.mods.def) or 0, hp = tonumber(o.mods.hp) or 0 }
 	end
-	local r = G.battle({ troops = G.campArmy(s, hd), hero = hd, mods = battleMods(s) }, { troops = o.troops, hero = { id = o.hero, lvl = o.lvl, stars = o.stars, talents = o.talents or {}, gear = o.gear or {} }, mods = foeMods })
+	local r = G.battle({ troops = G.campArmy(s, hd), hero = hd, mods = battleMods(s) }, { troops = o.troops, hero = { id = o.hero, lvl = o.lvl, stars = o.stars, talents = o.talents or {}, gear = o.gear or {}, gearLv = o.gearLv or {} }, mods = foeMods })
 	if o.real and type(o.uid) == "number" then
 		s._out = s._out or {}
 		table.insert(s._out, { kind = "arenaDef", to = o.uid, fromName = s.name, fromTag = s.alliance or "", win = r.win, at = G.now() })

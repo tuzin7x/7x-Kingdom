@@ -409,6 +409,12 @@ D.SETS = {
 		text2 = "+6% velocidade de marcha", text4 = "+20% coleta e +10% liderança" },
 }
 D.SET_ORDER = { "trench", "armor", "artillery", "logistics" }
+-- aprimoramento dos encaixes do comandante (+1 a +5): cada nível aumenta em 20% o bônus da peça que estiver no encaixe
+D.GEAR_UP_MAX = 5
+D.GEAR_UP_BONUS = 0.2
+function D.gearUpCost(lv: number) -- custo para ir de lv para lv+1
+	return { steel = 2500 * 2 ^ lv, gold = 300 * 2 ^ lv }
+end
 function D.gearName(setId: string, slotId: string)
 	for _, sl in D.GEAR_SLOTS do
 		if sl.id == slotId then

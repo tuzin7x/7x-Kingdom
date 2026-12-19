@@ -1029,6 +1029,30 @@ do
 	ok(G.act(st, "honorBuy", { i = 99 }) ~= nil, "item inválido")
 end
 
+-- aprimorar encaixes de equipamento
+do
+	local st = G.newState("Ferreiro", 4040)
+	local hd = st.heroes[1]
+	st.gear["trench:head"] = 1
+	G.act(st, "equip", { hero = hd.id, slot = "head", set = "trench" })
+	local b0 = G.heroBonus(hd, "atk_inf")
+	st.res.steel, st.res.gold = 1e6, 1e6
+	local err, res = G.act(st, "gearUp", { hero = hd.id, slot = "head" })
+	ok(err == nil and res.lvl == 1 and hd.gearLv.head == 1, "encaixe aprimorado para +1")
+	ok(math.abs(G.heroBonus(hd, "atk_inf") - b0 - Data.SETS.trench.piece.atk_inf * Data.GEAR_UP_BONUS) < 1e-9, "bônus da peça sobe 20%")
+	for _ = 2, Data.GEAR_UP_MAX do
+		G.act(st, "gearUp", { hero = hd.id, slot = "head" })
+	end
+	ok(hd.gearLv.head == Data.GEAR_UP_MAX and G.act(st, "gearUp", { hero = hd.id, slot = "head" }) ~= nil, "máximo +5")
+	ok(G.act(st, "gearUp", { hero = hd.id, slot = "nariz" }) ~= nil, "encaixe inválido")
+	st.res.steel = 0
+	ok(G.act(st, "gearUp", { hero = hd.id, slot = "body" }) ~= nil, "sem recursos: recusado")
+	hd.gearLv.feet = 999
+	st.gear["trench:feet"] = 1
+	G.act(st, "equip", { hero = hd.id, slot = "feet", set = "trench" })
+	ok(G.heroBonus(hd, "atk_inf") < 1, "nível adulterado é limitado")
+end
+
 -- configurações (abertura e clima)
 do
 	local st = G.newState("Config")

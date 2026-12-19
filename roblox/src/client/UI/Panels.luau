@@ -836,11 +836,22 @@ function P.heroPanel(c, s, st, id: string)
 	-- equipamento
 	local gc = K.card(c)
 	K.h(gc, "Equipamento", 17)
-	K.label(gc, "Peças vêm da Campanha e dos Fortes. 2 peças do mesmo conjunto = bônus extra; 4 peças = bônus completo.", 13, { TextColor3 = K.C.khaki })
+	K.label(gc, "Peças vêm da Campanha e dos Fortes. 2 peças do mesmo conjunto = bônus extra; 4 peças = bônus completo. Aprimorar o encaixe (+1 a +" .. Data.GEAR_UP_MAX .. ") aumenta em " .. math.floor(Data.GEAR_UP_BONUS * 100) .. "% por nível o bônus da peça que estiver nele, mesmo trocando de peça.", 13, { TextColor3 = K.C.khaki })
 	for _, slot in Data.GEAR_SLOTS do
 		local cur = hd.gear[slot.id]
+		local up = (hd.gearLv or {})[slot.id] or 0
 		local gr = K.row(gc, 6)
-		K.label(gr, "<b>" .. slot.name .. ":</b> " .. (cur and Data.SETS[cur].name or "vazio"), 14, { Size = UDim2.fromOffset(190, 32), AutomaticSize = Enum.AutomaticSize.None })
+		K.label(gr, "<b>" .. slot.name .. (up > 0 and (" <font color='#e9b949'>+" .. up .. "</font>") or "") .. ":</b> " .. (cur and Data.SETS[cur].name or "vazio"), 14, { Size = UDim2.fromOffset(190, 32), AutomaticSize = Enum.AutomaticSize.None })
+		if up < Data.GEAR_UP_MAX then
+			local upCost = Data.gearUpCost(up)
+			local can = (s.res.steel or 0) >= upCost.steel and (s.res.gold or 0) >= upCost.gold
+			local ub = K.button(gr, string.format("⬆ +%d  🔩%s 🪙%s", up + 1, U.fmt(upCost.steel), U.fmt(upCost.gold)), can and "gold" or "ghost", function()
+				act("gearUp", { hero = id, slot = slot.id })
+			end, { Size = UDim2.new(0, 0, 0, 30), TextSize = 13 })
+			K.tag("btn:gearup-" .. slot.id, ub)
+		else
+			K.label(gr, "✦ Máximo", 13, { TextColor3 = K.C.gold, Size = UDim2.fromOffset(80, 30), AutomaticSize = Enum.AutomaticSize.None })
+		end
 		for _, setId in Data.SET_ORDER do
 			local free = G.gearFree(s, setId, slot.id)
 			if setId ~= cur and free > 0 then

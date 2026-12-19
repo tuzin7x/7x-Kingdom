@@ -211,6 +211,21 @@ local screens = {
 		local h = Data.heroById(s.heroes[1].id)
 		Panels.open("hero", h.name, Panels.heroPanel, h.id)
 	end },
+	{ "equipamento", function()
+		local hd = s.heroes[1]
+		s.gear["trench:head"], s.gear["trench:body"], s.gear["armor:feet"] = 1, 1, 1
+		hd.gear = { head = "trench", body = "trench", feet = "armor" }
+		hd.gearLv = { head = 3, body = 1, badge = 5 }
+		s.res.steel, s.res.gold = 50000, 5000
+		push()
+		local h = Data.heroById(hd.id)
+		Panels.open("hero", h.name, Panels.heroPanel, h.id)
+		for _, d in Hud.root:GetDescendants() do
+			if rawget(d, "_c") == "ScrollingFrame" and d.Parent and d.Parent.Name == "Sheet" then
+				d.CanvasPosition = Vector2.new(0, 620)
+			end
+		end
+	end },
 	{ "exercito", function() H.army() end },
 	{ "treinar", function()
 		s.b.tankfactory = s.b.tankfactory or { lvl = 0, acc = 0, at = G.now() }
