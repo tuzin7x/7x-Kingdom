@@ -847,6 +847,12 @@ function H.anySideDot(): boolean
 end
 H.sideOpen = nil :: (() -> boolean)?
 
+-- minijogo em tela cheia (Defesa Antiaérea): some o HUD enquanto o jogo usa a tela toda
+function H.focus(on: boolean)
+	if screen then
+		screen.Enabled = not on
+	end
+end
 -- modo foto: some a interface; fica só um botão discreto para sair e outro para o giro de câmera
 local photoGui: ScreenGui? = nil
 function H.photo(on: boolean, onSpin: (() -> ())?, onExit: (() -> ())?)

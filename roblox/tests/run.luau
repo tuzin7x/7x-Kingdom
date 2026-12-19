@@ -2882,6 +2882,102 @@ do
 	ok(t[1].tag == "AA" and t[2].tag == "BB", "desempate por mais membros")
 end
 
+-- Defesa Antiaérea
+do
+	local fs = G.newState("Artilheira", 7901)
+	G.tick(fs)
+	ok(act(fs, "flakStart") ~= nil, "antiaérea trancada antes do QG")
+	fs.b.hq.lvl = Data.FLAK_HQ
+	ok(act(fs, "flakEnd", { shots = {} }) ~= nil, "terminar sem onda recusa")
+	local e, w = act(fs, "flakStart")
+	ok(e == nil and w.seed and G.flakLeft(fs) == Data.FLAK_WAVES - 1, "começa a onda e gasta uma do dia (" .. tostring(e) .. ")")
+	local e2, w2 = act(fs, "flakStart")
+	ok(e2 == nil and w2.seed == w.seed and G.flakLeft(fs) == Data.FLAK_WAVES - 1, "reconectar continua a mesma onda")
+	local planes = G.flakPlanes(w.seed)
+	ok(#planes == Data.FLAK_PLANES and G.flakPlanes(w.seed)[3].y == planes[3].y, "aviões iguais para a mesma semente")
+	-- tiros certeiros: cada avião no meio do céu, mirando à frente
+	local order = {}
+	for i, p in planes do
+		table.insert(order, { i = i, tm = p.t0 + (Data.FLAK_SPAN / 2) / p.v })
+	end
+	table.sort(order, function(a, b)
+		return a.tm < b.tm
+	end)
+	local shots, last = {}, -1
+	for _, o in order do
+		local p = planes[o.i]
+		local t = math.max(last + 0.4, o.tm - Data.FLAK_FLIGHT)
+		local x = G.flakX(p, t + Data.FLAK_FLIGHT)
+		if x then
+			table.insert(shots, { t = t, x = x, y = p.y })
+			last = t
+		end
+	end
+	-- tiro no lugar do avião (sem mirar à frente) erra quando ele é rápido
+	local p1 = planes[1]
+	local tA = p1.t0 + 2
+	local _, miss = G.flakHits({ p1 }, { { t = tA, x = G.flakX(p1, tA), y = p1.y } })
+	ok(miss == (p1.v * Data.FLAK_FLIGHT <= Data.FLAK_R and 1 or 0), "a granada leva tempo para chegar")
+	adv(30)
+	ok(act(fs, "flakEnd", { shots = { { t = 40, x = 0, y = 40 } } }) ~= nil, "tiro no futuro recusa")
+	e, w = act(fs, "flakStart")
+	ok(e == nil and w.seed ~= nil, "a onda continua depois do tiro recusado? não: começa a próxima")
+	planes = G.flakPlanes(w.seed)
+	shots, last = {}, -1
+	order = {}
+	for i, p in planes do
+		table.insert(order, { i = i, tm = p.t0 + (Data.FLAK_SPAN / 2) / p.v })
+	end
+	table.sort(order, function(a, b)
+		return a.tm < b.tm
+	end)
+	for _, o in order do
+		local p = planes[o.i]
+		local t = math.max(last + 0.4, o.tm - Data.FLAK_FLIGHT)
+		local x = G.flakX(p, t + Data.FLAK_FLIGHT)
+		if x then
+			table.insert(shots, { t = t, x = x, y = p.y })
+			last = t
+		end
+	end
+	adv(Data.FLAK_DUR)
+	local gold0, gems0 = fs.res.gold, fs.gems
+	local e3, r3 = act(fs, "flakEnd", { shots = shots })
+	ok(e3 == nil and r3.kills >= Data.FLAK_PLANES - 1, "tiros certeiros derrubam os bombardeiros (" .. tostring(e3) .. ", " .. tostring(r3 and r3.kills) .. ")")
+	ok(fs.res.gold == gold0 + r3.kills * Data.FLAK_GOLD * Data.FLAK_HQ and (r3.kills < Data.FLAK_PLANES or fs.gems == gems0 + Data.FLAK_ALL_GEMS), "ouro por avião e diamantes se derrubar todos")
+	ok(act(fs, "flakEnd", { shots = shots }) ~= nil, "não dá para mandar a mesma onda duas vezes")
+	-- recarga, munição e tiros malformados
+	e, w = act(fs, "flakStart")
+	ok(e == nil and G.flakLeft(fs) == 0, "terceira onda do dia")
+	adv(Data.FLAK_DUR)
+	ok(act(fs, "flakEnd", { shots = { { t = 5, x = 0, y = 40 }, { t = 5.1, x = 0, y = 40 } } }) ~= nil, "tiro antes da recarga recusa")
+	ok(act(fs, "flakStart") ~= nil, "acabaram as ondas de hoje")
+	adv(86400)
+	ok(G.flakLeft(fs) == Data.FLAK_WAVES, "dia novo, ondas novas")
+	e, w = act(fs, "flakStart")
+	adv(Data.FLAK_DUR)
+	local many = {}
+	for i = 1, Data.FLAK_AMMO + 1 do
+		table.insert(many, { t = i * 0.5, x = 0, y = 40 })
+	end
+	ok(act(fs, "flakEnd", { shots = many }) ~= nil, "mais tiros que a munição recusa")
+	e, w = act(fs, "flakStart")
+	adv(Data.FLAK_DUR)
+	ok(act(fs, "flakEnd", { shots = { { t = "x", x = 0, y = 0 } } }) ~= nil, "tiro malformado recusa")
+	e, w = act(fs, "flakStart")
+	adv(Data.FLAK_DUR)
+	local e4, r4 = act(fs, "flakEnd", { shots = { { t = 1, x = 500, y = 40 } } })
+	ok(e4 == nil and r4.kills == 0, "tiro fora do céu não acerta nada")
+	ok(fs.stats.flak >= Data.FLAK_PLANES - 1 and jsonSafe(G.saveCopy(fs), "s"), "estado da antiaérea grava no DataStore")
+	local hub
+	for _, h in G.activities(fs) do
+		if h.id == "flak" then
+			hub = h
+		end
+	end
+	ok(hub and hub.open, "Antiaérea na Central de Atividades")
+end
+
 -- Telégrafo Morse
 do
 	local realNow = G.now
@@ -2920,7 +3016,7 @@ do
 end
 -- avisos de recursos novos por nível do QG
 do
-	local hqs = { range = Data.RANGE_HQ, morse = Data.MORSE_HQ, airdrop = Data.AIRDROP_HQ, boss = Data.BOSS_HQ, villages = Data.VIL_HQ, parade = Data.PARADE_HQ, convoy = Data.CONVOY_HQ, chron = Data.CHRON_HQ, bonds = Data.BOND_HQ, air = Data.AIR_HQ, alliance = Data.ASSIST_HQ, reinf = Data.REINF_HQ, flags = Data.FLAG_HQ, treasure = Data.DIG_HQ, nwar = Data.NW_HQ, forge = Data.FORGE_HQ, monu = Data.MONU_HQ }
+	local hqs = { range = Data.RANGE_HQ, morse = Data.MORSE_HQ, airdrop = Data.AIRDROP_HQ, boss = Data.BOSS_HQ, villages = Data.VIL_HQ, parade = Data.PARADE_HQ, convoy = Data.CONVOY_HQ, chron = Data.CHRON_HQ, bonds = Data.BOND_HQ, air = Data.AIR_HQ, alliance = Data.ASSIST_HQ, reinf = Data.REINF_HQ, flags = Data.FLAG_HQ, treasure = Data.DIG_HQ, nwar = Data.NW_HQ, forge = Data.FORGE_HQ, monu = Data.MONU_HQ, flak = Data.FLAK_HQ }
 	local good = true
 	for _, u in Data.UNLOCKS do
 		local want = hqs[u.tab or u.go]

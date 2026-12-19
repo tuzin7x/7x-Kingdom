@@ -948,6 +948,7 @@ D.ACHIEVEMENTS = {
 	{ id = "nwar", name = "Patriota", text = "Pontos de guerra somados para a sua nação: %s", stat = "nwPts", tiers = { 1000, 10000, 50000, 200000 }, gems = { 20, 60, 150, 400 } },
 	{ id = "forged", name = "Mestre Ferreiro", text = "Peças forjadas na Forja de Campanha: %s", stat = "forged", tiers = { 1, 5, 20, 60 }, gems = { 20, 60, 150, 400 } },
 	{ id = "monu", name = "Pedra Fundamental", text = "Blocos doados ao Monumento da Vitória: %s", stat = "monu", tiers = { 1, 10, 50, 150 }, gems = { 20, 60, 150, 400 } },
+	{ id = "flak", name = "Ás da Antiaérea", text = "Bombardeiros derrubados na Defesa Antiaérea: %s", stat = "flak", tiers = { 10, 50, 200, 600 }, gems = { 20, 60, 150, 400 } },
 	{ id = "radar", name = "Sentinela", text = "Ataques de outros comandantes vistos pelo radar: %s", stat = "radar", tiers = { 1, 10, 40, 120 }, gems = { 20, 50, 120, 300 } },
 	{ id = "codes", name = "Mensageiro", text = "Códigos de Resgate usados: %s", stat = "codes", tiers = { 1, 3, 6, 10 }, gems = { 10, 30, 60, 120 } },
 	{ id = "morse", name = "Telegrafista", text = "Mensagens transmitidas em Morse: %s", stat = "morse", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
@@ -1249,6 +1250,8 @@ D.UNLOCKS = {
 	{ hq = 3, ic = "🌍", name = "Guerra das Nações", text = "Toda semana as nações disputam pontos de guerra somados em todos os servidores: baús e prêmio pela colocação.", go = "nwar" },
 	{ hq = 4, ic = "🗺️", name = "Caça ao Tesouro", text = "Mapas do Esconderijo marcam um X no mapa-múndi: mande os sapadores cavar e abra o baú.", go = "treasure" },
 	{ hq = 6, ic = "🚩", name = "Território da Aliança", text = "Oficiais fincam bandeiras no mapa-múndi: bases dentro do território coletam e defendem melhor.", go = "flags" },
+	{ hq = 6, ic = "🗽", name = "Monumento da Vitória", text = "Doe recursos para o monumento da Capital: a meta da semana de todos os servidores, com baús a cada etapa.", go = "monu" },
+	{ hq = 4, ic = "✈️", name = "Defesa Antiaérea", text = "Três ondas de bombardeiros por dia: toque no céu à frente dos aviões para derrubá-los com o canhão antiaéreo.", go = "flak" },
 	{ hq = 8, ic = "🚀", name = "Corrida Espacial", text = "Lance o Sputnik e siga até a Apollo–Soyuz.", go = "space" },
 }
 
@@ -1798,5 +1801,22 @@ D.FUND_STEPS = {
 	{ hq = 23, gems = 2100 },
 	{ hq = 25, gems = 3000 },
 }
+
+-- Defesa Antiaérea: bombardeiros cruzam o céu e você atira com o canhão antiaéreo. O servidor sorteia
+-- os aviões (tempo, altura, velocidade) e confere cada tiro: a granada leva FLAK_FLIGHT segundos
+-- para chegar e explode num raio de FLAK_R; é preciso mirar à frente do avião
+D.FLAK_HQ = 4
+D.FLAK_WAVES = 3 -- ondas por dia
+D.FLAK_PLANES = 10 -- aviões por onda
+D.FLAK_DUR = 45 -- segundos de cada onda
+D.FLAK_AMMO = 30 -- tiros por onda
+D.FLAK_GAP = 0.35 -- intervalo mínimo entre tiros (recarga)
+D.FLAK_FLIGHT = 0.4 -- tempo de voo da granada
+D.FLAK_R = 6 -- raio da explosão
+D.FLAK_SPAN = 240 -- largura do céu (de -120 a +120)
+D.FLAK_Y = { 40, 92 } -- altura dos aviões
+D.FLAK_V = { 15, 27 } -- velocidade dos aviões
+D.FLAK_GOLD = 60 -- ouro por avião derrubado (× nível do QG)
+D.FLAK_ALL_GEMS = 30 -- derrubar todos os aviões da onda
 
 return D

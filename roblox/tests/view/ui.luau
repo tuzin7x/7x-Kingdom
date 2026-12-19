@@ -848,6 +848,14 @@ local screens = {
 			end
 		end
 	end },
+	{ "antiaerea", function()
+		s.b.hq.lvl = math.max(s.b.hq.lvl, Data.FLAK_HQ)
+		local d = G.flakState(s)
+		d.n, d.best = 1, 8
+		s.stats.flak = 23
+		push()
+		require(scripts["Client/UI/Antiair"]).open()
+	end },
 	{ "natal", function()
 		Panels.open("xmas", "Trégua de Natal", Panels.xmasPanel)
 	end },

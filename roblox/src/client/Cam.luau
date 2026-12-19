@@ -15,6 +15,8 @@ local VIEWS = {
 }
 Cam.view = "city"
 Cam.onTap = nil :: ((BasePart?, Vector3?) -> ())?
+-- minijogos com toque na tela (Defesa Antiaérea): recebe cada toque e a câmera não arrasta nem sai da cena
+Cam.capture = nil :: ((Vector2) -> ())?
 Cam.include = {} :: { Instance } -- o que pode ser tocado
 
 local goal: Vector3? = nil
@@ -61,11 +63,11 @@ local function ground(x: number, y: number): Vector3?
 end
 
 -- tomada de cinema: por alguns segundos a câmera segue uma função (decolagem, cerco)
-type Shot = { t: number, dur: number, fn: (number) -> CFrame, blend: number, cut: boolean? }
+type Shot = { t: number, dur: number, fn: (number) -> CFrame, blend: number, cut: boolean?, fov: number? }
 local shot: Shot? = nil
 -- cut = corte seco (para cenas longe da base, sem atravessar o mapa voando)
-function Cam.cinema(fn: (number) -> CFrame, dur: number, cut: boolean?)
-	shot = { t = 0, dur = dur, fn = fn, blend = 0, cut = cut }
+function Cam.cinema(fn: (number) -> CFrame, dur: number, cut: boolean?, fov: number?)
+	shot = { t = 0, dur = dur, fn = fn, blend = 0, cut = cut, fov = fov }
 end
 function Cam.stopCinema()
 	shot = nil
@@ -101,6 +103,14 @@ UserInputService.InputBegan:Connect(function(input, gp)
 	if gp then
 		return
 	end
+	local cap = Cam.capture
+	if cap then
+		local ty = input.UserInputType
+		if ty == Enum.UserInputType.MouseButton1 or ty == Enum.UserInputType.Touch then
+			cap(Vector2.new(input.Position.X, input.Position.Y))
+		end
+		return
+	end
 	if intro then
 		Cam.skipIntro()
 	end
@@ -123,6 +133,9 @@ end)
 
 UserInputService.InputChanged:Connect(function(input)
 	local t = input.UserInputType
+	if Cam.capture then
+		return
+	end
 	if (t == Enum.UserInputType.MouseMovement or t == Enum.UserInputType.Touch) and lastPos and not pinching then
 		if t == Enum.UserInputType.Touch then
 			if not touches[input] then
@@ -156,7 +169,7 @@ UserInputService.InputEnded:Connect(function(input)
 	if t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch then
 		local wasPinch = pinching or count() > 1
 		touches[input] = nil
-		if dragStart and moved < 12 and not wasPinch then
+		if dragStart and moved < 12 and not wasPinch and not Cam.capture then
 			local p = Vector2.new(input.Position.X, input.Position.Y)
 			local ray = camera:ScreenPointToRay(p.X, p.Y)
 			local params = RaycastParams.new()
@@ -234,6 +247,9 @@ RunService.RenderStepped:Connect(function(dt)
 		local ok, cf = pcall(sh.fn, sh.t)
 		if ok and typeof(cf) == "CFrame" then
 			camera.CFrame = camera.CFrame:Lerp(cf, e)
+		end
+		if sh.fov then
+			camera.FieldOfView = sh.fov
 		end
 		if sh.t >= sh.dur then
 			shot = nil

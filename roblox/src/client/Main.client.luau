@@ -102,6 +102,7 @@ local Sky = require(script.Parent:WaitForChild("Sky"))
 local City = require(script.Parent:WaitForChild("City"))
 local World = require(script.Parent:WaitForChild("World"))
 local Range = require(script.Parent:WaitForChild("Range"))
+local Flak = require(script.Parent:WaitForChild("Flak"))
 local Pets = require(script.Parent:WaitForChild("Pets"))
 local Heli = require(script.Parent:WaitForChild("Heli"))
 Weather.groundRoots = { City.root, World.root }
@@ -139,6 +140,7 @@ local TreasureUI = require(UI:WaitForChild("Treasure"))
 local NationWarUI = require(UI:WaitForChild("NationWar"))
 local ForgeUI = require(UI:WaitForChild("Forge"))
 local MonumentUI = require(UI:WaitForChild("Monument"))
+local AntiairUI = require(UI:WaitForChild("Antiair"))
 
 -- ---------- tela de carregamento ----------
 
@@ -459,6 +461,16 @@ end
 -- Monumento da Vitória
 Hud.handlers.monu = function()
 	MonumentUI.open()
+end
+-- Defesa Antiaérea
+Hud.handlers.flak = function()
+	AntiairUI.open()
+end
+Flak.onShot = function()
+	Sfx.play("cannon")
+end
+Flak.onHit = function()
+	Sfx.play("boom")
 end
 -- Bônus de Guerra (na Loja, aba do Passe)
 Hud.handlers.fund = function()

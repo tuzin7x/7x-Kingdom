@@ -721,6 +721,48 @@ do
 	workspace.CurrentCamera.CFrame = camFn(99)
 	dump("tiro_queda")
 end
+-- Defesa Antiaérea: o canhão, os bombardeiros, as explosões no céu e um avião caindo
+do
+	local Flak = require(scripts["Client/Flak"])
+	local seed = 424242
+	local planes = G.flakPlanes(seed)
+	Flak.play({ seed = seed, w = 1, el = 9 }, function() end)
+	frames(2)
+	workspace.CurrentCamera.CFrame = Flak.CAM
+	workspace.CurrentCamera.FieldOfView = Flak.FOV
+	dump("antiaerea")
+	-- acerta o primeiro avião que estiver no céu e erra outro (fumaça preta)
+	local t = Flak.state.el
+	local tb = t + Data.FLAK_FLIGHT
+	local hit, other
+	for i, p in planes do
+		if G.flakX(p, tb) then
+			if not hit then
+				hit = i
+			elseif not other then
+				other = i
+			end
+		end
+	end
+	if hit and Flak.fireAt then
+		local p = planes[hit]
+		Flak.fireAt(Vector3.new(Flak.O.X + G.flakX(p, tb), p.y, Flak.Z0))
+	end
+	frames(4)
+	if other and Flak.fireAt then
+		local p = planes[other]
+		local x = G.flakX(p, Flak.state.el + Data.FLAK_FLIGHT) or 0
+		Flak.fireAt(Vector3.new(Flak.O.X + x - p.dir * 14, p.y + 3, Flak.Z0))
+	end
+	frames(6)
+	workspace.CurrentCamera.CFrame = Flak.CAM
+	workspace.CurrentCamera.FieldOfView = Flak.FOV
+	dump("antiaerea_tiros")
+	workspace.CurrentCamera.FieldOfView = 40
+	if Flak.stop then
+		Flak.stop()
+	end
+end
 -- estátuas de todos os comandantes (galeria longe do mapa)
 local Figure = require(scripts["Client/Figure"])
 local gal = Instance.new("Folder")

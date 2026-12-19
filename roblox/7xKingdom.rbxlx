@@ -1900,6 +1900,7 @@ D.ACHIEVEMENTS = {
 	{ id = "nwar", name = "Patriota", text = "Pontos de guerra somados para a sua nação: %s", stat = "nwPts", tiers = { 1000, 10000, 50000, 200000 }, gems = { 20, 60, 150, 400 } },
 	{ id = "forged", name = "Mestre Ferreiro", text = "Peças forjadas na Forja de Campanha: %s", stat = "forged", tiers = { 1, 5, 20, 60 }, gems = { 20, 60, 150, 400 } },
 	{ id = "monu", name = "Pedra Fundamental", text = "Blocos doados ao Monumento da Vitória: %s", stat = "monu", tiers = { 1, 10, 50, 150 }, gems = { 20, 60, 150, 400 } },
+	{ id = "flak", name = "Ás da Antiaérea", text = "Bombardeiros derrubados na Defesa Antiaérea: %s", stat = "flak", tiers = { 10, 50, 200, 600 }, gems = { 20, 60, 150, 400 } },
 	{ id = "radar", name = "Sentinela", text = "Ataques de outros comandantes vistos pelo radar: %s", stat = "radar", tiers = { 1, 10, 40, 120 }, gems = { 20, 50, 120, 300 } },
 	{ id = "codes", name = "Mensageiro", text = "Códigos de Resgate usados: %s", stat = "codes", tiers = { 1, 3, 6, 10 }, gems = { 10, 30, 60, 120 } },
 	{ id = "morse", name = "Telegrafista", text = "Mensagens transmitidas em Morse: %s", stat = "morse", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
@@ -2201,6 +2202,8 @@ D.UNLOCKS = {
 	{ hq = 3, ic = "🌍", name = "Guerra das Nações", text = "Toda semana as nações disputam pontos de guerra somados em todos os servidores: baús e prêmio pela colocação.", go = "nwar" },
 	{ hq = 4, ic = "🗺️", name = "Caça ao Tesouro", text = "Mapas do Esconderijo marcam um X no mapa-múndi: mande os sapadores cavar e abra o baú.", go = "treasure" },
 	{ hq = 6, ic = "🚩", name = "Território da Aliança", text = "Oficiais fincam bandeiras no mapa-múndi: bases dentro do território coletam e defendem melhor.", go = "flags" },
+	{ hq = 6, ic = "🗽", name = "Monumento da Vitória", text = "Doe recursos para o monumento da Capital: a meta da semana de todos os servidores, com baús a cada etapa.", go = "monu" },
+	{ hq = 4, ic = "✈️", name = "Defesa Antiaérea", text = "Três ondas de bombardeiros por dia: toque no céu à frente dos aviões para derrubá-los com o canhão antiaéreo.", go = "flak" },
 	{ hq = 8, ic = "🚀", name = "Corrida Espacial", text = "Lance o Sputnik e siga até a Apollo–Soyuz.", go = "space" },
 }
 
@@ -2751,6 +2754,23 @@ D.FUND_STEPS = {
 	{ hq = 25, gems = 3000 },
 }
 
+-- Defesa Antiaérea: bombardeiros cruzam o céu e você atira com o canhão antiaéreo. O servidor sorteia
+-- os aviões (tempo, altura, velocidade) e confere cada tiro: a granada leva FLAK_FLIGHT segundos
+-- para chegar e explode num raio de FLAK_R; é preciso mirar à frente do avião
+D.FLAK_HQ = 4
+D.FLAK_WAVES = 3 -- ondas por dia
+D.FLAK_PLANES = 10 -- aviões por onda
+D.FLAK_DUR = 45 -- segundos de cada onda
+D.FLAK_AMMO = 30 -- tiros por onda
+D.FLAK_GAP = 0.35 -- intervalo mínimo entre tiros (recarga)
+D.FLAK_FLIGHT = 0.4 -- tempo de voo da granada
+D.FLAK_R = 6 -- raio da explosão
+D.FLAK_SPAN = 240 -- largura do céu (de -120 a +120)
+D.FLAK_Y = { 40, 92 } -- altura dos aviões
+D.FLAK_V = { 15, 27 } -- velocidade dos aviões
+D.FLAK_GOLD = 60 -- ouro por avião derrubado (× nível do QG)
+D.FLAK_ALL_GEMS = 30 -- derrubar todos os aviões da onda
+
 return D
 ]]></string>
         </Properties>
@@ -3036,6 +3056,176 @@ end
       </Item>
       <Item class="ModuleScript" referent="19">
         <Properties>
+          <string name="Name">Flak</string>
+          <string name="Source"><![CDATA[-- 7x Kingdom — Defesa Antiaérea (lógica pura): três ondas de bombardeiros por dia. O servidor sorteia
+-- cada avião (quando entra, de que lado, altura e velocidade) a partir de uma semente; o cliente
+-- recebe a semente, desenha os aviões e manda os tiros { t, x, y } no fim. O servidor refaz a onda e
+-- confere cada tiro: a granada chega FLAK_FLIGHT segundos depois e derruba o primeiro avião que
+-- estiver a até FLAK_R da explosão. Tempo, recarga e munição também são conferidos no servidor.
+local Data = if script then require(script.Parent.Data) else require("./Data")
+local U = if script then require(script.Parent.Util) else require("./Util")
+
+return function(G: any)
+	local A = G.actions
+	local emit = G.emit
+
+	local function st(s)
+		local d = s.flak
+		local day = G.dayNum()
+		if type(d) ~= "table" then
+			d = { day = day, n = 0, best = 0, cur = false }
+			s.flak = d
+		end
+		if d.day ~= day then
+			d.day, d.n = day, 0
+			if d.cur and G.now() > (d.cur.start or 0) + Data.FLAK_DUR + 120 then
+				d.cur = false
+			end
+		end
+		return d
+	end
+	G.flakState = st
+
+	function G.flakLeft(s): number
+		return math.max(0, Data.FLAK_WAVES - st(s).n)
+	end
+	function G.flakReady(s): number
+		return G.castle(s) >= Data.FLAK_HQ and G.flakLeft(s) or 0
+	end
+
+	-- os aviões da onda: { t0, dir (1 = da esquerda para a direita), y, v }
+	function G.flakPlanes(seed: number)
+		local r = U.rng(seed)
+		local out = {}
+		for i = 1, Data.FLAK_PLANES do
+			local t0 = 1.5 + (i - 1) * 3.4 + r() * 1.2
+			local dir = r() < 0.5 and 1 or -1
+			local y = math.floor(Data.FLAK_Y[1] + r() * (Data.FLAK_Y[2] - Data.FLAK_Y[1]) + 0.5)
+			local v = math.floor((Data.FLAK_V[1] + r() * (Data.FLAK_V[2] - Data.FLAK_V[1])) * 10 + 0.5) / 10
+			table.insert(out, { t0 = t0, dir = dir, y = y, v = v })
+		end
+		return out
+	end
+	-- posição x do avião no instante t (nil antes de entrar ou depois de sair do céu)
+	function G.flakX(p, t: number): number?
+		if t < p.t0 then
+			return nil
+		end
+		local half = Data.FLAK_SPAN / 2
+		local x = -p.dir * half + p.dir * p.v * (t - p.t0)
+		if math.abs(x) > half then
+			return nil
+		end
+		return x
+	end
+	-- confere os tiros na ordem: devolve os aviões derrubados { [i] = instante da queda } e quantos
+	function G.flakHits(planes, shots): ({ [number]: number }, number)
+		local dead: { [number]: number } = {}
+		local n = 0
+		for _, sh in shots do
+			local tb = sh.t + Data.FLAK_FLIGHT
+			for i, p in planes do
+				if not dead[i] then
+					local x = G.flakX(p, tb)
+					if x and math.abs(x - sh.x) <= Data.FLAK_R and math.abs(p.y - sh.y) <= Data.FLAK_R then
+						dead[i] = tb
+						n += 1
+						break
+					end
+				end
+			end
+		end
+		return dead, n
+	end
+
+	A.flakStart = function(s)
+		if G.castle(s) < Data.FLAK_HQ then
+			return "A Defesa Antiaérea abre no QG nível " .. Data.FLAK_HQ
+		end
+		local d = st(s)
+		local now = G.now()
+		-- onda em andamento (reconectou): continua a mesma
+		if d.cur and now <= d.cur.start + Data.FLAK_DUR + 5 then
+			return nil, { seed = d.cur.seed, start = d.cur.start, w = d.cur.w, el = now - d.cur.start }
+		end
+		if d.n >= Data.FLAK_WAVES then
+			return "As ondas de hoje acabaram. Volte amanhã!"
+		end
+		d.n += 1
+		local seed = G.dayNum() * 7919 + d.n * 104729 + ((s.uid or 0) % 100003) * 13 + 17
+		d.cur = { seed = seed, start = now, w = d.n }
+		return nil, { seed = seed, start = now, w = d.n, el = 0 }
+	end
+
+	A.flakEnd = function(s, a)
+		local d = st(s)
+		local cur = d.cur
+		if not cur then
+			return "Nenhuma onda em andamento"
+		end
+		local now = G.now()
+		d.cur = false
+		if now > cur.start + Data.FLAK_DUR + 120 then
+			return "A onda terminou há muito tempo"
+		end
+		local shots = {}
+		local raw = type(a.shots) == "table" and a.shots or {}
+		if #raw > Data.FLAK_AMMO then
+			return "Tiros demais"
+		end
+		local elapsed = now - cur.start + 2 -- folga para o atraso da rede
+		local last = -1
+		local half = Data.FLAK_SPAN / 2 + Data.FLAK_R
+		for _, sh in raw do
+			local t, x, y = type(sh) == "table" and tonumber(sh.t), type(sh) == "table" and tonumber(sh.x), type(sh) == "table" and tonumber(sh.y)
+			if not t or not x or not y or t ~= t or x ~= x or y ~= y then
+				return "Tiro inválido"
+			end
+			if t < 0 or t > Data.FLAK_DUR or t > elapsed then
+				return "Tiro fora do tempo"
+			end
+			if t - last < Data.FLAK_GAP - 0.01 then
+				return "O canhão ainda estava recarregando"
+			end
+			last = t
+			if math.abs(x) <= half and y >= 0 and y <= Data.FLAK_Y[2] + 30 then
+				table.insert(shots, { t = t, x = x, y = y })
+			end
+		end
+		local planes = G.flakPlanes(cur.seed)
+		local _, kills = G.flakHits(planes, shots)
+		local rew: any = {}
+		if kills > 0 then
+			rew.gold = kills * Data.FLAK_GOLD * G.castle(s)
+		end
+		if kills >= Data.FLAK_PLANES then
+			rew.gems = Data.FLAK_ALL_GEMS
+		end
+		G.give(s, rew)
+		d.best = math.max(d.best or 0, kills)
+		s.stats.flak = (s.stats.flak or 0) + kills
+		G.track(s, "mini")
+		local msg = string.format("✈️ Onda %d: %d de %d bombardeiros derrubados com %d tiros", cur.w, kills, Data.FLAK_PLANES, #raw)
+		emit(s, msg, kills > 0 and "good" or "info", kills >= Data.FLAK_PLANES and "win" or nil, { t = "flak", kills = kills, total = Data.FLAK_PLANES, shots = #raw, w = cur.w, rew = rew })
+		return nil, { kills = kills, rew = rew, shots = #raw }
+	end
+
+	-- Central de Atividades
+	local baseAct = G.activities
+	G.activities = function(s)
+		local list = baseAct(s)
+		local open = G.castle(s) >= Data.FLAK_HQ
+		local left = G.flakLeft(s)
+		local d = st(s)
+		table.insert(list, { id = "flak", ic = "✈️", name = "Defesa Antiaérea", hq = Data.FLAK_HQ, open = open, ready = open and left > 0, text = left > 0 and string.format("%d onda(s) hoje · recorde %d/%d", left, d.best or 0, Data.FLAK_PLANES) or "Volte amanhã para novas ondas" })
+		return list
+	end
+end
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="20">
+        <Properties>
           <string name="Name">Forge</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Forja de Campanha (lógica pura): peças de equipamento sobrando (que nenhum comandante
 -- está usando) são desmontadas em Sucata; com Sucata, Aço e Ouro, a forja faz a peça exata que
@@ -3163,7 +3353,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="20">
+      <Item class="ModuleScript" referent="21">
         <Properties>
           <string name="Name">Forms</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Formações de combate (lógica pura): a marcha de ataque leva uma formação que muda
@@ -3238,7 +3428,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="21">
+      <Item class="ModuleScript" referent="22">
         <Properties>
           <string name="Name">Fund</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Bônus de Guerra (lógica pura): o fundo de crescimento. Depois da compra (produto
@@ -3331,7 +3521,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="22">
+      <Item class="ModuleScript" referent="23">
         <Properties>
           <string name="Name">Game</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — lógica do jogo (pura: sem APIs do Roblox).
@@ -8656,12 +8846,14 @@ local Fund = if script then require(script.Parent.Fund) else require("./Fund")
 Fund(G)
 local Ranks = if script then require(script.Parent.Ranks) else require("./Ranks")
 Ranks(G)
+local Flak = if script then require(script.Parent.Flak) else require("./Flak")
+Flak(G)
 
 return G
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="23">
+      <Item class="ModuleScript" referent="24">
         <Properties>
           <string name="Name">GemMine</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Jazidas de Diamantes (lógica pura): recursos raros no mapa-múndi a partir do QG 4.
@@ -8708,7 +8900,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="24">
+      <Item class="ModuleScript" referent="25">
         <Properties>
           <string name="Name">Guard</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Comandante da Guarnição (lógica pura): o jogador escolhe quem defende a base
@@ -8766,7 +8958,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="25">
+      <Item class="ModuleScript" referent="26">
         <Properties>
           <string name="Name">Herald</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Arauto do Reino (lógica pura): feitos que viram aviso do Estado-Maior no Chat do Reino.
@@ -8838,7 +9030,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="26">
+      <Item class="ModuleScript" referent="27">
         <Properties>
           <string name="Name">Hub</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Central de Atividades (lógica pura): a lista dos sistemas da base com o que há
@@ -8895,7 +9087,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="27">
+      <Item class="ModuleScript" referent="28">
         <Properties>
           <string name="Name">Mascots</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Mascotes de Guerra (lógica pura, chamada pelo Game: registra as funções e as ações)
@@ -9030,7 +9222,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="28">
+      <Item class="ModuleScript" referent="29">
         <Properties>
           <string name="Name">Mines</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Sapadores (lógica pura): campo minado diário.
@@ -9246,7 +9438,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="29">
+      <Item class="ModuleScript" referent="30">
         <Properties>
           <string name="Name">Monument</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Monumento da Vitória (lógica pura): meta da semana de todos os servidores juntos.
@@ -9405,7 +9597,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="30">
+      <Item class="ModuleScript" referent="31">
         <Properties>
           <string name="Name">NationWar</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Guerra das Nações (lógica pura): cada semana as nações disputam quem soma mais pontos
@@ -9572,7 +9764,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="31">
+      <Item class="ModuleScript" referent="32">
         <Properties>
           <string name="Name">Ops</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Operações Especiais (lógica pura, chamada pelo Game: registra as funções e as ações)
@@ -9750,7 +9942,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="32">
+      <Item class="ModuleScript" referent="33">
         <Properties>
           <string name="Name">Products</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — catálogo de compras com Robux (Developer Products)
@@ -9894,7 +10086,7 @@ return P
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="33">
+      <Item class="ModuleScript" referent="34">
         <Properties>
           <string name="Name">Radar</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Radar de Alerta: quando outro comandante marcha contra a sua base, o radar avisa
@@ -10107,7 +10299,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="34">
+      <Item class="ModuleScript" referent="35">
         <Properties>
           <string name="Name">Ranks</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Ranking de Alianças (lógica pura): soma o poder dos membros de cada aliança que
@@ -10152,7 +10344,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="35">
+      <Item class="ModuleScript" referent="36">
         <Properties>
           <string name="Name">Reinf</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Reforços da Aliança (lógica pura): um membro manda tropas para guarnecer a base de
@@ -10486,7 +10678,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="36">
+      <Item class="ModuleScript" referent="37">
         <Properties>
           <string name="Name">Titles</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Títulos do Reino (lógica pura): o líder da aliança que domina a Capital Central
@@ -10578,7 +10770,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="37">
+      <Item class="ModuleScript" referent="38">
         <Properties>
           <string name="Name">Treasure</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Caça ao Tesouro (lógica pura): um mapa de esconderijo revela um ponto de escavação
@@ -10859,7 +11051,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="38">
+      <Item class="ModuleScript" referent="39">
         <Properties>
           <string name="Name">Util</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — utilidades compartilhadas (formatação, tabelas, RNG com semente)
@@ -10963,7 +11155,7 @@ return U
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="39">
+      <Item class="ModuleScript" referent="40">
         <Properties>
           <string name="Name">Visit</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — visitas a bases de outros jogadores (lógica pura, chamada pelo Game).
@@ -11092,15 +11284,15 @@ end
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="40">
+  <Item class="ServerScriptService" referent="41">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="41">
+    <Item class="Folder" referent="42">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="ModuleScript" referent="42">
+      <Item class="ModuleScript" referent="43">
         <Properties>
           <string name="Name">Alliance</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — alianças de jogadores (valem em todos os servidores)
@@ -12357,7 +12549,7 @@ return A
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="43">
+      <Item class="ModuleScript" referent="44">
         <Properties>
           <string name="Name">Badges</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — entrega dos Emblemas do Roblox (BadgeService) e o placar da lista de jogadores
@@ -12430,7 +12622,7 @@ return B
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="44">
+      <Item class="ModuleScript" referent="45">
         <Properties>
           <string name="Name">Chronicle</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Crônica da Guerra no servidor: um registro global no DataStore com a etapa atual e o
@@ -12544,7 +12736,7 @@ return C
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="45">
+      <Item class="ModuleScript" referent="46">
         <Properties>
           <string name="Name">Flags</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Território da Aliança no servidor: o registro global das bandeiras no DataStore.
@@ -12734,7 +12926,7 @@ return F
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="46">
+      <Item class="ModuleScript" referent="47">
         <Properties>
           <string name="Name">Kingdom</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — reino compartilhado entre todos os servidores:
@@ -13244,7 +13436,7 @@ return Kingdom
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="47">
+      <Item class="Script" referent="48">
         <Properties>
           <string name="Name">Main</string>
           <token name="RunContext">0</token>
@@ -13742,7 +13934,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="48">
+      <Item class="ModuleScript" referent="49">
         <Properties>
           <string name="Name">Monument</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Monumento da Vitória no servidor: o total de blocos da semana no DataStore (uma chave
@@ -13871,7 +14063,7 @@ return M
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="49">
+      <Item class="ModuleScript" referent="50">
         <Properties>
           <string name="Name">NationWar</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Guerra das Nações no servidor: o placar global da semana no DataStore (uma chave por
@@ -14033,7 +14225,7 @@ return N
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="50">
+      <Item class="ModuleScript" referent="51">
         <Properties>
           <string name="Name">Store</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — salvar e carregar o progresso no DataStore, com trava de sessão
@@ -14133,7 +14325,7 @@ return Store
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="51">
+      <Item class="ModuleScript" referent="52">
         <Properties>
           <string name="Name">Titles</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Títulos do Reino no servidor: um registro global no DataStore com quem ocupa cada
@@ -14310,29 +14502,29 @@ return T
       </Item>
     </Item>
   </Item>
-  <Item class="StarterGui" referent="52">
+  <Item class="StarterGui" referent="53">
     <Properties>
       <string name="Name">StarterGui</string>
       <bool name="ResetPlayerGuiOnSpawn">false</bool>
       <token name="ScreenOrientation">2</token>
     </Properties>
   </Item>
-  <Item class="StarterPlayer" referent="53">
+  <Item class="StarterPlayer" referent="54">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <float name="CameraMaxZoomDistance">400</float>
       <token name="DevComputerMovementMode">3</token>
       <token name="DevTouchMovementMode">5</token>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="54">
+    <Item class="StarterPlayerScripts" referent="55">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="55">
+      <Item class="Folder" referent="56">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="56">
+        <Item class="ModuleScript" referent="57">
           <Properties>
             <string name="Name">Activity</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — a base trabalhando: cenas que aparecem só enquanto a tarefa corre.
@@ -14570,7 +14762,7 @@ return Act
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="57">
+        <Item class="ModuleScript" referent="58">
           <Properties>
             <string name="Name">AirFx</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Apoio Aéreo no mapa-múndi: três aviões em V saem da sua base, soltam bombas sobre o
@@ -14671,7 +14863,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="58">
+        <Item class="ModuleScript" referent="59">
           <Properties>
             <string name="Name">Anim</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — animações das peças 3D (bandeiras, radares, bombas de petróleo, guindastes, veículos)
@@ -14849,7 +15041,7 @@ return Anim
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="59">
+        <Item class="ModuleScript" referent="60">
           <Properties>
             <string name="Name">Build3D</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — peças 3D reutilizáveis (caixas, cilindros, telhados, tanques, soldados, bandeiras)
@@ -15161,7 +15353,7 @@ return B
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="60">
+        <Item class="ModuleScript" referent="61">
           <Properties>
             <string name="Name">Cam</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — câmera de estratégia (vista de cima): arrastar, pinça/roda para zoom, toque para selecionar
@@ -15181,6 +15373,8 @@ local VIEWS = {
 }
 Cam.view = "city"
 Cam.onTap = nil :: ((BasePart?, Vector3?) -> ())?
+-- minijogos com toque na tela (Defesa Antiaérea): recebe cada toque e a câmera não arrasta nem sai da cena
+Cam.capture = nil :: ((Vector2) -> ())?
 Cam.include = {} :: { Instance } -- o que pode ser tocado
 
 local goal: Vector3? = nil
@@ -15227,11 +15421,11 @@ local function ground(x: number, y: number): Vector3?
 end
 
 -- tomada de cinema: por alguns segundos a câmera segue uma função (decolagem, cerco)
-type Shot = { t: number, dur: number, fn: (number) -> CFrame, blend: number, cut: boolean? }
+type Shot = { t: number, dur: number, fn: (number) -> CFrame, blend: number, cut: boolean?, fov: number? }
 local shot: Shot? = nil
 -- cut = corte seco (para cenas longe da base, sem atravessar o mapa voando)
-function Cam.cinema(fn: (number) -> CFrame, dur: number, cut: boolean?)
-	shot = { t = 0, dur = dur, fn = fn, blend = 0, cut = cut }
+function Cam.cinema(fn: (number) -> CFrame, dur: number, cut: boolean?, fov: number?)
+	shot = { t = 0, dur = dur, fn = fn, blend = 0, cut = cut, fov = fov }
 end
 function Cam.stopCinema()
 	shot = nil
@@ -15267,6 +15461,14 @@ UserInputService.InputBegan:Connect(function(input, gp)
 	if gp then
 		return
 	end
+	local cap = Cam.capture
+	if cap then
+		local ty = input.UserInputType
+		if ty == Enum.UserInputType.MouseButton1 or ty == Enum.UserInputType.Touch then
+			cap(Vector2.new(input.Position.X, input.Position.Y))
+		end
+		return
+	end
 	if intro then
 		Cam.skipIntro()
 	end
@@ -15289,6 +15491,9 @@ end)
 
 UserInputService.InputChanged:Connect(function(input)
 	local t = input.UserInputType
+	if Cam.capture then
+		return
+	end
 	if (t == Enum.UserInputType.MouseMovement or t == Enum.UserInputType.Touch) and lastPos and not pinching then
 		if t == Enum.UserInputType.Touch then
 			if not touches[input] then
@@ -15322,7 +15527,7 @@ UserInputService.InputEnded:Connect(function(input)
 	if t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch then
 		local wasPinch = pinching or count() > 1
 		touches[input] = nil
-		if dragStart and moved < 12 and not wasPinch then
+		if dragStart and moved < 12 and not wasPinch and not Cam.capture then
 			local p = Vector2.new(input.Position.X, input.Position.Y)
 			local ray = camera:ScreenPointToRay(p.X, p.Y)
 			local params = RaycastParams.new()
@@ -15401,6 +15606,9 @@ RunService.RenderStepped:Connect(function(dt)
 		if ok and typeof(cf) == "CFrame" then
 			camera.CFrame = camera.CFrame:Lerp(cf, e)
 		end
+		if sh.fov then
+			camera.FieldOfView = sh.fov
+		end
 		if sh.t >= sh.dur then
 			shot = nil
 		end
@@ -15418,7 +15626,7 @@ return Cam
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="61">
+        <Item class="ModuleScript" referent="62">
           <Properties>
             <string name="Name">City</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — base 3D do jogador (montada no cliente a partir do estado)
@@ -17407,7 +17615,7 @@ return City
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="62">
+        <Item class="ModuleScript" referent="63">
           <Properties>
             <string name="Name">CityBuild</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — modelos 3D dos edifícios da base.
@@ -18049,7 +18257,7 @@ return BUILD
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="63">
+        <Item class="ModuleScript" referent="64">
           <Properties>
             <string name="Name">CityScene</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — cenário fixo da base: muralha com torres e portão, avenidas, praça do QG,
@@ -19010,7 +19218,7 @@ return Scene
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="64">
+        <Item class="ModuleScript" referent="65">
           <Properties>
             <string name="Name">Decor</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — modelos 3D das decorações da base (cada uma cabe num quadrado de ~7 studs)
@@ -19185,7 +19393,7 @@ return Decor
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="65">
+        <Item class="ModuleScript" referent="66">
           <Properties>
             <string name="Name">Figure</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — estátua 3D de um comandante (a partir do mesmo "look" dos retratos)
@@ -19359,7 +19567,426 @@ return Figure
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="66">
+        <Item class="ModuleScript" referent="67">
+          <Properties>
+            <string name="Name">Flak</string>
+            <string name="Source"><![CDATA[-- 7x Kingdom — Defesa Antiaérea em 3D (cenário próprio, longe da base): canhão antiaéreo de dois canos
+-- num ninho de sacos de areia, balões de barragem, holofotes e a cidade ao fundo. Os bombardeiros
+-- seguem a mesma conta do servidor (G.flakPlanes / G.flakX); cada toque no céu vira um tiro: o
+-- traçador sobe, a granada explode depois de FLAK_FLIGHT segundos e, se pegou, o avião cai fumegando.
+-- Quem decide o resultado é o servidor (ação flakEnd), que refaz a onda com os mesmos tiros.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Data = require(Shared:WaitForChild("Data"))
+local G = require(Shared:WaitForChild("Game"))
+local B = require(script.Parent:WaitForChild("Build3D"))
+local Anim = require(script.Parent:WaitForChild("Anim"))
+local Cam = require(script.Parent:WaitForChild("Cam"))
+
+local Flak = {}
+local O = Vector3.new(-3000, 0, -3000)
+local Z0 = O.Z - 110 -- plano onde voam os aviões
+Flak.O = O
+Flak.Z0 = Z0
+local M = Enum.Material
+local folder: Model? = nil
+local CAM = CFrame.lookAt(O + Vector3.new(5, 8, 16), Vector3.new(O.X, 50, Z0))
+Flak.CAM = CAM
+Flak.FOV = 62
+Flak.onShot = nil :: (() -> ())?
+Flak.onBoom = nil :: (() -> ())?
+Flak.onHit = nil :: (() -> ())?
+Flak.stop = nil :: (() -> ())?
+Flak.fireAt = nil :: ((Vector3) -> ())?
+-- estado da onda para a interface: tempo, tiros restantes, aviões derrubados
+Flak.state = { active = false, el = 0, ammo = Data.FLAK_AMMO, kills = 0, w = 1 }
+
+-- canhão: a base fica parada; o reparo gira (yaw) e o berço com os canos sobe e desce (pitch)
+type Gun = { pivot: CFrame, yawParts: { { p: BasePart, off: CFrame } }, pitchParts: { { p: BasePart, off: CFrame } }, yaw: number, pitch: number, muzzle: Vector3 }
+local gun: Gun? = nil
+
+local function bomber(parent: Instance): Model
+	local m = Instance.new("Model")
+	m.Name = "Bombardeiro"
+	B.root(m)
+	local col, dark = "#6e6f5c", "#4e4f40"
+	local turn = CFrame.Angles(0, math.pi / 2, 0)
+	-- fuselagem ao longo de Z (frente para -Z), nariz envidraçado, asas com dois motores e leme duplo
+	B.cylH(m, 2.6, 15, CFrame.new(0, 0, 0) * turn, col, M.SmoothPlastic)
+	B.part(m, Vector3.new(2.5, 2.5, 2.5), CFrame.new(0, 0, -7.4), "#9fb4c4", M.Glass, Enum.PartType.Ball)
+	B.cylH(m, 1.6, 2, CFrame.new(0, 0, 8.2) * turn, dark, M.SmoothPlastic)
+	B.box(m, 24, 0.4, 3.4, 0, -0.1, -1, col, M.SmoothPlastic)
+	for _, x in { -5, 5 } do
+		B.cylH(m, 1.5, 4.2, CFrame.new(x, -0.1, -2.4) * turn, dark, M.Metal)
+		local prop = B.cylH(m, 3.4, 0.08, CFrame.new(x, -0.1, -4.6) * turn, "#9a9a9a", M.SmoothPlastic)
+		prop.Transparency = 0.6
+		prop.CastShadow = false
+	end
+	B.box(m, 8, 0.3, 2, 0, 0.3, 7.4, col, M.SmoothPlastic)
+	for _, x in { -3.8, 3.8 } do
+		B.box(m, 0.3, 2.6, 1.8, x, 0.4, 7.6, col, M.SmoothPlastic)
+	end
+	-- estrela branca nas asas
+	for _, x in { -8, 8 } do
+		local st = B.part(m, Vector3.new(0.1, 1.6, 1.6), CFrame.new(x, 0.13, -1) * CFrame.Angles(0, 0, math.pi / 2), "#e8e4d8", M.SmoothPlastic, Enum.PartType.Cylinder)
+		st.CastShadow = false
+	end
+	for _, p in m:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.CanCollide = false
+			p.CanQuery = false
+		end
+	end
+	m.Parent = parent
+	return m
+end
+
+local function buildGun(m: Model)
+	local base = CFrame.new(O)
+	-- ninho de sacos de areia em volta
+	for i = 0, 15 do
+		local a = i / 16 * math.pi * 2
+		if not (a > math.pi * 1.3 and a < math.pi * 1.7) then
+			B.box(m, 2.6, 1, 1.4, O.X + math.cos(a) * 8, 0, O.Z + math.sin(a) * 8, "#c9b98a", M.Fabric, -a + math.pi / 2)
+			B.box(m, 2.6, 1, 1.4, O.X + math.cos(a + 0.2) * 8, 1, O.Z + math.sin(a + 0.2) * 8, "#bfae7e", M.Fabric, -a + math.pi / 2)
+		end
+	end
+	-- plataforma em cruz com macacos de apoio
+	B.cyl(m, 5, 0.6, O.X, 0, O.Z, "#4a4f3a", M.Metal)
+	for k = 0, 3 do
+		local a = k * math.pi / 2 + math.pi / 4
+		B.part(m, Vector3.new(6, 0.4, 0.8), base * CFrame.Angles(0, a, 0) * CFrame.new(3, 0.3, 0), "#3e4232", M.Metal)
+		B.cyl(m, 0.9, 0.3, O.X + math.cos(a) * 5.8, 0, O.Z - math.sin(a) * 5.8, "#2e3226", M.Metal)
+	end
+	-- reparo giratório (yaw): coluna, assentos e escudo
+	local pivot = base * CFrame.new(0, 0.9, 0)
+	local yawParts, pitchParts = {}, {}
+	local function yp(p: BasePart)
+		table.insert(yawParts, { p = p, off = pivot:ToObjectSpace(p.CFrame) })
+	end
+	yp(B.part(m, Vector3.new(3, 1.6, 3), pivot * CFrame.new(0, 0.8, 0), "#55604a", M.Metal))
+	yp(B.part(m, Vector3.new(0.4, 2.2, 3.6), pivot * CFrame.new(-1.7, 2.2, 0), "#55604a", M.Metal))
+	yp(B.part(m, Vector3.new(0.4, 2.2, 3.6), pivot * CFrame.new(1.7, 2.2, 0), "#55604a", M.Metal))
+	yp(B.part(m, Vector3.new(4.6, 2.4, 0.25), pivot * CFrame.new(0, 2.8, -1.9) * CFrame.Angles(math.rad(-12), 0, 0), "#5f6a52", M.Metal))
+	for _, x in { -2.4, 2.4 } do
+		yp(B.part(m, Vector3.new(0.9, 0.3, 0.9), pivot * CFrame.new(x, 1.8, 0.8), "#2e2e2a", M.Metal))
+	end
+	-- berço com os dois canos (pitch em torno do munhão)
+	local trunnion = CFrame.new(0, 2.4, 0)
+	local function pp(p: BasePart)
+		table.insert(pitchParts, { p = p, off = (pivot * trunnion):ToObjectSpace(p.CFrame) })
+	end
+	local tr = pivot * trunnion
+	pp(B.part(m, Vector3.new(2.4, 1.2, 3), tr, "#4a5440", M.Metal))
+	for _, x in { -0.55, 0.55 } do
+		pp(B.part(m, Vector3.new(0.38, 0.38, 7), tr * CFrame.new(x, 0.1, -4.6), "#2a2c26", M.Metal))
+		pp(B.part(m, Vector3.new(0.6, 0.6, 1.2), tr * CFrame.new(x, 0.1, -7.6), "#3a3c34", M.Metal))
+		pp(B.part(m, Vector3.new(0.8, 0.8, 0.6), tr * CFrame.new(x, 0.9, -0.2), "#7a6a3a", M.Metal)) -- pentes de munição
+	end
+	gun = { pivot = pivot, yawParts = yawParts, pitchParts = pitchParts, yaw = 0, pitch = math.rad(30), muzzle = O + Vector3.new(0, 4, -8) }
+	-- guarnição e caixas de munição
+	B.soldier(m, CFrame.new(O.X - 2.4, 0, O.Z + 1.6), "#5b6b3a")
+	B.soldier(m, CFrame.new(O.X + 2.4, 0, O.Z + 1.6), "#5b6b3a")
+	B.soldier(m, CFrame.new(O.X + 4.6, 0, O.Z + 3.4) * CFrame.Angles(0, -0.6, 0), "#5b6b3a")
+	B.crates(m, O.X - 5.6, O.Z + 3.8, 3, 11)
+end
+
+local function aimGun(target: Vector3, dt: number)
+	local g = gun
+	if not g then
+		return
+	end
+	local d = target - g.pivot.Position
+	local yaw = math.atan2(-d.X, -d.Z)
+	local pitch = math.clamp(math.atan2(d.Y, Vector2.new(d.X, d.Z).Magnitude), math.rad(8), math.rad(80))
+	local k = math.min(1, dt * 10)
+	g.yaw += (yaw - g.yaw) * k
+	g.pitch += (pitch - g.pitch) * k
+	local yawCF = g.pivot * CFrame.Angles(0, g.yaw, 0)
+	for _, e in g.yawParts do
+		e.p.CFrame = yawCF * e.off
+	end
+	local pitchCF = yawCF * CFrame.new(0, 2.4, 0) * CFrame.Angles(g.pitch, 0, 0)
+	for _, e in g.pitchParts do
+		e.p.CFrame = pitchCF * e.off
+	end
+	g.muzzle = (pitchCF * CFrame.new(0, 0.1, -8.2)).Position
+end
+
+function Flak.build()
+	if folder and folder.Parent then
+		return
+	end
+	local m = Instance.new("Model")
+	m.Name = "DefesaAntiaerea"
+	-- campo, estrada e a cidade que o canhão protege
+	B.box(m, 420, 1, 260, O.X, -1, O.Z - 70, "#6f8f45", M.Grass)
+	B.box(m, 420, 0.1, 10, O.X, 0, O.Z + 24, "#8f7f55", M.Ground)
+	for i = 0, 16 do
+		local x = O.X - 190 + i * 24
+		local h = 10 + (i * 7) % 18
+		B.box(m, 14, h, 12, x, 0, Z0 - 50, i % 3 == 0 and "#8a7a6a" or "#9a9284", M.Concrete)
+		B.box(m, 15, 1, 13, x, h, Z0 - 50, "#6a6258", M.Concrete)
+		if i % 4 == 1 then
+			B.cyl(m, 2, 10, x + 4, h, Z0 - 50, "#5a5450", M.Brick)
+		end
+	end
+	B.box(m, 4, 34, 4, O.X + 30, 0, Z0 - 58, "#9a9284", M.Concrete) -- torre da igreja
+	B.part(m, Vector3.new(5, 8, 5), CFrame.new(O.X + 30, 38, Z0 - 58) * CFrame.Angles(0, math.pi / 4, 0), "#5a5450", M.Slate)
+	-- linha de árvores entre o canhão e a cidade
+	for i = 0, 26 do
+		B.tree(m, O.X - 160 + i * 12 + (i % 3) * 2, O.Z - 34 - (i % 4) * 3, 6 + (i % 5), i % 2 == 0)
+	end
+	-- balões de barragem presos por cabos, balançando devagar
+	for i, bx in { -90, 15, 100 } do
+		local bz = Z0 - 20 - i * 6
+		local by = 108 + i * 4
+		local bal = B.part(m, Vector3.new(12, 5, 5), CFrame.new(O.X + bx, by, bz), "#b8bcc0", M.SmoothPlastic, Enum.PartType.Ball)
+		bal.CastShadow = false
+		local fins = B.part(m, Vector3.new(0.3, 3, 2.4), CFrame.new(O.X + bx + 5.6, by + 1.2, bz), "#a8acb0", M.SmoothPlastic)
+		fins.CastShadow = false
+		local cable = B.part(m, Vector3.new(0.12, by, 0.12), CFrame.new(O.X + bx, by / 2, bz), "#3a3a36", M.Metal)
+		cable.CastShadow = false
+		Anim.bob(bal, 1.2, 0.5, i)
+		Anim.bob(fins, 1.2, 0.5, i)
+	end
+	-- holofotes varrendo o céu
+	for i, sx in { -40, 40 } do
+		local base = CFrame.new(O.X + sx, 1.6, O.Z - 6)
+		B.cyl(m, 3, 1.6, O.X + sx, 0, O.Z - 6, "#3a3d40", M.Metal)
+		local beam = B.part(m, Vector3.new(160, 3, 3), base * CFrame.Angles(0, math.pi / 2, math.rad(60)) * CFrame.new(80, 0, 0), "#fff3c4", M.Neon, Enum.PartType.Cylinder)
+		beam.CastShadow = false
+		B.nightOnly(beam, 0.8)
+		local off = base:ToObjectSpace(beam.CFrame)
+		Anim.add(beam, function(t: number)
+			return base * CFrame.Angles(0, math.sin(t * 0.4 + i * 2) * 0.6, 0) * off
+		end)
+	end
+	buildGun(m)
+	aimGun(Vector3.new(O.X, 48, Z0), 1)
+	m.Parent = workspace
+	folder = m
+end
+
+local function puff(f: Instance, pos: Vector3, size: number, col: string, life: number, rise: number)
+	local p = B.part(f, Vector3.new(size, size, size), CFrame.new(pos), col, M.SmoothPlastic, Enum.PartType.Ball)
+	p.CastShadow = false
+	p.Transparency = 0.2
+	TweenService:Create(p, TweenInfo.new(life, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(size * 2.6, size * 2.6, size * 2.6), Transparency = 1, Position = pos + Vector3.new(0, rise, 0) }):Play()
+	task.delay(life + 0.1, function()
+		p:Destroy()
+	end)
+end
+
+-- explosão da granada no céu: clarão laranja e nuvem preta de fumaça
+local function burst(f: Instance, pos: Vector3)
+	local fl = B.part(f, Vector3.new(2, 2, 2), CFrame.new(pos), "#ffb347", M.Neon, Enum.PartType.Ball)
+	fl.CastShadow = false
+	TweenService:Create(fl, TweenInfo.new(0.35), { Size = Vector3.new(9, 9, 9), Transparency = 1 }):Play()
+	task.delay(0.4, function()
+		fl:Destroy()
+	end)
+	puff(f, pos, 5, "#2a2826", 1.8, 2)
+	for k = 1, 3 do
+		local a = k / 3 * math.pi * 2
+		puff(f, pos + Vector3.new(math.cos(a) * 2.2, math.sin(a) * 1.6, 0), 2.6, "#3a3632", 1.4, 1)
+	end
+end
+
+-- toque na tela → ponto no plano dos aviões (ou nil se tocou fora do céu)
+function Flak.toSky(screen: Vector2): Vector3?
+	local cam = workspace.CurrentCamera
+	local ray = cam:ScreenPointToRay(screen.X, screen.Y)
+	if math.abs(ray.Direction.Z) < 1e-4 then
+		return nil
+	end
+	local t = (Z0 - ray.Origin.Z) / ray.Direction.Z
+	if t <= 0 then
+		return nil
+	end
+	local p = ray.Origin + ray.Direction * t
+	if p.Y < 4 then
+		return nil
+	end
+	return p
+end
+
+-- joga uma onda. w = resposta de flakStart { seed, w, el }. onEnd(shots) quando termina
+local running: RBXScriptConnection? = nil
+function Flak.play(w, onEnd: ({ { t: number, x: number, y: number } }) -> ())
+	Flak.build()
+	local f = folder :: Model
+	if running then
+		running:Disconnect()
+	end
+	local planes = G.flakPlanes(w.seed)
+	local models: { Model } = {}
+	local dead: { [number]: number } = {}
+	local fall: { [number]: { x: number, y: number, t: number, boom: boolean } } = {}
+	for i in planes do
+		local pm = bomber(f)
+		pm:PivotTo(CFrame.new(O.X + 9999, -500, Z0))
+		models[i] = pm
+	end
+	local shots: { { t: number, x: number, y: number } } = {}
+	local shells: { { t: number, x: number, y: number, from: Vector3, part: BasePart, done: boolean } } = {}
+	local st = Flak.state
+	st.active, st.el, st.ammo, st.kills, st.w = true, w.el or 0, Data.FLAK_AMMO, 0, w.w or 1
+	local lastShot = -10
+	local aimAt = Vector3.new(O.X, 48, Z0)
+	local finished = false
+	local function finish()
+		if finished then
+			return
+		end
+		finished = true
+		st.active = false
+		Cam.capture = nil
+		if running then
+			running:Disconnect()
+			running = nil
+		end
+		task.delay(1.2, function()
+			Cam.stopCinema()
+			for _, pm in models do
+				pm:Destroy()
+			end
+			for _, sh in shells do
+				if sh.part.Parent then
+					sh.part:Destroy()
+				end
+			end
+		end)
+		onEnd(shots)
+	end
+	Flak.stop = finish
+	Cam.cinema(function()
+		return CAM
+	end, Data.FLAK_DUR + 30, true, Flak.FOV)
+	-- atira num ponto do céu (o toque passa por Flak.toSky)
+	local function fireAt(p: Vector3)
+		if not st.active or st.ammo <= 0 or st.el - lastShot < Data.FLAK_GAP then
+			return
+		end
+		lastShot = st.el
+		st.ammo -= 1
+		local x, y = p.X - O.X, p.Y
+		table.insert(shots, { t = math.floor(st.el * 1000) / 1000, x = math.floor(x * 100) / 100, y = math.floor(y * 100) / 100 })
+		aimAt = p
+		local tr = B.part(f, Vector3.new(0.5, 0.5, 2.4), CFrame.new(gun and gun.muzzle or O), "#ffd86b", M.Neon)
+		tr.CastShadow = false
+		table.insert(shells, { t = st.el, x = x, y = y, from = gun and gun.muzzle or O, part = tr, done = false })
+		if Flak.onShot then
+			Flak.onShot()
+		end
+		-- clarão na boca dos canos
+		if gun then
+			local fl = B.part(f, Vector3.new(1.4, 1.4, 1.4), CFrame.new(gun.muzzle), "#ffd27a", M.Neon, Enum.PartType.Ball)
+			fl.CastShadow = false
+			TweenService:Create(fl, TweenInfo.new(0.2), { Size = Vector3.new(4, 4, 4), Transparency = 1 }):Play()
+			task.delay(0.25, function()
+				fl:Destroy()
+			end)
+		end
+	end
+	Flak.fireAt = fireAt
+	Cam.capture = function(screen: Vector2)
+		local p = Flak.toSky(screen)
+		if p then
+			fireAt(p)
+		end
+	end
+	running = RunService.Heartbeat:Connect(function(dt: number)
+		dt = math.min(dt, 0.1)
+		st.el += dt
+		local t = st.el
+		aimGun(aimAt, dt)
+		-- granadas: traçador subindo e explosão na hora certa
+		for _, sh in shells do
+			if not sh.done then
+				local k = math.clamp((t - sh.t) / Data.FLAK_FLIGHT, 0, 1)
+				local target = Vector3.new(O.X + sh.x, sh.y, Z0)
+				local pos = sh.from:Lerp(target, k)
+				sh.part.CFrame = CFrame.lookAt(pos, target + (target - sh.from).Unit)
+				if k >= 1 then
+					sh.done = true
+					sh.part:Destroy()
+					burst(f, target)
+					if Flak.onBoom then
+						Flak.onBoom()
+					end
+					local tb = sh.t + Data.FLAK_FLIGHT
+					for i, p in planes do
+						if not dead[i] then
+							local px = G.flakX(p, tb)
+							if px and math.abs(px - sh.x) <= Data.FLAK_R and math.abs(p.y - sh.y) <= Data.FLAK_R then
+								dead[i] = tb
+								fall[i] = { x = px, y = p.y, t = tb, boom = false }
+								st.kills += 1
+								if Flak.onHit then
+									Flak.onHit()
+								end
+								break
+							end
+						end
+					end
+				end
+			end
+		end
+		-- aviões: voando, ou caindo em parafuso com fumaça
+		local alive = 0
+		for _, sh in shells do
+			if not sh.done then
+				alive += 1
+			end
+		end
+		for i, p in planes do
+			local pm = models[i]
+			local fd = fall[i]
+			if fd then
+				local ft = t - fd.t
+				local x = fd.x + p.dir * p.v * 0.8 * ft
+				local y = fd.y - 9 * ft * ft
+				if y > 0.5 then
+					alive += 1
+					local cf = CFrame.lookAt(Vector3.new(O.X + x, y, Z0), Vector3.new(O.X + x + p.dir, y - 0.4 - ft * 0.4, Z0)) * CFrame.Angles(0, 0, ft * 2.4 * p.dir)
+					pm:PivotTo(cf)
+					if math.random() < 0.5 then
+						puff(f, Vector3.new(O.X + x, y, Z0), 1.6, "#3a3632", 1.6, 3)
+					end
+				elseif not fd.boom then
+					fd.boom = true
+					pm:PivotTo(CFrame.new(O.X + 9999, -500, Z0))
+					burst(f, Vector3.new(O.X + x, 2, Z0))
+					puff(f, Vector3.new(O.X + x, 3, Z0), 6, "#4a4642", 3, 10)
+				end
+			else
+				local x = G.flakX(p, t)
+				if x then
+					alive += 1
+					local pos = Vector3.new(O.X + x, p.y + math.sin(t * 1.3 + i) * 0.4, Z0)
+					pm:PivotTo(CFrame.lookAt(pos, pos + Vector3.new(p.dir, 0, 0)))
+				else
+					if t < p.t0 then
+						alive += 1
+					end
+					pm:PivotTo(CFrame.new(O.X + 9999, -500, Z0))
+				end
+			end
+		end
+		if t >= Data.FLAK_DUR or (alive == 0 and t > 2) then
+			finish()
+		end
+	end)
+end
+
+return Flak
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="68">
           <Properties>
             <string name="Name">Heli</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — helicóptero das Operações Especiais no heliponto da base.
@@ -19546,7 +20173,7 @@ return Heli
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="67">
+        <Item class="LocalScript" referent="69">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — cliente: liga câmera, base 3D, mapa, HUD, painéis, loja e tutorial.
@@ -19653,6 +20280,7 @@ local Sky = require(script.Parent:WaitForChild("Sky"))
 local City = require(script.Parent:WaitForChild("City"))
 local World = require(script.Parent:WaitForChild("World"))
 local Range = require(script.Parent:WaitForChild("Range"))
+local Flak = require(script.Parent:WaitForChild("Flak"))
 local Pets = require(script.Parent:WaitForChild("Pets"))
 local Heli = require(script.Parent:WaitForChild("Heli"))
 Weather.groundRoots = { City.root, World.root }
@@ -19690,6 +20318,7 @@ local TreasureUI = require(UI:WaitForChild("Treasure"))
 local NationWarUI = require(UI:WaitForChild("NationWar"))
 local ForgeUI = require(UI:WaitForChild("Forge"))
 local MonumentUI = require(UI:WaitForChild("Monument"))
+local AntiairUI = require(UI:WaitForChild("Antiair"))
 
 -- ---------- tela de carregamento ----------
 
@@ -20010,6 +20639,16 @@ end
 -- Monumento da Vitória
 Hud.handlers.monu = function()
 	MonumentUI.open()
+end
+-- Defesa Antiaérea
+Hud.handlers.flak = function()
+	AntiairUI.open()
+end
+Flak.onShot = function()
+	Sfx.play("cannon")
+end
+Flak.onHit = function()
+	Sfx.play("boom")
 end
 -- Bônus de Guerra (na Loja, aba do Passe)
 Hud.handlers.fund = function()
@@ -20513,7 +21152,7 @@ end)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="68">
+        <Item class="ModuleScript" referent="70">
           <Properties>
             <string name="Name">Net</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — rede do cliente: recebe o estado do servidor e pede ações.
@@ -20654,7 +21293,7 @@ return Net
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="69">
+        <Item class="ModuleScript" referent="71">
           <Properties>
             <string name="Name">Pets</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Mascotes de Guerra em 3D: cão, gato, cavalo e urso montados com peças,
@@ -20960,7 +21599,7 @@ return Pets
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="70">
+        <Item class="ModuleScript" referent="72">
           <Properties>
             <string name="Name">Range</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Campo de Tiro de Artilharia em 3D (cenário próprio, longe da base)
@@ -21207,7 +21846,7 @@ return Range
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="71">
+        <Item class="ModuleScript" referent="73">
           <Properties>
             <string name="Name">Sfx</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — efeitos sonoros e música
@@ -21251,7 +21890,7 @@ local ON_ACT = {
 	claimQuest = "reward", claimDaily = "reward", claimDailyChest = "reward", claimAch = "fanfare", claimEvent = "fanfare",
 	claimMail = "reward", claimAllMail = "reward", claimGift = "reward", claimLogin = "reward", claimVipChest = "reward",
 	speedItem = "good", speedGems = "good", freeFinish = "good", heroXp = "good", starUp = "fanfare", talent = "good", equip = "build", recall = "march",
-	askHelp = "tab", joinAlliance = "fanfare", quiz = "tab", newsRead = "coin", parade = "fanfare", xmasGift = "fanfare", spaceLaunch = "fanfare", airdropOpen = "coin", extinguish = "good", cipherSolve = "fanfare", convoySend = "march", convoyClaim = "coin", histGift = "fanfare", villageScout = "march", villageTribute = "coin", rangeFire = "tab", morseSend = "fanfare", minesNew = "march", agiftOpen = "fanfare", atwFight = "cannon", minesOpen = "drill", minesStop = "coin", mascotAdopt = "fanfare", mascotFeed = "build", mascotSet = "tab", mascotPlay = "coin", opStart = "march", opClaim = "fanfare", salute = "fanfare", relicUp = "build", bossClaim = "coin", bossGlobal = "fanfare", wheel = "coin", passClaim = "coin", promote = "good", decorBuy = "fanfare", merchantBuy = "coin", merchantRefresh = "tab", arenaBuy = "coin", nationSet = "fanfare", skinBuy = "fanfare", skinWear = "tab", gearUp = "build", honorBuy = "coin", arenaRefresh = "tab", arenaClaim = "fanfare", decorPlace = "build", passBuyLevel = "good", claimCard = "coin", digFree = "reward", digOpen = "tab", digSend = "march", digRush = "good", digDrop = "tab", nwChest = "fanfare", nwClaim = "fanfare", forgeSalvage = "build", forgeMake = "fanfare", monuGive = "build", monuClaim = "fanfare", fundClaim = "coin", fundClaimAll = "fanfare",
+	askHelp = "tab", joinAlliance = "fanfare", quiz = "tab", newsRead = "coin", parade = "fanfare", xmasGift = "fanfare", spaceLaunch = "fanfare", airdropOpen = "coin", extinguish = "good", cipherSolve = "fanfare", convoySend = "march", convoyClaim = "coin", histGift = "fanfare", villageScout = "march", villageTribute = "coin", rangeFire = "tab", morseSend = "fanfare", minesNew = "march", agiftOpen = "fanfare", atwFight = "cannon", minesOpen = "drill", minesStop = "coin", mascotAdopt = "fanfare", mascotFeed = "build", mascotSet = "tab", mascotPlay = "coin", opStart = "march", opClaim = "fanfare", salute = "fanfare", relicUp = "build", bossClaim = "coin", bossGlobal = "fanfare", wheel = "coin", passClaim = "coin", promote = "good", decorBuy = "fanfare", merchantBuy = "coin", merchantRefresh = "tab", arenaBuy = "coin", nationSet = "fanfare", skinBuy = "fanfare", skinWear = "tab", gearUp = "build", honorBuy = "coin", arenaRefresh = "tab", arenaClaim = "fanfare", decorPlace = "build", passBuyLevel = "good", claimCard = "coin", digFree = "reward", digOpen = "tab", digSend = "march", digRush = "good", digDrop = "tab", nwChest = "fanfare", nwClaim = "fanfare", forgeSalvage = "build", forgeMake = "fanfare", monuGive = "build", monuClaim = "fanfare", fundClaim = "coin", fundClaimAll = "fanfare", flakStart = "march",
 }
 
 local folder = Instance.new("SoundGroup")
@@ -21371,7 +22010,7 @@ return Sfx
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="72">
+        <Item class="ModuleScript" referent="74">
           <Properties>
             <string name="Name">Siren</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — alerta na base: quando o radar vê uma ofensiva a caminho (IA ou outro comandante),
@@ -21450,7 +22089,7 @@ return Siren
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="73">
+        <Item class="ModuleScript" referent="75">
           <Properties>
             <string name="Name">Sky</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — ciclo de dia e noite suave (só visual, no cliente)
@@ -21568,11 +22207,11 @@ return Sky
 ]]></string>
           </Properties>
         </Item>
-        <Item class="Folder" referent="74">
+        <Item class="Folder" referent="76">
           <Properties>
             <string name="Name">UI</string>
           </Properties>
-          <Item class="ModuleScript" referent="75">
+          <Item class="ModuleScript" referent="77">
             <Properties>
               <string name="Name">Air</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Apoio Aéreo: botão de bombardeio na janela do acampamento inimigo e o atalho da
@@ -21622,7 +22261,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="76">
+          <Item class="ModuleScript" referent="78">
             <Properties>
               <string name="Name">Ally</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — painel da aliança de jogadores: geral, membros, ajuda, chat e ataque em grupo
@@ -22300,7 +22939,154 @@ return A
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="77">
+          <Item class="ModuleScript" referent="79">
+            <Properties>
+              <string name="Name">Antiair</string>
+              <string name="Source"><![CDATA[-- 7x Kingdom — Defesa Antiaérea na interface: o painel (ondas de hoje, recorde, regras e prêmios), a
+-- faixa do jogo em tela cheia (onda, tempo, munição, aviões derrubados e o botão de sair) e o
+-- resultado que o servidor confirmou. A cena 3D e os tiros ficam em client/Flak.luau.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Data = require(Shared:WaitForChild("Data"))
+local U = require(Shared:WaitForChild("Util"))
+local G = require(Shared:WaitForChild("Game"))
+local K = require(script.Parent:WaitForChild("Kit"))
+local Panels = require(script.Parent:WaitForChild("Panels"))
+local Hud = require(script.Parent:WaitForChild("Hud"))
+local Net = require(script.Parent.Parent:WaitForChild("Net"))
+local Flak = require(script.Parent.Parent:WaitForChild("Flak"))
+
+local M = {}
+local last: any = nil -- resultado da última onda (para mostrar no painel)
+
+function M.panel(c, s)
+	local d = G.flakState(s)
+	local left = G.flakLeft(s)
+	-- cartaz: céu ao entardecer, bombardeiros e as nuvens pretas da artilharia
+	local art = K.frame(c, { Size = UDim2.new(1, 0, 0, 150), BackgroundColor3 = Color3.new(1, 1, 1), ClipsDescendants = true })
+	K.corner(art, 12)
+	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#3a4f6e"), Color3.fromHex("#d9905a")) }, art)
+	for i, p in { { 0.36, 0.45 }, { 0.55, 0.26 }, { 0.72, 0.48 }, { 0.86, 0.22 } } do
+		local pl = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(p[1], p[2]), Size = UDim2.fromOffset(40, 40), BackgroundTransparency = 1, Text = "✈️", TextSize = 30, Rotation = 0 }, art)
+		K.tween(pl, 6 + i, { Position = UDim2.fromScale(p[1] + 0.08, p[2]) })
+	end
+	for _, p in { { 0.45, 0.4 }, { 0.62, 0.22 }, { 0.8, 0.42 } } do
+		local b = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(p[1], p[2]), Size = UDim2.fromOffset(26, 26), BackgroundColor3 = Color3.fromHex("#22201e"), BackgroundTransparency = 0.25 }, art)
+		K.round(b)
+	end
+	K.new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = Color3.fromHex("#3d4a2c"), BorderSizePixel = 0 }, art)
+	K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -6), Size = UDim2.fromOffset(60, 50), BackgroundTransparency = 1, Text = "💥", TextSize = 40 }, art)
+	K.new("TextLabel", { Position = UDim2.fromOffset(14, 8), Size = UDim2.new(1, -28, 0, 30), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 26, TextColor3 = Color3.fromHex("#fff3c4"), TextXAlignment = Enum.TextXAlignment.Left, Text = "DEFESA ANTIAÉREA" }, art)
+	-- resultado da última onda
+	if last then
+		local r = K.card(c, Color3.fromHex(last.kills >= Data.FLAK_PLANES and "#4a3c18" or "#26301e"))
+		K.stroke(r, K.C.gold, 1.5, 0.2)
+		K.label(r, string.format("<b>✈️ Onda %d: %d de %d bombardeiros derrubados</b> com %d tiros", last.w or 1, last.kills, Data.FLAK_PLANES, last.shots or 0), 16, { TextColor3 = K.C.gold })
+		local parts = {}
+		if last.rew and last.rew.gold then
+			table.insert(parts, "+" .. U.fmt(last.rew.gold) .. " 🪙")
+		end
+		if last.rew and last.rew.gems then
+			table.insert(parts, "+" .. last.rew.gems .. " 💎 (todos derrubados!)")
+		end
+		K.label(r, #parts > 0 and table.concat(parts, "  ·  ") or "Nenhum avião derrubado. Mire um pouco à frente deles!", 14, { TextColor3 = K.C.paper })
+	end
+	local info = K.card(c, Color3.fromHex("#1d2117"))
+	K.label(info, string.format("<b>Ondas hoje:</b> %d de %d  ·  <b>Recorde:</b> %d/%d  ·  total derrubado: %s", left, Data.FLAK_WAVES, d.best or 0, Data.FLAK_PLANES, U.fmt(s.stats.flak or 0)), 15)
+	K.label(info, string.format("Em cada onda, %d bombardeiros cruzam o céu em %d segundos. Toque no céu para atirar: a granada leva %s s para chegar e explode num raio de %d m, então mire <b>um pouco à frente</b> do avião. Você tem %d tiros, um a cada %s s.", Data.FLAK_PLANES, Data.FLAK_DUR, (string.gsub(tostring(Data.FLAK_FLIGHT), "%.", ",")), Data.FLAK_R, Data.FLAK_AMMO, (string.gsub(tostring(Data.FLAK_GAP), "%.", ","))), 13, { TextColor3 = K.C.dim })
+	K.label(info, string.format("<b>Prêmios:</b> %s 🪙 por avião derrubado (cresce com o QG) e +%d 💎 se derrubar todos os %d.", U.fmt(Data.FLAK_GOLD * G.castle(s)), Data.FLAK_ALL_GEMS, Data.FLAK_PLANES), 13, { TextColor3 = K.C.khaki })
+	local b = K.button(c, left > 0 and ("✈️  Começar a onda " .. (Data.FLAK_WAVES - left + 1)) or "Volte amanhã para novas ondas", left > 0 and "gold" or "ghost", function()
+		M.start()
+	end)
+	K.tag("btn:flak-start", b)
+	if left <= 0 or G.castle(s) < Data.FLAK_HQ then
+		K.disable(b)
+	else
+		K.glow(b)
+	end
+end
+
+function M.open()
+	Panels.open("flak", "Defesa Antiaérea", M.panel)
+end
+
+-- faixa do jogo em tela cheia
+local function overlay(onQuit: () -> ()): (ScreenGui, () -> ())
+	local gui = Players.LocalPlayer:WaitForChild("PlayerGui")
+	local g = K.new("ScreenGui", { Name = "Antiaerea", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 7 }, gui) :: ScreenGui
+	local bar = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 10), Size = UDim2.fromOffset(560, 64), BackgroundColor3 = Color3.fromHex("#1d2117"), BackgroundTransparency = 0.15 }, g)
+	K.corner(bar, 12)
+	K.stroke(bar, K.C.gold, 1.5, 0.3)
+	local title = K.new("TextLabel", { Position = UDim2.fromOffset(14, 4), Size = UDim2.new(1, -28, 0, 24), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 20, TextColor3 = K.C.gold, TextXAlignment = Enum.TextXAlignment.Left, RichText = true, Text = "" }, bar)
+	local track = K.new("Frame", { Position = UDim2.fromOffset(14, 34), Size = UDim2.new(1, -28, 0, 10), BackgroundColor3 = Color3.fromHex("#0e1216") }, bar)
+	K.corner(track, 5)
+	local fill = K.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = K.C.gold }, track)
+	K.corner(fill, 5)
+	local stats = K.new("TextLabel", { Position = UDim2.fromOffset(14, 46), Size = UDim2.new(1, -28, 0, 16), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 13, TextColor3 = K.C.paper, TextXAlignment = Enum.TextXAlignment.Left, Text = "" }, bar)
+	local hint = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16), Size = UDim2.fromOffset(620, 36), BackgroundColor3 = Color3.fromHex("#1d2117"), BackgroundTransparency = 0.25, Font = K.BOLD, TextSize = 16, TextColor3 = Color3.fromHex("#fff3c4"), Text = "Toque no céu um pouco À FRENTE dos aviões!" }, g)
+	K.corner(hint, 10)
+	local quit = K.button(g, "✕ Sair", "ghost", onQuit, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 10), Size = UDim2.fromOffset(96, 40), BackgroundTransparency = 0.3 })
+	K.tag("btn:flak-quit", quit)
+	local conn = RunService.Heartbeat:Connect(function()
+		local st = Flak.state
+		local left = math.max(0, Data.FLAK_DUR - st.el)
+		title.Text = string.format("✈️ Onda %d/%d  ·  %d s", st.w, Data.FLAK_WAVES, math.ceil(left))
+		fill.Size = UDim2.fromScale(left / Data.FLAK_DUR, 1)
+		stats.Text = string.format("🔸 Munição %d/%d     💥 Derrubados %d/%d", st.ammo, Data.FLAK_AMMO, st.kills, Data.FLAK_PLANES)
+		if st.el > 6 and hint.Visible then
+			hint.Visible = false
+		end
+	end)
+	return g, function()
+		conn:Disconnect()
+		g:Destroy()
+	end
+end
+
+local busy = false
+function M.start()
+	if busy then
+		return
+	end
+	busy = true
+	Panels.close()
+	local ok, res = Net.act("flakStart", {})
+	if not ok or type(res) ~= "table" then
+		busy = false
+		return
+	end
+	Hud.focus(true)
+	local close: (() -> ())? = nil
+	local _, cl = overlay(function()
+		if Flak.stop then
+			Flak.stop()
+		end
+	end)
+	close = cl
+	Flak.play(res, function(shots)
+		if close then
+			close()
+		end
+		task.spawn(function()
+			local ok2, r = Net.act("flakEnd", { shots = shots })
+			task.wait(1.3)
+			Hud.focus(false)
+			busy = false
+			if ok2 and type(r) == "table" then
+				last = { kills = r.kills, rew = r.rew, shots = r.shots, w = res.w }
+			end
+			M.open()
+		end)
+	end)
+end
+
+return M
+]]></string>
+            </Properties>
+          </Item>
+          <Item class="ModuleScript" referent="80">
             <Properties>
               <string name="Name">Atw</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Muralha do Atlântico: painel da torre de 40 casamatas (a luta é resolvida no servidor)
@@ -22508,7 +23294,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="78">
+          <Item class="ModuleScript" referent="81">
             <Properties>
               <string name="Name">Bonds</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Títulos de Guerra: cofre 3D do Banco Nacional, cartaz de época, os três títulos
@@ -22700,7 +23486,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="79">
+          <Item class="ModuleScript" referent="82">
             <Properties>
               <string name="Name">Chat</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Chat do Reino: mensagens de todos os servidores e avisos do Estado-Maior.
@@ -22884,7 +23670,7 @@ return C
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="80">
+          <Item class="ModuleScript" referent="83">
             <Properties>
               <string name="Name">Chron</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Crônica da Guerra: linha do tempo das 8 etapas, etapa atual com o progresso de todos
@@ -22995,7 +23781,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="81">
+          <Item class="ModuleScript" referent="84">
             <Properties>
               <string name="Name">Codes</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Códigos de Resgate: um bilhete de racionamento para digitar o código e a lista dos já
@@ -23104,7 +23890,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="82">
+          <Item class="ModuleScript" referent="85">
             <Properties>
               <string name="Name">Featured</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Convocação Especial: faixa no topo do recrutamento com o comandante lendário da semana
@@ -23238,7 +24024,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="83">
+          <Item class="ModuleScript" referent="86">
             <Properties>
               <string name="Name">Flags</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Território da Aliança na interface: o cartão "🚩 Território" no painel de cada lugar
@@ -23389,7 +24175,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="84">
+          <Item class="ModuleScript" referent="87">
             <Properties>
               <string name="Name">Forge</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Forja de Campanha na interface: a grade dos 4 conjuntos × 4 encaixes com quantas peças
@@ -23529,7 +24315,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="85">
+          <Item class="ModuleScript" referent="88">
             <Properties>
               <string name="Name">Forms</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Formações de combate: escolha na marcha de ataque, com o bônus e a história de cada uma.
@@ -23567,7 +24353,7 @@ return {}
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="86">
+          <Item class="ModuleScript" referent="89">
             <Properties>
               <string name="Name">Guard</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Comandante da Guarnição: cartão nas Fortificações, botão na tela do comandante e
@@ -23673,7 +24459,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="87">
+          <Item class="ModuleScript" referent="90">
             <Properties>
               <string name="Name">Guide</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — tutorial: seta que mostra onde tocar para cumprir cada missão inicial
@@ -23893,7 +24679,7 @@ return Guide
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="88">
+          <Item class="ModuleScript" referent="91">
             <Properties>
               <string name="Name">Hud</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — HUD: perfil, recursos, filas, missão, atalhos (Loja, Ofertas, VIP, Campanha, Login), menu e avisos
@@ -24745,6 +25531,12 @@ function H.anySideDot(): boolean
 end
 H.sideOpen = nil :: (() -> boolean)?
 
+-- minijogo em tela cheia (Defesa Antiaérea): some o HUD enquanto o jogo usa a tela toda
+function H.focus(on: boolean)
+	if screen then
+		screen.Enabled = not on
+	end
+end
 -- modo foto: some a interface; fica só um botão discreto para sair e outro para o giro de câmera
 local photoGui: ScreenGui? = nil
 function H.photo(on: boolean, onSpin: (() -> ())?, onExit: (() -> ())?)
@@ -24925,7 +25717,7 @@ return H
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="89">
+          <Item class="ModuleScript" referent="92">
             <Properties>
               <string name="Name">Kit</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — kit de interface (cores, fontes e componentes reutilizáveis)
@@ -25306,7 +26098,7 @@ return K
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="90">
+          <Item class="ModuleScript" referent="93">
             <Properties>
               <string name="Name">Missions</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — missões (principal, diárias, conquistas), correio e ranking
@@ -25480,7 +26272,7 @@ local function dailyTab(c, s, st)
 	end
 end
 
-local ACH_ICON = { hq = "🏛️", power = "💪", built = "🏗️", trained = "🪖", kills = "⚔️", gathers = "🚚", camp = "🗺️", forts = "🏰", heroes = "🎖️", research = "🔬", bossDmg = "🚂", parades = "🎺", arenaWins = "🏟️", league = "🏆", bossKills = "🛡️", pvpWins = "🏴", bonds = "📜", chron = "📖", guard = "🛡️", mines = "💣", atw = "🏰", morse = "📡", ciphers = "🔐", airdrops = "📦", space = "🚀", ops = "🚁", air = "✈️", assist = "📦", codes = "🎟️", reinf = "🪖", radar = "📡", flags = "🚩", digs = "🗺️", nwar = "🌍", forged = "⚒️", monu = "🗽" }
+local ACH_ICON = { hq = "🏛️", power = "💪", built = "🏗️", trained = "🪖", kills = "⚔️", gathers = "🚚", camp = "🗺️", forts = "🏰", heroes = "🎖️", research = "🔬", bossDmg = "🚂", parades = "🎺", arenaWins = "🏟️", league = "🏆", bossKills = "🛡️", pvpWins = "🏴", bonds = "📜", chron = "📖", guard = "🛡️", mines = "💣", atw = "🏰", morse = "📡", ciphers = "🔐", airdrops = "📦", space = "🚀", ops = "🚁", air = "✈️", assist = "📦", codes = "🎟️", reinf = "🪖", radar = "📡", flags = "🚩", digs = "🗺️", nwar = "🌍", forged = "⚒️", monu = "🗽", flak = "✈️" }
 local function achTab(c, s)
 	K.label(c, "Conquistas valem para sempre. Cada degrau dá Diamantes.", 14, { TextColor3 = K.C.khaki })
 	local list = table.clone(Data.ACHIEVEMENTS)
@@ -26403,7 +27195,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="91">
+          <Item class="ModuleScript" referent="94">
             <Properties>
               <string name="Name">Monument</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Monumento da Vitória na interface: o desenho do monumento subindo etapa por etapa
@@ -26654,7 +27446,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="92">
+          <Item class="ModuleScript" referent="95">
             <Properties>
               <string name="Name">NationWar</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Guerra das Nações na interface: o placar global da semana (barras nas cores de cada
@@ -26835,7 +27627,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="93">
+          <Item class="ModuleScript" referent="96">
             <Properties>
               <string name="Name">Panels</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — painéis (janela central com rolagem) de todas as telas do jogo
@@ -30852,7 +31644,7 @@ return P
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="94">
+          <Item class="ModuleScript" referent="97">
             <Properties>
               <string name="Name">Portrait</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — retratos estilizados dos comandantes, feitos só com Frames
@@ -31004,7 +31796,7 @@ return P
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="95">
+          <Item class="ModuleScript" referent="98">
             <Properties>
               <string name="Name">Reinf</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Reforços da Aliança: o quadro de guarnição (quem defende sua base e onde estão as
@@ -31152,7 +31944,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="96">
+          <Item class="ModuleScript" referent="99">
             <Properties>
               <string name="Name">Shop</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Loja (Robux): Diamantes, Ofertas do QG, VIP 0–15 e Campanha do Deserto (Lawrence)
@@ -31714,7 +32506,7 @@ return S
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="97">
+          <Item class="ModuleScript" referent="100">
             <Properties>
               <string name="Name">Social</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Roblox social: os Emblemas no Perfil e o convite para amigos jogarem junto
@@ -31777,7 +32569,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="98">
+          <Item class="ModuleScript" referent="101">
             <Properties>
               <string name="Name">Titles</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Títulos do Reino: o Gabinete do Marechal. Mostra quem domina a Capital, os quatro
@@ -32041,7 +32833,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="99">
+          <Item class="ModuleScript" referent="102">
             <Properties>
               <string name="Name">Treasure</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Caça ao Tesouro na interface: o mapa velho com o X, o andamento da expedição dos
@@ -32268,7 +33060,7 @@ return M
             </Properties>
           </Item>
         </Item>
-        <Item class="ModuleScript" referent="100">
+        <Item class="ModuleScript" referent="103">
           <Properties>
             <string name="Name">Units</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — modelos 3D das tropas por tipo e nível (frente para +X, apoiados em y = 0)
@@ -32392,7 +33184,7 @@ return Units
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="101">
+        <Item class="ModuleScript" referent="104">
           <Properties>
             <string name="Name">Weather</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — clima (só visual, no cliente): céu limpo, nublado, chuva com relâmpagos ou neve.
@@ -32650,7 +33442,7 @@ return Weather
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="102">
+        <Item class="ModuleScript" referent="105">
           <Properties>
             <string name="Name">World</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — mapa-múndi 3D (Capital Central, 4 Fortes, nações rivais, recursos, inimigos e marchas)
@@ -34310,7 +35102,7 @@ return World
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="103">
+        <Item class="ModuleScript" referent="106">
           <Properties>
             <string name="Name">WorldDecor</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — cenário vivo do mapa-múndi: bosques, plantações com fardos de feno, cercas vivas,
@@ -34713,7 +35505,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="104">
+        <Item class="ModuleScript" referent="107">
           <Properties>
             <string name="Name">WorldDig</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Caça ao Tesouro no mapa-múndi: o X vermelho do esconderijo com o facho de luz na cor
@@ -34981,7 +35773,7 @@ end
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="105">
+  <Item class="Workspace" referent="108">
     <Properties>
       <string name="Name">Workspace</string>
       <float name="Gravity">196.2</float>
