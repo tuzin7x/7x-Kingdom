@@ -10,6 +10,7 @@ local B = require(script.Parent:WaitForChild("Build3D"))
 local Units = require(script.Parent:WaitForChild("Units"))
 local Pets = require(script.Parent:WaitForChild("Pets"))
 local Anim = require(script.Parent:WaitForChild("Anim"))
+local WorldDecor = require(script.Parent:WaitForChild("WorldDecor"))
 local TweenService = game:GetService("TweenService")
 
 local World = {}
@@ -51,7 +52,7 @@ pcall(function()
 end)
 local MAX_TREES = 300
 
-local function buildTerrain(seed: number)
+local function buildTerrain(seed: number, objs: { any }?, home: any?)
 	local old = root:FindFirstChild("Terreno")
 	if old then
 		old:Destroy()
@@ -226,6 +227,27 @@ local function buildTerrain(seed: number)
 			B.box(m, 14, 0.3, 0.8, p.X + 1, 0, p.Z + 7.5 + r * 1.6, "#d4b04a", Enum.Material.Grass)
 		end
 	end
+	-- cenário vivo: bosques, plantações, moinhos, carcaças, arame farpado e aviões de patrulha
+	local busy: { [number]: boolean } = {}
+	for _, o in objs or {} do
+		if o.x and o.y then
+			busy[o.y * N + o.x] = true
+		end
+	end
+	if home then
+		for dy = -1, 1 do
+			for dx = -1, 1 do
+				busy[(home.y + dy) * N + home.x + dx] = true
+			end
+		end
+	end
+	local fl = {}
+	for _, f in Data.FORTS do
+		if not f.capital then
+			table.insert(fl, { pos = fortPos(f), out = Vector3.new(f.dx, 0, f.dy).Unit })
+		end
+	end
+	WorldDecor(m, { grid = grid, N = N, O = O, WT = WT, seed = seed, villages = G.villages(seed), forts = fl, cap = cap, size = size, busy = busy })
 	-- nuvens passando (com sombra andando pelo chão); não bloqueiam toques
 	local W = size + 160
 	for i = 1, 9 do
@@ -690,7 +712,7 @@ function World.update(s)
 		return
 	end
 	if builtSeed ~= s.world.seed then
-		buildTerrain(s.world.seed)
+		buildTerrain(s.world.seed, s.world.objs, s.world.home)
 	end
 	-- base transferida: remonta no lugar novo
 	local homeKey = "home:" .. s.world.home.x .. ":" .. s.world.home.y

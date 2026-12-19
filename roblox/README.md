@@ -85,6 +85,7 @@ As faixas de preço seguem as dos jogos do gênero: US$ 0,99 ≈ 80 R$, 4,99 ≈
 | Ofertas | Cartões com os itens em ícones, selo "% de valor" e botão de preço brilhando; pacotes de Diamantes com fita de DOBRO; a próxima oferta do QG aparece como cartão bloqueado |
 | Telas | Aliança com brasões (escudo colorido pela sigla, prévia ao digitar), Evento e Diárias com trilha de baús, tarefas e conquistas em cartões com ícone, Perfil com a estátua do comandante principal, folha de serviço, interruptores e o Modo foto (esconde a interface e faz um giro de câmera pela base), Relatórios com selo de vitória ou derrota, Correio com envelopes e rankings com pódio |
 | Mapa por setores | 72×72 com a **Capital** no centro, **4 Fortes** e anéis de bases e recursos. Estradas de terra, trincheiras, crateras, vilarejos, postes de telégrafo e nuvens que passam fazendo sombra. Marchas curtas (5 a 30 s), com linha até o destino; a coluna mostra a mistura real de tropas (soldados, canhões rebocados e tanques). Minimapa no canto com o terreno, a sua base, Fortes, vilarejos, o chefão e outras nações; um toque leva a câmera até lá |
+| Mapa-múndi vivo | Bosques com árvores de vários tons, plantações de trigo e feno com fardos e cercas vivas em volta dos vilarejos, sítios isolados com casa e celeiro, moinhos de vento com as pás girando, carcaças de tanques queimados (algumas ainda fumegando), casas em ruínas, arame farpado diante dos Fortes e três aviões de patrulha dando voltas sobre o continente |
 | Espionagem | Batedores (jipe com antena) revelam tropas, comandante e recursos de um alvo por 15 min. Custa ouro, no máximo 2 ao mesmo tempo; o jogador espionado recebe aviso. Sem espionar, o alvo mostra "?" |
 | Território | Capturar um Forte ou a Capital dá um bônus de território por 2 h, além de Diamantes e uma peça de equipamento |
 | Transferência de Base | Toque num lugar vazio do mapa-múndi: abre um radar 15 × 15 com o terreno e tudo o que há por perto (Fortes, nações rivais, jogadores, inimigos, recursos) e mostra o espaço que a base ocupa. Dá para levar a base inteira para lá: a primeira vez é grátis com QG abaixo de 6, depois usa o item Transferência de Base (loja) ou 1.000 diamantes. Precisa de terreno firme 5 × 5 livre e de todas as marchas em casa; o servidor confere tudo |
@@ -187,6 +188,7 @@ src/client/CityScene.luau     cenário fixo da base (muralha, avenidas, campos, 
 src/client/CityBuild.luau     modelos de cada edifício por estágio
 src/client/City.luau          base 3D: terrenos, obras, bolhas e efeitos
 src/client/World.luau         mapa-múndi 3D, marchas, batalhas e explosões
+src/client/WorldDecor.luau    cenário vivo do mapa: bosques, plantações, moinhos, carcaças e aviões
 src/client/Heli.luau          helicóptero do heliponto (decola e pousa com as Operações Especiais)
 src/client/Pets.luau          mascotes 3D (cão, gato, cavalo, urso) com pernas, rabo e cabeça animados
 src/client/Range.luau         Campo de Tiro de Artilharia (pista, obuseiro, alvo e trajetória)

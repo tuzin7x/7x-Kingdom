@@ -25556,6 +25556,7 @@ local B = require(script.Parent:WaitForChild("Build3D"))
 local Units = require(script.Parent:WaitForChild("Units"))
 local Pets = require(script.Parent:WaitForChild("Pets"))
 local Anim = require(script.Parent:WaitForChild("Anim"))
+local WorldDecor = require(script.Parent:WaitForChild("WorldDecor"))
 local TweenService = game:GetService("TweenService")
 
 local World = {}
@@ -25597,7 +25598,7 @@ pcall(function()
 end)
 local MAX_TREES = 300
 
-local function buildTerrain(seed: number)
+local function buildTerrain(seed: number, objs: { any }?, home: any?)
 	local old = root:FindFirstChild("Terreno")
 	if old then
 		old:Destroy()
@@ -25772,6 +25773,27 @@ local function buildTerrain(seed: number)
 			B.box(m, 14, 0.3, 0.8, p.X + 1, 0, p.Z + 7.5 + r * 1.6, "#d4b04a", Enum.Material.Grass)
 		end
 	end
+	-- cenário vivo: bosques, plantações, moinhos, carcaças, arame farpado e aviões de patrulha
+	local busy: { [number]: boolean } = {}
+	for _, o in objs or {} do
+		if o.x and o.y then
+			busy[o.y * N + o.x] = true
+		end
+	end
+	if home then
+		for dy = -1, 1 do
+			for dx = -1, 1 do
+				busy[(home.y + dy) * N + home.x + dx] = true
+			end
+		end
+	end
+	local fl = {}
+	for _, f in Data.FORTS do
+		if not f.capital then
+			table.insert(fl, { pos = fortPos(f), out = Vector3.new(f.dx, 0, f.dy).Unit })
+		end
+	end
+	WorldDecor(m, { grid = grid, N = N, O = O, WT = WT, seed = seed, villages = G.villages(seed), forts = fl, cap = cap, size = size, busy = busy })
 	-- nuvens passando (com sombra andando pelo chão); não bloqueiam toques
 	local W = size + 160
 	for i = 1, 9 do
@@ -26236,7 +26258,7 @@ function World.update(s)
 		return
 	end
 	if builtSeed ~= s.world.seed then
-		buildTerrain(s.world.seed)
+		buildTerrain(s.world.seed, s.world.objs, s.world.home)
 	end
 	-- base transferida: remonta no lugar novo
 	local homeKey = "home:" .. s.world.home.x .. ":" .. s.world.home.y
@@ -26644,10 +26666,279 @@ return World
 ]]></string>
           </Properties>
         </Item>
+        <Item class="ModuleScript" referent="59">
+          <Properties>
+            <string name="Name">WorldDecor</string>
+            <string name="Source"><![CDATA[-- 7x Kingdom — cenário vivo do mapa-múndi: bosques, plantações com fardos de feno, cercas vivas,
+-- moinhos girando ao lado dos vilarejos, carcaças de tanques fumegando, arame farpado diante dos
+-- Fortes, ruínas de casas e aviões de patrulha cruzando o céu. Tudo com orçamento de peças (celular).
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local U = require(Shared:WaitForChild("Util"))
+local B = require(script.Parent:WaitForChild("Build3D"))
+local Anim = require(script.Parent:WaitForChild("Anim"))
+
+local M = Enum.Material
+local LEAF = { "#4f7d3a", "#5a8a40", "#3f6d34", "#6a8f3a", "#567a36" }
+local PINE = { "#2f5d34", "#2a5530", "#36663a" }
+local CROPS = { "#d4b04a", "#c9a23e", "#7f9a3e", "#8a6a42", "#a7b34a" }
+
+export type Ctx = {
+	grid: any,
+	N: number,
+	O: Vector3,
+	WT: number,
+	seed: number,
+	villages: { any },
+	forts: { { pos: Vector3, out: Vector3 } },
+	cap: Vector3,
+	size: number,
+	busy: { [number]: boolean },
+}
+
+local function tree(m: Instance, x: number, z: number, h: number, pine: boolean, k: number)
+	B.cyl(m, 0.7, h * 0.4, x, 0, z, "#6b4a2a", M.Wood)
+	if pine then
+		local col = PINE[k % #PINE + 1]
+		for i = 0, 1 do
+			local d = h * (0.85 - i * 0.32)
+			B.part(m, Vector3.new(h * 0.3, d, d), CFrame.new(x, h * (0.5 + i * 0.3), z) * CFrame.Angles(0, 0, math.pi / 2), col, M.Grass, Enum.PartType.Cylinder)
+		end
+	else
+		B.ball(m, h * 0.72, x, h * 0.66, z, LEAF[k % #LEAF + 1], M.Grass)
+	end
+end
+
+-- moinho de vento: torre de pedra, telhado e quatro pás que giram (eixo horizontal)
+local function windmill(m: Instance, x: number, z: number, face: number, ph: number)
+	B.cyl(m, 3.6, 7, x, 0, z, "#d8ccb0", M.Brick)
+	B.cyl(m, 3, 1.4, x, 7, z, "#8a3b2a", M.Slate)
+	B.ball(m, 2.6, x, 8.6, z, "#7a3424", M.Slate)
+	local hub = CFrame.new(x, 7.2, z) * CFrame.Angles(0, face, 0) * CFrame.new(0, 0, -2.1)
+	B.cylH(m, 0.7, 1, hub * CFrame.Angles(0, math.pi / 2, 0), "#4a3a2a", M.Wood)
+	for i = 0, 3 do
+		local base = i * math.pi / 2
+		local blade = B.part(m, Vector3.new(0.9, 5.6, 0.12), hub * CFrame.Angles(0, 0, base) * CFrame.new(0, 3, -0.4), "#efe6cf", M.Fabric)
+		blade.CastShadow = false
+		Anim.add(blade, function(t: number)
+			return hub * CFrame.Angles(0, 0, base + t * 0.9 + ph) * CFrame.new(0, 3, -0.4)
+		end)
+	end
+end
+
+-- carcaça de tanque queimado (torre caída ao lado); algumas soltam fumaça
+local function wreck(m: Instance, x: number, z: number, rot: number, smoke: boolean)
+	local cf = CFrame.new(x, 0, z) * CFrame.Angles(0, rot, 0) * CFrame.Angles(0.06, 0, 0.1)
+	local hull = B.part(m, Vector3.new(4.4, 1.1, 2.7), cf * CFrame.new(0, 0.75, 0), "#3b3a34", M.CorrodedMetal)
+	B.part(m, Vector3.new(4.8, 0.9, 0.7), cf * CFrame.new(0, 0.4, 1.45), "#24231f", M.Metal)
+	B.part(m, Vector3.new(4.8, 0.9, 0.7), cf * CFrame.new(0.3, 0.35, -1.55) * CFrame.Angles(0, 0, 0.3), "#24231f", M.Metal)
+	local tcf = CFrame.new(x, 0, z) * CFrame.Angles(0, rot + 0.9, 0) * CFrame.new(3.2, 0.5, 1.4) * CFrame.Angles(0.5, 0, 0.3)
+	B.part(m, Vector3.new(2, 0.9, 1.8), tcf, "#46443c", M.CorrodedMetal)
+	B.cylH(m, 0.35, 2.6, tcf * CFrame.new(1.8, 0, 0), "#2e2d28", M.Metal)
+	-- chão chamuscado
+	local burn = B.part(m, Vector3.new(0.12, 7, 7), CFrame.new(x, 0.04, z) * CFrame.Angles(0, 0, math.pi / 2), "#3d3426", M.Ground, Enum.PartType.Cylinder)
+	burn.CastShadow = false
+	if smoke then
+		local s = Instance.new("Smoke")
+		s.Color = Color3.fromHex("#4a4642")
+		s.Opacity = 0.18
+		s.RiseVelocity = 3
+		s.Size = 2.5
+		s.Parent = hull
+	end
+end
+
+-- casa em ruínas: paredes quebradas, entulho e uma viga caída
+local function ruin(m: Instance, x: number, z: number, rot: number)
+	local cf = CFrame.new(x, 0, z) * CFrame.Angles(0, rot, 0)
+	B.part(m, Vector3.new(4.4, 2.6, 0.5), cf * CFrame.new(0, 1.3, -1.8), "#cfc2a2", M.Concrete)
+	B.part(m, Vector3.new(0.5, 1.6, 3.6), cf * CFrame.new(-2, 0.8, 0), "#c4b796", M.Concrete)
+	B.part(m, Vector3.new(0.5, 3.2, 1.6), cf * CFrame.new(2, 1.6, -1), "#cfc2a2", M.Concrete)
+	B.part(m, Vector3.new(3.2, 0.7, 2.4), cf * CFrame.new(0.4, 0.35, 0.6) * CFrame.Angles(0, 0.4, 0.08), "#8a8274", M.Slate)
+	B.part(m, Vector3.new(4.6, 0.3, 0.3), cf * CFrame.new(0.2, 0.9, 0.2) * CFrame.Angles(0, -0.5, 0.35), "#5a4128", M.Wood)
+end
+
+return function(m: Instance, c: Ctx)
+	local O, WT, N, grid = c.O, c.WT, c.N, c.grid
+	local rnd = U.rng(c.seed + 991)
+	local function tileT(x: number, y: number): number
+		local row = grid[y]
+		local cell = row and row[x]
+		return cell and cell.t or 3
+	end
+	local function free(x: number, y: number): boolean
+		return not c.busy[y * N + x]
+	end
+	local function nearVillage(x: number, y: number, r: number): boolean
+		for _, v in c.villages do
+			if math.abs(v.x - x) <= r and math.abs(v.y - y) <= r then
+				return true
+			end
+		end
+		return false
+	end
+	local cx0, cy0 = math.floor((c.cap.X - O.X) / WT), math.floor((c.cap.Z - O.Z) / WT)
+	local function nearFort(x: number, y: number, r: number): boolean
+		if math.abs(x - cx0) <= r + 2 and math.abs(y - cy0) <= r + 2 then
+			return true
+		end
+		for _, f in c.forts do
+			local fx, fy = math.floor((f.pos.X - O.X) / WT), math.floor((f.pos.Z - O.Z) / WT)
+			if math.abs(fx - x) <= r and math.abs(fy - y) <= r then
+				return true
+			end
+		end
+		return false
+	end
+	local function at(x: number, y: number, fx: number, fy: number): (number, number)
+		return O.X + (x + fx) * WT, O.Z + (y + fy) * WT
+	end
+
+	-- ---------- bosques: 2 a 3 árvores juntas nas campinas de mata (cores variadas) ----------
+	local trees = 0
+	for y = 1, N - 2 do
+		for x = 1, N - 2 do
+			local cell = grid[y][x]
+			if trees < 240 and cell.t == 1 and cell.v > 0.3 and cell.v <= 0.55 and free(x, y) and not nearFort(x, y, 2) then
+				local k = math.floor(cell.v * 97) + x * 3 + y
+				local n = cell.v > 0.45 and 3 or 2
+				for i = 1, n do
+					local px, pz = at(x, y, 0.12 + ((k + i * 37) % 7) * 0.025 + (i % 2) * 0.62, 0.12 + ((k * 3 + i * 11) % 5) * 0.03 + (i > 2 and 0.62 or 0))
+					tree(m, px, pz, 5 + ((k + i) % 4), (k + i) % 3 == 0, k + i)
+					trees += 1
+				end
+			end
+		end
+	end
+
+	-- ---------- plantações: retalhos de trigo, feno e terra arada (com fardos e cercas vivas) ----------
+	local fields = 0
+	local function field(x: number, y: number, k: number)
+		fields += 1
+		c.busy[y * N + x] = true
+		local px, pz = at(x, y, 0.5, 0.5)
+		local col = CROPS[(x * 5 + y * 3 + k) % #CROPS + 1]
+		local f = B.box(m, WT - 1.2, 0.14, WT - 1.2, px, 0, pz, col, M.Grass)
+		f.CastShadow = false
+		local dark = Color3.fromHex(col):Lerp(Color3.new(0, 0, 0), 0.2)
+		for r = -1, 1, 2 do
+			local sulco = B.box(m, WT - 1.6, 0.18, 0.6, px, 0, pz + r * 2.2, dark, M.Grass)
+			sulco.CastShadow = false
+		end
+		if col == "#d4b04a" or col == "#c9a23e" then
+			for b = 0, 1 do
+				local bale = B.cylH(m, 1.3, 1.2, CFrame.new(px - 2 + b * 3.4, 0.65, pz - 0.6 + b * 1.1) * CFrame.Angles(0, 0.4 * b, 0), "#c8a650", M.Fabric)
+				bale.CastShadow = false
+			end
+		end
+		-- cerca viva baixa num dos lados (o "bocage" da Normandia)
+		if (x + y + k) % 2 == 0 then
+			local hedge = B.box(m, WT, 0.9, 0.8, px, 0, pz + WT / 2 - 0.4, "#4a6f34", M.Grass)
+			hedge.CastShadow = false
+		end
+	end
+	local function plain(x: number, y: number): boolean
+		return tileT(x, y) == 0 and free(x, y)
+	end
+	for vi, v in c.villages do
+		for dy = -3, 3 do
+			for dx = -3, 3 do
+				local x, y = v.x + dx, v.y + dy
+				local ring = math.max(math.abs(dx), math.abs(dy))
+				if ring >= 2 and fields < 90 and plain(x, y) and ((x * 7 + y * 13 + vi) % 3 ~= 0) then
+					field(x, y, vi)
+				end
+			end
+		end
+		-- moinho de vento a leste de cada vilarejo
+		local mx, mz = at(v.x, v.y, 2.35, -0.6)
+		if tileT(v.x + 2, v.y - 1) ~= 3 and tileT(v.x + 2, v.y - 1) ~= 4 then
+			windmill(m, mx, mz, (vi % 4) * 0.4 - 0.6, vi * 0.7)
+		end
+	end
+	-- sítios isolados nas planícies: casa de fazenda com celeiro e três roças em volta
+	local farms = 0
+	for _ = 1, 400 do
+		if farms >= 16 then
+			break
+		end
+		local x, y = 3 + math.floor(rnd() * (N - 6)), 3 + math.floor(rnd() * (N - 6))
+		if plain(x, y) and plain(x + 1, y) and plain(x, y + 1) and plain(x + 1, y + 1) and not nearVillage(x, y, 4) and not nearFort(x, y, 3) then
+			farms += 1
+			local hx, hz = at(x, y, 0.5, 0.5)
+			local rot = (farms % 4) * math.pi / 2
+			B.box(m, 4, 2.6, 3.2, hx, 0, hz, "#e3d6b4", M.Concrete, rot)
+			B.gable(m, 4, 3.2, hx, 2.6, hz, farms % 2 == 0 and "#8a3b2a" or "#6b4a3a", M.Slate, rot)
+			B.box(m, 3.4, 3, 4.4, hx + 3.6, 0, hz + 0.6, "#7a2e22", M.WoodPlanks, rot)
+			B.gable(m, 3.4, 4.4, hx + 3.6, 3, hz + 0.6, "#3e3a34", M.Slate, rot)
+			c.busy[y * N + x] = true
+			field(x + 1, y, farms)
+			field(x, y + 1, farms + 1)
+			field(x + 1, y + 1, farms + 2)
+		end
+	end
+
+	-- ---------- carcaças de tanques e ruínas espalhadas pelas planícies ----------
+	local wrecks, ruins = 0, 0
+	for _ = 1, 500 do
+		if wrecks >= 14 and ruins >= 10 then
+			break
+		end
+		local x, y = 2 + math.floor(rnd() * (N - 4)), 2 + math.floor(rnd() * (N - 4))
+		if tileT(x, y) == 0 and free(x, y) and not nearVillage(x, y, 3) and not nearFort(x, y, 2) then
+			local px, pz = at(x, y, 0.25 + rnd() * 0.5, 0.25 + rnd() * 0.5)
+			if wrecks < 14 then
+				wrecks += 1
+				wreck(m, px, pz, rnd() * math.pi * 2, wrecks % 2 == 1)
+			elseif ruins < 10 then
+				ruins += 1
+				ruin(m, px, pz, rnd() * math.pi * 2)
+			end
+			c.busy[y * N + x] = true
+		end
+	end
+
+	-- ---------- arame farpado (estacas e fios) diante de cada Forte ----------
+	for _, f in c.forts do
+		local side = f.out:Cross(Vector3.yAxis)
+		local base = f.pos - f.out * 42
+		local prev = nil
+		for k = -4, 4 do
+			local p = base + side * (k * 6) + f.out * ((k % 2 == 0) and 0.8 or -0.8)
+			B.box(m, 0.3, 2.2, 0.3, p.X, 0, p.Z, "#5a4128", M.Wood, 0.2 * k)
+			if prev then
+				local mid = (prev + p) / 2
+				for _, hy in { 0.8, 1.6 } do
+					local wire = B.part(m, Vector3.new(0.08, 0.08, (p - prev).Magnitude), CFrame.lookAt(mid + Vector3.new(0, hy, 0), p + Vector3.new(0, hy, 0)), "#6b6b66", M.Metal)
+					wire.CastShadow = false
+				end
+			end
+			prev = p
+		end
+	end
+
+	-- ---------- aviões de patrulha em grandes voltas sobre o continente ----------
+	local center = O + Vector3.new(c.size / 2, 0, c.size / 2)
+	local COLORS = { "#6b7a52", "#56603e", "#7a8a58" }
+	for i = 1, 3 do
+		local rx, rz = c.size * (0.22 + i * 0.07), c.size * (0.3 - i * 0.04)
+		local off = Vector3.new((i - 2) * 60, 0, (2 - i) * 50)
+		local ring = {}
+		for k = 0, 31 do
+			local a = (i % 2 == 0 and 1 or -1) * k / 32 * math.pi * 2
+			table.insert(ring, center + off + Vector3.new(math.cos(a) * rx, 0, math.sin(a) * rz))
+		end
+		Anim.path(B.plane(m, COLORS[i]), ring, 30 + i * 4, 58 + i * 7, i * 400)
+	end
+	return { trees = trees, fields = fields, farms = farms, wrecks = wrecks, ruins = ruins }
+end
+]]></string>
+          </Properties>
+        </Item>
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="59">
+  <Item class="Workspace" referent="60">
     <Properties>
       <string name="Name">Workspace</string>
       <float name="Gravity">196.2</float>
