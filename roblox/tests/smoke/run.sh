@@ -13,3 +13,9 @@ python3 bundle_srv.py "$OUT/srv.luau"
 "$LUAU" "$OUT/main.luau" | tail -1
 "$LUAU" "$OUT/srv.luau" | tail -1
 rm -rf "$OUT"
+# a lista usada por tools/criar_produtos.py precisa bater com o catálogo de Products.luau
+cd ../..
+if ! "$LUAU" tools/produtos.luau | diff -q - tools/produtos.json >/dev/null; then
+	echo "ERRO: tools/produtos.json desatualizado — rode: luau tools/produtos.luau > tools/produtos.json"
+	exit 1
+fi

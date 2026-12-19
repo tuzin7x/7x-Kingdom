@@ -33,7 +33,19 @@ Sem isso o jogo funciona normalmente, mas mostra o aviso "o progresso não está
 
 Todas as compras passam pelo servidor (`ProcessReceipt`). Cada recibo é entregue **uma única vez**, e o progresso é salvo antes de o Roblox ser avisado de que a compra foi entregue.
 
-### Como ativar
+### Jeito automático (recomendado): cria os 55 produtos de uma vez
+
+O script `tools/criar_produtos.py` usa a API oficial do Roblox (Open Cloud). Ele cria todos os produtos com o preço certo e cola os IDs em `src/shared/Products.luau` sozinho. Só precisa do Python 3, sem instalar mais nada.
+
+1. Publique o jogo no Studio (Arquivo → Publicar no Roblox).
+2. Em https://create.roblox.com/dashboard/credentials clique em **Create API Key**. Em **Access Permissions**, adicione **developer-product** (read e write) e escolha o seu jogo. Copie a chave.
+3. Pegue o **Place ID**: é o número no endereço da página do jogo (`roblox.com/games/NÚMERO/...`).
+4. Na pasta `roblox`, rode `python3 tools/criar_produtos.py --lugar NÚMERO`. A chave é pedida na tela e não aparece enquanto você digita.
+   - Para só ver o que seria feito, sem criar nada, acrescente `--teste`.
+   - Rodar de novo é seguro: produtos com o mesmo nome são reaproveitados.
+5. Abra o jogo de novo no Studio (ou `rojo build`) para ele pegar os IDs. Uma cópia dos IDs fica em `tools/ids_produtos.json`.
+
+### Jeito manual
 
 1. No **Creator Hub** → seu jogo → **Monetização → Developer Products**, crie um produto para cada item da tabela abaixo, com o mesmo preço.
 2. Abra `src/shared/Products.luau` e cole os IDs em `PRODUCT_IDS`, por exemplo `gems_100 = 1234567890,`.
