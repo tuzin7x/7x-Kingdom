@@ -24,25 +24,6 @@ local function tabs(c, st, list)
 	end
 end
 
-local function progressCard(parent, title: string, sub: string, cur: number, need: number, reward: any, state: string, onClaim: () -> ())
-	local card = K.card(parent, state == "done" and Color3.fromHex("#2c3424") or nil)
-	K.label(card, "<b>" .. title .. "</b>", 16)
-	if sub ~= "" then
-		K.label(card, sub, 13, { TextColor3 = K.C.khaki })
-	end
-	K.bar(card, math.clamp(cur / math.max(1, need), 0, 1), state == "ready" and K.C.green or K.C.gold)
-	if type(reward) == "table" then
-		K.rewardTiles(card, reward, 54)
-	end
-	local row = K.row(card, 8)
-	K.label(row, U.fmt(math.min(cur, need)) .. " / " .. U.fmt(need) .. (type(reward) == "string" and (" · " .. reward) or ""), 13, { Size = UDim2.new(0.62, 0, 0, 0) })
-	if state == "ready" then
-		K.button(row, "Resgatar", "green", onClaim)
-	elseif state == "done" then
-		K.label(row, "✔ Concluída", 14, { Size = UDim2.new(0.3, 0, 0, 0), TextColor3 = K.C.green })
-	end
-end
-
 -- trilha de baús igualmente espaçados; o escolhido mostra os prêmios embaixo
 local function chestTrack(c, st, key: string, tiers, pts: number, isGot: (number) -> boolean, claim: (number) -> (), tagName: string?)
 	local nT = #tiers
@@ -119,6 +100,40 @@ local function chestTrack(c, st, key: string, tiers, pts: number, isGot: (number
 	end
 end
 
+-- cartão compacto de tarefa (grade de 2 colunas); state: 1 pronta, 2 em andamento, 3 concluída
+local function taskGrid(c)
+	local grid = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
+	K.new("UIGridLayout", { CellSize = UDim2.new(0.5, -5, 0, 84), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder }, grid)
+	return grid
+end
+local function taskCard(grid, k: number, iconText: string, title: string, sub: string?, cur: number, need: number, reward: string, state: number, onClaim: () -> (), badge: string?)
+	local done, ready = state == 3, state == 1
+	local card = K.new("Frame", { LayoutOrder = k, BackgroundColor3 = done and Color3.fromHex("#2c3424") or K.C.olive2 }, grid)
+	K.corner(card, 10)
+	K.stroke(card, ready and Color3.fromHex("#7fd17a") or Color3.fromHex("#4a5238"), ready and 2 or 1, 0)
+	local icon = K.new("TextLabel", { Position = UDim2.fromOffset(10, badge and 6 or 12), Size = UDim2.fromOffset(52, 52), BackgroundColor3 = Color3.fromHex("#20261a"), Text = iconText, TextSize = 28 }, card)
+	K.corner(icon, 10)
+	K.stroke(icon, K.C.gold, 1, 0.5)
+	if badge then
+		K.new("TextLabel", { Position = UDim2.fromOffset(4, 60), Size = UDim2.fromOffset(64, 18), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 12, TextColor3 = K.C.gold, Text = badge }, card)
+	end
+	local right = (ready or done) and 120 or 16
+	K.new("TextLabel", { Position = UDim2.fromOffset(72, 6), Size = UDim2.new(1, -72 - right, 0, 42), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 14, TextWrapped = true, RichText = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top,
+		TextColor3 = done and K.C.dim or K.C.paper, Text = title .. (sub and ('\n<font size="12" color="#d8c99b">' .. sub .. "</font>") or "") }, card)
+	local barBg = K.new("Frame", { Position = UDim2.fromOffset(72, 50), Size = UDim2.new(1, -72 - right, 0, 8), BackgroundColor3 = Color3.fromHex("#1b2015") }, card)
+	K.corner(barBg, 4)
+	local f = K.new("Frame", { Size = UDim2.fromScale(math.clamp(cur / math.max(1, need), 0, 1), 1), BackgroundColor3 = (ready or done) and K.C.green or K.C.gold }, barBg)
+	K.corner(f, 4)
+	K.new("TextLabel", { Position = UDim2.fromOffset(72, 60), Size = UDim2.new(1, -72 - right, 0, 18), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, RichText = true,
+		TextColor3 = K.C.khaki, Text = U.fmt(math.min(cur, need)) .. " / " .. U.fmt(need) .. '   <font color="#e9b949">' .. reward .. "</font>" }, card)
+	if ready then
+		K.button(card, "Resgatar", "green", onClaim, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(102, 38), AutomaticSize = Enum.AutomaticSize.None })
+	elseif done then
+		K.new("TextLabel", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(102, 38), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 18, TextColor3 = K.C.green, Text = "✔ Feita" }, card)
+	end
+	return card
+end
+
 local DAILY_ICON = { collect = "🧺", build = "🏗️", train = "🪖", research = "🔬", recruit = "🎖️", kill = "⚔️", gather = "⛏️", camp = "🗺️", speed = "⏱️", help = "🤝", scout = "🔍", quiz = "🎓" }
 local function dailyTab(c, s, st)
 	local pts = G.dailyPts(s)
@@ -142,36 +157,16 @@ local function dailyTab(c, s, st)
 		end
 		return a.i < b.i
 	end)
-	local grid = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
-	K.new("UIGridLayout", { CellSize = UDim2.new(0.5, -5, 0, 84), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder }, grid)
+	local grid = taskGrid(c)
 	for k, x in list do
 		local d = x.d
-		local done, ready = x.state == 3, x.state == 1
-		local card = K.new("Frame", { LayoutOrder = k, BackgroundColor3 = done and Color3.fromHex("#2c3424") or K.C.olive2 }, grid)
-		K.corner(card, 10)
-		K.stroke(card, ready and Color3.fromHex("#7fd17a") or Color3.fromHex("#4a5238"), ready and 2 or 1, 0)
-		local icon = K.new("TextLabel", { Position = UDim2.fromOffset(10, 12), Size = UDim2.fromOffset(52, 52), BackgroundColor3 = Color3.fromHex("#20261a"), Text = DAILY_ICON[d.id] or "📋", TextSize = 28 }, card)
-		K.corner(icon, 10)
-		K.stroke(icon, K.C.gold, 1, 0.5)
-		local right = (ready or done) and 120 or 16
-		K.new("TextLabel", { Position = UDim2.fromOffset(72, 8), Size = UDim2.new(1, -72 - right, 0, 38), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 14, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top,
-			TextColor3 = done and K.C.dim or K.C.paper, Text = d.text }, card)
-		local barBg = K.new("Frame", { Position = UDim2.fromOffset(72, 50), Size = UDim2.new(1, -72 - right, 0, 8), BackgroundColor3 = Color3.fromHex("#1b2015") }, card)
-		K.corner(barBg, 4)
-		local f = K.new("Frame", { Size = UDim2.fromScale(math.clamp(x.cur / d.n, 0, 1), 1), BackgroundColor3 = (ready or done) and K.C.green or K.C.gold }, barBg)
-		K.corner(f, 4)
-		K.new("TextLabel", { Position = UDim2.fromOffset(72, 60), Size = UDim2.new(1, -72 - right, 0, 18), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, RichText = true,
-			TextColor3 = K.C.khaki, Text = math.min(x.cur, d.n) .. " / " .. d.n .. '   <font color="#e9b949">+' .. d.pts .. " pts</font>" }, card)
-		if ready then
-			K.button(card, "Resgatar", "green", function()
-				act("claimDaily", { id = d.id })
-			end, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(102, 38), AutomaticSize = Enum.AutomaticSize.None })
-		elseif done then
-			K.new("TextLabel", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(102, 38), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 18, TextColor3 = K.C.green, Text = "✔ Feita" }, card)
-		end
+		taskCard(grid, k, DAILY_ICON[d.id] or "📋", d.text, nil, x.cur, d.n, "+" .. d.pts .. " pts", x.state, function()
+			act("claimDaily", { id = d.id })
+		end)
 	end
 end
 
+local ACH_ICON = { hq = "🏛️", power = "💪", built = "🏗️", trained = "🪖", kills = "⚔️", gathers = "🚚", camp = "🗺️", forts = "🏰", heroes = "🎖️", research = "🔬" }
 local function achTab(c, s)
 	K.label(c, "Conquistas valem para sempre. Cada degrau dá Diamantes.", 14, { TextColor3 = K.C.khaki })
 	local list = table.clone(Data.ACHIEVEMENTS)
@@ -190,18 +185,20 @@ local function achTab(c, s)
 		end
 		return a.id < b.id
 	end)
-	for _, a in list do
+	local grid = taskGrid(c)
+	for k, a in list do
 		local i = G.achNext(s, a.id)
 		local val = G.achValue(s, a.id)
 		local stars = string.rep("★", s.ach[a.id] or 0) .. string.rep("☆", #a.tiers - (s.ach[a.id] or 0))
+		local title = a.name
 		if i then
 			local need = a.tiers[i]
-			local txt = string.format(a.text, if string.find(a.text, "%%s") then U.fmt(need) else need)
-			progressCard(c, a.name .. "  " .. stars, txt, val, need, "💎 " .. a.gems[i], val >= need and "ready" or "doing", function()
+			local txt = (need == 1 and a.one) or string.format(a.text, if string.find(a.text, "%%s") then U.fmt(need) else need)
+			taskCard(grid, k, ACH_ICON[a.id] or "🏅", title, txt, val, need, "💎 " .. a.gems[i], val >= need and 1 or 2, function()
 				act("claimAch", { id = a.id })
-			end)
+			end, stars)
 		else
-			progressCard(c, a.name .. "  " .. stars, "Todos os degraus concluídos", 1, 1, "completa", "done", function() end)
+			taskCard(grid, k, ACH_ICON[a.id] or "🏅", title, "Todos os degraus concluídos", 1, 1, "completa", 3, function() end, stars)
 		end
 	end
 end

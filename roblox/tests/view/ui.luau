@@ -229,6 +229,9 @@ local screens = {
 	{ "evento", function() H.event() end },
 	{ "campanha", function() H.campaign() end },
 	{ "missoes", function() H.missions() end },
+	{ "conquistas", function()
+		Panels.open("quests", "Missões", require(scripts["Client/UI/Missions"]).questsPanel, "ach")
+	end },
 	{ "missoes_tarefas", function()
 		s.daily = { day = G.dayNum(), prog = { collect = 5, build = 1, quiz = 1 }, done = { quiz = true }, chests = {} }
 		push()
