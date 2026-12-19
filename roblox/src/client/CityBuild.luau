@@ -229,9 +229,10 @@ BUILD.farm = function(m, x, z, w, d, lvl)
 		local hub = CFrame.new(mx + 1.1, 11, mz)
 		for i = 0, 3 do
 			local blade = B.part(m, Vector3.new(0.15, 5, 0.9), hub * CFrame.Angles(i * math.pi / 2, 0, 0) * CFrame.new(0, 2.5, 0), "#f2efe6", M.WoodPlanks)
-			local off = hub:ToObjectSpace(blade.CFrame)
+			local hubL = hub + Vector3.new(0, B.lift, 0)
+			local off = hubL:ToObjectSpace(blade.CFrame)
 			Anim.add(blade, function(tt)
-				return hub * CFrame.Angles(tt * 1.2, 0, 0) * off
+				return hubL * CFrame.Angles(tt * 1.2, 0, 0) * off
 			end)
 		end
 	end
@@ -255,7 +256,7 @@ BUILD.steelmill = function(m, x, z, w, d, lvl)
 		local wd = Instance.new("WedgePart")
 		wd.Anchored, wd.CanCollide, wd.CanTouch = true, false, false
 		wd.Size = Vector3.new(hd, 2.2, hw / 4)
-		wd.CFrame = CFrame.new(px, 1.1 + hh + 1.1, z + d * 0.1) * CFrame.Angles(0, math.pi / 2, 0)
+		wd.CFrame = CFrame.new(px, 1.1 + hh + 1.1 + B.lift, z + d * 0.1) * CFrame.Angles(0, math.pi / 2, 0)
 		wd.Color = Color3.fromHex("#5b5f63")
 		wd.Material = M.CorrodedMetal
 		wd.Parent = m
@@ -357,7 +358,7 @@ BUILD.mint = function(m, x, z, w, d, lvl)
 	end
 	if t >= 4 then
 		local tr = B.truck(m, "#3d4630")
-		tr:PivotTo(CFrame.new(x - w * 0.3, 1.1, z + d * 0.38) * CFrame.Angles(0, math.pi / 2, 0))
+		tr:PivotTo(CFrame.new(x - w * 0.3, 1.1 + B.lift, z + d * 0.38) * CFrame.Angles(0, math.pi / 2, 0))
 	end
 	if t >= 5 then
 		B.part(m, Vector3.new(3.4, 3.4, 3.4), CFrame.new(x, 2 + 6.5 * k + 3.4, z - d * 0.1), "#e9b949", M.Foil, Enum.PartType.Ball)
@@ -501,7 +502,7 @@ BUILD.hospital = function(m, x, z, w, d, lvl)
 	for _, wv in { { 1.2, 1.3 }, { -1.2, 1.3 }, { 1.2, -1.3 }, { -1.2, -1.3 } } do
 		B.cylH(amb, 1, 0.4, CFrame.new(wv[1], 0.5, wv[2]), "#1e1e1e")
 	end
-	amb:PivotTo(CFrame.new(x + w * 0.22, 1.1, z + d * 0.35) * CFrame.Angles(0, math.pi / 2, 0))
+	amb:PivotTo(CFrame.new(x + w * 0.22, 1.1 + B.lift, z + d * 0.35) * CFrame.Angles(0, math.pi / 2, 0))
 	amb.Parent = m
 	if t >= 2 then
 		B.tent(m, x + w * 0.3, z - d * 0.38, math.pi / 2)
@@ -577,7 +578,7 @@ BUILD.command = function(m, x, z, w, d, lvl)
 		for _, wv in { { 1.3, 1.3 }, { -1.3, 1.3 }, { 1.3, -1.3 }, { -1.3, -1.3 } } do
 			B.cylH(jeep, 1.2, 0.5, CFrame.new(wv[1], 0.6, wv[2]), "#1e1e1e")
 		end
-		jeep:PivotTo(CFrame.new(x + w * 0.32, 1.1, z + d * 0.35) * CFrame.Angles(0, 0.4, 0))
+		jeep:PivotTo(CFrame.new(x + w * 0.32, 1.1 + B.lift, z + d * 0.35) * CFrame.Angles(0, 0.4, 0))
 		jeep.Parent = m
 	end
 	if t >= 4 then

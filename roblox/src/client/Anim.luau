@@ -7,6 +7,11 @@ type Entry = { p: BasePart, fn: (number) -> CFrame, vis: boolean }
 local list: { Entry } = {}
 local movers: { { m: Model, pts: { Vector3 }, speed: number, i: number, f: number, y: number, vis: boolean } } = {}
 Anim.enabled = true
+-- altura extra dos pivôs (acompanha B.lift quando o prédio fica em cima de um platô)
+Anim.lift = 0
+local function lifted(pivot: CFrame): CFrame
+	return if Anim.lift ~= 0 then pivot + Vector3.new(0, Anim.lift, 0) else pivot
+end
 
 function Anim.add(part: BasePart, fn: (number) -> CFrame)
 	table.insert(list, { p = part, fn = fn, vis = true })
@@ -21,6 +26,7 @@ function Anim.spin(part: BasePart, speed: number)
 end
 -- balança em torno de um pivô (eixo Y do pivô): bandeiras, guindastes
 function Anim.sway(part: BasePart, pivot: CFrame, amp: number, freq: number, phase: number?)
+	pivot = lifted(pivot)
 	local off = pivot:ToObjectSpace(part.CFrame)
 	local ph = phase or math.random() * 6
 	Anim.add(part, function(t)
@@ -29,6 +35,7 @@ function Anim.sway(part: BasePart, pivot: CFrame, amp: number, freq: number, pha
 end
 -- gira em torno de um pivô (eixo Y), sem voltar: braço de guindaste, holofote
 function Anim.orbit(part: BasePart, pivot: CFrame, speed: number)
+	pivot = lifted(pivot)
 	local off = pivot:ToObjectSpace(part.CFrame)
 	Anim.add(part, function(t)
 		return pivot * CFrame.Angles(0, t * speed, 0) * off
@@ -36,6 +43,7 @@ function Anim.orbit(part: BasePart, pivot: CFrame, speed: number)
 end
 -- gangorra em torno do eixo Z do pivô: cavalo de bomba de petróleo
 function Anim.rock(part: BasePart, pivot: CFrame, amp: number, freq: number, phase: number?)
+	pivot = lifted(pivot)
 	local off = pivot:ToObjectSpace(part.CFrame)
 	local ph = phase or 0
 	Anim.add(part, function(t)

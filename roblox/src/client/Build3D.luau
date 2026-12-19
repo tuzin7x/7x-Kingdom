@@ -1,6 +1,13 @@
 -- 7x Kingdom — peças 3D reutilizáveis (caixas, cilindros, telhados, tanques, soldados, bandeiras)
 local Anim = require(script.Parent:WaitForChild("Anim"))
 local B = {}
+-- altura extra somada a toda peça criada (prédios da cidade em cima dos platôs)
+B.lift = 0
+-- liga/desliga a altura extra junto com o pivô das animações
+function B.setLift(h: number)
+	B.lift = h
+	Anim.lift = h
+end
 
 function B.part(parent: Instance, size: Vector3, cf: CFrame, color: Color3 | string, material: Enum.Material?, shape: Enum.PartType?): Part
 	local p = Instance.new("Part")
@@ -12,7 +19,7 @@ function B.part(parent: Instance, size: Vector3, cf: CFrame, color: Color3 | str
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	p.Size = size
-	p.CFrame = cf
+	p.CFrame = if B.lift ~= 0 then cf + Vector3.new(0, B.lift, 0) else cf
 	p.Color = if typeof(color) == "string" then Color3.fromHex(color) else color
 	p.Material = material or Enum.Material.SmoothPlastic
 	if shape then
