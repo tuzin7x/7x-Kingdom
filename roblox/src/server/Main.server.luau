@@ -19,6 +19,8 @@ local NationWar = require(script.Parent:WaitForChild("NationWar"))
 local Monument = require(script.Parent:WaitForChild("Monument"))
 local Alliance = require(script.Parent:WaitForChild("Alliance"))
 local Chronicle = require(script.Parent:WaitForChild("Chronicle"))
+local Models3D = require(script.Parent:WaitForChild("Models3D"))
+task.spawn(Models3D.load)
 task.spawn(Chronicle.init)
 
 G.now = function()

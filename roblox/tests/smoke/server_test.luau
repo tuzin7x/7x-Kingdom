@@ -386,6 +386,11 @@ MO.refresh()
 MO.apply(c.s)
 ok(MO.view().n == 500 and c.s._monu.n == 500 and G.monuStage(c.s._monu.n) == 1, "relê o que os outros servidores somaram")
 
+-- modelos 3D do Blender: sem IDs enviados, não carrega nada (o jogo segue com as peças por código)
+local M3 = require(scripts["Server/Models3D"])
+local okLoad = pcall(M3.load)
+ok(okLoad and game:GetService("ReplicatedStorage"):FindFirstChild("Modelos3D") == nil, "sem modelos enviados: não cria a pasta Modelos3D")
+
 print(oks .. " ok, " .. fails .. " falhas (servidor)")
 if fails > 0 then
 	error("falhas no teste do servidor")
