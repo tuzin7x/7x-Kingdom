@@ -32026,6 +32026,7 @@ local Units = require(script.Parent:WaitForChild("Units"))
 local Scene = require(script.Parent:WaitForChild("CityScene"))
 local Cam = require(script.Parent:WaitForChild("Cam"))
 local B = require(script.Parent:WaitForChild("Build3D"))
+local Anim = require(script.Parent:WaitForChild("Anim"))
 
 local Siege = {}
 
@@ -32289,12 +32290,15 @@ local function fireAt(pos: Vector3, k: number)
 		table.insert(sizes, sz)
 		table.insert(poss, pos + o + V3(0, sz.Y * 0.4, 0))
 	end
-	local fi = Instance.new("Fire")
-	fi.Size = 4 * k
-	fi.Heat = 8
-	fi.Color = COL.fire
-	fi.SecondaryColor = COL.fire2
-	fi.Parent = parts[1]
+	-- modo leve (celular fraco): só as chamas de neon, sem o efeito de partículas do Roblox
+	if not Anim.lite then
+		local fi = Instance.new("Fire")
+		fi.Size = 4 * k
+		fi.Heat = 8
+		fi.Color = COL.fire
+		fi.SecondaryColor = COL.fire2
+		fi.Parent = parts[1]
+	end
 	table.insert(S.flames, { parts = parts, size = sizes, pos = poss })
 end
 
