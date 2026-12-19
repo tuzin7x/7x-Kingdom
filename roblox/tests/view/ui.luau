@@ -217,6 +217,14 @@ local screens = {
 		s.b.tankfactory.lvl = math.max(s.b.tankfactory.lvl, 5)
 		Panels.open("train", "Treinar", Panels.trainPanel, "tnk")
 	end },
+	{ "decorar", function()
+		s.res.gold = 20000
+		s.decor = { own = { flags = true, fountain = true }, spots = { ["1"] = "flags", ["3"] = "fountain" } }
+		push()
+		Panels.open("decor", "Decorações da base", Panels.decorPanel, 2)
+		Panels.cur.st.sel = "tankmon"
+		Panels.refresh()
+	end },
 	{ "promover", function()
 		s.b.tankfactory = s.b.tankfactory or { lvl = 0, acc = 0, at = G.now() }
 		s.b.tankfactory.lvl = math.max(s.b.tankfactory.lvl, 10)

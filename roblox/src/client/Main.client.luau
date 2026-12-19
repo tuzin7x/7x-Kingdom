@@ -217,6 +217,9 @@ end
 Hud.handlers.event = function()
 	Panels.open("event", "Evento da semana", Missions.eventPanel)
 end
+Hud.handlers.decor = function()
+	Panels.open("decor", "Decorações da base", Panels.decorPanel)
+end
 Hud.handlers.wheel = function()
 	Panels.open("wheel", "Roleta de Suprimentos", Missions.wheelPanel)
 end
@@ -284,6 +287,8 @@ Cam.onTap = function(part)
 		if id then
 			openObj(id)
 		end
+	elseif kind == "decor" and arg then
+		Panels.open("decor", "Decorações da base", Panels.decorPanel, tonumber(arg))
 	elseif t == "home" then
 		setView("city")
 	end

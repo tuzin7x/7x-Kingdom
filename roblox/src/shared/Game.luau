@@ -172,6 +172,7 @@ function G.migrate(s)
 	s.wheel = s.wheel or { day = -1, free = false, paid = 0 }
 	s.pass = s.pass or { season = -1, xp = 0, prem = false, free = {}, paid = {} }
 	s.card = s.card or { last = -1, got = -1 }
+	s.decor = s.decor or { own = {}, spots = {} }
 	s.intel = s.intel or {}
 	if not s.mail then
 		s.mail = {}
@@ -472,6 +473,10 @@ function G.power(s): number
 	end
 	for _, v in s.research do
 		p += v * 120
+	end
+	for _, id in (s.decor and s.decor.spots or {}) do
+		local d = Data.DECOR_BY_ID[id]
+		p += d and d.power or 0
 	end
 	for _, h in s.heroes do
 		p += h.lvl * 40 + h.stars * 300
@@ -3272,6 +3277,59 @@ A.passBuyLevel = function(s, _a)
 	end
 	s.gems -= Data.PASS_LEVEL_GEMS
 	G.passXp(s, Data.PASS_XP)
+	return nil
+end
+-- ---------- Decorações ----------
+A.decorBuy = function(s, a)
+	local d = isStr(a.id) and Data.DECOR_BY_ID[a.id]
+	if not d then
+		return "Inválido"
+	end
+	if s.decor.own[d.id] then
+		return "Já é sua"
+	end
+	if d.gems then
+		if s.gems < d.gems then
+			return "Diamantes insuficientes"
+		end
+		s.gems -= d.gems
+	else
+		if not G.canAfford(s, d.cost) then
+			return "Recursos insuficientes"
+		end
+		G.pay(s, d.cost)
+	end
+	s.decor.own[d.id] = true
+	-- coloca sozinha no primeiro espaço livre
+	for i = 1, #Data.DECOR_SPOTS do
+		if not s.decor.spots[tostring(i)] then
+			s.decor.spots[tostring(i)] = d.id
+			break
+		end
+	end
+	emit(s, d.name .. " agora enfeita a sua base!", "good")
+	return nil
+end
+A.decorPlace = function(s, a)
+	if not isInt(a.spot, 1, #Data.DECOR_SPOTS) then
+		return "Inválido"
+	end
+	local key = tostring(a.spot)
+	if a.id == nil or a.id == false then
+		s.decor.spots[key] = nil
+		return nil
+	end
+	local d = isStr(a.id) and Data.DECOR_BY_ID[a.id]
+	if not d or not s.decor.own[d.id] then
+		return "Você não tem esta decoração"
+	end
+	-- cada decoração fica em um lugar só: sai de onde estava
+	for k, v in s.decor.spots do
+		if v == d.id then
+			s.decor.spots[k] = nil
+		end
+	end
+	s.decor.spots[key] = d.id
 	return nil
 end
 A.readReports = function(s)

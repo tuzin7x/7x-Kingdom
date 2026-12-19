@@ -803,6 +803,32 @@ do
 	ok(act(s2, "promote", { from = "inf1", to = "inf2", n = 10 }) ~= nil, "nível bloqueado sem Quartel 5")
 end
 
+-- decorações da base
+do
+	local total = 0
+	for _, d in Data.DECOR do
+		ok((d.gems or 0) > 0 or (d.cost and d.cost.gold), "decoração tem preço: " .. d.id)
+		total += 1
+	end
+	ok(total >= #Data.DECOR_SPOTS, "catálogo cobre os espaços")
+	local s = G.newState("Decor", 96)
+	s.res.gold, s.gems = 4000, 100
+	local p0 = G.power(s)
+	ok(act(s, "decorBuy", { id = "flags" }) == nil and s.res.gold == 1000, "compra com ouro")
+	ok(s.decor.spots["1"] == "flags", "vai para o primeiro espaço livre")
+	ok(G.power(s) == p0 + Data.DECOR_BY_ID.flags.power, "decoração colocada soma poder")
+	ok(act(s, "decorBuy", { id = "flags" }) ~= nil, "não compra duas vezes")
+	ok(act(s, "decorBuy", { id = "arch" }) ~= nil, "sem Diamantes")
+	ok(act(s, "decorBuy", { id = "garden" }) ~= nil, "sem ouro")
+	s.gems = 2000
+	ok(act(s, "decorBuy", { id = "arch" }) == nil and s.gems == 800 and s.decor.spots["2"] == "arch", "compra com Diamantes")
+	ok(act(s, "decorPlace", { spot = 5, id = "flags" }) == nil and s.decor.spots["5"] == "flags" and s.decor.spots["1"] == nil, "muda de lugar")
+	ok(act(s, "decorPlace", { spot = 3, id = "tankmon" }) ~= nil, "não coloca o que não tem")
+	ok(act(s, "decorPlace", { spot = 99, id = "flags" }) ~= nil, "espaço inválido")
+	ok(act(s, "decorPlace", { spot = 5 }) == nil and s.decor.spots["5"] == nil, "guarda a decoração")
+	ok(G.power(s) == p0 + Data.DECOR_BY_ID.arch.power, "guardada não soma poder")
+end
+
 -- resgates devolvem a recompensa (para a janela de recompensas)
 do
 	local s = G.newState("Premios", 93)

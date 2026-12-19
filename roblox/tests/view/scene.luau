@@ -106,6 +106,23 @@ do
 		dump("avioes")
 	end
 end
+-- decorações nos 8 espaços
+do
+	s.decor = { own = {}, spots = {} }
+	for i, d in Data.DECOR do
+		s.decor.own[d.id] = true
+		s.decor.spots[tostring(i)] = d.id
+	end
+	push()
+	frames(3)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(40, 46, 30), Vector3.new(92, 0, 92))
+	dump("decor_a")
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(170, 40, 168), Vector3.new(100, 0, 100))
+	dump("decor_b")
+	local cs = { { 88, 55 }, { 82, 136 } }
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(cs[1][1] - 14, 10, cs[1][2] - 14), Vector3.new(cs[1][1], 3, cs[1][2]))
+	dump("decor_c")
+end
 -- tropas recém-treinadas saindo dos prédios pelas avenidas
 do
 	local City = require(scripts["Client/City"])

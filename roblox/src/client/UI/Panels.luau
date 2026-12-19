@@ -12,6 +12,7 @@ local CityBuild = require(script.Parent.Parent:WaitForChild("CityBuild"))
 local Figure = require(script.Parent.Parent:WaitForChild("Figure"))
 local B3 = require(script.Parent.Parent:WaitForChild("Build3D"))
 local Units = require(script.Parent.Parent:WaitForChild("Units"))
+local Decor = require(script.Parent.Parent:WaitForChild("Decor"))
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 
@@ -1878,6 +1879,112 @@ local function gridOf(c, cols: number, h: number, gap: number?)
 	local gp = gap or 10
 	K.new("UIGridLayout", { CellSize = UDim2.new(1 / cols, -gp * (cols - 1) / cols - 1, 0, h), CellPadding = UDim2.fromOffset(gp, gp), SortOrder = Enum.SortOrder.LayoutOrder }, g)
 	return g
+end
+
+-- ======================================================================
+-- Decorações da base: prévia 3D girando, os 8 espaços e o catálogo
+-- ======================================================================
+local function decorPrice(d): string
+	return d.gems and ("💎 " .. U.fmt(d.gems)) or ("🪙 " .. U.fmt(d.cost.gold))
+end
+function P.decorPanel(c, s, st, spot: number?)
+	local dec = s.decor or { own = {}, spots = {} }
+	st.spot = st.spot or spot or 1
+	if not st.sel then
+		st.sel = dec.spots[tostring(st.spot)] or Data.DECOR[1].id
+	end
+	local d = Data.DECOR_BY_ID[st.sel]
+	-- onde está cada decoração
+	local where = {}
+	for k, id in dec.spots do
+		where[id] = tonumber(k)
+	end
+	local top = K.frame(c, { Size = UDim2.new(1, 0, 0, 210), BackgroundTransparency = 1 })
+	local pv = K.frame(top, { Size = UDim2.fromOffset(300, 210), BackgroundTransparency = 1 })
+	local vp = viewport3D(pv, "decor:" .. d.id, function(m)
+		Decor.build(m, d.id, 0, 0)
+		local ground = Instance.new("Part")
+		ground.Anchored = true
+		ground.Size = Vector3.new(16, 0.4, 16)
+		ground.CFrame = CFrame.new(0, -0.2, 0)
+		ground.Color = Color3.fromHex("#b9a77a")
+		ground.Material = Enum.Material.Sand
+		ground.Parent = m
+	end, Vector3.new(0, 3.2, 0), 15, false, { "#cfe3f2", "#8a9a6a" })
+	if vp then
+		vp.Size = UDim2.fromScale(1, 1)
+	end
+	local info = K.frame(top, { Position = UDim2.fromOffset(316, 0), Size = UDim2.new(1, -316, 1, 0), BackgroundTransparency = 1 })
+	K.list(info, 6)
+	K.label(info, d.icon .. " <b>" .. d.name .. "</b>", 22, { Font = K.HEAD, TextColor3 = K.C.gold })
+	K.label(info, d.desc, 14, { TextColor3 = K.C.paper })
+	K.label(info, "+" .. U.fmt(d.power) .. " de poder enquanto estiver na base", 13, { TextColor3 = K.C.khaki })
+	local owned = dec.own[d.id] == true
+	if not owned then
+		local can = d.gems and s.gems >= d.gems or (not d.gems and G.canAfford(s, d.cost))
+		local b = K.tag("btn:decor-buy", K.button(info, "Comprar · " .. decorPrice(d), d.gems and "gem" or "gold", function()
+			act("decorBuy", { id = d.id })
+		end, { Size = UDim2.fromOffset(240, 44), TextSize = 17 }))
+		if not can then
+			K.disable(b, (d.gems and "💎" or "🪙") .. " insuficientes · " .. decorPrice(d))
+		else
+			K.glow(b)
+		end
+	else
+		local here = where[d.id]
+		K.label(info, here and ("✔ Sua · no espaço " .. here) or "✔ Sua · guardada", 14, { TextColor3 = Color3.fromHex("#9be07a") })
+		local row = K.row(info, 8)
+		if here ~= st.spot then
+			K.tag("btn:decor-place", K.button(row, "Colocar no espaço " .. st.spot, "green", function()
+				act("decorPlace", { spot = st.spot, id = d.id })
+			end))
+		end
+		if here then
+			K.tag("btn:decor-store", K.button(row, "Guardar", "ghost", function()
+				act("decorPlace", { spot = here })
+			end))
+		end
+	end
+	-- espaços
+	K.h(c, "Espaços na base", 16)
+	local sg = gridOf(c, 8, 58, 6)
+	for i = 1, #Data.DECOR_SPOTS do
+		local id = dec.spots[tostring(i)]
+		local dd = id and Data.DECOR_BY_ID[id]
+		local sel = st.spot == i
+		local b = K.new("TextButton", { LayoutOrder = i, BackgroundColor3 = sel and K.C.olive3 or K.C.olive2, Text = "", AutoButtonColor = true }, sg)
+		K.corner(b, 10)
+		K.stroke(b, sel and K.C.gold or Color3.new(0, 0, 0), sel and 2 or 1, sel and 0 or 0.6)
+		K.new("TextLabel", { Size = UDim2.new(1, 0, 0, 34), Position = UDim2.fromOffset(0, 2), BackgroundTransparency = 1, Text = dd and dd.icon or "＋", TextSize = 24, TextColor3 = K.C.dim }, b)
+		K.new("TextLabel", { Size = UDim2.new(1, 0, 0, 18), Position = UDim2.new(0, 0, 1, -20), BackgroundTransparency = 1, Text = "Espaço " .. i, Font = K.BOLD, TextSize = 11, TextColor3 = sel and K.C.gold or K.C.khaki }, b)
+		K.tag("btn:decor-spot" .. i, b)
+		b.Activated:Connect(function()
+			st.spot = i
+			st.sel = id or st.sel
+			P.refresh()
+		end)
+	end
+	-- catálogo
+	K.h(c, "Catálogo", 16)
+	local cg = gridOf(c, 4, 96, 8)
+	for i, dd in Data.DECOR do
+		local sel = st.sel == dd.id
+		local own = dec.own[dd.id] == true
+		local card = K.new("TextButton", { LayoutOrder = i, BackgroundColor3 = Color3.new(1, 1, 1), Text = "", AutoButtonColor = true }, cg)
+		K.corner(card, 10)
+		K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(dd.gems and Color3.fromHex("#2f4a5e") or Color3.fromHex("#4a4a30"), Color3.fromHex("#1c2015")) }, card)
+		K.stroke(card, sel and K.C.gold or (dd.gems and K.C.gem or K.C.khaki), sel and 2.5 or 1, sel and 0 or 0.6)
+		K.new("TextLabel", { Position = UDim2.fromOffset(0, 6), Size = UDim2.new(1, 0, 0, 34), BackgroundTransparency = 1, Text = dd.icon, TextSize = 28 }, card)
+		local nm = K.new("TextLabel", { Position = UDim2.fromOffset(6, 42), Size = UDim2.new(1, -12, 0, 26), BackgroundTransparency = 1, Text = dd.name, Font = K.BOLD, TextScaled = true, TextColor3 = K.C.paper }, card)
+		K.new("UITextSizeConstraint", { MaxTextSize = 13 }, nm)
+		local tag = own and (where[dd.id] and ("✔ Espaço " .. where[dd.id]) or "✔ Guardada") or decorPrice(dd)
+		K.new("TextLabel", { Position = UDim2.new(0, 0, 1, -24), Size = UDim2.new(1, 0, 0, 20), BackgroundTransparency = 1, Text = tag, Font = K.BOLD, TextSize = 13, TextColor3 = own and Color3.fromHex("#9be07a") or (dd.gems and K.C.gem or K.C.gold) }, card)
+		K.tag("btn:decor-" .. dd.id, card)
+		card.Activated:Connect(function()
+			st.sel = dd.id
+			P.refresh()
+		end)
+	end
 end
 
 function P.profilePanel(c, s)

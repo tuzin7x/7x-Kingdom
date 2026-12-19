@@ -524,6 +524,24 @@ D.DAILY = {
 	{ id = "scout", text = "Espione 1 alvo no mapa", n = 1, pts = 5 },
 	{ id = "quiz", text = "Responda o quiz da Academia Militar", n = 1, pts = 5 },
 }
+-- ---------- Decorações da base (cosméticas: dão um pouco de poder enquanto estão no lugar) ----------
+-- 8 espaços fixos na base (x, z em studs) e um catálogo comprado com Ouro ou Diamantes
+D.DECOR_SPOTS = { { 88, 55 }, { 68, 100 }, { 62, 122 }, { 138, 74 }, { 26, 76 }, { 112, 57 }, { 132, 134 }, { 82, 136 } }
+D.DECOR = {
+	{ id = "flags", name = "Fileira de Bandeiras", icon = "🚩", desc = "Mastros com as cores do seu exército", cost = { gold = 3000 }, power = 200 },
+	{ id = "garden", name = "Jardim de Rosas", icon = "🌹", desc = "Canteiros floridos com banco de praça", cost = { gold = 5000 }, power = 300 },
+	{ id = "fountain", name = "Chafariz da Vitória", icon = "⛲", desc = "Chafariz de pedra com água correndo", cost = { gold = 8000 }, power = 500 },
+	{ id = "obelisk", name = "Obelisco ao Soldado Desconhecido", icon = "🗿", desc = "Memorial com chama eterna", cost = { gold = 15000 }, power = 800 },
+	{ id = "search", name = "Holofotes Antiaéreos", icon = "🔦", desc = "Fachos de luz varrendo o céu à noite", gems = 300, power = 600 },
+	{ id = "tankmon", name = "Monumento do Tanque", icon = "🛡️", desc = "Tanque histórico sobre pedestal", gems = 500, power = 1000 },
+	{ id = "planemon", name = "Caça em Pedestal", icon = "✈️", desc = "Avião de caça erguido em homenagem aos pilotos", gems = 800, power = 1500 },
+	{ id = "arch", name = "Arco da Vitória", icon = "🏛️", desc = "Arco monumental de pedra com estandartes", gems = 1200, power = 2500 },
+}
+D.DECOR_BY_ID = {}
+for _, d in D.DECOR do
+	D.DECOR_BY_ID[d.id] = d
+end
+
 -- ---------- Passe de Guerra (temporada de 28 dias, 30 níveis) ----------
 -- XP do passe vem dos pontos das missões diárias. A trilha grátis é de todos;
 -- a premium é liberada com uma compra por temporada. Recompensas não resgatadas

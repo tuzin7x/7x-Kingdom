@@ -613,6 +613,24 @@ D.DAILY = {
 	{ id = "scout", text = "Espione 1 alvo no mapa", n = 1, pts = 5 },
 	{ id = "quiz", text = "Responda o quiz da Academia Militar", n = 1, pts = 5 },
 }
+-- ---------- Decorações da base (cosméticas: dão um pouco de poder enquanto estão no lugar) ----------
+-- 8 espaços fixos na base (x, z em studs) e um catálogo comprado com Ouro ou Diamantes
+D.DECOR_SPOTS = { { 88, 55 }, { 68, 100 }, { 62, 122 }, { 138, 74 }, { 26, 76 }, { 112, 57 }, { 132, 134 }, { 82, 136 } }
+D.DECOR = {
+	{ id = "flags", name = "Fileira de Bandeiras", icon = "🚩", desc = "Mastros com as cores do seu exército", cost = { gold = 3000 }, power = 200 },
+	{ id = "garden", name = "Jardim de Rosas", icon = "🌹", desc = "Canteiros floridos com banco de praça", cost = { gold = 5000 }, power = 300 },
+	{ id = "fountain", name = "Chafariz da Vitória", icon = "⛲", desc = "Chafariz de pedra com água correndo", cost = { gold = 8000 }, power = 500 },
+	{ id = "obelisk", name = "Obelisco ao Soldado Desconhecido", icon = "🗿", desc = "Memorial com chama eterna", cost = { gold = 15000 }, power = 800 },
+	{ id = "search", name = "Holofotes Antiaéreos", icon = "🔦", desc = "Fachos de luz varrendo o céu à noite", gems = 300, power = 600 },
+	{ id = "tankmon", name = "Monumento do Tanque", icon = "🛡️", desc = "Tanque histórico sobre pedestal", gems = 500, power = 1000 },
+	{ id = "planemon", name = "Caça em Pedestal", icon = "✈️", desc = "Avião de caça erguido em homenagem aos pilotos", gems = 800, power = 1500 },
+	{ id = "arch", name = "Arco da Vitória", icon = "🏛️", desc = "Arco monumental de pedra com estandartes", gems = 1200, power = 2500 },
+}
+D.DECOR_BY_ID = {}
+for _, d in D.DECOR do
+	D.DECOR_BY_ID[d.id] = d
+end
+
 -- ---------- Passe de Guerra (temporada de 28 dias, 30 níveis) ----------
 -- XP do passe vem dos pontos das missões diárias. A trilha grátis é de todos;
 -- a premium é liberada com uma compra por temporada. Recompensas não resgatadas
@@ -992,6 +1010,7 @@ function G.migrate(s)
 	s.wheel = s.wheel or { day = -1, free = false, paid = 0 }
 	s.pass = s.pass or { season = -1, xp = 0, prem = false, free = {}, paid = {} }
 	s.card = s.card or { last = -1, got = -1 }
+	s.decor = s.decor or { own = {}, spots = {} }
 	s.intel = s.intel or {}
 	if not s.mail then
 		s.mail = {}
@@ -1292,6 +1311,10 @@ function G.power(s): number
 	end
 	for _, v in s.research do
 		p += v * 120
+	end
+	for _, id in (s.decor and s.decor.spots or {}) do
+		local d = Data.DECOR_BY_ID[id]
+		p += d and d.power or 0
 	end
 	for _, h in s.heroes do
 		p += h.lvl * 40 + h.stars * 300
@@ -4094,6 +4117,59 @@ A.passBuyLevel = function(s, _a)
 	G.passXp(s, Data.PASS_XP)
 	return nil
 end
+-- ---------- Decorações ----------
+A.decorBuy = function(s, a)
+	local d = isStr(a.id) and Data.DECOR_BY_ID[a.id]
+	if not d then
+		return "Inválido"
+	end
+	if s.decor.own[d.id] then
+		return "Já é sua"
+	end
+	if d.gems then
+		if s.gems < d.gems then
+			return "Diamantes insuficientes"
+		end
+		s.gems -= d.gems
+	else
+		if not G.canAfford(s, d.cost) then
+			return "Recursos insuficientes"
+		end
+		G.pay(s, d.cost)
+	end
+	s.decor.own[d.id] = true
+	-- coloca sozinha no primeiro espaço livre
+	for i = 1, #Data.DECOR_SPOTS do
+		if not s.decor.spots[tostring(i)] then
+			s.decor.spots[tostring(i)] = d.id
+			break
+		end
+	end
+	emit(s, d.name .. " agora enfeita a sua base!", "good")
+	return nil
+end
+A.decorPlace = function(s, a)
+	if not isInt(a.spot, 1, #Data.DECOR_SPOTS) then
+		return "Inválido"
+	end
+	local key = tostring(a.spot)
+	if a.id == nil or a.id == false then
+		s.decor.spots[key] = nil
+		return nil
+	end
+	local d = isStr(a.id) and Data.DECOR_BY_ID[a.id]
+	if not d or not s.decor.own[d.id] then
+		return "Você não tem esta decoração"
+	end
+	-- cada decoração fica em um lugar só: sai de onde estava
+	for k, v in s.decor.spots do
+		if v == d.id then
+			s.decor.spots[k] = nil
+		end
+	end
+	s.decor.spots[key] = d.id
+	return nil
+end
 A.readReports = function(s)
 	s.unread = 0
 	return nil
@@ -6484,6 +6560,12 @@ function B.lit(p: BasePart)
 		paint(p, true, p.Color)
 	end
 end
+-- peça que só aparece à noite (fachos de holofote), com a transparência dada
+local nightOnly: { [BasePart]: number } = setmetatable({}, { __mode = "k" }) :: any
+function B.nightOnly(p: BasePart, transp: number)
+	nightOnly[p] = transp
+	p.Transparency = B.night and transp or 1
+end
 function B.setNight(on: boolean)
 	if on == B.night then
 		return
@@ -6492,6 +6574,15 @@ function B.setNight(on: boolean)
 	for p, day in lit do
 		if p.Parent then
 			paint(p, on, day)
+		else
+			lit[p] = nil
+		end
+	end
+	for p, t in nightOnly do
+		if p.Parent then
+			p.Transparency = on and t or 1
+		else
+			nightOnly[p] = nil
 		end
 	end
 end
@@ -6881,6 +6972,7 @@ local Scene = require(script.Parent:WaitForChild("CityScene"))
 local Anim = require(script.Parent:WaitForChild("Anim"))
 local Figure = require(script.Parent:WaitForChild("Figure"))
 local Units = require(script.Parent:WaitForChild("Units"))
+local Decor = require(script.Parent:WaitForChild("Decor"))
 
 local City = {}
 local C = 8 -- studs por célula da grade
@@ -7206,8 +7298,39 @@ local function updateStatue(s)
 	statue.model = m
 end
 
+-- decorações nos 8 espaços fixos (refaz só o espaço que mudou)
+local decorFolder = Instance.new("Folder")
+decorFolder.Name = "Decoracoes"
+decorFolder.Parent = root
+local decorViews: { [number]: { id: string, m: Model? } } = {}
+local function updateDecor(s)
+	local spots = s.decor and s.decor.spots or {}
+	for i, p in Data.DECOR_SPOTS do
+		local id = spots[tostring(i)] or ""
+		local v = decorViews[i]
+		if not v or v.id ~= id then
+			if v and v.m then
+				v.m:Destroy()
+			end
+			local m = id ~= "" and Decor.build(decorFolder, id, p[1], p[2]) or Decor.empty(decorFolder, p[1], p[2])
+			if m then
+				m:SetAttribute("Tap", "decor:" .. i)
+				if v then
+					City.levelFx(Vector3.new(p[1], 0, p[2]), false)
+				end
+			end
+			decorViews[i] = { id = id, m = m }
+		end
+	end
+end
+function City.decorPos(i: number): Vector3?
+	local p = Data.DECOR_SPOTS[i]
+	return p and Vector3.new(p[1], 0, p[2]) or nil
+end
+
 function City.update(s)
 	updateStatue(s)
+	updateDecor(s)
 	local castle = G.castle(s)
 	for _, sl in Data.SLOTS do
 		local v = views[sl.id]
@@ -8241,6 +8364,181 @@ return Scene
         </Item>
         <Item class="ModuleScript" referent="28">
           <Properties>
+            <string name="Name">Decor</string>
+            <string name="Source"><![CDATA[-- 7x Kingdom — modelos 3D das decorações da base (cada uma cabe num quadrado de ~7 studs)
+local B = require(script.Parent:WaitForChild("Build3D"))
+local Anim = require(script.Parent:WaitForChild("Anim"))
+
+local Decor = {}
+local M = Enum.Material
+local STONE, STONE2 = "#cfc8b4", "#a9a28e"
+
+-- base de pedra comum a quase todas
+local function plinth(m: Instance, x: number, z: number, w: number, h: number)
+	B.box(m, w + 1.2, 0.3, w + 1.2, x, 0, z, STONE2, M.Concrete)
+	B.box(m, w, h, w, x, 0.3, z, STONE, M.Limestone)
+	return 0.3 + h
+end
+
+local BUILD = {}
+
+function BUILD.flags(m, x, z)
+	B.box(m, 8, 0.3, 2.4, x, 0, z, STONE2, M.Concrete)
+	for i, col in { "#c8322b", "#e9b949", "#3d5a80", "#4f8a3a", "#c8322b" } do
+		B.flag(m, x - 3.2 + (i - 1) * 1.6, 0.3, z - 0.6, 6 + (i % 2) * 0.8, col)
+	end
+end
+
+function BUILD.garden(m, x, z)
+	B.box(m, 7, 0.3, 7, x, 0, z, "#8a7a5a", M.Ground)
+	local cols = { "#d23a4a", "#f0e6e0", "#e9b949", "#d23a4a" }
+	for i, c in { { -2, -2 }, { 2, -2 }, { -2, 2 }, { 2, 2 } } do
+		B.box(m, 2.4, 0.6, 2.4, x + c[1], 0.3, z + c[2], "#3d6b2c", M.Grass)
+		for k = 0, 3 do
+			local fx, fz = x + c[1] - 0.7 + (k % 2) * 1.4, z + c[2] - 0.7 + math.floor(k / 2) * 1.4
+			local f = B.ball(m, 0.6, fx, 1.15, fz, cols[i], M.SmoothPlastic)
+			f.CastShadow = false
+		end
+	end
+	-- banco de praça no meio
+	B.box(m, 2.2, 0.2, 0.7, x, 0.8, z, "#6b4a2a", M.Wood)
+	B.box(m, 2.2, 0.6, 0.15, x, 1, z + 0.35, "#6b4a2a", M.Wood)
+	for _, s in { -0.9, 0.9 } do
+		B.box(m, 0.15, 0.5, 0.6, x + s, 0.3, z, "#2a2a2a", M.Metal)
+	end
+end
+
+function BUILD.fountain(m, x, z)
+	B.cyl(m, 7.5, 0.4, x, 0, z, STONE2, M.Concrete)
+	B.cyl(m, 6.6, 1, x, 0.4, z, STONE, M.Limestone)
+	local water = B.cyl(m, 5.8, 0.15, x, 1.3, z, "#4f8fbf", M.Glass)
+	water.Transparency = 0.25
+	water.CastShadow = false
+	B.cyl(m, 1, 2.6, x, 1.4, z, STONE, M.Limestone)
+	B.cyl(m, 2.6, 0.3, x, 3.8, z, STONE, M.Limestone)
+	B.ball(m, 0.8, x, 4.4, z, "#e9b949", M.Metal)
+	-- jatos de água subindo e descendo
+	for i = 0, 3 do
+		local a = i / 4 * math.pi * 2
+		local jet = B.part(m, Vector3.new(0.25, 1.6, 0.25), CFrame.new(x + math.cos(a) * 1.4, 3.4, z + math.sin(a) * 1.4), "#bfe6ff", M.Neon)
+		jet.Transparency = 0.45
+		jet.CastShadow = false
+		Anim.bob(jet, 0.35, 3, i * 1.5)
+	end
+end
+
+function BUILD.obelisk(m, x, z)
+	local y = plinth(m, x, z, 4.6, 1)
+	B.box(m, 2.4, 0.8, 2.4, x, y, z, STONE2, M.Limestone)
+	-- obelisco afinando em blocos
+	for i = 0, 5 do
+		local w = 1.8 - i * 0.22
+		B.box(m, w, 1.6, w, x, y + 0.8 + i * 1.6, z, STONE, M.Limestone)
+	end
+	B.part(m, Vector3.new(0.5, 0.5, 0.5), CFrame.new(x, y + 10.6, z) * CFrame.Angles(0, math.pi / 4, math.pi / 4), "#e9b949", M.Metal)
+	-- chama eterna na frente
+	B.cyl(m, 1, 0.5, x, y, z + 2, "#3a3a36", M.Metal)
+	local fire = Instance.new("Fire")
+	fire.Size = 2
+	fire.Heat = 4
+	local holder = B.part(m, Vector3.new(0.3, 0.3, 0.3), CFrame.new(x, y + 0.6, z + 2), "#3a3a36", M.Metal)
+	holder.Transparency = 1
+	fire.Parent = holder
+	-- coroas de flores
+	for _, s in { -1, 1 } do
+		B.cylH(m, 1.1, 0.3, CFrame.new(x + s * 1.6, y + 0.6, z + 1.3) * CFrame.Angles(0, math.pi / 2, 0), "#3d6b2c", M.Grass)
+	end
+end
+
+function BUILD.search(m, x, z)
+	B.box(m, 7, 0.3, 4, x, 0, z, STONE2, M.Concrete)
+	for i, s in { -2, 2 } do
+		B.cyl(m, 2.4, 0.8, x + s, 0.3, z, "#b9a77a", M.Fabric)
+		B.cyl(m, 1, 1.4, x + s, 1.1, z, "#3a3f30", M.Metal)
+		local pivot = CFrame.new(x + s, 2.6, z)
+		local head = B.cylH(m, 1.4, 1.2, pivot * CFrame.Angles(0, 0, math.rad(55)), "#4a5038", M.Metal)
+		local lens = B.part(m, Vector3.new(0.1, 1.2, 1.2), pivot * CFrame.Angles(0, 0, math.rad(55)) * CFrame.new(0.62, 0, 0), "#fff6c8", M.Neon, Enum.PartType.Cylinder)
+		lens.CastShadow = false
+		B.lit(lens)
+		-- facho de luz: só aparece à noite (peças "lit" acendem com os postes)
+		local beam = B.part(m, Vector3.new(1.6, 60, 1.6), pivot * CFrame.Angles(0, 0, math.rad(-35)) * CFrame.new(0, 30.5, 0), "#fff3c4", M.Neon)
+		beam.CastShadow = false
+		B.nightOnly(beam, 0.8)
+		for _, p in { head, lens, beam } do
+			Anim.sway(p, pivot, 0.9, 0.35, i * 2)
+		end
+	end
+end
+
+function BUILD.tankmon(m, x, z)
+	local y = plinth(m, x, z, 6, 1.4)
+	B.tank(m, CFrame.new(x, y + 0.6, z) * CFrame.Angles(0, math.rad(-30), 0), "#5a6648", 0.85)
+	B.box(m, 2.6, 0.7, 0.1, x, 0.7, z + 3.05, "#b08a3a", M.Metal)
+end
+
+function BUILD.planemon(m, x, z)
+	local y = plinth(m, x, z, 4, 0.8)
+	-- coluna inclinada e o caça subindo
+	B.part(m, Vector3.new(0.8, 6, 0.8), CFrame.new(x, y + 3, z) * CFrame.Angles(math.rad(-12), 0, 0), "#8a8478", M.Metal)
+	local plane = B.plane(m, "#6e7d50")
+	plane:PivotTo(CFrame.new(x, y + 6.6, z - 0.6) * CFrame.Angles(math.rad(22), math.rad(-25), math.rad(-10)))
+end
+
+function BUILD.arch(m, x, z)
+	B.box(m, 9, 0.3, 3.4, x, 0, z, STONE2, M.Concrete)
+	for _, s in { -3, 3 } do
+		B.box(m, 2.4, 6, 2.6, x + s, 0.3, z, STONE, M.Limestone)
+		B.box(m, 2.6, 0.4, 2.8, x + s, 0.3, z, STONE2, M.Limestone)
+	end
+	B.box(m, 8.6, 2, 2.8, x, 6.3, z, STONE, M.Limestone)
+	B.box(m, 9, 0.5, 3, x, 8.3, z, STONE2, M.Limestone)
+	-- arco: blocos em semicírculo sob a viga
+	for i = 1, 5 do
+		local a = i / 6 * math.pi
+		B.part(m, Vector3.new(1.1, 0.8, 2.6), CFrame.new(x - math.cos(a) * 1.9, 4.6 + math.sin(a) * 1.4, z) * CFrame.Angles(0, 0, a - math.pi / 2), STONE, M.Limestone)
+	end
+	-- estandartes e friso dourado
+	B.box(m, 8.6, 0.3, 0.1, x, 7.2, z + 1.45, "#b08a3a", M.Metal)
+	for _, s in { -3, 3 } do
+		local f = B.part(m, Vector3.new(1.4, 3, 0.1), CFrame.new(x + s, 4, z + 1.36), "#c8322b", M.Fabric)
+		f.CastShadow = false
+	end
+	B.flag(m, x, 8.8, z, 3, "#e9b949")
+end
+
+-- monta a decoração no espaço; devolve o modelo
+function Decor.build(parent: Instance, id: string, x: number, z: number): Model?
+	local fn = BUILD[id]
+	if not fn then
+		return nil
+	end
+	local m = Instance.new("Model")
+	m.Name = "Decor_" .. id
+	fn(m, x, z)
+	m.Parent = parent
+	return m
+end
+
+-- marcador de espaço vazio: placa de concreto com moldura (o jogador vê onde dá para decorar)
+function Decor.empty(parent: Instance, x: number, z: number): Model
+	local m = Instance.new("Model")
+	m.Name = "DecorVazio"
+	local p = B.box(m, 6, 0.12, 6, x, 0.4, z, "#b9b2a0", M.Concrete)
+	p.CastShadow = false
+	for _, e in { { 0, -3, 6, 0.3 }, { 0, 3, 6, 0.3 }, { -3, 0, 0.3, 6 }, { 3, 0, 0.3, 6 } } do
+		local b = B.box(m, e[3], 0.2, e[4], x + e[1], 0.4, z + e[2], "#8a8478", M.Concrete)
+		b.CastShadow = false
+	end
+	m.Parent = parent
+	return m
+end
+
+return Decor
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="29">
+          <Properties>
             <string name="Name">Figure</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — estátua 3D de um comandante (a partir do mesmo "look" dos retratos)
 -- Modelo em pé sobre um pedestal, olhando para +Z, pés em y = 0.6 (topo do pedestal).
@@ -8413,7 +8711,7 @@ return Figure
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="29">
+        <Item class="LocalScript" referent="30">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — cliente: liga câmera, base 3D, mapa, HUD, painéis, loja e tutorial.
@@ -8635,6 +8933,9 @@ end
 Hud.handlers.event = function()
 	Panels.open("event", "Evento da semana", Missions.eventPanel)
 end
+Hud.handlers.decor = function()
+	Panels.open("decor", "Decorações da base", Panels.decorPanel)
+end
 Hud.handlers.wheel = function()
 	Panels.open("wheel", "Roleta de Suprimentos", Missions.wheelPanel)
 end
@@ -8702,6 +9003,8 @@ Cam.onTap = function(part)
 		if id then
 			openObj(id)
 		end
+	elseif kind == "decor" and arg then
+		Panels.open("decor", "Decorações da base", Panels.decorPanel, tonumber(arg))
 	elseif t == "home" then
 		setView("city")
 	end
@@ -8810,7 +9113,7 @@ end)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="30">
+        <Item class="ModuleScript" referent="31">
           <Properties>
             <string name="Name">Net</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — rede do cliente: recebe o estado do servidor e pede ações.
@@ -8944,7 +9247,7 @@ return Net
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="31">
+        <Item class="ModuleScript" referent="32">
           <Properties>
             <string name="Name">Sfx</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — efeitos sonoros e música
@@ -8988,7 +9291,7 @@ local ON_ACT = {
 	claimQuest = "reward", claimDaily = "reward", claimDailyChest = "reward", claimAch = "fanfare", claimEvent = "fanfare",
 	claimMail = "reward", claimAllMail = "reward", claimGift = "reward", claimLogin = "reward", claimVipChest = "reward",
 	speedItem = "good", speedGems = "good", freeFinish = "good", heroXp = "good", starUp = "fanfare", talent = "good", equip = "build", recall = "march",
-	askHelp = "tab", joinAlliance = "fanfare", quiz = "tab", wheel = "coin", passClaim = "coin", promote = "good", passBuyLevel = "good", claimCard = "coin",
+	askHelp = "tab", joinAlliance = "fanfare", quiz = "tab", wheel = "coin", passClaim = "coin", promote = "good", decorBuy = "fanfare", decorPlace = "build", passBuyLevel = "good", claimCard = "coin",
 }
 
 local folder = Instance.new("SoundGroup")
@@ -9108,7 +9411,7 @@ return Sfx
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="32">
+        <Item class="ModuleScript" referent="33">
           <Properties>
             <string name="Name">Sky</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — ciclo de dia e noite suave (só visual, no cliente)
@@ -9226,11 +9529,11 @@ return Sky
 ]]></string>
           </Properties>
         </Item>
-        <Item class="Folder" referent="33">
+        <Item class="Folder" referent="34">
           <Properties>
             <string name="Name">UI</string>
           </Properties>
-          <Item class="ModuleScript" referent="34">
+          <Item class="ModuleScript" referent="35">
             <Properties>
               <string name="Name">Ally</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — painel da aliança de jogadores: geral, membros, ajuda, chat e ataque em grupo
@@ -9690,7 +9993,7 @@ return A
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="35">
+          <Item class="ModuleScript" referent="36">
             <Properties>
               <string name="Name">Guide</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — tutorial: seta que mostra onde tocar para cumprir cada missão inicial
@@ -9910,7 +10213,7 @@ return Guide
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="36">
+          <Item class="ModuleScript" referent="37">
             <Properties>
               <string name="Name">Hud</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — HUD: perfil, recursos, filas, missão, atalhos (Loja, Ofertas, VIP, Campanha, Login), menu e avisos
@@ -10145,6 +10448,10 @@ function H.init()
 	end)
 	wheelDot = wd
 	K.tag("side:wheel", wb)
+	local db = sideButton(side, "🏛️", "Decorar", "#5a5a4a", function()
+		fire("decor")
+	end)
+	K.tag("side:decor", db)
 	local eb, eic, etl, ed = sideButton(side, "📈", "Evento", "#2e4a6a", function()
 		fire("event")
 	end)
@@ -10571,7 +10878,7 @@ return H
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="37">
+          <Item class="ModuleScript" referent="38">
             <Properties>
               <string name="Name">Kit</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — kit de interface (cores, fontes e componentes reutilizáveis)
@@ -10952,7 +11259,7 @@ return K
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="38">
+          <Item class="ModuleScript" referent="39">
             <Properties>
               <string name="Name">Missions</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — missões (principal, diárias, conquistas), correio e ranking
@@ -11532,7 +11839,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="39">
+          <Item class="ModuleScript" referent="40">
             <Properties>
               <string name="Name">Panels</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — painéis (janela central com rolagem) de todas as telas do jogo
@@ -11549,6 +11856,7 @@ local CityBuild = require(script.Parent.Parent:WaitForChild("CityBuild"))
 local Figure = require(script.Parent.Parent:WaitForChild("Figure"))
 local B3 = require(script.Parent.Parent:WaitForChild("Build3D"))
 local Units = require(script.Parent.Parent:WaitForChild("Units"))
+local Decor = require(script.Parent.Parent:WaitForChild("Decor"))
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 
@@ -13417,6 +13725,112 @@ local function gridOf(c, cols: number, h: number, gap: number?)
 	return g
 end
 
+-- ======================================================================
+-- Decorações da base: prévia 3D girando, os 8 espaços e o catálogo
+-- ======================================================================
+local function decorPrice(d): string
+	return d.gems and ("💎 " .. U.fmt(d.gems)) or ("🪙 " .. U.fmt(d.cost.gold))
+end
+function P.decorPanel(c, s, st, spot: number?)
+	local dec = s.decor or { own = {}, spots = {} }
+	st.spot = st.spot or spot or 1
+	if not st.sel then
+		st.sel = dec.spots[tostring(st.spot)] or Data.DECOR[1].id
+	end
+	local d = Data.DECOR_BY_ID[st.sel]
+	-- onde está cada decoração
+	local where = {}
+	for k, id in dec.spots do
+		where[id] = tonumber(k)
+	end
+	local top = K.frame(c, { Size = UDim2.new(1, 0, 0, 210), BackgroundTransparency = 1 })
+	local pv = K.frame(top, { Size = UDim2.fromOffset(300, 210), BackgroundTransparency = 1 })
+	local vp = viewport3D(pv, "decor:" .. d.id, function(m)
+		Decor.build(m, d.id, 0, 0)
+		local ground = Instance.new("Part")
+		ground.Anchored = true
+		ground.Size = Vector3.new(16, 0.4, 16)
+		ground.CFrame = CFrame.new(0, -0.2, 0)
+		ground.Color = Color3.fromHex("#b9a77a")
+		ground.Material = Enum.Material.Sand
+		ground.Parent = m
+	end, Vector3.new(0, 3.2, 0), 15, false, { "#cfe3f2", "#8a9a6a" })
+	if vp then
+		vp.Size = UDim2.fromScale(1, 1)
+	end
+	local info = K.frame(top, { Position = UDim2.fromOffset(316, 0), Size = UDim2.new(1, -316, 1, 0), BackgroundTransparency = 1 })
+	K.list(info, 6)
+	K.label(info, d.icon .. " <b>" .. d.name .. "</b>", 22, { Font = K.HEAD, TextColor3 = K.C.gold })
+	K.label(info, d.desc, 14, { TextColor3 = K.C.paper })
+	K.label(info, "+" .. U.fmt(d.power) .. " de poder enquanto estiver na base", 13, { TextColor3 = K.C.khaki })
+	local owned = dec.own[d.id] == true
+	if not owned then
+		local can = d.gems and s.gems >= d.gems or (not d.gems and G.canAfford(s, d.cost))
+		local b = K.tag("btn:decor-buy", K.button(info, "Comprar · " .. decorPrice(d), d.gems and "gem" or "gold", function()
+			act("decorBuy", { id = d.id })
+		end, { Size = UDim2.fromOffset(240, 44), TextSize = 17 }))
+		if not can then
+			K.disable(b, (d.gems and "💎" or "🪙") .. " insuficientes · " .. decorPrice(d))
+		else
+			K.glow(b)
+		end
+	else
+		local here = where[d.id]
+		K.label(info, here and ("✔ Sua · no espaço " .. here) or "✔ Sua · guardada", 14, { TextColor3 = Color3.fromHex("#9be07a") })
+		local row = K.row(info, 8)
+		if here ~= st.spot then
+			K.tag("btn:decor-place", K.button(row, "Colocar no espaço " .. st.spot, "green", function()
+				act("decorPlace", { spot = st.spot, id = d.id })
+			end))
+		end
+		if here then
+			K.tag("btn:decor-store", K.button(row, "Guardar", "ghost", function()
+				act("decorPlace", { spot = here })
+			end))
+		end
+	end
+	-- espaços
+	K.h(c, "Espaços na base", 16)
+	local sg = gridOf(c, 8, 58, 6)
+	for i = 1, #Data.DECOR_SPOTS do
+		local id = dec.spots[tostring(i)]
+		local dd = id and Data.DECOR_BY_ID[id]
+		local sel = st.spot == i
+		local b = K.new("TextButton", { LayoutOrder = i, BackgroundColor3 = sel and K.C.olive3 or K.C.olive2, Text = "", AutoButtonColor = true }, sg)
+		K.corner(b, 10)
+		K.stroke(b, sel and K.C.gold or Color3.new(0, 0, 0), sel and 2 or 1, sel and 0 or 0.6)
+		K.new("TextLabel", { Size = UDim2.new(1, 0, 0, 34), Position = UDim2.fromOffset(0, 2), BackgroundTransparency = 1, Text = dd and dd.icon or "＋", TextSize = 24, TextColor3 = K.C.dim }, b)
+		K.new("TextLabel", { Size = UDim2.new(1, 0, 0, 18), Position = UDim2.new(0, 0, 1, -20), BackgroundTransparency = 1, Text = "Espaço " .. i, Font = K.BOLD, TextSize = 11, TextColor3 = sel and K.C.gold or K.C.khaki }, b)
+		K.tag("btn:decor-spot" .. i, b)
+		b.Activated:Connect(function()
+			st.spot = i
+			st.sel = id or st.sel
+			P.refresh()
+		end)
+	end
+	-- catálogo
+	K.h(c, "Catálogo", 16)
+	local cg = gridOf(c, 4, 96, 8)
+	for i, dd in Data.DECOR do
+		local sel = st.sel == dd.id
+		local own = dec.own[dd.id] == true
+		local card = K.new("TextButton", { LayoutOrder = i, BackgroundColor3 = Color3.new(1, 1, 1), Text = "", AutoButtonColor = true }, cg)
+		K.corner(card, 10)
+		K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(dd.gems and Color3.fromHex("#2f4a5e") or Color3.fromHex("#4a4a30"), Color3.fromHex("#1c2015")) }, card)
+		K.stroke(card, sel and K.C.gold or (dd.gems and K.C.gem or K.C.khaki), sel and 2.5 or 1, sel and 0 or 0.6)
+		K.new("TextLabel", { Position = UDim2.fromOffset(0, 6), Size = UDim2.new(1, 0, 0, 34), BackgroundTransparency = 1, Text = dd.icon, TextSize = 28 }, card)
+		local nm = K.new("TextLabel", { Position = UDim2.fromOffset(6, 42), Size = UDim2.new(1, -12, 0, 26), BackgroundTransparency = 1, Text = dd.name, Font = K.BOLD, TextScaled = true, TextColor3 = K.C.paper }, card)
+		K.new("UITextSizeConstraint", { MaxTextSize = 13 }, nm)
+		local tag = own and (where[dd.id] and ("✔ Espaço " .. where[dd.id]) or "✔ Guardada") or decorPrice(dd)
+		K.new("TextLabel", { Position = UDim2.new(0, 0, 1, -24), Size = UDim2.new(1, 0, 0, 20), BackgroundTransparency = 1, Text = tag, Font = K.BOLD, TextSize = 13, TextColor3 = own and Color3.fromHex("#9be07a") or (dd.gems and K.C.gem or K.C.gold) }, card)
+		K.tag("btn:decor-" .. dd.id, card)
+		card.Activated:Connect(function()
+			st.sel = dd.id
+			P.refresh()
+		end)
+	end
+end
+
 function P.profilePanel(c, s)
 	-- cabeçalho: estátua do melhor comandante, nome, poder e VIP
 	local best, bestScore = nil, -1
@@ -13537,7 +13951,7 @@ return P
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="40">
+          <Item class="ModuleScript" referent="41">
             <Properties>
               <string name="Name">Portrait</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — retratos estilizados dos comandantes, feitos só com Frames
@@ -13689,7 +14103,7 @@ return P
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="41">
+          <Item class="ModuleScript" referent="42">
             <Properties>
               <string name="Name">Shop</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Loja (Robux): Diamantes, Ofertas do QG, VIP 0–15 e Campanha do Deserto (Lawrence)
@@ -14179,7 +14593,7 @@ return S
             </Properties>
           </Item>
         </Item>
-        <Item class="ModuleScript" referent="42">
+        <Item class="ModuleScript" referent="43">
           <Properties>
             <string name="Name">Units</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — modelos 3D das tropas por tipo e nível (frente para +X, apoiados em y = 0)
@@ -14303,7 +14717,7 @@ return Units
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="43">
+        <Item class="ModuleScript" referent="44">
           <Properties>
             <string name="Name">Weather</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — clima (só visual, no cliente): céu limpo, nublado, chuva com relâmpagos ou neve.
@@ -14485,7 +14899,7 @@ return Weather
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="44">
+        <Item class="ModuleScript" referent="45">
           <Properties>
             <string name="Name">World</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — mapa-múndi 3D (Capital Central, 4 Fortes, nações rivais, recursos, inimigos e marchas)
@@ -15266,7 +15680,7 @@ return World
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="45">
+  <Item class="Workspace" referent="46">
     <Properties>
       <string name="Name">Workspace</string>
       <float name="Gravity">196.2</float>

@@ -99,6 +99,7 @@ As faixas de preço seguem as dos jogos do gênero: US$ 0,99 ≈ 80 R$, 4,99 ≈
 | Passe de Guerra | Temporada de 28 dias com nome da época (Trincheiras, Blitzkrieg, Ponte Aérea…), 30 níveis. O XP vem dos pontos das missões diárias; nível extra por 100 💎. Trilha grátis para todos e trilha premium (compra por temporada), botão "Resgatar tudo" e aviso no botão lateral 🎖️ |
 | Promoção de tropas | Na tela de treino: tropas T1/T2 sobem para T2/T3 pagando só a diferença de custo e de tempo (usa a fila do prédio; as tropas saem do exército enquanto são promovidas) |
 | Janela de recompensas | Todo resgate (baús, passe, correio, login, VIP, conquistas, cartão) abre uma janela com raios girando e os prêmios entrando um a um; ao fechar, os recursos voam para o topo |
+| Decorações da base | 8 espaços fixos na base e 8 decorações 3D (Fileira de Bandeiras, Jardim de Rosas, Chafariz da Vitória, Obelisco com chama eterna, Holofotes que varrem o céu à noite, Monumento do Tanque, Caça em Pedestal, Arco da Vitória), compradas com Ouro ou Diamantes. Cada uma dá um pouco de poder enquanto está na base; toque no espaço para trocar ou guardar |
 | Clima | Céu limpo, nublado, chuva com relâmpagos ou neve, igual para todos e trocando a cada 20 min (chances 55/20/17/8%). Partículas presas à câmera, nuvens do Roblox e correção de cor com transição suave; pode ser desligado no Perfil |
 | Tropas em marcha na base | Quando um treino termina, uma coluna com os modelos 3D da tropa (soldados, canhões ou tanques do nível treinado) sai do prédio, segue pelas avenidas e entra na pista de treino |
 | Economia | Construção, treino, hospital, pesquisa, acelerações, ajuda de aliança, itens, missões diárias, conquistas, login diário, correio e capítulos de história |
@@ -157,7 +158,7 @@ Com o [Luau](https://github.com/luau-lang/luau/releases) instalado:
 
 ```bash
 cd roblox
-luau tests/run.luau          # 453 testes da lógica do jogo
+luau tests/run.luau          # 474 testes da lógica do jogo
 tests/smoke/run.sh           # interface: abre todos os painéis e clica em todos os botões num Roblox simulado
 ```
 

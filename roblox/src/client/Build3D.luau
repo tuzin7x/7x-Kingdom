@@ -77,6 +77,12 @@ function B.lit(p: BasePart)
 		paint(p, true, p.Color)
 	end
 end
+-- peça que só aparece à noite (fachos de holofote), com a transparência dada
+local nightOnly: { [BasePart]: number } = setmetatable({}, { __mode = "k" }) :: any
+function B.nightOnly(p: BasePart, transp: number)
+	nightOnly[p] = transp
+	p.Transparency = B.night and transp or 1
+end
 function B.setNight(on: boolean)
 	if on == B.night then
 		return
@@ -85,6 +91,15 @@ function B.setNight(on: boolean)
 	for p, day in lit do
 		if p.Parent then
 			paint(p, on, day)
+		else
+			lit[p] = nil
+		end
+	end
+	for p, t in nightOnly do
+		if p.Parent then
+			p.Transparency = on and t or 1
+		else
+			nightOnly[p] = nil
 		end
 	end
 end

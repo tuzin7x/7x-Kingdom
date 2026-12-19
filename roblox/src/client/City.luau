@@ -11,6 +11,7 @@ local Scene = require(script.Parent:WaitForChild("CityScene"))
 local Anim = require(script.Parent:WaitForChild("Anim"))
 local Figure = require(script.Parent:WaitForChild("Figure"))
 local Units = require(script.Parent:WaitForChild("Units"))
+local Decor = require(script.Parent:WaitForChild("Decor"))
 
 local City = {}
 local C = 8 -- studs por célula da grade
@@ -336,8 +337,39 @@ local function updateStatue(s)
 	statue.model = m
 end
 
+-- decorações nos 8 espaços fixos (refaz só o espaço que mudou)
+local decorFolder = Instance.new("Folder")
+decorFolder.Name = "Decoracoes"
+decorFolder.Parent = root
+local decorViews: { [number]: { id: string, m: Model? } } = {}
+local function updateDecor(s)
+	local spots = s.decor and s.decor.spots or {}
+	for i, p in Data.DECOR_SPOTS do
+		local id = spots[tostring(i)] or ""
+		local v = decorViews[i]
+		if not v or v.id ~= id then
+			if v and v.m then
+				v.m:Destroy()
+			end
+			local m = id ~= "" and Decor.build(decorFolder, id, p[1], p[2]) or Decor.empty(decorFolder, p[1], p[2])
+			if m then
+				m:SetAttribute("Tap", "decor:" .. i)
+				if v then
+					City.levelFx(Vector3.new(p[1], 0, p[2]), false)
+				end
+			end
+			decorViews[i] = { id = id, m = m }
+		end
+	end
+end
+function City.decorPos(i: number): Vector3?
+	local p = Data.DECOR_SPOTS[i]
+	return p and Vector3.new(p[1], 0, p[2]) or nil
+end
+
 function City.update(s)
 	updateStatue(s)
+	updateDecor(s)
 	local castle = G.castle(s)
 	for _, sl in Data.SLOTS do
 		local v = views[sl.id]
