@@ -380,9 +380,18 @@ local KIND = {}
 -- modelo do Blender (quando já foi enviado ao Roblox): centro da base em p, cabendo em "largura" studs.
 -- Devolve true se colocou; senão quem chamou monta as peças por código.
 local blenderTop = 0 -- altura (acima do chão) do último modelo colocado
-local function blender(m: Instance, nome: string, p: Vector3, largura: number, rot: number?): boolean
+-- telhado: pinta as peças desse material (ex.: "ardosia") na cor do dono
+local function blender(m: Instance, nome: string, p: Vector3, largura: number, rot: number?, telhado: string?, cor: string?): boolean
 	local mdl = Models3D.place(nome, CFrame.new(p.X, B.lift, p.Z) * CFrame.Angles(0, rot or 0, 0), largura)
 	if mdl then
+		if telhado and cor then
+			local fim = "_" .. telhado
+			for _, d in mdl:GetDescendants() do
+				if d:IsA("BasePart") and string.sub(d.Name, -#fim) == fim then
+					d.Color = Color3.fromHex(cor)
+				end
+			end
+		end
 		mdl.Parent = m
 		local ok, ext = pcall(function()
 			return mdl:GetExtentsSize()
@@ -586,7 +595,7 @@ KIND.ai = function(m, p, o)
 	-- nações rivais: castelo na cor da nação, crescendo com o nível
 	local lv = math.clamp(o.lvl or 4, 1, 25)
 	local sz = WT * (2.2 + lv / 25 * 1.2)
-	if blender(m, "mapa_ai", p, sz) then
+	if blender(m, "mapa_ai", p, sz, 0, "telha", o.color or "#c0392b") then
 		ownerMarks(m, p, sz, o.color or "#c0392b", 5)
 		return
 	end
@@ -860,7 +869,7 @@ KIND.fort = function(m, p, o)
 	local size = o.capital and WT * 7 or WT * 4.4
 	local col = o.owner == "you" and "#e9b949" or "#c0392b"
 	-- modelo do Blender: forte ou capital, com bandeirolas na cor do dono nas torres
-	if blender(m, o.capital and "mapa_capital" or "mapa_fort", p, size) then
+	if blender(m, o.capital and "mapa_capital" or "mapa_fort", p, size, 0, "ardosia", col) then
 		ownerMarks(m, p, size, col, o.capital and 8 or 6)
 		if o.capital then
 			capitalRegalia(m, p, size)
