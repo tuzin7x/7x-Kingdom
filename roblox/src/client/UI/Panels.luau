@@ -1332,6 +1332,9 @@ function P.campaignPanel(c, s, st)
 					local ok, res = Net.act("campaign", { path = pi, stage = si, hero = st.hero })
 					if ok and res then
 						st.result = res
+						if res.tl then
+							P.replay({ tl = res.tl, win = res.win, me = st.hero, foe = name, foeHero = res.foeHero })
+						end
 					end
 					P.refresh()
 				end, { TextSize = 13, Size = UDim2.new(0, 0, 0, 32) })

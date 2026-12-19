@@ -1977,8 +1977,9 @@ function G.campaignFight(s, pathIdx: number, stage: number, heroId: string)
 	end
 	s.camp.energy -= Data.CAMP_COST
 	local enemy, g = Data.campEnemy(pathIdx, stage)
-	local r = G.battle({ troops = G.campArmy(s, hd), hero = hd, mods = battleMods(s) }, { troops = enemy, hero = { id = pick(Data.HEROES).id, lvl = g * 2, stars = math.floor(g / 8), talents = {}, gear = {} }, mods = { def = g * 0.01 } })
-	local out = { win = r.win, rounds = r.rounds, log = r.log, rewards = {} }
+	local foeId = pick(Data.HEROES).id
+	local r = G.battle({ troops = G.campArmy(s, hd), hero = hd, mods = battleMods(s) }, { troops = enemy, hero = { id = foeId, lvl = g * 2, stars = math.floor(g / 8), talents = {}, gear = {} }, mods = { def = g * 0.01 } })
+	local out = { win = r.win, rounds = r.rounds, log = r.log, rewards = {}, tl = r.tl, foeHero = foeId }
 	s.stats.camp += 1
 	if r.win then
 		local first = stage > prog
@@ -2001,10 +2002,10 @@ function G.campaignFight(s, pathIdx: number, stage: number, heroId: string)
 		out.rewards = rew
 		out.xp = math.floor(80 * g ^ 1.3)
 		G.addXp(s, hd, out.xp)
-		emit(s, "Campanha: vitória em " .. path.stages[stage] .. "!", "good", "win")
+		emit(s, "Campanha: vitória em " .. path.stages[stage] .. "!", "good") -- o replay mostra o resultado
 	else
 		G.addXp(s, hd, 20 * g)
-		emit(s, "Campanha: derrota em " .. path.stages[stage] .. ". Melhore o comandante e tente de novo.", "bad", "lose")
+		emit(s, "Campanha: derrota em " .. path.stages[stage] .. ". Melhore o comandante e tente de novo.", "bad")
 	end
 	return out, nil
 end
