@@ -642,6 +642,14 @@ do
 	ok(act(s, "quiz", { pick = wrong }) == nil and s.res.gold == g0 and s.quiz.last.ok == false, "erro não dá ouro")
 end
 
+-- composição do exército para o replay 3D
+do
+	local m = G.armyMix({ inf1 = 100, inf2 = 50, tnk3 = 10, art1 = 0 })
+	ok(m.inf == 150 and m.tnk == 10 and m.art == 0 and m.t == 3, "mistura por tipo e maior nível")
+	local r = G.battle({ troops = { inf1 = 500, tnk1 = 100 }, mods = {} }, { troops = G.monsterTroops(3), mods = {} })
+	ok(r.mix and r.mix[1].inf == 500 and r.mix[1].tnk == 100 and r.mix[2].inf > 0, "batalha devolve a mistura dos dois lados")
+end
+
 -- Roleta de Suprimentos
 do
 	local total = 0

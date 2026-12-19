@@ -294,7 +294,7 @@ local screens = {
 	{ "itens", function() Panels.open("items", "Itens", Panels.itemsPanel) end },
 	{ "batalha", function()
 		local r = G.battle({ troops = { inf1 = 2000, tnk1 = 500 }, hero = s.heroes[1], mods = {} }, { troops = G.monsterTroops(9), mods = {} })
-		Panels.replay({ tl = r.tl, win = r.win, me = s.heroes[1].id, foe = "Comboio de Suprimentos Nv 9" })
+		Panels.replay({ tl = r.tl, mix = r.mix, win = r.win, me = s.heroes[1].id, foe = "Comboio de Suprimentos Nv 9" })
 		frames(7)
 	end },
 	{ "predio_qg", function() Panels.open("slot", "QG", Panels.slotPanel, "hq") end },

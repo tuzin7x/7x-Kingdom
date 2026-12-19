@@ -1082,8 +1082,8 @@ end
 
 -- replay animado: barras dos dois exércitos caindo rodada a rodada
 -- campo de batalha 3D do replay (ViewportFrame): comandantes frente a frente, tropas, tiros e explosões
-local UNITS = 20
-local function battlefield(parent: Instance, meId: string?, foeId: string?)
+local UNITS = 12
+local function battlefield(parent: Instance, meId: string?, foeId: string?, mixes: { any }?)
 	local vpf = K.new("ViewportFrame", { Name = "Campo3D", Position = UDim2.fromOffset(0, 40), Size = UDim2.new(1, 0, 1, -150), BackgroundColor3 = Color3.new(1, 1, 1), Ambient = Color3.fromHex("#8c8c8c"), LightColor = Color3.fromHex("#fff1d6"), LightDirection = Vector3.new(-0.6, -1, -0.5), ZIndex = 71 }, parent) :: ViewportFrame
 	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#7d93a8"), Color3.fromHex("#2a2f22")) }, vpf)
 	local wm = K.new("WorldModel", {}, vpf)
@@ -1128,22 +1128,41 @@ local function battlefield(parent: Instance, meId: string?, foeId: string?)
 		else
 			B3.flag(wm, hx, 0, 1, 6, col)
 		end
-		-- tropas em formação: 3 tanques na frente, soldados atrás
-		for u = 1, UNITS do
-			local m = Instance.new("Model")
-			local row, colI = (u - 1) % 4, (u - 1) // 4
-			local x = (-12 - colI * 3.4) * dir
-			local z = -7 + row * 4.2 + (colI % 2) * 1.2
-			if u <= 4 then
-				B3.tank(m, CFrame.new(x, 0, z) * CFrame.Angles(0, dir == 1 and 0 or math.pi, 0), col, 0.75)
-			else
-				for k = 0, 1 do
-					B3.soldier(m, CFrame.new(x + k * 0.9 * dir, 0, z + k * 1.1) * CFrame.Angles(0, dir * math.pi / 2, 0), col)
-				end
-			end
-			m.Parent = wm
-			table.insert(sd.units, m)
+		-- tropas em formação com os modelos reais (tipo e nível): tanques na frente, infantaria no meio, artilharia atrás.
+		-- as unidades são proporcionais à mistura do exército; as baixas somem de trás para a frente
+		local mix = (mixes and mixes[si]) or { inf = 5, art = 3, tnk = 2, t = 1 }
+		local tot = math.max(1, (mix.inf or 0) + (mix.art or 0) + (mix.tnk or 0))
+		local nT = math.floor(UNITS * (mix.tnk or 0) / tot + 0.5)
+		local nA = math.floor(UNITS * (mix.art or 0) / tot + 0.5)
+		if (mix.tnk or 0) > 0 then
+			nT = math.max(nT, 1)
 		end
+		if (mix.art or 0) > 0 then
+			nA = math.max(nA, 1)
+		end
+		nA = math.min(nA, UNITS - nT)
+		local order = {}
+		for _ = 1, nT do
+			table.insert(order, "tnk")
+		end
+		for _ = 1, UNITS - nT - nA do
+			table.insert(order, "inf")
+		end
+		for _ = 1, nA do
+			table.insert(order, "art")
+		end
+		local tier = math.clamp(mix.t or 1, 1, 3)
+		for u, ty in order do
+			local row, colI = (u - 1) % 4, (u - 1) // 4
+			local x = (-12 - colI * 5.2) * dir
+			local z = -7.8 + row * 5.2 + (colI % 2) * 1.3
+			local okU, m = pcall(Units.build, wm, ty, tier)
+			if okU and m then
+				m:PivotTo(CFrame.new(x, 0, z) * CFrame.Angles(0, dir == 1 and 0 or math.pi, 0))
+				table.insert(sd.units, m)
+			end
+		end
+		sd.alive = #sd.units
 		sides[si] = sd
 	end
 	local fxParts = {}
@@ -1262,7 +1281,7 @@ function P.replay(r)
 	local roundL = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8), Size = UDim2.fromOffset(300, 36), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 28, TextColor3 = K.C.khaki, Text = "Preparando…", ZIndex = 72 }, ov)
 	K.new("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 2, Transparency = 0.3 }, roundL)
 	-- campo de batalha 3D: os dois comandantes e suas tropas, que somem conforme as baixas
-	local field = battlefield(ov, r.me, r.foeHero)
+	local field = battlefield(ov, r.me, r.foeHero, r.mix and (r.swap and { r.mix[2], r.mix[1] } or r.mix) or nil)
 	local function side(xs: number, name: string, color: Color3, mirror: boolean)
 		local f = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(xs, 0, 1, -36), Size = UDim2.fromOffset(280, 72), BackgroundTransparency = 1, ZIndex = 71 }, ov)
 		K.new("TextLabel", { Position = UDim2.fromOffset(0, 0), Size = UDim2.new(1, 0, 0, 24), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 17, TextColor3 = K.C.paper, Text = name, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 72 }, f)
@@ -1750,7 +1769,7 @@ function P.campaignPanel(c, s, st)
 						if ok and res then
 							st.result = res
 							if res.tl then
-								P.replay({ tl = res.tl, win = res.win, me = st.hero, foe = name, foeHero = res.foeHero })
+								P.replay({ tl = res.tl, mix = res.mix, win = res.win, me = st.hero, foe = name, foeHero = res.foeHero })
 							end
 						end
 						P.refresh()

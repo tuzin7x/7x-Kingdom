@@ -78,7 +78,7 @@ As faixas de preço seguem as dos jogos do gênero: US$ 0,99 ≈ 80 R$, 4,99 ≈
 | Interface animada | Tela de carregamento com dicas, janelas com degradê que abrem com salto, botões afundam ao toque, números dos recursos contam e piscam, avisos deslizam, faixas grandes de Vitória, Derrota, QG, VIP e Forte |
 | Tropas em 3D | 9 modelos (3 tipos × 3 níveis): soldados com fuzil, fuzileiros e forças especiais de boina; canhão de campanha, obuseiro e caminhão lança-foguetes; tanque leve rebitado, médio e pesado de cano longo. Aparecem no Exército e no Treino |
 | Recrutamento | Revelação animada do comandante (raios na cor da raridade, estrelas, "NOVO!"), com as chances de cada raridade visíveis na tela |
-| Replay de batalha | Toda batalha (mapa, PvP, Fortes, defesa da base e Campanha) pode ser assistida rodada a rodada num campo de batalha 3D: os comandantes frente a frente, tanques e soldados que somem com as baixas, clarões, explosões, habilidade do comandante e o derrotado caindo no fim |
+| Replay de batalha | Toda batalha (mapa, PvP, Fortes, defesa da base e Campanha) pode ser assistida rodada a rodada num campo de batalha 3D: os comandantes frente a frente e os exércitos de verdade (proporção de infantaria, artilharia e blindados e o nível das tropas de cada lado) que somem com as baixas, clarões, explosões, habilidade do comandante e o derrotado caindo no fim |
 | Prévia 3D dos edifícios | Ao tocar num edifício, o modelo 3D gira na janela, com o estágio visual atual (1 a 5) |
 | Ofertas | Cartões com os itens em ícones, selo "% de valor" e botão de preço brilhando; pacotes de Diamantes com fita de DOBRO; a próxima oferta do QG aparece como cartão bloqueado |
 | Telas | Aliança com brasões (escudo colorido pela sigla, prévia ao digitar), Evento e Diárias com trilha de baús, tarefas e conquistas em cartões com ícone, Perfil com a estátua do comandante principal, folha de serviço e interruptores, Relatórios com selo de vitória ou derrota, Correio com envelopes e rankings com pódio |
@@ -150,7 +150,7 @@ Com o [Luau](https://github.com/luau-lang/luau/releases) instalado:
 
 ```bash
 cd roblox
-luau tests/run.luau          # 306 testes da lógica do jogo
+luau tests/run.luau          # 308 testes da lógica do jogo
 tests/smoke/run.sh           # interface: abre todos os painéis e clica em todos os botões num Roblox simulado
 ```
 
