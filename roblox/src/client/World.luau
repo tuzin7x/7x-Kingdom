@@ -379,13 +379,27 @@ local M = Enum.Material
 local KIND = {}
 -- modelo do Blender (quando já foi enviado ao Roblox): centro da base em p, cabendo em "largura" studs.
 -- Devolve true se colocou; senão quem chamou monta as peças por código.
+local blenderTop = 0 -- altura (acima do chão) do último modelo colocado
 local function blender(m: Instance, nome: string, p: Vector3, largura: number, rot: number?): boolean
 	local mdl = Models3D.place(nome, CFrame.new(p.X, B.lift, p.Z) * CFrame.Angles(0, rot or 0, 0), largura)
 	if mdl then
 		mdl.Parent = m
+		local ok, ext = pcall(function()
+			return mdl:GetExtentsSize()
+		end)
+		blenderTop = ok and ext.Y or largura * 0.4
 		return true
 	end
 	return false
+end
+-- cor do dono em volta de um modelo do Blender: faixa no chão rente à muralha e bandeira no alto do centro
+local function ownerMarks(m: Instance, p: Vector3, size: number, col: string, flagH: number)
+	local h = size * 0.53
+	for _, e in { { 0, h, size * 1.06, 0.7 }, { 0, -h, size * 1.06, 0.7 }, { h, 0, 0.7, size * 1.06 }, { -h, 0, 0.7, size * 1.06 } } do
+		local f = B.box(m, e[3], 0.25, e[4], p.X + e[1], 0.05, p.Z + e[2], col, M.SmoothPlastic)
+		f.CastShadow = false
+	end
+	B.flag(m, p.X, blenderTop * 0.7, p.Z, blenderTop * 0.3 + flagH, col)
 end
 World.blender = blender
 KIND.node = function(m, p, o)
@@ -570,9 +584,7 @@ KIND.ai = function(m, p, o)
 	local lv = math.clamp(o.lvl or 4, 1, 25)
 	local sz = WT * (2.2 + lv / 25 * 1.2)
 	if blender(m, "mapa_ai", p, sz) then
-		for _, c in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
-			Art.pennant(m, p.X + c[1] * sz * 0.42, p.Z + c[2] * sz * 0.42, 9 + lv * 0.2, o.color or "#c0392b")
-		end
+		ownerMarks(m, p, sz, o.color or "#c0392b", 5)
 		return
 	end
 	Art.castle(m, p, math.clamp((o.lvl or 4) * 2, 5, 25), o.color or "#c0392b", false)
@@ -846,17 +858,11 @@ KIND.fort = function(m, p, o)
 	local col = o.owner == "you" and "#e9b949" or "#c0392b"
 	-- modelo do Blender: forte ou capital, com bandeirolas na cor do dono nas torres
 	if blender(m, o.capital and "mapa_capital" or "mapa_fort", p, size) then
-		local k = size * 0.46
-		for _, c in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
-			Art.pennant(m, p.X + c[1] * k, p.Z + c[2] * k, o.capital and 16 or 13, col)
-		end
+		ownerMarks(m, p, size, col, o.capital and 8 or 6)
 		if o.capital then
-			B.flag(m, p.X, 30, p.Z, 10, col)
 			capitalRegalia(m, p, size)
 			capitalFame(m, p, size)
 			capitalMonument(m, p, size)
-		else
-			B.flag(m, p.X, 18, p.Z, 7, col)
 		end
 		return
 	end
