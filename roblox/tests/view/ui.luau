@@ -251,6 +251,11 @@ local screens = {
 			end
 		end
 	end },
+	{ "atividades", function()
+		s.b.hq.lvl = math.max(s.b.hq.lvl, 6)
+		push()
+		Panels.open("hub", "Atividades", Panels.hubPanel)
+	end },
 	{ "operacoes", function()
 		s.b.hq.lvl = math.max(s.b.hq.lvl, 6)
 		local offers = G.opsOffers(s)

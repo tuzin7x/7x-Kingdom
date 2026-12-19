@@ -1726,6 +1726,34 @@ function P.opsPanel(c, s, st)
 	K.label(c, string.format("Chance = %s / %s / %s pela dificuldade + %s por raridade + %s por estrela + %s por nível (entre %s e %s). Na falha, a equipe volta com um quarto do ouro.", pct(Data.OPS_BASE[1]), pct(Data.OPS_BASE[2]), pct(Data.OPS_BASE[3]), pct(Data.OPS_RAR), pct(Data.OPS_STAR), pct(Data.OPS_LVL), pct(Data.OPS_MIN), pct(Data.OPS_MAX)), 12, { TextColor3 = K.C.dim })
 end
 
+-- Central de Atividades: todos os sistemas da base num lugar, com status e bolinha
+function P.hubPanel(c, s)
+	K.label(c, "Tudo o que a sua base oferece, num lugar só. A bolinha vermelha mostra onde há algo para fazer.", 14, { TextColor3 = K.C.khaki })
+	local grid = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
+	K.new("UIGridLayout", { CellSize = UDim2.new(0.2, -7, 0, 150), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }, grid)
+	for i, a in G.activities(s) do
+		local cell = K.new("TextButton", { BackgroundColor3 = a.open and Color3.fromHex("#2a3222") or Color3.fromHex("#1e2218"), Text = "", AutoButtonColor = a.open, LayoutOrder = i }, grid)
+		K.corner(cell, 12)
+		K.stroke(cell, a.ready and K.C.gold or K.C.khaki, a.ready and 2.5 or 1.2, a.open and 0 or 0.6)
+		K.tag("btn:hub-" .. a.id, cell)
+		K.new("TextLabel", { Position = UDim2.new(0, 0, 0, 10), Size = UDim2.new(1, 0, 0, 52), BackgroundTransparency = 1, Text = a.ic, TextSize = 44, TextTransparency = a.open and 0 or 0.55 }, cell)
+		K.new("TextLabel", { Position = UDim2.new(0, 6, 0, 66), Size = UDim2.new(1, -12, 0, 40), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 15, TextWrapped = true, TextColor3 = a.open and K.C.paper or K.C.dim, Text = a.name }, cell)
+		K.new("TextLabel", { Position = UDim2.new(0, 6, 0, 108), Size = UDim2.new(1, -12, 0, 34), BackgroundTransparency = 1, Font = K.BODY, TextSize = 12, TextWrapped = true, TextColor3 = a.open and (a.ready and K.C.gold or K.C.khaki) or K.C.dim, Text = a.open and a.text or ("🔒 Libera no QG " .. a.hq) }, cell)
+		if a.ready then
+			local dot = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -10, 0, 10), Size = UDim2.fromOffset(16, 16), BackgroundColor3 = K.C.red, ZIndex = 3 }, cell)
+			K.round(dot)
+			K.stroke(dot, K.C.paper, 1.5, 0)
+		end
+		if a.open then
+			cell.Activated:Connect(function()
+				if P.hooks.go then
+					P.hooks.go(a.id)
+				end
+			end)
+		end
+	end
+end
+
 -- Bem-vindo de volta: resumo do que ficou pronto enquanto o jogador estava fora
 function P.welcomePanel(c, s, st)
 	local away = s.away and s.away.sec or 0

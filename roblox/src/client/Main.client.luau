@@ -286,6 +286,9 @@ Panels.hooks.focusMascot = function()
 		end)
 	end
 end
+Hud.handlers.hub = function()
+	Panels.open("hub", "Atividades", Panels.hubPanel)
+end
 Hud.handlers.ops = function()
 	Panels.open("ops", "Operações Especiais", Panels.opsPanel)
 end

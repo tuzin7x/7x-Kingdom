@@ -5255,5 +5255,7 @@ local Ops = if script then require(script.Parent.Ops) else require("./Ops")
 Ops(G)
 local Visit = if script then require(script.Parent.Visit) else require("./Visit")
 Visit(G)
+local Hub = if script then require(script.Parent.Hub) else require("./Hub")
+Hub(G)
 
 return G

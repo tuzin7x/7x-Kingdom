@@ -1613,6 +1613,25 @@ do
 	G.applyInbox(st, me._out[1])
 	ok(st.stats.salutes == 1 and st._ev[1] and string.find(st._ev[1].msg, "Visitante") ~= nil, "dono recebe a continência")
 end
+-- Central de Atividades
+do
+	local st = G.newState("Central", 55)
+	G.tick(st)
+	local list = G.activities(st)
+	ok(#list >= 10, "lista com os sistemas da base")
+	local locked = 0
+	for _, a in list do
+		if not a.open then
+			locked += 1
+			ok(not a.ready, a.id .. " fechado não pede atenção")
+		end
+		ok(type(a.text) == "string" and a.text ~= "", a.id .. " tem status")
+	end
+	ok(locked >= 5, "no começo quase tudo está fechado")
+	st.b.hq.lvl = 6
+	local n = G.activitiesReady(st)
+	ok(n >= 2, "no QG 6 há coisas para fazer (" .. n .. ")")
+end
 -- Telégrafo Morse
 do
 	local realNow = G.now

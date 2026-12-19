@@ -24,7 +24,7 @@ local eventIcon, eventTime, eventDot
 local wheelDot
 local passDot
 local arenaDot
-local bossDot
+local hubDot: GuiObject? = nil
 local xmasBtn, xmasDot
 local natFlag, natFlagB
 local toastsFrame, alertFrame, alertText, worldHud, coordsLabel
@@ -115,12 +115,6 @@ local sideDots: { Frame } = {}
 local histBtn: GuiObject? = nil
 local histIcon: TextLabel? = nil
 local histDot: Frame? = nil
-local vilBtn: GuiObject? = nil
-local petBtn: GuiObject? = nil
-local opsBtn: GuiObject? = nil
-local opsDot: GuiObject? = nil
-local petDot: GuiObject? = nil
-local vilDot: Frame? = nil
 local sideToggleDot: Frame? = nil
 -- atalho lateral: ícone redondo com degradê e rótulo contornado embaixo (leve sobre a cidade)
 local function sideButton(parent: Instance, icon: string, text: string, color: string?, onClick: () -> ())
@@ -261,41 +255,17 @@ function H.init()
 	end)
 	wheelDot = wd
 	K.tag("side:wheel", wb)
-	local db = sideButton(side, "🏛️", "Decorar", "#5a5a4a", function()
-		fire("decor")
+	-- Central de Atividades: Trem, Ponte Aérea, Mascotes, Vilarejos, Desfile, Operações, Porto, Espaço, Museu e Decorações
+	local hb2, _, _, hd2 = sideButton(side, "🧭", "Atividades", "#5a4a2a", function()
+		fire("hub")
 	end)
-	K.tag("side:decor", db)
+	hubDot = hd2
+	K.tag("side:hub", hb2)
 	local eb, eic, etl, ed = sideButton(side, "📈", "Evento", "#2e4a6a", function()
 		fire("event")
 	end)
 	eventIcon, eventTime, eventDot = eic, etl, ed
 	K.tag("side:event", eb)
-	local bb, _, _, bd = sideButton(side, "🚂", "Trem", "#7a3a22", function()
-		fire("boss")
-	end)
-	bossDot = bd
-	K.tag("side:boss", bb)
-	-- vilarejos do mapa-múndi (a partir do QG 4)
-	local vb, _, _, vd = sideButton(side, "🏘️", "Vilas", "#4a6a3a", function()
-		fire("villages")
-	end)
-	vilBtn, vilDot = vb, vd
-	vb.Visible = false
-	K.tag("side:villages", vb)
-	-- Mascotes de Guerra (a partir do QG 3)
-	local pb2, _, _, pd2 = sideButton(side, "🐕", "Mascotes", "#6a5a3a", function()
-		fire("mascots")
-	end)
-	petBtn, petDot = pb2, pd2
-	pb2.Visible = false
-	K.tag("side:mascots", pb2)
-	-- Operações Especiais (a partir do QG 4)
-	local ob2, _, _, od2 = sideButton(side, "🚁", "Operações", "#3a4a5a", function()
-		fire("ops")
-	end)
-	opsBtn, opsDot = ob2, od2
-	ob2.Visible = false
-	K.tag("side:ops", ob2)
 	-- evento de fim de ano (só aparece de 15/12 a 6/1)
 	local xb, _, _, xd = sideButton(side, "🎄", "Natal", "#2f6a34", function()
 		fire("xmas")
@@ -815,21 +785,11 @@ function H.update(s)
 		arenaDot.Visible = G.castle(s) >= 3 and (ar.pending ~= nil or today or ar.tickets > 0 or ar.week ~= G.arenaWeek())
 	end
 	mailDot.Visible = G.mailUnread(s) > 0
-	bossDot.Visible = s.boss ~= nil and G.castle(s) >= Data.BOSS_HQ and G.bossHitsLeft(s) > 0
+	if hubDot then
+		hubDot.Visible = G.activitiesReady(s) > 0
+	end
 	xmasBtn.Visible = G.xmasOn()
 	xmasDot.Visible = G.xmasReady(s) > 0
-	if vilBtn and vilDot and s.vil then
-		vilBtn.Visible = G.castle(s) >= Data.VIL_HQ
-		vilDot.Visible = G.villageTributeReady(s) or (not s.vil.trip and G.villageCount(s) < #G.villageList(s) and (s.res.oil or 0) >= G.villageCost(s) and G.villageCount(s) == 0)
-	end
-	if petBtn and petDot and s.masc then
-		petBtn.Visible = G.castle(s) >= Data.MASCOT_HQ
-		petDot.Visible = G.mascotReady(s) > 0
-	end
-	if opsBtn and opsDot and s.ops then
-		opsBtn.Visible = G.castle(s) >= Data.OPS_HQ
-		opsDot.Visible = G.opsReady(s) > 0
-	end
 	local hday = G.histToday()
 	if histBtn and histIcon and histDot then
 		histBtn.Visible = hday ~= nil
