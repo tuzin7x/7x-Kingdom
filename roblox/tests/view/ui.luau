@@ -822,6 +822,18 @@ local screens = {
 	{ "monumento_etapa", function()
 		require(scripts["Client/UI/Monument"]).unveil(Hud.root, 3)
 	end },
+	{ "bonus_guerra", function()
+		s.b.hq.lvl = math.max(s.b.hq.lvl, 9)
+		s.bought.fund_war = 1
+		s.fund = { ["1"] = true }
+		push()
+		Panels.open("shop", "Loja", require(scripts["Client/UI/Shop"]).shopPanel, "pass")
+		for _, d in Hud.root:GetDescendants() do
+			if rawget(d, "_c") == "ScrollingFrame" and d.Parent and d.Parent.Name == "Sheet" then
+				d.CanvasPosition = Vector2.new(0, 100)
+			end
+		end
+	end },
 	{ "natal", function()
 		Panels.open("xmas", "Trégua de Natal", Panels.xmasPanel)
 	end },

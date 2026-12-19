@@ -5316,5 +5316,7 @@ local Forge = if script then require(script.Parent.Forge) else require("./Forge"
 Forge(G)
 local Monument = if script then require(script.Parent.Monument) else require("./Monument")
 Monument(G)
+local Fund = if script then require(script.Parent.Fund) else require("./Fund")
+Fund(G)
 
 return G

@@ -119,6 +119,8 @@ end
 
 -- ---------- Cartão Mensal e Passe de Guerra ----------
 add({ key = "card_month", kind = "card", robux = 400, name = "Cartão Mensal de Suprimentos" })
+-- Bônus de Guerra: compra única; os Diamantes saem nos marcos do QG (Data.FUND_STEPS, ação fundClaim)
+add({ key = "fund_war", kind = "fund", robux = 800, name = "Bônus de Guerra", give = {} })
 add({ key = "pass_war", kind = "pass", robux = 800, name = "Passe de Guerra · Premium" })
 
 function P.idFor(key: string): number

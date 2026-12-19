@@ -2842,6 +2842,36 @@ do
 	ok(jsonSafe(G.saveCopy(ms), "s"), "estado do monumento grava no DataStore")
 end
 
+-- Bônus de Guerra (fundo de crescimento)
+do
+	local bs = G.newState("Poupador", 7801)
+	G.tick(bs)
+	ok(not G.fundOwned(bs) and G.fundReady(bs) == 0, "sem compra, nada a resgatar")
+	ok(act(bs, "fundClaim", { i = 1 }) ~= nil, "sem compra não resgata")
+	bs.b.hq.lvl = 9
+	ok(G.canBuy(bs, Data.FUND_KEY) == nil, "Bônus à venda")
+	local okb = G.grantProduct(bs, Data.FUND_KEY, "rcpt-fund-1")
+	ok(okb and G.fundOwned(bs) and G.canBuy(bs, Data.FUND_KEY) ~= nil, "compra entregue uma vez só")
+	ok(G.fundReady(bs) == 3, "marcos já passados ficam prontos (QG 5, 7 e 9)")
+	local gems0 = bs.gems
+	ok(act(bs, "fundClaim", { i = 1 }) == nil and bs.gems == gems0 + Data.FUND_STEPS[1].gems, "resgata o primeiro marco")
+	ok(act(bs, "fundClaim", { i = 1 }) ~= nil and act(bs, "fundClaim", { i = 4 }) ~= nil and act(bs, "fundClaim", { i = 99 }) ~= nil, "repetido, QG baixo ou inexistente recusa")
+	gems0 = bs.gems
+	local e, res = act(bs, "fundClaimAll")
+	ok(e == nil and res.rew.gems == Data.FUND_STEPS[2].gems + Data.FUND_STEPS[3].gems and bs.gems == gems0 + res.rew.gems, "resgatar tudo junta os marcos prontos")
+	ok(act(bs, "fundClaimAll") ~= nil and G.fundReady(bs) == 0, "nada mais até o próximo marco")
+	bs.b.hq.lvl = 25
+	ok(G.fundReady(bs) == #Data.FUND_STEPS - 3, "QG alto libera o resto")
+	ok(bs.fund["1"] and jsonSafe(G.saveCopy(bs), "s"), "marcos guardados por chave de texto")
+	local hub
+	for _, h in G.activities(bs) do
+		if h.id == "fund" then
+			hub = h
+		end
+	end
+	ok(hub and hub.ready, "Bônus na Central de Atividades")
+end
+
 -- Telégrafo Morse
 do
 	local realNow = G.now

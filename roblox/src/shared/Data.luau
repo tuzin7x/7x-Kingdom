@@ -1782,4 +1782,21 @@ D.MONU_STAGES = {
 	{ n = 6000, name = "Chama Eterna", ic = "🔥", rew = { gems = 400, items = { sp480 = 1, token = 2 } } },
 }
 
+-- Bônus de Guerra (fundo de crescimento): compra única; cada marco do QG libera Diamantes para resgatar.
+-- O nome vem dos títulos que os governos venderam à população para pagar a guerra
+D.FUND_KEY = "fund_war"
+D.FUND_STEPS = {
+	{ hq = 5, gems = 600 },
+	{ hq = 7, gems = 700 },
+	{ hq = 9, gems = 800 },
+	{ hq = 11, gems = 1000 },
+	{ hq = 13, gems = 1000 },
+	{ hq = 15, gems = 1200 },
+	{ hq = 17, gems = 1300 },
+	{ hq = 19, gems = 1500 },
+	{ hq = 21, gems = 1800 },
+	{ hq = 23, gems = 2100 },
+	{ hq = 25, gems = 3000 },
+}
+
 return D

@@ -155,6 +155,7 @@ function S.shopPanel(c, s, st, tab: string?)
 		S.lawrenceBlock(c, s)
 	elseif st.tab == "pass" then
 		S.cardBlock(c, s)
+		S.fundBlock(c, s)
 		S.passPanel(c, s, st)
 	end
 end
@@ -206,6 +207,78 @@ function S.cardBlock(c, s)
 		K.disable(bb, "🔒 renova com " .. Data.CARD_RENEW_DAYS .. " dias ou menos")
 	elseif left <= 0 then
 		K.glow(bb)
+	end
+end
+
+-- ---------- Bônus de Guerra (fundo de crescimento) ----------
+function S.fundBlock(c, s)
+	local p = Products.byKey[Data.FUND_KEY]
+	local owned = G.fundOwned(s)
+	local card = K.frame(c, { Size = UDim2.new(1, 0, 0, 196), BackgroundColor3 = Color3.new(1, 1, 1) })
+	K.corner(card, 12)
+	K.new("UIGradient", { Rotation = 0, Color = ColorSequence.new(Color3.fromHex("#5a4420"), Color3.fromHex("#2a2418")) }, card)
+	K.stroke(card, K.C.gold, 1.5, 0.3)
+	-- o título de guerra desenhado: papel com borda verde, selo e valor
+	local art = K.new("Frame", { Position = UDim2.fromOffset(14, 18), Size = UDim2.fromOffset(120, 78), BackgroundColor3 = Color3.fromHex("#efe6c8"), Rotation = 5 }, card)
+	K.corner(art, 4)
+	K.stroke(art, Color3.fromHex("#2f6b45"), 3, 0)
+	K.new("TextLabel", { Position = UDim2.fromOffset(6, 4), Size = UDim2.new(1, -12, 0, 16), BackgroundTransparency = 1, Text = "BÔNUS DE GUERRA", Font = K.HEAD, TextSize = 13, TextColor3 = Color3.fromHex("#2f6b45") }, art)
+	K.new("TextLabel", { Position = UDim2.fromOffset(6, 22), Size = UDim2.new(1, -12, 0, 30), BackgroundTransparency = 1, Text = "💎 " .. U.fmt(G.fundTotal()), Font = K.HEAD, TextSize = 22, TextColor3 = Color3.fromHex("#3a2a10") }, art)
+	local seal = K.new("TextLabel", { Position = UDim2.fromOffset(84, 48), Size = UDim2.fromOffset(26, 26), BackgroundColor3 = Color3.fromHex("#b52a2a"), Text = "★", Font = K.HEAD, TextSize = 16, TextColor3 = Color3.fromHex("#ffe08a") }, art)
+	K.round(seal)
+	local info = K.frame(card, { Position = UDim2.fromOffset(150, 10), Size = UDim2.new(1, -366, 0, 92), BackgroundTransparency = 1 })
+	K.list(info, 2)
+	K.label(info, "<b>Bônus de Guerra</b>", 19, { Font = K.HEAD, TextColor3 = K.C.gold })
+	K.label(info, string.format("Compra única: <b>%s 💎</b> no total, liberados em %d marcos do QG (do QG %d ao QG %d). Quem compra cedo resgata os marcos que já passou.", U.fmt(G.fundTotal()), #Data.FUND_STEPS, Data.FUND_STEPS[1].hq, Data.FUND_STEPS[#Data.FUND_STEPS].hq), 13, { TextColor3 = K.C.paper })
+	K.label(info, owned and "✅ Comprado: resgate cada marco quando o QG chegar nele" or ("+" .. Products.vipPoints(p.robux) .. " pontos VIP"), 13, { TextColor3 = owned and Color3.fromHex("#9be07a") or K.C.gold })
+	local col = K.frame(card, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 14), Size = UDim2.fromOffset(186, 90), BackgroundTransparency = 1 })
+	K.list(col, 6, false, Enum.HorizontalAlignment.Right)
+	if owned then
+		local n = G.fundReady(s)
+		local cb = K.button(col, n > 0 and ("Resgatar " .. n .. " marco(s)") or "Tudo resgatado ✔", n > 0 and "green" or "ghost", function()
+			Panels.act("fundClaimAll", {})
+		end, { Size = UDim2.fromOffset(186, 40) })
+		K.tag("btn:fund-claim", cb)
+		if n > 0 then
+			K.glow(cb)
+		else
+			K.disable(cb)
+		end
+	else
+		local bb = K.button(col, price(p), "gem", function()
+			Net.buy(p.key)
+			task.wait(0.3)
+			Panels.refresh()
+		end, { Size = UDim2.fromOffset(186, 40) })
+		K.tag("btn:fund-buy", bb)
+		K.glow(bb)
+	end
+	-- trilha dos marcos
+	local lane = K.frame(card, { Position = UDim2.fromOffset(14, 116), Size = UDim2.new(1, -28, 0, 70), BackgroundTransparency = 1 })
+	local NS = #Data.FUND_STEPS
+	local hq = G.castle(s)
+	local g = type(s.fund) == "table" and s.fund or {}
+	local track = K.new("Frame", { Position = UDim2.fromOffset(0, 18), Size = UDim2.new(1, 0, 0, 6), BackgroundColor3 = Color3.fromHex("#14180f") }, lane)
+	K.corner(track, 3)
+	local reached = 0
+	for i, st in Data.FUND_STEPS do
+		if hq >= st.hq then
+			reached = i
+		end
+	end
+	K.new("Frame", { Size = UDim2.fromScale(reached > 0 and (reached - 0.5) / NS or 0, 1), BackgroundColor3 = K.C.gold }, track)
+	for i, st in Data.FUND_STEPS do
+		local x = (i - 0.5) / NS
+		local done = g[tostring(i)]
+		local can = owned and not done and hq >= st.hq
+		local dot = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(x, 0, 0, 21), Size = UDim2.fromOffset(30, 30), BackgroundColor3 = done and Color3.fromHex("#3a4a2a") or (hq >= st.hq and Color3.fromHex("#e9b949") or Color3.fromHex("#3a3f33")), Font = K.HEAD, TextSize = 13, TextColor3 = K.C.ink, Text = done and "✔" or tostring(st.hq) }, lane)
+		K.round(dot)
+		K.stroke(dot, K.C.gold, 1.5, can and 0 or 0.6)
+		if can then
+			K.pop(dot, 0.1, 0.4)
+		end
+		K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(x, 0, 0, 40), Size = UDim2.fromOffset(70, 14), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 11, TextColor3 = hq >= st.hq and K.C.gold or K.C.dim, Text = "QG " .. st.hq }, lane)
+		K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(x, 0, 0, 54), Size = UDim2.fromOffset(70, 14), BackgroundTransparency = 1, Font = K.BODY, TextSize = 11, TextColor3 = K.C.khaki, Text = U.fmt(st.gems) .. " 💎" }, lane)
 	end
 end
 

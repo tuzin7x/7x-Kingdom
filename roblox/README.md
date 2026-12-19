@@ -53,6 +53,7 @@ Crie no Creator Hub (**Engajamento → Emblemas**) um emblema para cada chave ab
 | `vip_1` … `vip_15` | 80 a 10.000 | Oferta de cada nível VIP (precisa ter o VIP correspondente) |
 | `card_month` | 400 | **Cartão Mensal de Suprimentos**: 300 💎 na hora e, por 30 dias, 100 💎 + 1 aceleração de 15 min por dia (3.300 💎 no total). Renova quando faltam 3 dias ou menos, somando os dias |
 | `pass_war` | 800 | **Passe de Guerra · Premium**: libera a trilha premium da temporada (2.600 💎, 13 Ordens de Convocação, Diários de Campanha, acelerações de 8 h) |
+| `fund_war` | 800 | **Bônus de Guerra** (fundo de crescimento): compra única, 15.000 💎 liberados em 11 marcos do QG (QG 5 ao 25); quem compra tarde resgata os marcos que já passou |
 | `law_1` … `law_7` | 80, 400, 800, 1.700, 2.000, 3.200, 4.000 | "Campanha do Deserto": libera e evolui o comandante exclusivo **T. E. Lawrence** |
 
 As faixas de preço seguem as dos jogos do gênero: US$ 0,99 ≈ 80 R$, 4,99 ≈ 400, 9,99 ≈ 800, 19,99 ≈ 1.700, 49,99 ≈ 4.500 e 99,99 ≈ 10.000.
@@ -214,6 +215,7 @@ src/shared/Treasure.luau      Caça ao Tesouro: mapas, sorteio do esconderijo, e
 src/shared/NationWar.luau     Guerra das Nações: pontos de guerra, baús da semana e prêmio pela colocação
 src/shared/Forge.luau         Forja de Campanha: Sucata, desmontar peças sobrando e forjar a peça escolhida
 src/shared/Monument.luau      Monumento da Vitória: doações, etapas da semana e baús das etapas
+src/shared/Fund.luau          Bônus de Guerra: marcos do QG e resgate dos Diamantes do fundo
 src/shared/AllyGift.luau      Presentes da Aliança (compra de um membro → caixa para todos)
 src/shared/Herald.luau        avisos do Estado-Maior para o Chat do Reino (lendário, QG 10/15/20/25, Corrida Espacial, Forte tomado)
 src/shared/Mines.luau         Sapadores: campo minado conferido no servidor (as minas ficam em s._mines, fora do que vai ao cliente)
@@ -261,7 +263,7 @@ Com o [Luau](https://github.com/luau-lang/luau/releases) instalado:
 
 ```bash
 cd roblox
-luau tests/run.luau          # 1287 testes da lógica do jogo
+luau tests/run.luau          # 1301 testes da lógica do jogo
 tests/smoke/run.sh           # interface: abre todos os painéis e clica em todos os botões num Roblox simulado
 ```
 

@@ -460,6 +460,10 @@ end
 Hud.handlers.monu = function()
 	MonumentUI.open()
 end
+-- Bônus de Guerra (na Loja, aba do Passe)
+Hud.handlers.fund = function()
+	openShop("pass")
+end
 Panels.hooks.focusTile = function(x: number, y: number)
 	Panels.close()
 	if view ~= "world" then
