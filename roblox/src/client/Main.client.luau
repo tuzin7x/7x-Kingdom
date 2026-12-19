@@ -354,6 +354,11 @@ Hud.handlers.boss = function()
 	end
 	Hud.toast("O trem do dia ainda está chegando…", "info")
 end
+Hud.handlers.miniTap = function(x: number, y: number)
+	local p = World.tilePos(x, y)
+	Cam.focus(p)
+	World.ping(p)
+end
 Hud.handlers.focusHome = function()
 	if Net.s then
 		local h = Net.s.world.home
@@ -473,6 +478,7 @@ Net.on(function(s, events)
 	end
 	City.update(s)
 	World.update(s)
+	Hud.minimap(s)
 	Hud.update(s)
 	if Panels.isOpen() then
 		Panels.refresh()
@@ -634,6 +640,7 @@ RunService.Heartbeat:Connect(function(dt)
 	if view == "world" then
 		local f = Cam.getFocus() - Cam.WORLD_ORIGIN
 		Hud.setCoords(math.floor(f.X / 10), math.floor(f.Z / 10))
+		Hud.miniFocus(f.X / 10 - 0.5, f.Z / 10 - 0.5)
 	end
 end)
 

@@ -28,6 +28,12 @@ local bossDot
 local xmasBtn, xmasDot
 local natFlag, natFlagB
 local toastsFrame, alertFrame, alertText, worldHud, coordsLabel
+local miniFrame: TextButton? = nil
+local MINI = 128 -- lado do minimapa (px)
+local miniSeed: number? = nil
+local miniDots: Frame? = nil
+local miniView: Frame? = nil
+local miniKey = ""
 local avatarId = ""
 
 local function fire(name: string, ...)
@@ -348,6 +354,21 @@ function H.init()
 	end)
 	K.button(worldHud, "★ Território", "ghost", function()
 		fire("profile")
+	end)
+
+	-- minimapa do mapa-múndi (toque para ir até o lugar)
+	miniFrame = K.new("TextButton", { Name = "Minimapa", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -54), Size = UDim2.fromOffset(MINI, MINI), BackgroundColor3 = K.C.ink, Text = "", AutoButtonColor = false, Visible = false, ClipsDescendants = true }, root)
+	K.corner(miniFrame, 8)
+	K.stroke(miniFrame, K.C.gold, 2, 0.2)
+	K.tag("hud:minimap", miniFrame)
+	miniFrame.InputBegan:Connect(function(io: InputObject)
+		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then
+			local rel = Vector2.new(io.Position.X, io.Position.Y) - miniFrame.AbsolutePosition
+			local n = Data.MAP
+			local x = math.clamp(math.floor(rel.X / MINI * n), 0, n - 1)
+			local y = math.clamp(math.floor(rel.Y / MINI * n), 0, n - 1)
+			fire("miniTap", x, y)
+		end
 	end)
 
 	-- alerta de ataque
@@ -814,6 +835,91 @@ function H.setView(v: string)
 	navViewText.Text = v == "world" and "Base" or "Mapa"
 	navViewIcon.Text = v == "world" and "🏰" or "🗺️"
 	worldHud.Visible = v == "world"
+	if miniFrame then
+		miniFrame.Visible = v == "world"
+	end
+end
+-- minimapa: terreno em blocos de 4×4 casas e pontos para base, Fortes, vilarejos, chefão e outras nações
+local TERR_COL = { [0] = "#8fae5a", [1] = "#4a7a3a", [2] = "#a8956a", [3] = "#3f6f8f", [4] = "#8a877c" }
+function H.minimap(s)
+	if not miniFrame or not s.world or not s.world.objs then
+		return
+	end
+	local n = Data.MAP
+	if miniSeed ~= s.world.seed then
+		miniSeed = s.world.seed
+		for _, c in miniFrame:GetChildren() do
+			if c:IsA("Frame") then
+				c:Destroy()
+			end
+		end
+		local grid = G.terrain(s.world.seed)
+		local B = 4
+		local cell = MINI / (n / B)
+		for by = 0, n / B - 1 do
+			for bx = 0, n / B - 1 do
+				local cnt = {}
+				for y = by * B, by * B + B - 1 do
+					for x = bx * B, bx * B + B - 1 do
+						local t = grid[y] and grid[y][x] and grid[y][x].t or 3
+						cnt[t] = (cnt[t] or 0) + 1
+					end
+				end
+				local best, bn = 0, -1
+				for t, c in cnt do
+					if c > bn then
+						best, bn = t, c
+					end
+				end
+				K.new("Frame", { Position = UDim2.fromOffset(bx * cell, by * cell), Size = UDim2.fromOffset(math.ceil(cell), math.ceil(cell)), BorderSizePixel = 0, BackgroundColor3 = Color3.fromHex(TERR_COL[best]) }, miniFrame)
+			end
+		end
+		miniDots = K.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 2 }, miniFrame)
+		miniView = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(22, 14), BackgroundTransparency = 1, ZIndex = 4 }, miniFrame)
+		K.stroke(miniView, Color3.new(1, 1, 1), 1.5, 0)
+		miniKey = ""
+	end
+	-- pontos (refaz só quando algo muda)
+	local key = s.world.home.x .. ":" .. s.world.home.y .. "|" .. #s.world.objs .. "|" .. tostring(s.worldVer or 0)
+	if s.vil then
+		key ..= "|" .. G.villageCount(s)
+	end
+	if key == miniKey or not miniDots then
+		return
+	end
+	miniKey = key
+	for _, c in miniDots:GetChildren() do
+		c:Destroy()
+	end
+	local function dot(x: number, y: number, col: string, size: number, z: number?)
+		local d = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset((x + 0.5) / n * MINI, (y + 0.5) / n * MINI), Size = UDim2.fromOffset(size, size), BackgroundColor3 = Color3.fromHex(col), BorderSizePixel = 0, ZIndex = z or 2 }, miniDots)
+		K.round(d)
+		return d
+	end
+	for _, o in s.world.objs do
+		if o.k == "fort" then
+			local d = dot(o.x, o.y, o.owner == "you" and "#e9b949" or (o.ally and o.ally == s.alliance and "#9cc8ff" or "#c8322b"), o.capital and 9 or 7, 3)
+			K.stroke(d, Color3.new(0, 0, 0), 1, 0.3)
+		elseif o.k == "boss" then
+			dot(o.x, o.y, "#ff9a6a", 7, 3)
+		elseif o.k == "ai" or o.k == "pl" then
+			local ally = o.k == "pl" and o.tag ~= "" and o.tag == (s.alliance or "")
+			dot(o.x, o.y, ally and "#9cc8ff" or "#ffb3a7", 4)
+		end
+	end
+	if s.vil then
+		for _, v in G.villageList(s) do
+			dot(v.x, v.y, G.villageFreed(s, v.id) and "#e9b949" or "#f3ecd6", 4)
+		end
+	end
+	local h = dot(s.world.home.x, s.world.home.y, "#e9b949", 10, 3)
+	K.stroke(h, Color3.new(1, 1, 1), 2, 0)
+end
+-- retângulo branco = onde a câmera está olhando
+function H.miniFocus(x: number, y: number)
+	if miniView then
+		miniView.Position = UDim2.fromOffset((x + 0.5) / Data.MAP * MINI, (y + 0.5) / Data.MAP * MINI)
+	end
 end
 function H.setCoords(x: number, y: number)
 	if coordsLabel then
