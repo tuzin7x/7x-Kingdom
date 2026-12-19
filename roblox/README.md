@@ -93,7 +93,7 @@ As faixas de preço seguem as dos jogos do gênero: US$ 0,99 ≈ 80 R$, 4,99 ≈
 | Tecnologia da Aliança | Aba 🔬 no painel da aliança: 7 tecnologias (produção, construção, treino, ataque, defesa, coleta, marcha) com 10 níveis que valem para todos os membros. Cada membro faz até 20 doações por dia (recursos conforme o QG), com crítico mostrado no painel (2% ×5, 10% ×2); ranking de doadores, aviso no chat quando uma tecnologia sobe e **Loja de Honra** (a Honra vem das doações) |
 | Eventos semanais | 5 eventos em rodízio (Esforço de Guerra, Mobilização Geral, Caçada no Front, Corrida Logística, Semana dos Comandantes). Troca toda segunda 00:00 UTC. Pontos por atividade, 5 baús por faixa e prêmios por posição no ranking do reino, entregues pelo correio |
 | Campanha | 4 caminhos (Trincheiras, Blindado, Artilharia, Logística) com 8 fases cada; energia de 60; o primeiro clear de cada fase dá uma peça do conjunto do caminho. Tocar numa fase abre o Relatório de Inteligência com a história real dela (data, lugar e o que aconteceu, das trincheiras do Somme à queda do Muro de Berlim), o tamanho do inimigo e a liderança do seu comandante, antes de atacar |
-| Comandantes | 25 líderes históricos + Lawrence (novos: Joffre, Brusilov, Bradley, Rokossovsky, Slim, Ridgway e Marshall) (exclusivo VIP), cada um com retrato e estátua 3D (quepe, bigode, óculos, medalhas, uniforme da época) que gira na ficha e na revelação, com XP, estrelas, 3 árvores de talento (Ataque, Defesa, Logística) e 4 espaços de equipamento com bônus de conjunto (2 e 4 peças) |
+| Comandantes | 25 líderes históricos + Lawrence (novos: Joffre, Brusilov, Bradley, Rokossovsky, Slim, Ridgway e Marshall) (exclusivo VIP), cada um com retrato e estátua 3D (quepe, bigode, óculos, medalhas, uniforme da época) que gira na ficha e na revelação, com XP, estrelas, 3 árvores de talento (Ataque, Defesa, Logística) e 4 espaços de equipamento com bônus de conjunto (2 e 4 peças). Cada ficha traz 3 fatos históricos com data, escritos de forma neutra |
 | Combate | Simulação por rodadas no servidor, com vantagem de tipo, bônus do comandante, habilidade a cada 3 rodadas e recuo abaixo de 30% |
 | Nações rivais | 6 IAs que crescem e atacam a partir do QG 4, com aviso de 30 s |
 | Academia Militar | Quiz histórico diário: 5 perguntas por dia (as mesmas para todos) entre 48 sobre a 1ª Guerra, a 2ª Guerra e a Guerra Fria, com explicação depois de cada resposta. Ouro por acerto e bônus por acertar todas; conta como missão diária |
@@ -181,7 +181,7 @@ Com o [Luau](https://github.com/luau-lang/luau/releases) instalado:
 
 ```bash
 cd roblox
-luau tests/run.luau          # 742 testes da lógica do jogo
+luau tests/run.luau          # 743 testes da lógica do jogo
 tests/smoke/run.sh           # interface: abre todos os painéis e clica em todos os botões num Roblox simulado
 ```
 

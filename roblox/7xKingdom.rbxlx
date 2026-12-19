@@ -356,6 +356,35 @@ D.HERO_BY_ID = {}
 for _, h in D.HEROES do
 	D.HERO_BY_ID[h.id] = h
 end
+-- três fatos de cada comandante (mostrados na ficha; neutros e com data)
+D.HERO_FACTS = {
+	pershing = { "Comandou a Força Expedicionária Americana na França em 1917 e 1918.", "Insistiu em manter o exército americano como força independente, sem dividi-lo entre britânicos e franceses.", "Recebeu em 1919 o posto de General dos Exércitos, criado especialmente para ele." },
+	haig = { "Comandou a Força Expedicionária Britânica na França de dezembro de 1915 até o fim da guerra.", "Liderou as ofensivas do Somme (1916) e de Passchendaele (1917), de perdas enormes.", "Em 1918 comandou os britânicos na Ofensiva dos Cem Dias, que levou ao armistício." },
+	montgomery = { "Venceu a Segunda Batalha de El Alamein, no Egito, entre outubro e novembro de 1942.", "Comandou as forças terrestres aliadas no desembarque da Normandia, em 1944.", "Recebeu a rendição das forças alemãs do noroeste da Europa em Lüneburg, em 4 de maio de 1945." },
+	konev = { "Comandou a 1ª Frente Ucraniana, cujas tropas libertaram Auschwitz em janeiro de 1945.", "Suas tropas participaram da tomada de Berlim e chegaram a Praga em maio de 1945.", "Foi o primeiro comandante das forças do Pacto de Varsóvia, de 1955 a 1960." },
+	joffre = { "Era o comandante-chefe do exército francês no início da Primeira Guerra.", "Organizou o contra-ataque na Primeira Batalha do Marne, em setembro de 1914, que deteve o avanço alemão sobre Paris.", "Foi promovido a marechal da França em dezembro de 1916." },
+	brusilov = { "Foi general do Exército Imperial Russo.", "A Ofensiva Brusilov, de junho de 1916, rompeu as linhas austro-húngaras numa frente muito larga.", "Depois da revolução, passou a servir ao Exército Vermelho como conselheiro." },
+	bradley = { "Comandou o 12º Grupo de Exércitos na Europa, a maior força americana já reunida sob um só comandante de campo.", "Foi o primeiro presidente do Estado-Maior Conjunto dos Estados Unidos, em 1949.", "Ficou conhecido como o 'general dos soldados' pelo jeito simples." },
+	mascarenhas = { "Comandou a Força Expedicionária Brasileira na Itália em 1944 e 1945.", "Sob seu comando a FEB tomou Monte Castelo, Castelnuovo e Montese.", "Em abril de 1945 a FEB recebeu em Fornovo a rendição da 148ª Divisão de Infantaria alemã." },
+	patton = { "Comandou o Sétimo Exército na Sicília e o Terceiro Exército na França em 1944 e 1945.", "Em dezembro de 1944 virou seu exército para o norte e ajudou a romper o cerco de Bastogne.", "Morreu em dezembro de 1945, depois de um acidente de carro na Alemanha." },
+	degaulle = { "Em 18 de junho de 1940, pela rádio BBC em Londres, chamou os franceses a continuar lutando.", "Liderou a França Livre e entrou em Paris libertada em agosto de 1944.", "Fundou a Quinta República e foi presidente da França de 1959 a 1969." },
+	foch = { "Em 1918 foi nomeado comandante supremo das forças aliadas na Frente Ocidental.", "Coordenou as ofensivas que levaram à vitória aliada no fim da Primeira Guerra.", "O armistício de 11 de novembro de 1918 foi assinado no seu vagão de trem, em Compiègne." },
+	rokossovsky = { "Foi preso nos expurgos de 1937 e solto em 1940.", "Comandou a Frente do Don, que recebeu a rendição do marechal Paulus em Stalingrado, em 1943.", "Comandou a Parada da Vitória em Moscou, em 24 de junho de 1945, passada em revista por Zhukov." },
+	slim = { "Comandou o 14º Exército britânico na Birmânia, apelidado de 'Exército Esquecido'.", "Venceu as batalhas de Imphal e Kohima, em 1944.", "Foi governador-geral da Austrália de 1953 a 1960." },
+	zhukov = { "Venceu os japoneses em Khalkhin Gol, na Mongólia, em 1939.", "Coordenou a defesa de Moscou e as operações em Stalingrado.", "Recebeu a rendição alemã em Berlim, em maio de 1945." },
+	eisenhower = { "Foi o comandante supremo aliado no Dia D, em 6 de junho de 1944.", "Antes, dirigiu os desembarques no Norte da África (1942) e na Itália (1943).", "Foi presidente dos Estados Unidos de 1953 a 1961." },
+	roosevelt = { "É o único presidente americano eleito quatro vezes.", "Criou em 1941 o programa Lend-Lease, que mandou armas e suprimentos aos Aliados.", "Morreu em 12 de abril de 1945, semanas antes do fim da guerra na Europa." },
+	ataturk = { "Defendeu a península de Galípoli contra o desembarque aliado em 1915.", "Liderou a Guerra de Independência Turca, de 1919 a 1923.", "Fundou a República da Turquia e foi seu primeiro presidente, a partir de 1923." },
+	macarthur = { "Deixou as Filipinas em 1942 prometendo 'Eu voltarei' e voltou em outubro de 1944.", "Recebeu a rendição do Japão a bordo do USS Missouri, em 2 de setembro de 1945.", "Comandou as forças da ONU na Coreia e fez o desembarque de Incheon, em 1950." },
+	giap = { "Era professor de história antes de se tornar comandante militar.", "Venceu os franceses na Batalha de Dien Bien Phu, em 1954.", "Comandou o exército do Vietnã do Norte na guerra contra os Estados Unidos." },
+	ridgway = { "Comandou a 82ª Divisão Aerotransportada, que saltou na Sicília e na Normandia.", "No fim de 1950 assumiu o 8º Exército na Coreia e deteve a ofensiva chinesa.", "Sucedeu MacArthur no comando das forças da ONU na Coreia, em 1951." },
+	marshall = { "Foi chefe do Estado-Maior do Exército dos Estados Unidos durante toda a Segunda Guerra.", "Como secretário de Estado, criou o Plano Marshall para reconstruir a Europa.", "Recebeu o Prêmio Nobel da Paz em 1953." },
+	stalin = { "Governou a União Soviética do fim dos anos 1920 até morrer, em 1953.", "A industrialização forçada, a coletivização e os expurgos do seu governo custaram milhões de vidas.", "Participou das conferências de Teerã, Ialta e Potsdam com os líderes aliados." },
+	churchill = { "Foi primeiro-ministro britânico de 1940 a 1945 e de 1951 a 1955.", "Seus discursos no rádio sustentaram o moral britânico durante a Blitz.", "Recebeu o Prêmio Nobel de Literatura em 1953." },
+	kennedy = { "Na Segunda Guerra, comandou a lancha torpedeira PT-109 no Pacífico.", "Enfrentou a Crise dos Mísseis de Cuba, em outubro de 1962.", "Foi assassinado em Dallas, em 22 de novembro de 1963." },
+	khrushchev = { "Sucedeu Stalin e, em 1956, denunciou os crimes dele num discurso secreto.", "Era o líder soviético durante a Crise dos Mísseis de Cuba, em 1962.", "Foi afastado do poder em 1964." },
+	lawrence = { "Oficial britânico que lutou ao lado da Revolta Árabe contra o Império Otomano, de 1916 a 1918.", "Participou da tomada de Aqaba, em 1917.", "Contou essa campanha no livro 'Os Sete Pilares da Sabedoria'." },
+}
 function D.heroById(id: string)
 	return D.HERO_BY_ID[id]
 end
@@ -17535,6 +17564,14 @@ function P.heroPanel(c, s, st, id: string)
 	K.label(info, h.from, 13, { TextColor3 = K.C.khaki })
 	K.label(info, "Habilidade: <b>" .. h.skill.name .. "</b> (×" .. h.skill.mult .. " a cada 3 rodadas)", 13)
 	K.label(c, h.bio, 14, { TextColor3 = K.C.khaki })
+	local facts = Data.HERO_FACTS[id]
+	if facts then
+		local fc = K.card(c, Color3.fromHex("#efe5c8"))
+		K.label(fc, "📜  FATOS HISTÓRICOS", 12, { Font = K.BOLD, TextColor3 = Color3.fromHex("#8a1f1f") })
+		for _, f in facts do
+			K.label(fc, "•  " .. f, 14, { Font = Enum.Font.Merriweather, TextColor3 = Color3.fromHex("#2a2418") })
+		end
+	end
 	if not hd then
 		if h.vipOnly then
 			K.label(c, "Comandante exclusivo: liberado pelas ofertas da Campanha do Deserto (VIP).", 15, { TextColor3 = K.C.gold })

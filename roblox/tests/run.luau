@@ -1174,6 +1174,18 @@ do
 	ok(math.abs(G.spaceBonus(st, "prod") - 0.05) < 1e-9, "bônus somados")
 	ok(st.stats.space == #Data.SPACE, "conquista conta os lançamentos")
 end
+-- fatos de cada comandante
+do
+	local all = true
+	for _, h in Data.HEROES do
+		local f = Data.HERO_FACTS[h.id]
+		if not f or #f ~= 3 then
+			all = false
+			print("  sem fatos: " .. h.id)
+		end
+	end
+	ok(all, "todo comandante tem 3 fatos históricos")
+end
 -- Datas Históricas
 do
 	local realNow = G.now

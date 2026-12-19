@@ -773,6 +773,14 @@ function P.heroPanel(c, s, st, id: string)
 	K.label(info, h.from, 13, { TextColor3 = K.C.khaki })
 	K.label(info, "Habilidade: <b>" .. h.skill.name .. "</b> (×" .. h.skill.mult .. " a cada 3 rodadas)", 13)
 	K.label(c, h.bio, 14, { TextColor3 = K.C.khaki })
+	local facts = Data.HERO_FACTS[id]
+	if facts then
+		local fc = K.card(c, Color3.fromHex("#efe5c8"))
+		K.label(fc, "📜  FATOS HISTÓRICOS", 12, { Font = K.BOLD, TextColor3 = Color3.fromHex("#8a1f1f") })
+		for _, f in facts do
+			K.label(fc, "•  " .. f, 14, { Font = Enum.Font.Merriweather, TextColor3 = Color3.fromHex("#2a2418") })
+		end
+	end
 	if not hd then
 		if h.vipOnly then
 			K.label(c, "Comandante exclusivo: liberado pelas ofertas da Campanha do Deserto (VIP).", 15, { TextColor3 = K.C.gold })
