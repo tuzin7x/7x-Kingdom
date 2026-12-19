@@ -576,6 +576,20 @@ local screens = {
 		push()
 		Panels.open("airdrop", "Ponte Aérea", Panels.airdropPanel, 4)
 	end },
+	{ "codigo", function()
+		s.b.hq.lvl = 6
+		Panels.open("quests", "Missões", require(scripts["Client/UI/Missions"]).questsPanel, "cipher")
+		Panels.cur.st.rot = 4
+		Panels.refresh()
+	end },
+	{ "codigo_certo", function()
+		s.b.hq.lvl = 6
+		local G = require(scripts["Shared/Game"])
+		local _, sh = G.cipherOf(G.dayNum())
+		Panels.open("quests", "Missões", require(scripts["Client/UI/Missions"]).questsPanel, "cipher")
+		Panels.cur.st.rot = (26 - sh) % 26
+		Panels.refresh()
+	end },
 	{ "desfile", function()
 		Panels.open("parade", "Desfile Militar", Panels.paradePanel)
 	end },

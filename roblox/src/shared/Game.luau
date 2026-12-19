@@ -175,6 +175,7 @@ function G.migrate(s)
 	s.parade = s.parade or { day = -1, untilT = 0, n = 0 }
 	s.xmas = s.xmas or { day = -1, n = 0 }
 	s.space = s.space or { stage = 0 }
+	s.cipher = s.cipher or { day = -1, n = 0 }
 	s.airdrop = s.airdrop or { last = G.now(), seq = 0, n = 0, list = {} }
 	s.wheel = s.wheel or { day = -1, free = false, paid = 0 }
 	s.pass = s.pass or { season = -1, xp = 0, prem = false, free = {}, paid = {} }
@@ -4059,6 +4060,43 @@ A.spaceLaunch = function(s)
 	return nil, { rew = { gems = nx.gems } }
 end
 
+-- ---------- Sala de Criptografia ----------
+-- mensagem e deslocamento do dia (iguais para todos os jogadores)
+function G.cipherOf(day: number)
+	local n = #Data.CIPHERS
+	local c = Data.CIPHERS[(day * 3) % n + 1]
+	local shift = 1 + (day * 7 + 3) % 25
+	return c, shift
+end
+-- cifra de César: cada letra anda k casas no alfabeto
+function G.caesar(text: string, k: number): string
+	return (string.gsub(text, "%u", function(ch)
+		return string.char((string.byte(ch) - 65 + k) % 26 + 65)
+	end))
+end
+function G.cipherReady(s): number
+	return (s.cipher.day ~= G.dayNum() and G.castle(s) >= 2) and 1 or 0
+end
+A.cipherSolve = function(s, a)
+	local d = G.dayNum()
+	if s.cipher.day == d then
+		return "Você já decifrou a mensagem de hoje"
+	end
+	if not isInt(a and a.shift, 0, 25) then
+		return "Posição do rotor inválida"
+	end
+	local _, shift = G.cipherOf(d)
+	-- o jogador gira o rotor de volta: a posição certa desfaz o deslocamento
+	if (a.shift + shift) % 26 ~= 0 then
+		return "A mensagem ainda não faz sentido. Gire mais o rotor."
+	end
+	s.cipher.day = d
+	s.cipher.n += 1
+	s.stats.ciphers = (s.stats.ciphers or 0) + 1
+	local rew = { gems = Data.CIPHER_GEMS, gold = Data.CIPHER_GOLD * G.castle(s) }
+	G.give(s, rew)
+	return nil, { rew = rew }
+end
 -- apagar o incêndio da base (grátis: basta tocar no fogo)
 A.extinguish = function(s)
 	if not G.burning(s) then

@@ -976,6 +976,7 @@ D.ACHIEVEMENTS = {
 	{ id = "league", name = "Elite da Arena", text = "Chegue à liga %s", stat = "league", tiers = { 2, 3, 4, 5, 6 }, gems = { 30, 60, 120, 250, 500 } },
 	{ id = "bossDmg", name = "Descarrilador", text = "Cause %s de dano no Trem Blindado", stat = "bossDmg", tiers = { 10000, 100000, 1000000, 10000000 }, gems = { 30, 80, 200, 500 } },
 	{ id = "parades", name = "Mestre de Cerimônias", text = "Desfiles militares feitos: %s", stat = "parades", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
+	{ id = "ciphers", name = "Criptoanalista", text = "Mensagens decifradas: %s", stat = "ciphers", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
 	{ id = "airdrops", name = "Ponte Aérea", text = "Caixas de suprimentos abertas: %s", stat = "airdrops", tiers = { 5, 30, 100, 500 }, gems = { 20, 50, 120, 300 } },
 	{ id = "space", name = "Rumo às Estrelas", text = "Lançamentos espaciais feitos: %s", stat = "space", tiers = { 1, 3, 5, 7 }, gems = { 30, 80, 150, 300 } },
 	{ id = "research", name = "Ciência de Guerra", text = "Some %d níveis de pesquisa", stat = "research", tiers = { 5, 20, 50, 100 }, gems = { 20, 50, 100, 200 } },
@@ -1099,6 +1100,24 @@ D.SPACE = {
 		x = "Em 17 de julho de 1975, uma nave americana Apollo e uma soviética Soyuz se acoplaram em órbita. Os tripulantes trocaram apertos de mão e presentes: foi a primeira missão conjunta das duas potências." },
 }
 D.SPACE_KEY_NAME = { atk = "ataque", def = "defesa", hp = "vida das tropas", march = "velocidade de marcha", gather = "coleta", train = "velocidade de treino", build = "velocidade de construção", prod = "produção" }
+
+-- ---------- Sala de Criptografia (mensagem cifrada do dia) ----------
+D.CIPHER_GEMS = 25
+D.CIPHER_GOLD = 150 -- × nível do QG
+D.CIPHER_TEXT = "Na Segunda Guerra, os alemães cifravam suas ordens com a máquina Enigma, que trocava cada letra por outra usando rotores que giravam a cada tecla. Em Bletchley Park, na Inglaterra, matemáticos como Alan Turing construíram máquinas, as Bombes, para descobrir a posição dos rotores a cada dia. A cifra daqui é mais simples, de um rotor só: gire até a mensagem fazer sentido."
+-- mensagens reais da época (sem acentos, como num telegrama)
+D.CIPHERS = {
+	{ msg = "TORA TORA TORA", y = "1941", src = "Sinal japonês de que o ataque a Pearl Harbor pegou os americanos de surpresa" },
+	{ msg = "OS LONGOS SOLUCOS DOS VIOLINOS DO OUTONO", y = "1944", src = "Verso de Verlaine lido pela rádio BBC para avisar a Resistência Francesa que a invasão estava perto" },
+	{ msg = "A COBRA VAI FUMAR", y = "1944", src = "Lema da Força Expedicionária Brasileira, que foi lutar na Itália" },
+	{ msg = "NUNCA TANTOS DEVERAM TANTO A TAO POUCOS", y = "1940", src = "Churchill sobre os pilotos da Batalha da Inglaterra" },
+	{ msg = "EU VOLTAREI", y = "1942", src = "MacArthur ao deixar as Filipinas; ele voltou em outubro de 1944" },
+	{ msg = "A AGUIA POUSOU", y = "1969", src = "Armstrong avisa que o módulo Eagle, da Apollo 11, desceu na Lua" },
+	{ msg = "EU SOU UM BERLINENSE", y = "1963", src = "Kennedy em Berlim Ocidental, dois anos depois de erguido o Muro" },
+	{ msg = "DERRUBE ESTE MURO", y = "1987", src = "Reagan, diante do Portão de Brandemburgo, pedindo a Gorbachev o fim do Muro de Berlim" },
+	{ msg = "AVANTE SEMPRE", y = "1918", src = "Ordem do dia nos últimos meses da Primeira Guerra, durante a Ofensiva dos Cem Dias" },
+	{ msg = "SANGUE SUOR E LAGRIMAS", y = "1940", src = "Churchill no primeiro discurso como primeiro-ministro: só podia oferecer sangue, trabalho, lágrimas e suor" },
+}
 
 -- ---------- Incêndio na base (depois de perder uma defesa) ----------
 D.FIRE_MIN = 20 -- minutos queimando se ninguém apagar
@@ -1460,6 +1479,7 @@ function G.migrate(s)
 	s.parade = s.parade or { day = -1, untilT = 0, n = 0 }
 	s.xmas = s.xmas or { day = -1, n = 0 }
 	s.space = s.space or { stage = 0 }
+	s.cipher = s.cipher or { day = -1, n = 0 }
 	s.airdrop = s.airdrop or { last = G.now(), seq = 0, n = 0, list = {} }
 	s.wheel = s.wheel or { day = -1, free = false, paid = 0 }
 	s.pass = s.pass or { season = -1, xp = 0, prem = false, free = {}, paid = {} }
@@ -5344,6 +5364,43 @@ A.spaceLaunch = function(s)
 	return nil, { rew = { gems = nx.gems } }
 end
 
+-- ---------- Sala de Criptografia ----------
+-- mensagem e deslocamento do dia (iguais para todos os jogadores)
+function G.cipherOf(day: number)
+	local n = #Data.CIPHERS
+	local c = Data.CIPHERS[(day * 3) % n + 1]
+	local shift = 1 + (day * 7 + 3) % 25
+	return c, shift
+end
+-- cifra de César: cada letra anda k casas no alfabeto
+function G.caesar(text: string, k: number): string
+	return (string.gsub(text, "%u", function(ch)
+		return string.char((string.byte(ch) - 65 + k) % 26 + 65)
+	end))
+end
+function G.cipherReady(s): number
+	return (s.cipher.day ~= G.dayNum() and G.castle(s) >= 2) and 1 or 0
+end
+A.cipherSolve = function(s, a)
+	local d = G.dayNum()
+	if s.cipher.day == d then
+		return "Você já decifrou a mensagem de hoje"
+	end
+	if not isInt(a and a.shift, 0, 25) then
+		return "Posição do rotor inválida"
+	end
+	local _, shift = G.cipherOf(d)
+	-- o jogador gira o rotor de volta: a posição certa desfaz o deslocamento
+	if (a.shift + shift) % 26 ~= 0 then
+		return "A mensagem ainda não faz sentido. Gire mais o rotor."
+	end
+	s.cipher.day = d
+	s.cipher.n += 1
+	s.stats.ciphers = (s.stats.ciphers or 0) + 1
+	local rew = { gems = Data.CIPHER_GEMS, gold = Data.CIPHER_GOLD * G.castle(s) }
+	G.give(s, rew)
+	return nil, { rew = rew }
+end
 -- apagar o incêndio da base (grátis: basta tocar no fogo)
 A.extinguish = function(s)
 	if not G.burning(s) then
@@ -13170,7 +13227,7 @@ local ON_ACT = {
 	claimQuest = "reward", claimDaily = "reward", claimDailyChest = "reward", claimAch = "fanfare", claimEvent = "fanfare",
 	claimMail = "reward", claimAllMail = "reward", claimGift = "reward", claimLogin = "reward", claimVipChest = "reward",
 	speedItem = "good", speedGems = "good", freeFinish = "good", heroXp = "good", starUp = "fanfare", talent = "good", equip = "build", recall = "march",
-	askHelp = "tab", joinAlliance = "fanfare", quiz = "tab", newsRead = "coin", parade = "fanfare", xmasGift = "fanfare", spaceLaunch = "fanfare", airdropOpen = "coin", extinguish = "good", relicUp = "build", bossClaim = "coin", bossGlobal = "fanfare", wheel = "coin", passClaim = "coin", promote = "good", decorBuy = "fanfare", merchantBuy = "coin", merchantRefresh = "tab", arenaBuy = "coin", nationSet = "fanfare", skinBuy = "fanfare", skinWear = "tab", gearUp = "build", honorBuy = "coin", arenaRefresh = "tab", arenaClaim = "fanfare", decorPlace = "build", passBuyLevel = "good", claimCard = "coin",
+	askHelp = "tab", joinAlliance = "fanfare", quiz = "tab", newsRead = "coin", parade = "fanfare", xmasGift = "fanfare", spaceLaunch = "fanfare", airdropOpen = "coin", extinguish = "good", cipherSolve = "fanfare", relicUp = "build", bossClaim = "coin", bossGlobal = "fanfare", wheel = "coin", passClaim = "coin", promote = "good", decorBuy = "fanfare", merchantBuy = "coin", merchantRefresh = "tab", arenaBuy = "coin", nationSet = "fanfare", skinBuy = "fanfare", skinWear = "tab", gearUp = "build", honorBuy = "coin", arenaRefresh = "tab", arenaClaim = "fanfare", decorPlace = "build", passBuyLevel = "good", claimCard = "coin",
 }
 
 local folder = Instance.new("SoundGroup")
@@ -14930,7 +14987,7 @@ function H.update(s)
 	end
 	loginDot.Visible = s.login.gift == true
 	repDot.Visible = (s.unread or 0) > 0
-	missionDot.Visible = G.dailyReady(s) + G.achReady(s) + G.quizReady(s) + G.newsReady(s) > 0
+	missionDot.Visible = G.dailyReady(s) + G.achReady(s) + G.quizReady(s) + G.newsReady(s) + G.cipherReady(s) > 0
 	wheelDot.Visible = G.wheelReady(s) > 0
 	passDot.Visible = G.passReady(s) > 0 or G.cardReady(s)
 	if s.arena then
@@ -15597,6 +15654,73 @@ local function quizTab(c, s)
 	end
 end
 
+-- Sala de Criptografia: girar o rotor até a mensagem do dia fazer sentido
+local MONO = Enum.Font.RobotoMono
+local function cipherTab(c, s, st)
+	local d = G.dayNum()
+	local cm, shift = G.cipherOf(d)
+	local solved = s.cipher and s.cipher.day == d
+	st.rot = st.rot or 0
+	local head = K.card(c, Color3.fromHex("#1e2a22"))
+	K.stroke(head, Color3.fromHex("#6fbf7a"), 1.5, 0.3)
+	K.label(head, "<b>🔐 Sala de Criptografia</b>  ·  uma mensagem cifrada por dia", 16, { TextColor3 = Color3.fromHex("#b8f0c0") })
+	K.label(head, string.format("Prêmio: %d 💎 e %s 🪙  ·  %d mensagens decifradas", Data.CIPHER_GEMS, U.fmt(Data.CIPHER_GOLD * G.castle(s)), s.cipher and s.cipher.n or 0), 13, { TextColor3 = K.C.gold })
+	-- fita do telégrafo: texto cifrado e o que o rotor mostra
+	local enc = G.caesar(cm.msg, shift)
+	local shown = solved and cm.msg or G.caesar(enc, st.rot)
+	local right = solved or (st.rot + shift) % 26 == 0
+	local tape = K.card(c, Color3.fromHex("#efe5c8"))
+	K.stroke(tape, right and Color3.fromHex("#2e7d32") or Color3.fromHex("#8a7a5a"), right and 3 or 1.5, 0)
+	K.label(tape, "MENSAGEM INTERCEPTADA", 12, { Font = K.BOLD, TextColor3 = Color3.fromHex("#8a1f1f") })
+	K.label(tape, enc, 22, { Font = MONO, TextColor3 = Color3.fromHex("#5a4e38") })
+	K.label(tape, "DECIFRADA PELO ROTOR", 12, { Font = K.BOLD, TextColor3 = right and Color3.fromHex("#2e7d32") or Color3.fromHex("#3d5a80") })
+	K.label(tape, shown, 26, { Font = MONO, TextColor3 = right and Color3.fromHex("#1b5e20") or Color3.fromHex("#2a2418") })
+	if solved then
+		local done = K.card(c, Color3.fromHex("#2c4a2a"))
+		K.label(done, "<b>✔ Mensagem decifrada!</b>  " .. cm.y .. " · " .. cm.src, 15, { TextColor3 = Color3.fromHex("#b8f0a0") })
+		K.label(done, "Nova mensagem em " .. U.fmtTime((d + 1) * 86400 - G.now()), 13, { TextColor3 = K.C.khaki })
+		K.label(c, Data.CIPHER_TEXT, 13, { TextColor3 = K.C.dim })
+		return
+	end
+	-- rotor e tabela de troca das letras
+	local box = K.card(c, K.C.olive3)
+	local row = K.row(box, 10)
+	local function turn(dk: number)
+		st.rot = (st.rot + dk) % 26
+		Sfx.play("tab")
+		Panels.refresh()
+	end
+	local bl = K.button(row, "◀◀", "ghost", function()
+		turn(-5)
+	end)
+	K.tag("btn:rotorBack5", bl)
+	local b1 = K.button(row, "◀", "ghost", function()
+		turn(-1)
+	end)
+	K.tag("btn:rotorBack", b1)
+	local wheel = K.frame(row, { Size = UDim2.fromOffset(96, 44), BackgroundColor3 = Color3.fromHex("#2a2a26") })
+	K.corner(wheel, 10)
+	K.stroke(wheel, K.C.gold, 2, 0)
+	K.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Font = MONO, TextSize = 24, TextColor3 = K.C.gold, Text = string.format("%02d", st.rot) }, wheel)
+	local b2 = K.button(row, "▶", "ghost", function()
+		turn(1)
+	end)
+	K.tag("btn:rotorFwd", b2)
+	local b3 = K.button(row, "▶▶", "ghost", function()
+		turn(5)
+	end)
+	K.tag("btn:rotorFwd5", b3)
+	local alpha = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+	K.label(box, alpha, 15, { Font = MONO, TextColor3 = K.C.khaki })
+	K.label(box, G.caesar(alpha, st.rot), 15, { Font = MONO, TextColor3 = K.C.paper })
+	K.label(box, "Cada letra da linha de cima vira a de baixo. Quando a fita mostrar palavras de verdade, envie.", 12, { TextColor3 = K.C.dim })
+	local send = K.button(box, "📨  Enviar decodificação", right and "green" or "gold", function()
+		act("cipherSolve", { shift = st.rot })
+	end)
+	K.tag("btn:cipherSend", send)
+	K.label(c, Data.CIPHER_TEXT, 13, { TextColor3 = K.C.dim })
+end
+
 -- Jornal do Front: "neste dia na história"
 local MONTHS = { "janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro" }
 local WEEKDAYS = { "Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado" }
@@ -15674,7 +15798,7 @@ end
 
 function M.questsPanel(c, s, st, tab: string?)
 	st.tab = st.tab or tab or "main"
-	tabs(c, st, { { "main", "Principal" }, { "daily", "Diárias", G.dailyReady(s) }, { "ach", "Conquistas", G.achReady(s) }, { "quiz", "🎓 Academia", G.quizReady(s) }, { "news", "📰 Jornal", G.newsReady(s) } })
+	tabs(c, st, { { "main", "Principal" }, { "daily", "Diárias", G.dailyReady(s) }, { "ach", "Conquistas", G.achReady(s) }, { "quiz", "🎓 Academia", G.quizReady(s) }, { "cipher", "🔐 Código", G.cipherReady(s) }, { "news", "📰 Jornal", G.newsReady(s) } })
 	if st.tab == "daily" then
 		dailyTab(c, s, st)
 	elseif st.tab == "ach" then
@@ -15683,6 +15807,8 @@ function M.questsPanel(c, s, st, tab: string?)
 		quizTab(c, s)
 	elseif st.tab == "news" then
 		newsTab(c, s)
+	elseif st.tab == "cipher" then
+		cipherTab(c, s, st)
 	else
 		Panels.questsPanel(c, s)
 	end
@@ -16229,7 +16355,7 @@ end
 
 -- executa ação e redesenha
 -- ações cujo resgate abre a janela de recompensas
-local SHOW_REWARDS = { merchantBuy = true, newsRead = true, xmasGift = true, airdropOpen = true, bossClaim = true, bossGlobal = true, claimLogin = true, claimVipChest = true, claimGift = true, claimAch = true, claimMail = true, claimAllMail = true,
+local SHOW_REWARDS = { merchantBuy = true, newsRead = true, xmasGift = true, airdropOpen = true, cipherSolve = true, bossClaim = true, bossGlobal = true, claimLogin = true, claimVipChest = true, claimGift = true, claimAch = true, claimMail = true, claimAllMail = true,
 	claimDailyChest = true, claimEvent = true, claimCard = true, passClaim = true, arenaClaim = true, honorBuy = true }
 local function act(name: string, args: any?): (boolean, any)
 	local ok, res = Net.act(name, args)

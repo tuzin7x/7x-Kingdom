@@ -247,6 +247,73 @@ local function quizTab(c, s)
 	end
 end
 
+-- Sala de Criptografia: girar o rotor até a mensagem do dia fazer sentido
+local MONO = Enum.Font.RobotoMono
+local function cipherTab(c, s, st)
+	local d = G.dayNum()
+	local cm, shift = G.cipherOf(d)
+	local solved = s.cipher and s.cipher.day == d
+	st.rot = st.rot or 0
+	local head = K.card(c, Color3.fromHex("#1e2a22"))
+	K.stroke(head, Color3.fromHex("#6fbf7a"), 1.5, 0.3)
+	K.label(head, "<b>🔐 Sala de Criptografia</b>  ·  uma mensagem cifrada por dia", 16, { TextColor3 = Color3.fromHex("#b8f0c0") })
+	K.label(head, string.format("Prêmio: %d 💎 e %s 🪙  ·  %d mensagens decifradas", Data.CIPHER_GEMS, U.fmt(Data.CIPHER_GOLD * G.castle(s)), s.cipher and s.cipher.n or 0), 13, { TextColor3 = K.C.gold })
+	-- fita do telégrafo: texto cifrado e o que o rotor mostra
+	local enc = G.caesar(cm.msg, shift)
+	local shown = solved and cm.msg or G.caesar(enc, st.rot)
+	local right = solved or (st.rot + shift) % 26 == 0
+	local tape = K.card(c, Color3.fromHex("#efe5c8"))
+	K.stroke(tape, right and Color3.fromHex("#2e7d32") or Color3.fromHex("#8a7a5a"), right and 3 or 1.5, 0)
+	K.label(tape, "MENSAGEM INTERCEPTADA", 12, { Font = K.BOLD, TextColor3 = Color3.fromHex("#8a1f1f") })
+	K.label(tape, enc, 22, { Font = MONO, TextColor3 = Color3.fromHex("#5a4e38") })
+	K.label(tape, "DECIFRADA PELO ROTOR", 12, { Font = K.BOLD, TextColor3 = right and Color3.fromHex("#2e7d32") or Color3.fromHex("#3d5a80") })
+	K.label(tape, shown, 26, { Font = MONO, TextColor3 = right and Color3.fromHex("#1b5e20") or Color3.fromHex("#2a2418") })
+	if solved then
+		local done = K.card(c, Color3.fromHex("#2c4a2a"))
+		K.label(done, "<b>✔ Mensagem decifrada!</b>  " .. cm.y .. " · " .. cm.src, 15, { TextColor3 = Color3.fromHex("#b8f0a0") })
+		K.label(done, "Nova mensagem em " .. U.fmtTime((d + 1) * 86400 - G.now()), 13, { TextColor3 = K.C.khaki })
+		K.label(c, Data.CIPHER_TEXT, 13, { TextColor3 = K.C.dim })
+		return
+	end
+	-- rotor e tabela de troca das letras
+	local box = K.card(c, K.C.olive3)
+	local row = K.row(box, 10)
+	local function turn(dk: number)
+		st.rot = (st.rot + dk) % 26
+		Sfx.play("tab")
+		Panels.refresh()
+	end
+	local bl = K.button(row, "◀◀", "ghost", function()
+		turn(-5)
+	end)
+	K.tag("btn:rotorBack5", bl)
+	local b1 = K.button(row, "◀", "ghost", function()
+		turn(-1)
+	end)
+	K.tag("btn:rotorBack", b1)
+	local wheel = K.frame(row, { Size = UDim2.fromOffset(96, 44), BackgroundColor3 = Color3.fromHex("#2a2a26") })
+	K.corner(wheel, 10)
+	K.stroke(wheel, K.C.gold, 2, 0)
+	K.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Font = MONO, TextSize = 24, TextColor3 = K.C.gold, Text = string.format("%02d", st.rot) }, wheel)
+	local b2 = K.button(row, "▶", "ghost", function()
+		turn(1)
+	end)
+	K.tag("btn:rotorFwd", b2)
+	local b3 = K.button(row, "▶▶", "ghost", function()
+		turn(5)
+	end)
+	K.tag("btn:rotorFwd5", b3)
+	local alpha = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+	K.label(box, alpha, 15, { Font = MONO, TextColor3 = K.C.khaki })
+	K.label(box, G.caesar(alpha, st.rot), 15, { Font = MONO, TextColor3 = K.C.paper })
+	K.label(box, "Cada letra da linha de cima vira a de baixo. Quando a fita mostrar palavras de verdade, envie.", 12, { TextColor3 = K.C.dim })
+	local send = K.button(box, "📨  Enviar decodificação", right and "green" or "gold", function()
+		act("cipherSolve", { shift = st.rot })
+	end)
+	K.tag("btn:cipherSend", send)
+	K.label(c, Data.CIPHER_TEXT, 13, { TextColor3 = K.C.dim })
+end
+
 -- Jornal do Front: "neste dia na história"
 local MONTHS = { "janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro" }
 local WEEKDAYS = { "Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado" }
@@ -324,7 +391,7 @@ end
 
 function M.questsPanel(c, s, st, tab: string?)
 	st.tab = st.tab or tab or "main"
-	tabs(c, st, { { "main", "Principal" }, { "daily", "Diárias", G.dailyReady(s) }, { "ach", "Conquistas", G.achReady(s) }, { "quiz", "🎓 Academia", G.quizReady(s) }, { "news", "📰 Jornal", G.newsReady(s) } })
+	tabs(c, st, { { "main", "Principal" }, { "daily", "Diárias", G.dailyReady(s) }, { "ach", "Conquistas", G.achReady(s) }, { "quiz", "🎓 Academia", G.quizReady(s) }, { "cipher", "🔐 Código", G.cipherReady(s) }, { "news", "📰 Jornal", G.newsReady(s) } })
 	if st.tab == "daily" then
 		dailyTab(c, s, st)
 	elseif st.tab == "ach" then
@@ -333,6 +400,8 @@ function M.questsPanel(c, s, st, tab: string?)
 		quizTab(c, s)
 	elseif st.tab == "news" then
 		newsTab(c, s)
+	elseif st.tab == "cipher" then
+		cipherTab(c, s, st)
 	else
 		Panels.questsPanel(c, s)
 	end

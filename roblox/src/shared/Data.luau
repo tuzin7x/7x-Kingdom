@@ -887,6 +887,7 @@ D.ACHIEVEMENTS = {
 	{ id = "league", name = "Elite da Arena", text = "Chegue à liga %s", stat = "league", tiers = { 2, 3, 4, 5, 6 }, gems = { 30, 60, 120, 250, 500 } },
 	{ id = "bossDmg", name = "Descarrilador", text = "Cause %s de dano no Trem Blindado", stat = "bossDmg", tiers = { 10000, 100000, 1000000, 10000000 }, gems = { 30, 80, 200, 500 } },
 	{ id = "parades", name = "Mestre de Cerimônias", text = "Desfiles militares feitos: %s", stat = "parades", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
+	{ id = "ciphers", name = "Criptoanalista", text = "Mensagens decifradas: %s", stat = "ciphers", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
 	{ id = "airdrops", name = "Ponte Aérea", text = "Caixas de suprimentos abertas: %s", stat = "airdrops", tiers = { 5, 30, 100, 500 }, gems = { 20, 50, 120, 300 } },
 	{ id = "space", name = "Rumo às Estrelas", text = "Lançamentos espaciais feitos: %s", stat = "space", tiers = { 1, 3, 5, 7 }, gems = { 30, 80, 150, 300 } },
 	{ id = "research", name = "Ciência de Guerra", text = "Some %d níveis de pesquisa", stat = "research", tiers = { 5, 20, 50, 100 }, gems = { 20, 50, 100, 200 } },
@@ -1010,6 +1011,24 @@ D.SPACE = {
 		x = "Em 17 de julho de 1975, uma nave americana Apollo e uma soviética Soyuz se acoplaram em órbita. Os tripulantes trocaram apertos de mão e presentes: foi a primeira missão conjunta das duas potências." },
 }
 D.SPACE_KEY_NAME = { atk = "ataque", def = "defesa", hp = "vida das tropas", march = "velocidade de marcha", gather = "coleta", train = "velocidade de treino", build = "velocidade de construção", prod = "produção" }
+
+-- ---------- Sala de Criptografia (mensagem cifrada do dia) ----------
+D.CIPHER_GEMS = 25
+D.CIPHER_GOLD = 150 -- × nível do QG
+D.CIPHER_TEXT = "Na Segunda Guerra, os alemães cifravam suas ordens com a máquina Enigma, que trocava cada letra por outra usando rotores que giravam a cada tecla. Em Bletchley Park, na Inglaterra, matemáticos como Alan Turing construíram máquinas, as Bombes, para descobrir a posição dos rotores a cada dia. A cifra daqui é mais simples, de um rotor só: gire até a mensagem fazer sentido."
+-- mensagens reais da época (sem acentos, como num telegrama)
+D.CIPHERS = {
+	{ msg = "TORA TORA TORA", y = "1941", src = "Sinal japonês de que o ataque a Pearl Harbor pegou os americanos de surpresa" },
+	{ msg = "OS LONGOS SOLUCOS DOS VIOLINOS DO OUTONO", y = "1944", src = "Verso de Verlaine lido pela rádio BBC para avisar a Resistência Francesa que a invasão estava perto" },
+	{ msg = "A COBRA VAI FUMAR", y = "1944", src = "Lema da Força Expedicionária Brasileira, que foi lutar na Itália" },
+	{ msg = "NUNCA TANTOS DEVERAM TANTO A TAO POUCOS", y = "1940", src = "Churchill sobre os pilotos da Batalha da Inglaterra" },
+	{ msg = "EU VOLTAREI", y = "1942", src = "MacArthur ao deixar as Filipinas; ele voltou em outubro de 1944" },
+	{ msg = "A AGUIA POUSOU", y = "1969", src = "Armstrong avisa que o módulo Eagle, da Apollo 11, desceu na Lua" },
+	{ msg = "EU SOU UM BERLINENSE", y = "1963", src = "Kennedy em Berlim Ocidental, dois anos depois de erguido o Muro" },
+	{ msg = "DERRUBE ESTE MURO", y = "1987", src = "Reagan, diante do Portão de Brandemburgo, pedindo a Gorbachev o fim do Muro de Berlim" },
+	{ msg = "AVANTE SEMPRE", y = "1918", src = "Ordem do dia nos últimos meses da Primeira Guerra, durante a Ofensiva dos Cem Dias" },
+	{ msg = "SANGUE SUOR E LAGRIMAS", y = "1940", src = "Churchill no primeiro discurso como primeiro-ministro: só podia oferecer sangue, trabalho, lágrimas e suor" },
+}
 
 -- ---------- Incêndio na base (depois de perder uma defesa) ----------
 D.FIRE_MIN = 20 -- minutos queimando se ninguém apagar

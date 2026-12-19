@@ -1174,6 +1174,37 @@ do
 	ok(math.abs(G.spaceBonus(st, "prod") - 0.05) < 1e-9, "bônus somados")
 	ok(st.stats.space == #Data.SPACE, "conquista conta os lançamentos")
 end
+-- Sala de Criptografia
+do
+	ok(G.caesar("ABC XYZ", 3) == "DEF ABC", "cifra de César")
+	ok(G.caesar(G.caesar("TORA TORA", 11), 26 - 11) == "TORA TORA", "decifra voltando o rotor")
+	for _, c in Data.CIPHERS do
+		assert(not string.find(c.msg, "[^A-Z ]"), "mensagem só com letras sem acento: " .. c.msg)
+	end
+	ok(true, "mensagens cifráveis (A-Z e espaço)")
+	local st = G.newState("Turing", 1912)
+	st.b.hq.lvl = 3
+	ok(G.cipherReady(st) == 1, "mensagem do dia pronta")
+	local c, shift = G.cipherOf(G.dayNum())
+	ok(c ~= nil and shift >= 1 and shift <= 25, "mensagem e deslocamento do dia")
+	local wrong = (26 - shift + 1) % 26
+	ok(G.act(st, "cipherSolve", { shift = wrong }) ~= nil, "posição errada não decifra")
+	ok(G.act(st, "cipherSolve", { shift = 99 }) ~= nil, "posição inválida")
+	local g0 = st.gems
+	local err = G.act(st, "cipherSolve", { shift = (26 - shift) % 26 })
+	ok(err == nil and st.gems - g0 == Data.CIPHER_GEMS and G.cipherReady(st) == 0, "decifra e ganha o prêmio")
+	ok(G.act(st, "cipherSolve", { shift = (26 - shift) % 26 }) ~= nil, "uma mensagem por dia")
+	ok(st.stats.ciphers == 1, "conquista conta as mensagens")
+	local seen = {}
+	for d = 0, #Data.CIPHERS - 1 do
+		seen[G.cipherOf(20000 + d).msg] = true
+	end
+	local cnt = 0
+	for _ in seen do
+		cnt += 1
+	end
+	ok(cnt == #Data.CIPHERS, "todas as mensagens aparecem num ciclo")
+end
 -- Defesa da base: incêndio depois de perder
 do
 	local realNow = G.now

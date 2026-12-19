@@ -97,6 +97,7 @@ As faixas de preço seguem as dos jogos do gênero: US$ 0,99 ≈ 80 R$, 4,99 ≈
 | Combate | Simulação por rodadas no servidor, com vantagem de tipo, bônus do comandante, habilidade a cada 3 rodadas e recuo abaixo de 30% |
 | Nações rivais | 6 IAs que crescem e atacam a partir do QG 4, com aviso de 30 s |
 | Academia Militar | Quiz histórico diário: 5 perguntas por dia (as mesmas para todos) entre 48 sobre a 1ª Guerra, a 2ª Guerra e a Guerra Fria, com explicação depois de cada resposta. Ouro por acerto e bônus por acertar todas; conta como missão diária |
+| Sala de Criptografia | Aba 🔐 Código nas Missões: uma mensagem real da época por dia (Tora Tora Tora, o verso da BBC antes do Dia D, "A cobra vai fumar" da FEB, Churchill, Kennedy, Reagan, Apollo 11...) chega cifrada. Gire o rotor até a fita mostrar palavras de verdade, a tabela de letras muda ao vivo e o servidor confere a posição. Prêmio diário em diamantes e ouro, conquista Criptoanalista e a história da Enigma e de Bletchley Park |
 | Roleta de Suprimentos | Roda animada com 8 prêmios (recursos, acelerações, manual, Diamantes e Ordem de Convocação): 1 giro grátis por dia e até 10 giros extras por 40 💎. As chances de cada prêmio aparecem na tela e o sorteio roda no servidor |
 | Passe de Guerra | Temporada de 28 dias com nome da época (Trincheiras, Blitzkrieg, Ponte Aérea…), 30 níveis. O XP vem dos pontos das missões diárias; nível extra por 100 💎. Trilha grátis para todos e trilha premium (compra por temporada), botão "Resgatar tudo" e aviso no botão lateral 🎖️ |
 | Promoção de tropas | Na tela de treino: tropas T1/T2 sobem para T2/T3 pagando só a diferença de custo e de tempo (usa a fila do prédio; as tropas saem do exército enquanto são promovidas) |
@@ -178,7 +179,7 @@ Com o [Luau](https://github.com/luau-lang/luau/releases) instalado:
 
 ```bash
 cd roblox
-luau tests/run.luau          # 708 testes da lógica do jogo
+luau tests/run.luau          # 719 testes da lógica do jogo
 tests/smoke/run.sh           # interface: abre todos os painéis e clica em todos os botões num Roblox simulado
 ```
 
