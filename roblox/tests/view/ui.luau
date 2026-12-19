@@ -533,6 +533,28 @@ local screens = {
 		Panels.cur.st.aRes = "steel"
 		Panels.refresh()
 	end },
+	{ "alianca_reforcos", function()
+		local Net = require(scripts["Client/Net"])
+		if not G.realAlly(s) then
+			Net.ally("create", { tag = "ACO", name = "Brigada de Aço" })
+		end
+		s.b.hq.lvl = math.max(s.b.hq.lvl, 6)
+		s.b.embassy = { lvl = 4, acc = 0 }
+		s.troops.inf2, s.troops.art2, s.troops.tnk2 = 4200, 1800, 900
+		G.applyInbox(s, { kind = "reinf", from = 55, fromName = "Oficial", troops = { inf2 = 2500, tnk2 = 600 } })
+		s.reinfOut = { ["56"] = { uid = 56, name = "Recruta", troops = { art2 = 800 }, at = G.now() } }
+		push()
+		H.alliance()
+		Panels.cur.st.tab = "membros"
+		Panels.cur.st.reinfTo = 55
+		Panels.cur.st.rTroops = { inf2 = 2100, tnk2 = 450 }
+		Panels.refresh()
+		for _, d in Hud.root:GetDescendants() do
+			if rawget(d, "_c") == "ScrollingFrame" and d.Parent and d.Parent.Name == "Sheet" then
+				d.CanvasPosition = Vector2.new(0, 170)
+			end
+		end
+	end },
 	{ "alianca_npc", function()
 		H.alliance()
 		for _, d in Hud.root:GetDescendants() do

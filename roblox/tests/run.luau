@@ -2475,6 +2475,78 @@ do
 	ok(#G.plIncoming(Df) == 0, "alerta antigo expira sozinho")
 end
 
+-- Reforços da Aliança
+do
+	local Ra = G.newState("Reforco", 7001)
+	local Rb = G.newState("Guarnecida", 7002)
+	Ra.troops = { inf1 = 5000, tnk1 = 2000 }
+	Rb.troops = { inf1 = 1000 }
+	Rb.b.embassy = { lvl = 2, acc = 0 }
+	ok(G.reinfCap(Rb) == Data.reinfCap(2) and G.reinfCap(Ra) == 0, "vagas pela Embaixada")
+	ok(G.reinfSend(Ra, 7002, "Guarnecida", {}) ~= nil, "sem tropas não envia")
+	ok(G.reinfSend(Ra, 7002, "Guarnecida", { inf1 = 9999 }) == "Tropas insuficientes", "não manda o que não tem")
+	ok(G.reinfSend(Ra, 7002, "Guarnecida", { inf1 = -5, xyz = 3 }) ~= nil, "tropas inválidas ignoradas")
+	local e, r = G.reinfSend(Ra, 7002, "Guarnecida", { inf1 = 3000, tnk1 = 1000 })
+	ok(e == nil and r.n == 4000 and Ra.troops.inf1 == 2000 and Ra.troops.tnk1 == 1000 and G.reinfAway(Ra) == 4000, "tropas saem da base de quem manda")
+	G.applyInbox(Rb, { kind = "reinf", from = 7001, fromName = "Reforco", troops = r.troops })
+	ok(G.reinfHere(Rb) == 4000 and G.reinfIn(Rb)["7001"].troops.tnk1 == 1000, "reforços chegam e ficam na base")
+	local c = G.card(Rb)
+	ok(c.troops.inf1 == 4000 and c.troops.tnk1 == 1000, "a defesa que os outros veem soma os reforços")
+	-- sem vaga: o excesso volta
+	local cap = G.reinfCap(Rb)
+	G.applyInbox(Rb, { kind = "reinf", from = 7003, fromName = "Outro", troops = { inf1 = cap } })
+	local back = Rb._out and Rb._out[#Rb._out]
+	ok(G.reinfHere(Rb) == cap and back and back.kind == "reinfHome" and back.to == 7003 and back.troops.inf1 == 4000 and back.why == "full", "o que passa da vaga volta para quem mandou")
+	G.reinfIn(Rb)["7003"] = nil
+	Rb._out = nil
+	-- ataque: baixas divididas na proporção (1000 suas, 3000 dos reforços de infantaria)
+	G.applyInbox(Rb, { kind = "attacked", from = 9, fromName = "Inimigo", fromTag = "", win = false, loot = {}, lost = { inf1 = 400, tnk1 = 100 }, killed = {}, at = G.now() })
+	ok(Rb.troops.inf1 == 900, "você perde a sua parte (100 de 400)")
+	local rl = Rb._out and Rb._out[1]
+	ok(rl and rl.kind == "reinfLost" and rl.to == 7001 and rl.lost.inf1 == 300 and rl.lost.tnk1 == 100 and rl.by == "Inimigo", "os reforços perdem a parte deles e quem mandou é avisado")
+	ok(G.reinfIn(Rb)["7001"].troops.inf1 == 2700 and G.reinfIn(Rb)["7001"].troops.tnk1 == 900, "reforços diminuem")
+	Rb._out = nil
+	G.applyInbox(Ra, rl)
+	ok(G.reinfOut(Ra)["7002"].troops.inf1 == 2700 and G.reinfOut(Ra)["7002"].troops.tnk1 == 900, "quem mandou vê as baixas")
+	-- chamar de volta
+	ok(G.act(Ra, "reinfRecall", { uid = 7002 }) == nil and Ra.troops.inf1 == 4700 and Ra.troops.tnk1 == 1900 and G.reinfAway(Ra) == 0, "chamar de volta devolve as tropas na hora")
+	local gone = Ra._out and Ra._out[1]
+	ok(gone and gone.kind == "reinfGone" and gone.to == 7002, "a base reforçada é avisada")
+	Ra._out = nil
+	G.applyInbox(Rb, gone)
+	ok(G.reinfHere(Rb) == 0, "os reforços saem da base")
+	ok(G.act(Ra, "reinfRecall", { uid = 7002 }) ~= nil, "nada para chamar de volta")
+	-- baixa que chega depois da volta sai do quartel (sem duplicar tropas)
+	G.applyInbox(Ra, { kind = "reinfLost", from = 7002, fromName = "Guarnecida", by = "X", lost = { inf1 = 50 } })
+	ok(Ra.troops.inf1 == 4650, "baixa atrasada desconta das tropas")
+	-- dispensar
+	local _, r2 = G.reinfSend(Ra, 7002, "Guarnecida", { inf1 = 500 })
+	G.applyInbox(Rb, { kind = "reinf", from = 7001, fromName = "Reforco", troops = r2.troops })
+	ok(G.act(Rb, "reinfDismiss", { uid = 7001 }) == nil and G.reinfHere(Rb) == 0, "dispensar tira os reforços")
+	local home = Rb._out and Rb._out[1]
+	ok(home and home.kind == "reinfHome" and home.troops.inf1 == 500, "dispensados voltam para quem mandou")
+	Rb._out = nil
+	home.troops.inf1 = 99999 -- nunca volta mais do que foi
+	G.applyInbox(Ra, home)
+	ok(Ra.troops.inf1 == 4650 and G.reinfAway(Ra) == 0, "volta só o que tinha ido")
+	-- limite de bases reforçadas ao mesmo tempo
+	for i = 1, Data.REINF_MAX_OUT do
+		G.reinfSend(Ra, 8000 + i, "B" .. i, { inf1 = 10 })
+	end
+	ok(G.reinfSend(Ra, 8100, "Mais", { inf1 = 10 }) ~= nil and G.reinfSend(Ra, 8001, "B1", { inf1 = 10 }) == nil, "limite de bases reforçadas (mais tropas para a mesma base pode)")
+	G.reinfUndo(Ra, 8001, { inf1 = 20 })
+	ok(G.reinfOut(Ra)["8001"] == nil, "entrega falhou: as tropas voltam")
+	local good, where = jsonSafe(G.saveCopy(Ra), "reinf")
+	ok(good, "save com reforços salvável " .. tostring(where))
+	local act = nil
+	for _, x in G.activities(Rb) do
+		if x.id == "reinf" then
+			act = x
+		end
+	end
+	ok(act and act.open, "Reforços na Central de Atividades")
+end
+
 -- Telégrafo Morse
 do
 	local realNow = G.now

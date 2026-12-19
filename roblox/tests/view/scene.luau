@@ -322,6 +322,9 @@ do
 	s.researchQ = s.researchQ or { start = t0, ["end"] = t0 + 600, label = "Pesquisa", id = "x" }
 	s.training.inf = s.training.inf or { start = t0, ["end"] = t0 + 600, label = "Treino", n = 10, tier = 1 }
 	s.training.tnk = s.training.tnk or { start = t0, ["end"] = t0 + 600, label = "Treino", n = 10, tier = 1 }
+	s.b.embassy = s.b.embassy or { lvl = 0, acc = 0 }
+	s.b.embassy.lvl = math.max(s.b.embassy.lvl, 4)
+	s.reinfIn = { ["55"] = { uid = 55, name = "Oficial", troops = { inf2 = 2000 }, at = t0 } }
 	push()
 	City.update(s)
 	frames(60)
@@ -329,6 +332,9 @@ do
 	dump("base_trabalhando")
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(134, 16, 104), Vector3.new(116, 5, 82))
 	dump("bobina_tesla")
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(160, 22, 172), Vector3.new(132, 2, 138))
+	dump("reforcos_acampamento")
+	s.reinfIn = nil
 	s.healQ, s.researchQ, s.training.inf, s.training.tnk = keep[1], keep[2], keep[3], keep[4]
 	push()
 	City.update(s)

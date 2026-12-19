@@ -129,6 +129,10 @@ for _, t in D.TROOP_TYPES do
 		table.insert(D.TROOP_KEYS, t .. i)
 	end
 end
+D.TROOP_BY_KEY = {}
+for _, k in D.TROOP_KEYS do
+	D.TROOP_BY_KEY[k] = true
+end
 function D.troopType(key: string): string
 	return string.sub(key, 1, 3)
 end
@@ -1661,6 +1665,12 @@ D.TITLES = {
 D.TITLE_BY_ID = {}
 for _, t in D.TITLES do
 	D.TITLE_BY_ID[t.id] = t
+end
+-- Reforços da Aliança: vagas na sua base pela Embaixada e quantas bases você reforça ao mesmo tempo
+D.REINF_HQ = 6
+D.REINF_MAX_OUT = 3
+function D.reinfCap(embassyLvl: number): number
+	return embassyLvl > 0 and (3000 + 1500 * embassyLvl) or 0
 end
 D.RADAR_MAX = 8 -- alertas de ataques de jogadores ao mesmo tempo
 D.RADAR_GRACE = 20 -- segundos que o alerta fica depois da chegada (até o relatório chegar)

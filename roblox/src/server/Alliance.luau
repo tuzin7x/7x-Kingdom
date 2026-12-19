@@ -468,6 +468,39 @@ OPS.assist = function(player, sess, args)
 	return nil, { got = r.got, res = r.res }
 end
 
+-- Reforços da Aliança: tropas para guarnecer a base de um membro (lógica em shared/Reinf.luau)
+OPS.reinforce = function(player, sess, args)
+	local s = sess.s
+	if not G.realAlly(s) or not ctx then
+		return "Entre numa aliança de jogadores"
+	end
+	local to = tonumber(args.to)
+	if not to or to == sess.uid then
+		return "Inválido"
+	end
+	local tag = s.alliance
+	local d = getDoc(tag, true)
+	if not d or not d.members[tostring(sess.uid)] then
+		return "Você não está nesta aliança"
+	end
+	local m = d.members[tostring(to)]
+	if not m then
+		return "Este jogador não está na sua aliança"
+	end
+	local err, r = G.reinfSend(s, to, m.name or "?", args.troops)
+	if err then
+		return err
+	end
+	local ev = { kind = "reinf", tag = tag, from = sess.uid, fromName = s.name, troops = r.troops, at = os.time() }
+	local okS, sent = pcall(ctx.Kingdom.send, to, ev, ctx.deliverLocal)
+	if not okS or not sent then
+		G.reinfUndo(s, to, r.troops)
+		return "Não foi possível entregar agora. As tropas ficaram na base."
+	end
+	G.emit(s, "🪖 " .. U.fmt(r.n) .. " soldados partiram para defender a base de " .. (m.name or "?") .. "!", "good")
+	return nil, { n = r.n }
+end
+
 -- Títulos do Reino: o Marechal nomeia ministros (lógica em server/Titles.luau)
 OPS.titleSet = function(player, sess, args)
 	if not ctx or not ctx.Titles then

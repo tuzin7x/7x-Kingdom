@@ -185,6 +185,18 @@ ALLY.assist = function(a)
 	end
 	return nil, { got = r.got, res = r.res }
 end
+ALLY.reinforce = function(a)
+	local d = ally.docs[s.alliance]
+	local m = d and d.members[tostring(a.to)]
+	if not m or tostring(a.to) == "0" then
+		return "Este jogador não está na sua aliança"
+	end
+	local err, r = G.reinfSend(s, a.to, m.name, a.troops)
+	if err then
+		return err
+	end
+	return nil, { n = r.n }
+end
 ALLY.titleSet = function(a)
 	local v = s._titles or { list = {} }
 	if not v.marshal or v.marshal.uid ~= s.uid then

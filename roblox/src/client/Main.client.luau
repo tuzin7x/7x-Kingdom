@@ -132,6 +132,7 @@ require(UI:WaitForChild("Social"))
 local AirUI = require(UI:WaitForChild("Air"))
 require(UI:WaitForChild("Forms"))
 local TitlesUI = require(UI:WaitForChild("Titles"))
+local ReinfUI = require(UI:WaitForChild("Reinf"))
 
 -- ---------- tela de carregamento ----------
 
@@ -428,6 +429,10 @@ Hud.handlers.air = function()
 	else
 		Hud.toast("Nenhum acampamento inimigo no mapa agora.", "info")
 	end
+end
+-- Reforços da Aliança
+Hud.handlers.reinf = function()
+	ReinfUI.open()
 end
 -- Títulos do Reino: abre o Gabinete do Marechal
 Hud.handlers.titles = function()

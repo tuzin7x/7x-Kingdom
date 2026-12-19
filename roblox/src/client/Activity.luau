@@ -3,6 +3,7 @@
 --  • Pesquisa em andamento: bobina de Tesla com faíscas ao lado do Centro de Pesquisa e um cientista.
 --  • Treino de infantaria: um pelotão correndo em volta do pátio do quartel.
 --  • Treino de blindados: um tanque fazendo o teste de pista diante da fábrica.
+--  • Reforços aliados na base: acampamento com barracas e a bandeira azul ao lado da Embaixada.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Data = require(Shared:WaitForChild("Data"))
 local G = require(Shared:WaitForChild("Game"))
@@ -150,7 +151,42 @@ local function buildTnk(): Model
 	return m
 end
 
+-- acampamento dos reforços aliados ao lado da Embaixada: barracas, bandeira azul da aliança,
+-- pelotão em forma e uma fogueira
+local function buildReinf(): Model
+	local m = Instance.new("Model")
+	m.Name = "Reforcos_Acampamento"
+	local x, z = 138, 141
+	B.box(m, 18, 0.2, 13, x, Y - 0.3, z, "#8a7a55", M.Ground)
+	B.tent(m, x - 5, z - 3.6, 0)
+	B.tent(m, x + 1.5, z - 3.6, 0)
+	B.campfire(m, x + 6, z - 3)
+	local pole = B.cyl(m, 0.35, 9, x - 7.6, Y, z + 4.4, "#d9d4c4", M.Metal)
+	pole.CastShadow = false
+	local flag = B.part(m, Vector3.new(0.12, 2.2, 3.4), CFrame.new(x - 7.6, Y + 7.8, z + 6.1), "#2f5fa8", M.Fabric)
+	flag.CastShadow = false
+	local stripe = B.part(m, Vector3.new(0.14, 0.5, 3.4), CFrame.new(x - 7.6, Y + 7.8, z + 6.1), "#e9b949", M.Fabric)
+	stripe.CastShadow = false
+	local piv = CFrame.new(x - 7.6, Y + 7.8, z + 4.4)
+	Anim.sway(flag, piv, 0.25, 2.2)
+	Anim.sway(stripe, piv, 0.25, 2.2)
+	for r = 0, 1 do
+		for c = 0, 3 do
+			local sd = B.soldier(m, CFrame.new(x - 3 + c * 2.2, Y, z + 2 + r * 2.2) * CFrame.Angles(0, math.pi, 0), "#3e4f6a")
+			for _, p in sd:GetChildren() do
+				if p:IsA("BasePart") and p.Transparency < 1 then
+					Anim.bob(p, 0.06, 2, (r + c) * 0.7)
+				end
+			end
+		end
+	end
+	return m
+end
+
 local BUILDERS = {
+	reinf = { slot = "embassy", fn = buildReinf, on = function(s)
+		return type(s.reinfIn) == "table" and next(s.reinfIn) ~= nil
+	end },
 	heal = { slot = "hospital", fn = buildHeal, on = function(s)
 		return s.healQ ~= nil
 	end },

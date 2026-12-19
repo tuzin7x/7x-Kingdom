@@ -296,6 +296,9 @@ end
 
 local function membersTab(c, s, d, st)
 	local myRole = (d.members[tostring(cache.me)] or {}).role or 0
+	if Panels.hooks.reinfBoard then
+		Panels.hooks.reinfBoard(c, s)
+	end
 	-- últimas remessas do Posto de Intendência
 	local lg = s.assist and s.assist.log or {}
 	if #lg > 0 then
@@ -332,6 +335,9 @@ local function membersTab(c, s, d, st)
 				if G.castle(s) < Data.ASSIST_HQ then
 					K.disable(b, "Posto de Intendência no QG " .. Data.ASSIST_HQ)
 				end
+			end
+			if Panels.hooks.reinfButton and st.assistTo ~= e.uid then
+				Panels.hooks.reinfButton(card, s, st, e)
 			end
 		end
 		if e.uid ~= cache.me and myRole >= 4 then

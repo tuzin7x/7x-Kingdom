@@ -5304,5 +5304,7 @@ local Titles = if script then require(script.Parent.Titles) else require("./Titl
 Titles(G)
 local Radar = if script then require(script.Parent.Radar) else require("./Radar")
 Radar(G)
+local Reinf = if script then require(script.Parent.Reinf) else require("./Reinf")
+Reinf(G)
 
 return G

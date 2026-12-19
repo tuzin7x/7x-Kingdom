@@ -163,6 +163,16 @@ ok(A.handle(P, a, "assist", { to = 3, res = "steel", amt = 10000 }) ~= nil and a
 ok(A.handle(P, a, "assist", { to = 1, res = "steel", amt = 10000 }) ~= nil, "não manda para si mesmo")
 ok(A.handle(P, c, "assist", { to = 1, res = "steel", amt = 10000 }) ~= nil, "sem aliança não manda")
 
+-- Reforços da Aliança: só para membros; as tropas saem de quem manda e chegam na hora (mesmo servidor)
+a.s.troops.inf1 = 3000
+b.s.b.embassy = { lvl = 3, acc = 0 }
+local er = A.handle(P, a, "reinforce", { to = 2, troops = { inf1 = 1200 } })
+ok(er == nil and a.s.troops.inf1 == 1800 and G.reinfHere(b.s) == 1200 and G.reinfAway(a.s) == 1200, "reforço entregue ao membro (" .. tostring(er) .. ")")
+ok(A.handle(P, a, "reinforce", { to = 3, troops = { inf1 = 100 } }) ~= nil and a.s.troops.inf1 == 1800, "quem não é da aliança não recebe reforço")
+ok(A.handle(P, a, "reinforce", { to = 2, troops = { inf1 = 99999 } }) ~= nil, "não manda o que não tem")
+ok(A.handle(P, c, "reinforce", { to = 1, troops = { inf1 = 10 } }) ~= nil, "sem aliança não reforça")
+ok(G.card(b.s).troops.inf1 >= 1200, "a defesa pública de quem recebeu soma os reforços")
+
 -- Emblemas do Roblox e placar da lista de jogadores
 local Badges = require(scripts["Server/Badges"])
 local Products = require(scripts["Shared/Products"])
