@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>7x Kingdom</title>
+<meta name="claude:search" content="7x Kingdom é um jogo de estratégia 4X no navegador, no estilo de jogos de reino para celular: construa uma base militar isométrica, colete aço, petróleo, comida e ouro, treine infantaria, artilharia e blindados e recrute comandantes históricos da 1ª Guerra, 2ª Guerra e Guerra Fria. Envie marchas pelo mapa-múndi para coletar recursos, enfrentar milícias, bunkers e colossos e saquear nações rivais, com pesquisa, aliança, missões e história em capítulos.">
+<meta name="theme-color" content="#2a3122">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Stencil+Display:wght@700;800&family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="view" aria-label="Visão do jogo"></canvas>
+
+  <header id="top">
+    <button id="profile" data-act="profile" aria-label="Perfil">
+      <img id="avatar" alt="">
+      <span class="pinfo"><b id="pname">Comandante</b><span>Poder <b id="power">0</b></span></span>
+    </button>
+    <div id="res" aria-label="Recursos"></div>
+  </header>
+
+  <aside id="queues" aria-label="Filas"></aside>
+
+  <button id="quest" data-act="quests" aria-label="Missão atual"></button>
+  <div id="alerts" aria-live="polite"></div>
+
+  <div id="worldhud" hidden>
+    <span id="coords">X 36 · Y 36</span>
+    <button data-act="gohome">Minha base</button>
+  </div>
+
+  <nav id="nav" aria-label="Menu principal">
+    <button data-act="toggleview" id="nav-view"><span class="ic" data-i="map"></span><span id="nav-view-t">Mapa</span></button>
+    <button data-act="heroes"><span class="ic" data-i="star"></span>Líderes</button>
+    <button data-act="army"><span class="ic" data-i="army"></span>Exército</button>
+    <button data-act="research"><span class="ic" data-i="gear"></span>Pesquisa</button>
+    <button data-act="alliance"><span class="ic" data-i="flag"></span>Aliança<i class="dot" id="dot-ally" hidden></i></button>
+    <button data-act="items"><span class="ic" data-i="box"></span>Itens</button>
+    <button data-act="reports"><span class="ic" data-i="mail"></span>Relatórios<i class="dot" id="dot-rep" hidden></i></button>
+  </nav>
+
+  <div id="modal" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mtitle">
+      <header><h2 id="mtitle"></h2><button class="x" data-act="close" aria-label="Fechar">×</button></header>
+      <div id="mbody"></div>
+    </div>
+  </div>
+  <div id="toasts" aria-live="polite"></div>
+  <div id="loading">Carregando 7x Kingdom…</div>
+</div>
+<script src="js/data.js"></script>
+<script src="js/game.js"></script>
+<script src="js/render.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
