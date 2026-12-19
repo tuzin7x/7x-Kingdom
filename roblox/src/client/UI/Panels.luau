@@ -3591,6 +3591,14 @@ function P.profilePanel(c, s)
 			act("setting", { key = opt[1], value = not on })
 		end)
 	end
+	-- modo foto: esconde a interface para tirar prints da base
+	local pb = K.button(c, "📷  Modo foto (esconde a interface)", "ghost", function()
+		P.close()
+		if P.hooks.photo then
+			P.hooks.photo()
+		end
+	end)
+	K.tag("btn:photoMode", pb)
 	if not s.saving then
 		K.label(c, "⚠ Progresso não está sendo salvo (DataStore desligado neste servidor de teste).", 13, { TextColor3 = Color3.fromHex("#ff8a7a") })
 	end

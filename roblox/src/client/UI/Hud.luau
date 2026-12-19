@@ -831,6 +831,37 @@ function H.anySideDot(): boolean
 end
 H.sideOpen = nil :: (() -> boolean)?
 
+-- modo foto: some a interface; fica só um botão discreto para sair e outro para o giro de câmera
+local photoGui: ScreenGui? = nil
+function H.photo(on: boolean, onSpin: (() -> ())?, onExit: (() -> ())?)
+	if screen then
+		screen.Enabled = not on
+	end
+	if photoGui then
+		photoGui:Destroy()
+		photoGui = nil
+	end
+	if not on then
+		return
+	end
+	local g = K.new("ScreenGui", { Name = "ModoFoto", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 6 }, gui)
+	photoGui = g
+	local bar = K.new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.fromOffset(0, 40), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1 }, g)
+	K.list(bar, 6, true)
+	local spin = K.button(bar, "🎬 Giro", "ghost", function()
+		if onSpin then
+			onSpin()
+		end
+	end, { BackgroundTransparency = 0.4 })
+	K.tag("btn:photoSpin", spin)
+	local ex = K.button(bar, "✕ Sair", "ghost", function()
+		H.photo(false)
+		if onExit then
+			onExit()
+		end
+	end, { BackgroundTransparency = 0.4 })
+	K.tag("btn:photoExit", ex)
+end
 function H.setView(v: string)
 	navViewText.Text = v == "world" and "Base" or "Mapa"
 	navViewIcon.Text = v == "world" and "🏰" or "🗺️"

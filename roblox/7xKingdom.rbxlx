@@ -13911,6 +13911,23 @@ Panels.hooks.go = function(go: string, tab: string?)
 		end
 	end)
 end
+-- modo foto: interface escondida; "Giro" dá uma volta lenta em torno do ponto olhado
+Panels.hooks.photo = function()
+	Hud.photo(true, function()
+		local f = Cam.getFocus()
+		local cf = workspace.CurrentCamera.CFrame
+		local off = cf.Position - f
+		local r = math.max(40, Vector3.new(off.X, 0, off.Z).Magnitude)
+		local h = math.max(18, off.Y)
+		local a0 = math.atan2(off.X, off.Z)
+		Cam.cinema(function(t: number)
+			local a = a0 + t * 0.12
+			return CFrame.lookAt(f + Vector3.new(math.sin(a) * r, h + math.sin(t * 0.3) * 4, math.cos(a) * r), f + Vector3.new(0, 4, 0))
+		end, 60)
+	end, function()
+		Cam.stopCinema()
+	end)
+end
 Hud.handlers.miniTap = function(x: number, y: number)
 	local p = World.tilePos(x, y)
 	Cam.focus(p)
@@ -16506,6 +16523,37 @@ function H.anySideDot(): boolean
 end
 H.sideOpen = nil :: (() -> boolean)?
 
+-- modo foto: some a interface; fica só um botão discreto para sair e outro para o giro de câmera
+local photoGui: ScreenGui? = nil
+function H.photo(on: boolean, onSpin: (() -> ())?, onExit: (() -> ())?)
+	if screen then
+		screen.Enabled = not on
+	end
+	if photoGui then
+		photoGui:Destroy()
+		photoGui = nil
+	end
+	if not on then
+		return
+	end
+	local g = K.new("ScreenGui", { Name = "ModoFoto", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 6 }, gui)
+	photoGui = g
+	local bar = K.new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.fromOffset(0, 40), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1 }, g)
+	K.list(bar, 6, true)
+	local spin = K.button(bar, "🎬 Giro", "ghost", function()
+		if onSpin then
+			onSpin()
+		end
+	end, { BackgroundTransparency = 0.4 })
+	K.tag("btn:photoSpin", spin)
+	local ex = K.button(bar, "✕ Sair", "ghost", function()
+		H.photo(false)
+		if onExit then
+			onExit()
+		end
+	end, { BackgroundTransparency = 0.4 })
+	K.tag("btn:photoExit", ex)
+end
 function H.setView(v: string)
 	navViewText.Text = v == "world" and "Base" or "Mapa"
 	navViewIcon.Text = v == "world" and "🏰" or "🗺️"
@@ -21500,6 +21548,14 @@ function P.profilePanel(c, s)
 			act("setting", { key = opt[1], value = not on })
 		end)
 	end
+	-- modo foto: esconde a interface para tirar prints da base
+	local pb = K.button(c, "📷  Modo foto (esconde a interface)", "ghost", function()
+		P.close()
+		if P.hooks.photo then
+			P.hooks.photo()
+		end
+	end)
+	K.tag("btn:photoMode", pb)
 	if not s.saving then
 		K.label(c, "⚠ Progresso não está sendo salvo (DataStore desligado neste servidor de teste).", 13, { TextColor3 = Color3.fromHex("#ff8a7a") })
 	end

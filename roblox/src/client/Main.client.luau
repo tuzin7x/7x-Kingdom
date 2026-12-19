@@ -370,6 +370,23 @@ Panels.hooks.go = function(go: string, tab: string?)
 		end
 	end)
 end
+-- modo foto: interface escondida; "Giro" dá uma volta lenta em torno do ponto olhado
+Panels.hooks.photo = function()
+	Hud.photo(true, function()
+		local f = Cam.getFocus()
+		local cf = workspace.CurrentCamera.CFrame
+		local off = cf.Position - f
+		local r = math.max(40, Vector3.new(off.X, 0, off.Z).Magnitude)
+		local h = math.max(18, off.Y)
+		local a0 = math.atan2(off.X, off.Z)
+		Cam.cinema(function(t: number)
+			local a = a0 + t * 0.12
+			return CFrame.lookAt(f + Vector3.new(math.sin(a) * r, h + math.sin(t * 0.3) * 4, math.cos(a) * r), f + Vector3.new(0, 4, 0))
+		end, 60)
+	end, function()
+		Cam.stopCinema()
+	end)
+end
 Hud.handlers.miniTap = function(x: number, y: number)
 	local p = World.tilePos(x, y)
 	Cam.focus(p)
