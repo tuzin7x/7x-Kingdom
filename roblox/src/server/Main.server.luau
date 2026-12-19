@@ -12,6 +12,7 @@ local G = require(Shared:WaitForChild("Game"))
 local Products = require(Shared:WaitForChild("Products"))
 local Store = require(script.Parent:WaitForChild("Store"))
 local Kingdom = require(script.Parent:WaitForChild("Kingdom"))
+local Alliance = require(script.Parent:WaitForChild("Alliance"))
 
 G.now = function()
 	return workspace:GetServerTimeNow()
@@ -29,6 +30,12 @@ BuyRF.Parent = remotes
 local StateRE = Instance.new("RemoteEvent")
 StateRE.Name = "State"
 StateRE.Parent = remotes
+local AllyRF = Instance.new("RemoteFunction")
+AllyRF.Name = "Ally"
+AllyRF.Parent = remotes
+local AllyRE = Instance.new("RemoteEvent")
+AllyRE.Name = "AllyEv"
+AllyRE.Parent = remotes
 remotes.Parent = ReplicatedStorage
 
 -- ---------- Sessões ----------
@@ -106,6 +113,7 @@ local function onJoin(player: Player)
 	end
 	Kingdom.setLocal(player.UserId, G.card(s))
 	G.setRivals(s, Kingdom.rivalsFor(player.UserId))
+	G.setForts(s, Alliance.forts())
 	sessions[player] = { s = s, dirty = true, lastSave = os.clock(), sentWorld = -1, sentWorldAt = 0, calls = 0, callsAt = os.clock(), ready = true, lastSync = os.clock(), uid = player.UserId }
 	if not Store.available then
 		G.emit(s, "Modo de teste: o progresso não está sendo salvo (DataStore desligado no Studio).", "bad")
@@ -166,8 +174,28 @@ ActionRF.OnServerInvoke = function(player: Player, name: any, args: any)
 		return "Erro inesperado", nil
 	end
 	sess.dirty = true
+	if name == "askHelp" and not err and type(args) == "table" then
+		task.spawn(Alliance.postHelp, sess, args.kind, args.i)
+	end
 	push(player)
 	return err, res
+end
+
+-- ---------- Alianças de jogadores ----------
+AllyRF.OnServerInvoke = function(player: Player, op: any, args: any)
+	local sess = sessions[player]
+	if not sess or not sess.ready then
+		return "Carregando…", nil
+	end
+	local t = os.clock()
+	if t - sess.callsAt > 1 then
+		sess.calls, sess.callsAt = 0, t
+	end
+	sess.calls += 1
+	if sess.calls > 20 or type(op) ~= "string" then
+		return "Calma, comandante!", nil
+	end
+	return Alliance.handle(player, sess, op, args)
 end
 
 -- ---------- Compras com Robux ----------
@@ -244,7 +272,9 @@ local function flushOut(sess: Session)
 	if out and #out > 0 then
 		sess.s._out = nil
 		for _, ev in out do
-			if type(ev.to) == "number" then
+			if ev.kind == "fortTaken" and ev.tag == sess.s.alliance then
+				task.spawn(Alliance.fortTaken, ev.fid, ev.tag, ev.garrison, ev.by)
+			elseif type(ev.to) == "number" then
 				task.spawn(Kingdom.send, ev.to, ev, deliverLocal)
 			end
 		end
@@ -272,7 +302,32 @@ local function sync(player: Player, sess: Session)
 	Kingdom.setLocal(sess.uid, G.card(sess.s))
 	G.setRivals(sess.s, Kingdom.rivalsFor(sess.uid))
 	task.spawn(drainFor, player, sess)
+	task.spawn(Alliance.touch, sess)
 end
+
+Alliance.init({
+	Kingdom = Kingdom,
+	push = push,
+	deliverLocal = deliverLocal,
+	sessionByUid = sessionByUid,
+	allSessions = function()
+		local out = {}
+		for _, sess in sessions do
+			if sess.ready then
+				table.insert(out, sess)
+			end
+		end
+		return out
+	end,
+	-- avisa os membros conectados neste servidor (o painel recarrega)
+	notifyLocal = function(tag: string, kind: string)
+		for p, sess in sessions do
+			if sess.ready and sess.s.alliance == tag then
+				AllyRE:FireClient(p, kind)
+			end
+		end
+	end,
+})
 
 -- ---------- Relógio do jogo ----------
 task.spawn(function()

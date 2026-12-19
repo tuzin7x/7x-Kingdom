@@ -184,7 +184,7 @@ function P.slotPanel(c, s, st, id: string)
 			end)
 		elseif sl.type == "embassy" then
 			K.button(info, "Aliança", "gold", function()
-				P.open("alliance", "Aliança", P.alliancePanel)
+				P.open("alliance", "Aliança", P.hooks.alliance or P.alliancePanel)
 			end)
 		elseif sl.type == "depot" then
 			K.label(info, "Protege <b>" .. U.fmt(Data.protectCap(lvl)) .. "</b> de cada recurso contra saques.", 15)
@@ -733,7 +733,7 @@ end
 
 function P.alliancePanel(c, s)
 	if not s.alliance then
-		K.label(c, "Alianças de oficiais NPC ajudam a acelerar suas filas e mandam suprimentos. (Alianças entre jogadores chegam em uma próxima atualização.)", 14, { TextColor3 = K.C.khaki })
+		K.label(c, "Alianças de oficiais NPC ajudam sozinhas a acelerar suas filas e mandam suprimentos. Boas para começar; depois, junte-se a jogadores de verdade.", 14, { TextColor3 = K.C.khaki })
 		for i, a in Data.ALLIANCES do
 			local card = K.card(c)
 			K.label(card, "<b>[" .. a.tag .. "] " .. a.name .. "</b>", 17)
@@ -750,8 +750,10 @@ function P.alliancePanel(c, s)
 	local a = U.find(Data.ALLIANCES, function(x)
 		return x.tag == s.alliance
 	end)
-	K.label(c, "<b>[" .. a.tag .. "] " .. a.name .. "</b>", 20, { Font = K.HEAD })
-	K.label(c, a.desc, 14, { TextColor3 = K.C.khaki })
+	if a then
+		K.label(c, "<b>[" .. a.tag .. "] " .. a.name .. "</b>", 20, { Font = K.HEAD })
+		K.label(c, a.desc, 14, { TextColor3 = K.C.khaki })
+	end
 	K.label(c, "Ajudas por tarefa: <b>" .. G.maxHelps(s) .. "</b> (melhore a Embaixada e o VIP para mais)", 15)
 	if s.giftReady then
 		K.button(c, "🎁 Resgatar suprimentos da aliança", "green", function()
@@ -768,6 +770,11 @@ function P.alliancePanel(c, s)
 		end
 		P.refresh()
 	end)
+	if a then
+		K.button(c, "Sair da aliança de oficiais", "red", function()
+			act("leaveAlliance")
+		end)
+	end
 end
 
 -- ======================================================================

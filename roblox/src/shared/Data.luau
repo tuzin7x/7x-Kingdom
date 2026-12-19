@@ -565,4 +565,9 @@ D.PVP_MIN_HQ = 6 -- abaixo disso: proteção de iniciante (não ataca nem é ata
 D.PVP_LOOT_SHARE = 0.25 -- parte dos recursos desprotegidos que pode ser saqueada
 D.RIVAL_DAYS = 7 -- bases de quem não entra há mais tempo somem do mapa
 D.MAX_RIVALS = 30
+-- Alianças reais (de jogadores)
+D.ALLY_CREATE_GEMS = 300
+D.ALLY_MAX = 50
+D.RALLY_WAIT = 60 -- segundos para os membros entrarem antes da partida
+D.RALLY_GARRISON = 1.35 -- Forte tomado por uma aliança fica mais forte
 return D

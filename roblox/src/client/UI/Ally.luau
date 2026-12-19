@@ -1,0 +1,416 @@
+-- 7x Kingdom — painel da aliança de jogadores: geral, membros, ajuda, chat e ataque em grupo
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Data = require(Shared:WaitForChild("Data"))
+local U = require(Shared:WaitForChild("Util"))
+local G = require(Shared:WaitForChild("Game"))
+local K = require(script.Parent:WaitForChild("Kit"))
+local Panels = require(script.Parent:WaitForChild("Panels"))
+local Portrait = require(script.Parent:WaitForChild("Portrait"))
+local Net = require(script.Parent.Parent:WaitForChild("Net"))
+
+local A = {}
+local cache: any = nil -- último estado vindo do servidor
+local loading = false
+local lastFetch = 0
+
+local function fetch()
+	if loading then
+		return
+	end
+	loading = true
+	local ok, data = Net.ally("state", {})
+	loading = false
+	lastFetch = os.clock()
+	if ok and data then
+		cache = data
+	end
+	if Panels.isOpen("alliance") then
+		Panels.refresh()
+	end
+end
+A.fetch = fetch
+
+-- algo mudou na aliança (chat, ajuda, ataque): recarrega se o painel estiver aberto
+Net.onAlly = function(kind: string)
+	if Panels.isOpen("alliance") then
+		task.spawn(fetch)
+	end
+	if A.onEvent then
+		A.onEvent(kind)
+	end
+end
+A.onEvent = nil :: ((string) -> ())?
+
+local function op(name: string, args: { [string]: any }?)
+	local ok = Net.ally(name, args)
+	task.spawn(fetch)
+	return ok
+end
+
+local function textBox(parent, placeholder: string, max: number, h: number?)
+	local box = K.new("TextBox", {
+		Size = UDim2.new(1, 0, 0, h or 40), BackgroundColor3 = Color3.fromHex("#1b2015"), TextColor3 = K.C.paper,
+		PlaceholderText = placeholder, PlaceholderColor3 = K.C.khaki, Text = "", Font = K.BODY, TextSize = 16,
+		ClearTextOnFocus = false, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true, LayoutOrder = 0,
+	}, parent)
+	K.corner(box, 8)
+	K.pad(box, 10, 4)
+	box:GetPropertyChangedSignal("Text"):Connect(function()
+		if #box.Text > max then
+			box.Text = string.sub(box.Text, 1, max)
+		end
+	end)
+	return box
+end
+
+local function roleName(r: number): string
+	return r >= 5 and "Líder" or (r >= 4 and "Oficial" or "Membro")
+end
+
+-- ---------- sem aliança de jogadores ----------
+local function noneView(c, s, st)
+	K.h(c, "Alianças de jogadores")
+	K.label(c, "Junte-se a comandantes de verdade: ajudem nas filas uns dos outros, conversem e tomem Fortes e a Capital em ataques em grupo. Os Fortes da aliança dão bônus a todos os membros.", 14, { TextColor3 = K.C.khaki })
+	local form = K.card(c, K.C.olive3)
+	K.label(form, "<b>Fundar uma aliança</b> · custa 💎 " .. Data.ALLY_CREATE_GEMS, 16)
+	local tagBox = textBox(form, "Sigla (2 a 4 letras, ex.: BRA)", 4)
+	local nameBox = textBox(form, "Nome da aliança", 24)
+	if st.tag then
+		tagBox.Text = st.tag
+	end
+	if st.name then
+		nameBox.Text = st.name
+	end
+	tagBox.FocusLost:Connect(function()
+		st.tag = string.upper(tagBox.Text)
+		tagBox.Text = st.tag
+	end)
+	nameBox.FocusLost:Connect(function()
+		st.name = nameBox.Text
+	end)
+	local b = K.button(form, "Fundar aliança", "gold", function()
+		st.tag, st.name = string.upper(tagBox.Text), nameBox.Text
+		if op("create", { tag = st.tag, name = st.name }) then
+			st.tag, st.name = nil, nil
+		end
+	end)
+	if s.gems < Data.ALLY_CREATE_GEMS then
+		K.disable(b, "Diamantes insuficientes")
+	end
+	K.h(c, "Alianças abertas", 18)
+	local list = cache and cache.list or {}
+	if not cache then
+		K.label(c, "Carregando…", 15)
+	elseif #list == 0 then
+		K.label(c, "Nenhuma aliança ainda. Funde a primeira!", 15)
+	end
+	for _, a in list do
+		local card = K.card(c)
+		K.label(card, "<b>[" .. a.tag .. "] " .. a.name .. "</b>", 16)
+		K.label(card, string.format("%d/%d membros · poder %s%s", a.n or 0, Data.ALLY_MAX, U.fmt(a.power or 0), a.open == false and " · fechada" or ""), 13, { TextColor3 = K.C.khaki })
+		local jb = K.button(card, "Entrar", "green", function()
+			op("join", { tag = a.tag })
+		end)
+		if a.open == false or (a.n or 0) >= Data.ALLY_MAX then
+			K.disable(jb, "Fechada ou cheia")
+		end
+	end
+	K.h(c, "Aliança de oficiais (NPC)", 18)
+	Panels.alliancePanel(c, s)
+end
+
+-- ---------- abas ----------
+local function generalTab(c, s, d)
+	local head = K.card(c, K.C.olive3)
+	local n = 0
+	local power = 0
+	for _, m in d.members do
+		n += 1
+		power += m.power or 0
+	end
+	K.label(head, "<b>[" .. d.tag .. "] " .. d.name .. "</b>", 22, { Font = K.HEAD })
+	K.label(head, string.format("%d/%d membros · poder total %s · %s", n, Data.ALLY_MAX, U.fmt(power), d.open and "aberta" or "fechada"), 14, { TextColor3 = K.C.khaki })
+	K.label(head, "📣 " .. (d.notice or ""), 15)
+	-- Fortes dominados
+	local fl = {}
+	for _, fid in cache.forts or {} do
+		local fo = U.find(Data.FORTS, function(f)
+			return f.id == fid
+		end)
+		if fo then
+			table.insert(fl, "★ " .. fo.name .. ": " .. fo.buffText)
+		end
+	end
+	K.label(c, #fl > 0 and ("<b>Territórios da aliança</b>\n" .. table.concat(fl, "\n")) or "A aliança ainda não domina nenhum Forte. Organize um ataque em grupo!", 14, { TextColor3 = #fl > 0 and K.C.gold or K.C.khaki })
+	K.label(c, "Ajudas por tarefa: <b>" .. G.maxHelps(s) .. "</b> · cada ajuda corta 1% do tempo (mínimo 1 min)", 14)
+	local row = K.row(c, 8)
+	if s.giftReady then
+		K.button(row, "🎁 Suprimentos", "green", function()
+			Panels.act("claimGift")
+		end)
+	end
+	K.button(row, "Pedir ajuda em todas as filas", "blue", function()
+		for _, q in G.queues(s) do
+			if q.q and not q.q.ask then
+				Net.act("askHelp", { kind = q.kind, i = q.i })
+			end
+		end
+		task.spawn(fetch)
+	end)
+	local me = d.members[tostring(cache.me)]
+	if me and me.role >= 4 then
+		local form = K.card(c)
+		K.label(form, "<b>Administração</b>", 15)
+		local nb = textBox(form, "Novo aviso para a aliança", 200, 56)
+		local r2 = K.row(form, 8)
+		K.button(r2, "Salvar aviso", "gold", function()
+			op("settings", { notice = nb.Text })
+		end)
+		K.button(r2, d.open and "Fechar entradas" or "Abrir entradas", "ghost", function()
+			op("settings", { open = not d.open })
+		end)
+	end
+	K.button(c, "Sair da aliança", "red", function()
+		op("leave")
+	end)
+end
+
+local function membersTab(c, s, d)
+	local myRole = (d.members[tostring(cache.me)] or {}).role or 0
+	local list = {}
+	for k, m in d.members do
+		table.insert(list, { uid = tonumber(k), m = m })
+	end
+	table.sort(list, function(a, b)
+		if a.m.role ~= b.m.role then
+			return a.m.role > b.m.role
+		end
+		return (a.m.power or 0) > (b.m.power or 0)
+	end)
+	for _, e in list do
+		local card = K.card(c, e.uid == cache.me and K.C.olive3 or nil)
+		K.label(card, string.format("<b>%s</b> · %s · poder %s", e.m.name, roleName(e.m.role), U.fmt(e.m.power or 0)), 15)
+		if e.uid ~= cache.me and myRole >= 4 then
+			local r = K.row(card, 8)
+			if d.leader == cache.me then
+				K.button(r, e.m.role >= 4 and "Rebaixar" or "Promover a oficial", "ghost", function()
+					op("promote", { uid = e.uid })
+				end)
+			end
+			if e.m.role < myRole then
+				K.button(r, "Expulsar", "red", function()
+					op("kick", { uid = e.uid })
+				end)
+			end
+		end
+	end
+end
+
+local function helpTab(c, s)
+	local helps = cache.helps or {}
+	local others = 0
+	for _, h in helps do
+		if not h.mine and not h.helped then
+			others += 1
+		end
+	end
+	local b = K.button(c, "🤝 Ajudar todos (" .. others .. ")", "green", function()
+		op("helpAll")
+	end)
+	if others == 0 then
+		K.disable(b, "Nenhum pedido aberto")
+	end
+	if #helps == 0 then
+		K.label(c, "Nenhum pedido de ajuda agora. Peça ajuda nas suas filas para acelerar.", 15)
+	end
+	for _, h in helps do
+		local card = K.card(c, h.mine and K.C.olive3 or nil)
+		local n = h.helpers and #h.helpers or 0
+		K.label(card, "<b>" .. h.name .. "</b> · " .. tostring(h.label), 15)
+		K.bar(card, n / math.max(1, h.max or 1), K.C.blue)
+		K.label(card, n .. "/" .. (h.max or 0) .. " ajudas", 13, { TextColor3 = K.C.khaki })
+		if not h.mine and not h.helped and n < (h.max or 0) then
+			K.button(card, "Ajudar", "green", function()
+				op("help", { id = h.id })
+			end)
+		end
+	end
+end
+
+local function chatTab(c, s, st)
+	local box = K.card(c, Color3.fromHex("#1b2015"))
+	local msgs = cache.chat or {}
+	if #msgs == 0 then
+		K.label(box, "Nenhuma mensagem ainda. Diga olá!", 14, { TextColor3 = K.C.khaki })
+	end
+	for _, m in msgs do
+		local mine = m.uid == cache.me
+		K.label(box, string.format('<font color="%s"><b>%s</b></font> <font color="#8f9a7a">%s</font>\n%s', mine and "#e9b949" or "#9cc8ff", m.name, os.date("%H:%M", m.t or 0), m.text), 15)
+	end
+	if cache.chatOk == false then
+		K.label(c, "O chat está desligado nas configurações da sua conta Roblox.", 14, { TextColor3 = K.C.khaki })
+		return
+	end
+	local input = textBox(c, "Escreva para a aliança…", 200)
+	input.Text = st.draft or ""
+	input.FocusLost:Connect(function(enter)
+		st.draft = input.Text
+		if enter and #input.Text > 0 then
+			local text = input.Text
+			st.draft = ""
+			op("chat", { text = text })
+		end
+	end)
+	K.button(c, "Enviar", "gold", function()
+		local text = input.Text
+		if #text > 0 then
+			st.draft = ""
+			op("chat", { text = text })
+		end
+	end)
+end
+
+-- escolhe comandante livre e completa a tropa até a liderança
+local function picker(c, s, st, onSend: (string, any) -> ())
+	local idle = {}
+	for _, h in s.heroes do
+		if not G.heroBusy(s, h.id) then
+			table.insert(idle, h)
+		end
+	end
+	if #idle == 0 then
+		K.label(c, "Todos os comandantes estão ocupados.", 14)
+		return
+	end
+	st.hero = st.hero and not G.heroBusy(s, st.hero) and st.hero or idle[1].id
+	local row = K.row(c, 6)
+	for _, h in idle do
+		local b = K.new("TextButton", { Size = UDim2.fromOffset(58, 58), BackgroundColor3 = h.id == st.hero and K.C.gold or K.C.olive2, Text = "", LayoutOrder = #row:GetChildren() }, row)
+		K.corner(b, 8)
+		local inner = K.new("Frame", { Position = UDim2.fromOffset(3, 3), Size = UDim2.new(1, -6, 1, -6), BackgroundTransparency = 1 }, b)
+		Portrait.make(inner, h.id)
+		b.Activated:Connect(function()
+			st.hero = h.id
+			Panels.refresh()
+		end)
+	end
+	local hd = G.heroData(s, st.hero)
+	local lead = G.leadership(s, hd)
+	local troops, left = {}, lead
+	local keys = table.clone(Data.TROOP_KEYS)
+	table.sort(keys, function(a, b)
+		return Data.troopTier(a) > Data.troopTier(b)
+	end)
+	for _, k in keys do
+		local n = math.min(s.troops[k] or 0, left)
+		if n > 0 then
+			troops[k] = n
+			left -= n
+		end
+	end
+	K.label(c, Data.heroById(st.hero).name .. " · liderança " .. U.fmt(lead) .. " · tropas: " .. G.fmtTroops(troops), 14)
+	local sb = K.button(c, "Enviar para o ataque em grupo", "red", function()
+		onSend(st.hero, troops)
+	end)
+	if G.sumTroops(troops) == 0 then
+		K.disable(sb, "Sem tropas na base")
+	end
+end
+
+local function rallyTab(c, s, st)
+	K.label(c, "Ataque em grupo: um membro escolhe um Forte ou a Capital, e todos têm " .. Data.RALLY_WAIT .. " s para mandar tropas. As tropas lutam juntas e o Forte vira da aliança.", 14, { TextColor3 = K.C.khaki })
+	local rallies = cache.rallies or {}
+	for _, r in rallies do
+		local card = K.card(c, K.C.olive3)
+		local n, tot = 0, 0
+		for uid, p in r.parts do
+			n += 1
+			tot += G.sumTroops(p.troops)
+		end
+		local left = math.max(0, (r.launch or 0) - G.now())
+		K.label(card, "<b>⚔ " .. tostring(r.target) .. "</b> · líder " .. tostring(r.leaderName), 16)
+		K.label(card, string.format("%d participante(s) · %s tropas · parte em %s", n, U.fmt(tot), U.fmtTime(left)), 14)
+		if not s.rallies[r.rid] and left > 2 then
+			if st.join == r.rid then
+				picker(card, s, st, function(hero, troops)
+					if op("rallyJoin", { rid = r.rid, hero = hero, troops = troops }) then
+						st.join = nil
+					end
+				end)
+			else
+				K.button(card, "Participar", "red", function()
+					st.join = r.rid
+					Panels.refresh()
+				end)
+			end
+		elseif s.rallies[r.rid] then
+			K.label(card, "✔ Suas tropas estão neste ataque", 14, { TextColor3 = K.C.green })
+		end
+	end
+	K.h(c, "Novo ataque em grupo", 18)
+	local mine = {}
+	for _, fid in cache.forts or {} do
+		mine[fid] = true
+	end
+	for _, fo in Data.FORTS do
+		local card = K.card(c)
+		K.label(card, "<b>" .. fo.name .. "</b> · Nv " .. fo.lvl .. " · " .. fo.buffText, 15)
+		if mine[fo.id] then
+			K.label(card, "★ Já é da sua aliança", 14, { TextColor3 = K.C.gold })
+		elseif st.start == fo.id then
+			picker(card, s, st, function(hero, troops)
+				if op("rallyStart", { fid = fo.id, hero = hero, troops = troops }) then
+					st.start = nil
+				end
+			end)
+		else
+			K.button(card, "Organizar ataque", "gold", function()
+				st.start = fo.id
+				Panels.refresh()
+			end)
+		end
+	end
+end
+
+function A.panel(c, s, st)
+	if not cache or os.clock() - lastFetch > 15 then
+		task.spawn(fetch)
+	end
+	if not G.realAlly(s) then
+		noneView(c, s, st)
+		return
+	end
+	if not cache or not cache.doc then
+		K.label(c, "Carregando a aliança…", 15)
+		return
+	end
+	local d = cache.doc
+	st.tab = st.tab or "geral"
+	local helps = 0
+	for _, h in cache.helps or {} do
+		if not h.mine and not h.helped then
+			helps += 1
+		end
+	end
+	local row = K.row(c, 6)
+	for _, t in { { "geral", "Geral" }, { "membros", "Membros" }, { "ajuda", "Ajuda" .. (helps > 0 and (" (" .. helps .. ")") or "") }, { "chat", "Chat" }, { "rally", "⚔ Ataque em grupo" .. (#(cache.rallies or {}) > 0 and (" (" .. #cache.rallies .. ")") or "") } } do
+		K.button(row, t[2], st.tab == t[1] and "gold" or "ghost", function()
+			st.tab = t[1]
+			Panels.refresh()
+		end)
+	end
+	if st.tab == "membros" then
+		membersTab(c, s, d)
+	elseif st.tab == "ajuda" then
+		helpTab(c, s)
+	elseif st.tab == "chat" then
+		chatTab(c, s, st)
+	elseif st.tab == "rally" then
+		rallyTab(c, s, st)
+	else
+		generalTab(c, s, d)
+	end
+end
+
+return A

@@ -34,6 +34,7 @@ local Panels = require(UI:WaitForChild("Panels"))
 local Shop = require(UI:WaitForChild("Shop"))
 local Guide = require(UI:WaitForChild("Guide"))
 local Missions = require(UI:WaitForChild("Missions"))
+local Ally = require(UI:WaitForChild("Ally"))
 
 -- ---------- tela de carregamento ----------
 local loading = Instance.new("ScreenGui")
@@ -131,8 +132,9 @@ end
 Hud.handlers.research = function()
 	Panels.open("research", "Centro de Pesquisa", Panels.researchPanel)
 end
+Panels.hooks.alliance = Ally.panel
 Hud.handlers.alliance = function()
-	Panels.open("alliance", "Aliança", Panels.alliancePanel)
+	Panels.open("alliance", "Aliança", Ally.panel)
 end
 Hud.handlers.items = function()
 	Panels.open("items", "Itens", Panels.itemsPanel)

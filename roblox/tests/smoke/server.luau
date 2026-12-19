@@ -91,3 +91,83 @@ rawset(remotes:WaitForChild("Buy"), "_invoke", function(key)
 	return nil, "teste"
 end)
 
+
+-- ---------- aliança de jogadores simulada (o servidor real fica em server/Alliance.luau) ----------
+local ally = { docs = {}, helps = {}, rallies = {}, chat = {}, forts = {} }
+local function allyState()
+	if not G.realAlly(s) or not ally.docs[s.alliance] then
+		local list = {}
+		for _, d in ally.docs do
+			table.insert(list, { tag = d.tag, name = d.name, n = 1, power = 5000, open = d.open })
+		end
+		table.insert(list, { tag = "FUL", name = "Cheia", n = Data.ALLY_MAX, power = 1, open = true })
+		return { none = true, list = list, npc = s.alliance or false }
+	end
+	local d = ally.docs[s.alliance]
+	local helps = {}
+	for _, h in ally.helps do
+		local c = table.clone(h)
+		c.mine = h.uid == 0
+		c.helped = table.find(h.helpers, 0) ~= nil
+		table.insert(helps, c)
+	end
+	return { doc = d, helps = helps, rallies = ally.rallies, chat = ally.chat, forts = ally.forts, me = 0, chatOk = true }
+end
+local ALLY = {}
+ALLY.state = function()
+	return nil, allyState()
+end
+ALLY.create = function(a)
+	if type(a.tag) ~= "string" or #a.tag < 2 then
+		return "A sigla precisa ter de 2 a 4 letras ou números"
+	end
+	s.gems -= Data.ALLY_CREATE_GEMS
+	ally.docs[a.tag] = { tag = a.tag, name = a.name, leader = 0, open = true, notice = "Olá", members = {
+		["0"] = { name = s.name, role = 5, power = G.power(s) },
+		["55"] = { name = "Oficial", role = 4, power = 9000 },
+		["56"] = { name = "Recruta", role = 1, power = 100 },
+	} }
+	G.setAlliance(s, a.tag)
+	ally.helps = { { id = "h1", uid = 55, name = "Oficial", label = "Quartel Nv 3", max = 10, helpers = {} }, { id = "h2", uid = 0, name = s.name, label = "Fazenda Nv 2", max = 10, helpers = { 55 } } }
+	ally.chat = { { uid = 55, name = "Oficial", text = "Bem-vindo!", t = os.time() } }
+	ally.rallies = { { rid = "r1", leader = 55, leaderName = "Oficial", fid = "fortN", target = "Forte Norte", launch = G.now() + 50, parts = { ["55"] = { name = "Oficial", troops = { inf1 = 100 } } } } }
+	ally.forts = { "fortL" }
+end
+ALLY.join = function(a)
+	if not ally.docs[a.tag] then
+		return "Aliança não encontrada"
+	end
+	G.setAlliance(s, a.tag)
+end
+ALLY.leave = function()
+	G.setAlliance(s, false)
+end
+ALLY.rallyStart = function(a)
+	return G.rallyJoin(s, "r" .. os.clock(), a.hero, G.cleanTroops(a.troops) or {}, G.now() + 400)
+end
+ALLY.rallyJoin = function(a)
+	return G.rallyJoin(s, a.rid, a.hero, G.cleanTroops(a.troops) or {}, G.now() + 400)
+end
+for _, k in { "kick", "promote", "settings", "chat", "help", "helpAll" } do
+	ALLY[k] = function()
+		return nil
+	end
+end
+rawset(remotes:WaitForChild("Ally"), "_invoke", function(op, args)
+	local fn = ALLY[op]
+	if not fn then
+		report("ALIANÇA operação desconhecida: " .. tostring(op))
+		return "Inválido"
+	end
+	local ok, err, res = pcall(fn, netcopy(args or {}, "allyArgs"))
+	if not ok then
+		report("ALIANÇA " .. op .. ": " .. tostring(err))
+		return "Erro"
+	end
+	if op ~= "state" then
+		push()
+	else
+		res = netcopy(res, "allyState")
+	end
+	return err, res
+end)

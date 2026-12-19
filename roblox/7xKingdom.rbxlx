@@ -601,6 +601,11 @@ D.PVP_MIN_HQ = 6 -- abaixo disso: proteção de iniciante (não ataca nem é ata
 D.PVP_LOOT_SHARE = 0.25 -- parte dos recursos desprotegidos que pode ser saqueada
 D.RIVAL_DAYS = 7 -- bases de quem não entra há mais tempo somem do mapa
 D.MAX_RIVALS = 30
+-- Alianças reais (de jogadores)
+D.ALLY_CREATE_GEMS = 300
+D.ALLY_MAX = 50
+D.RALLY_WAIT = 60 -- segundos para os membros entrarem antes da partida
+D.RALLY_GARRISON = 1.35 -- Forte tomado por uma aliança fica mais forte
 return D
 ]]></string>
         </Properties>
@@ -773,6 +778,7 @@ function G.migrate(s)
 	end
 	s.daily = s.daily or { day = -1, prog = {}, done = {}, chests = {} }
 	s.ach = s.ach or {}
+	s.rallies = s.rallies or {}
 	if not s.mail then
 		s.mail = {}
 		G.mail(s, "Bem-vindo, Comandante!", "A Fenda do Tempo juntou líderes de três épocas em um só continente. Construa sua base, recrute comandantes e conquiste os Fortes. Aqui chegam recompensas e avisos do Estado-Maior.", { gems = 100, items = { sp15 = 2 } })
@@ -922,11 +928,20 @@ function G.perks(s)
 	return Data.vipPerks(G.vipLevel(s))
 end
 -- soma dos bônus de território ativos (Fortes/Capital)
+function G.npcAlly(tag): boolean
+	return type(tag) == "string" and U.find(Data.ALLIANCES, function(x)
+		return x.tag == tag
+	end) ~= nil
+end
+function G.realAlly(s): boolean
+	return type(s.alliance) == "string" and not G.npcAlly(s.alliance)
+end
 function G.terr(s, key: string): number
 	local t, n = G.now(), 0
+	local kf = s.kforts
 	for _, fo in Data.FORTS do
 		local u = s.territory[fo.id]
-		if u and u > t then
+		if (u and u > t) or (kf and G.realAlly(s) and kf[fo.id] == s.alliance) then
 			n += fo.buff[key] or 0
 		end
 	end
@@ -1012,6 +1027,11 @@ end
 function G.heroBusy(s, id: string): boolean
 	for _, m in s.marches do
 		if m.hero == id then
+			return true
+		end
+	end
+	for _, r in s.rallies or {} do
+		if r.hero == id then
 			return true
 		end
 	end
@@ -1726,6 +1746,9 @@ function G.sendMarch(s, targetId: number, heroId: string, troops, mtype: string)
 	if target.k == "fort" and (s.territory[target.fid] or 0) > G.now() then
 		return "Esta posição já é sua"
 	end
+	if target.k == "fort" and target.ally and target.ally == s.alliance then
+		return "Este Forte já é da sua aliança"
+	end
 	if target.k == "pl" then
 		if G.castle(s) < Data.PVP_MIN_HQ then
 			return "Ataques a outros comandantes liberam no QG " .. Data.PVP_MIN_HQ
@@ -1987,7 +2010,24 @@ local function arrive(s, m)
 		for _, l in r.log do
 			table.insert(lines, l)
 		end
-		if r.win and isFort then
+		if r.win and isFort and G.realAlly(s) then
+			-- Forte passa a ser da aliança (para todos os servidores) até outra aliança tomar
+			local garrison = G.fortTroops(fo)
+			for k, n in garrison do
+				garrison[k] = math.floor(n * Data.RALLY_GARRISON)
+			end
+			o.owner, o.ally, o.troops = "[" .. s.alliance .. "]", s.alliance, garrison
+			s.kforts = s.kforts or {}
+			s.kforts[o.fid] = s.alliance
+			s._out = s._out or {}
+			table.insert(s._out, { kind = "fortTaken", fid = o.fid, tag = s.alliance, by = s.name, garrison = garrison })
+			s.stats.forts += 1
+			G.addXp(s, hd, 600 * o.lvl)
+			s.gems += 20 * o.lvl
+			table.insert(lines, "Sua aliança domina " .. name .. ": " .. fo.buffText .. " para todos os membros")
+			emit(s, "Sua aliança capturou " .. name .. "!", "good")
+			s.worldVer = (s.worldVer or 0) + 1
+		elseif r.win and isFort then
 			local untilT = G.now() + Data.TERRITORY_HOURS * 3600
 			s.territory[o.fid] = untilT
 			o.owner = "you"
@@ -2236,11 +2276,162 @@ function G.applyInbox(s, ev)
 		G.inboxHandlers[ev.kind](s, ev)
 	end
 end
+-- Fortes dominados por alianças (estado global vindo do servidor): fid → { tag, garrison }
+function G.setForts(s, forts)
+	s.kforts = {}
+	local changed = false
+	for _, o in s.world.objs do
+		if o.k == "fort" then
+			local f = forts[o.fid]
+			if f and f.tag then
+				s.kforts[o.fid] = f.tag
+				if o.ally ~= f.tag then
+					changed = true
+				end
+				o.ally, o.owner = f.tag, "[" .. f.tag .. "]"
+				o.troops = U.copy(f.garrison or o.troops)
+			elseif o.ally then
+				changed = true
+				o.ally = nil
+				o.owner = pick(Data.AI_NAMES)
+				local fo = U.find(Data.FORTS, function(x)
+					return x.id == o.fid
+				end)
+				o.troops = G.fortTroops(fo)
+			end
+		end
+	end
+	if changed then
+		s.worldVer = (s.worldVer or 0) + 1
+	end
+end
+
+-- ---------- ajuda entre membros ----------
+G.inboxHandlers = {}
+G.inboxHandlers.help = function(s, ev)
+	local q = G.getQueue(s, ev.qkind, ev.qi)
+	if not q or not q.ask or (ev.qstart and math.abs((q.start or 0) - ev.qstart) > 1) then
+		return
+	end
+	if q.helps >= G.maxHelps(s) then
+		return
+	end
+	q.helps += 1
+	local cut = math.max(60, (q["end"] - G.now()) * 0.01)
+	q["end"] -= cut
+	emit(s, tostring(ev.by) .. " ajudou: −" .. U.fmtTime(cut) .. " em " .. tostring(q.label), "good")
+end
+
+-- ---------- ataque em grupo (rally) ----------
+-- reserva tropas e comandante para um ataque em grupo
+function G.rallyJoin(s, rid: string, heroId: string, troops, untilT: number): string?
+	if s.rallies[rid] then
+		return "Você já está neste ataque"
+	end
+	local hd = G.heroData(s, heroId)
+	if not hd then
+		return "Escolha um comandante"
+	end
+	if G.heroBusy(s, heroId) then
+		return "Comandante ocupado"
+	end
+	local n = G.sumTroops(troops)
+	if n <= 0 then
+		return "Escolha tropas"
+	end
+	if n > G.leadership(s, hd) then
+		return "Acima da liderança do comandante"
+	end
+	for k, v in troops do
+		if (s.troops[k] or 0) < v then
+			return "Tropas insuficientes"
+		end
+	end
+	for k, v in troops do
+		s.troops[k] -= v
+	end
+	s.rallies[rid] = { troops = U.copy(troops), hero = heroId, ["until"] = untilT }
+	return nil
+end
+-- soma os participantes, luta e divide o que sobrou de forma proporcional
+function G.rallyResolve(parts, defTroops, defMods, leaderHero, attMods)
+	local total = {}
+	for _, p in parts do
+		for k, n in p.troops do
+			total[k] = (total[k] or 0) + n
+		end
+	end
+	local r = G.battle({ troops = total, hero = leaderHero, mods = attMods or {} }, { troops = defTroops, hero = nil, mods = defMods or {} })
+	local per = {}
+	for _, p in parts do
+		local left, wounded = {}, {}
+		for k, n in p.troops do
+			local share = n / math.max(1, total[k])
+			left[k] = math.floor((r.att.left[k] or 0) * share)
+			local lost = math.max(0, n - left[k])
+			wounded[k] = math.floor(lost * 0.6)
+		end
+		per[tostring(p.uid)] = { left = left, wounded = wounded }
+	end
+	return { win = r.win, rounds = r.rounds, per = per, defLeft = r.def.left, total = total }
+end
+G.inboxHandlers.rallyResult = function(s, ev)
+	local r = s.rallies[tostring(ev.rid)]
+	if not r then
+		return
+	end
+	s.rallies[tostring(ev.rid)] = nil
+	local back, wounded = {}, {}
+	for k, n in r.troops do
+		local l = math.clamp(math.floor((ev.left or {})[k] or 0), 0, n)
+		local w = math.clamp(math.floor((ev.wounded or {})[k] or 0), 0, n - l)
+		back[k], wounded[k] = l, w
+		s.troops[k] = (s.troops[k] or 0) + l
+	end
+	local over = toHospital(s, wounded)
+	local hd = G.heroData(s, r.hero)
+	if hd then
+		G.addXp(s, hd, ev.win and 800 or 200)
+	end
+	if ev.win and (ev.gems or 0) > 0 then
+		s.gems += math.min(500, ev.gems)
+	end
+	G.track(s, "rally")
+	local lines = { "Alvo: " .. tostring(ev.target), "Voltaram: " .. fmtT(back), "Feridos: " .. fmtT(wounded) .. (over > 0 and (" (" .. over .. " morreram)") or "") }
+	report(s, { title = (ev.win and "Ataque em grupo vitorioso" or "Ataque em grupo derrotado") .. " · " .. tostring(ev.target), win = ev.win == true, lines = lines, loot = {} })
+	emit(s, ev.win and ("Ataque em grupo venceu: " .. tostring(ev.target) .. "!") or "O ataque em grupo foi derrotado.", ev.win and "good" or "bad")
+end
+-- devolve tropas de ataques em grupo que nunca partiram (servidor do líder caiu, etc.)
+function G.rallyExpire(s)
+	local t = G.now()
+	for rid, r in s.rallies do
+		if t > r["until"] then
+			for k, n in r.troops do
+				s.troops[k] = (s.troops[k] or 0) + n
+			end
+			s.rallies[rid] = nil
+			emit(s, "Ataque em grupo cancelado: tropas voltaram para a base.")
+		end
+	end
+end
+-- muda a aliança do jogador (o servidor chama depois de criar/entrar/sair)
+function G.setAlliance(s, tag)
+	s.alliance = tag or false
+	for _, q in G.queues(s) do
+		if q.q then
+			q.q.ask = false
+		end
+	end
+	if tag then
+		s.nextGift = math.max(s.nextGift or 0, G.now() + 300)
+	end
+end
+
 -- cópia para salvar: sem campos temporários nem bases de outros jogadores
 function G.saveCopy(s)
 	local out = {}
 	for k, v in s do
-		if k ~= "_ev" and k ~= "_out" and k ~= "_rid" and k ~= "rank" then
+		if k ~= "_ev" and k ~= "_out" and k ~= "_rid" and k ~= "rank" and k ~= "kforts" then
 			out[k] = v
 		end
 	end
@@ -2508,6 +2699,7 @@ function G.tick(s)
 	s.last = t
 	dailyLogin(s, t)
 	dailyReset(s)
+	G.rallyExpire(s)
 	-- produção (guarda até 30 min no edifício)
 	for _, sl in Data.SLOTS do
 		local b = s.b[sl.id]
@@ -2517,7 +2709,7 @@ function G.tick(s)
 		end
 	end
 	-- ajuda da aliança (oficiais NPC)
-	if s.alliance and t - s.helpTick > 3 then
+	if s.alliance and not G.realAlly(s) and t - s.helpTick > 3 then
 		s.helpTick = t
 		for _, q in G.queues(s) do
 			if q.q and q.q.ask and q.q.helps < G.maxHelps(s) then
@@ -2668,6 +2860,7 @@ local function cleanTroops(t)
 	end
 	return out
 end
+G.cleanTroops = cleanTroops
 
 local A = {}
 G.actions = A
@@ -2921,6 +3114,16 @@ A.joinAlliance = function(s, a)
 	end
 	s.alliance = a.tag
 	s.nextGift = G.now() + 300
+	return nil
+end
+A.leaveAlliance = function(s)
+	if not s.alliance then
+		return "Você não está em uma aliança"
+	end
+	if G.realAlly(s) then
+		return "Use o painel da aliança para sair"
+	end
+	G.setAlliance(s, false)
 	return nil
 end
 A.claimGift = function(s)
@@ -3377,6 +3580,952 @@ return U
       </Properties>
       <Item class="ModuleScript" referent="10">
         <Properties>
+          <string name="Name">Alliance</string>
+          <string name="Source"><![CDATA[-- 7x Kingdom — alianças de jogadores (valem em todos os servidores)
+--  • criar / entrar / sair / expulsar / promover oficial;
+--  • chat da aliança (texto filtrado pelo Roblox, histórico de 7 dias no MemoryStore);
+--  • pedidos de ajuda nas filas: cada membro que ajuda reduz o tempo de quem pediu;
+--  • ataque em grupo (rally) contra Fortes e Capital, com membros de qualquer servidor;
+--  • Fortes dominados pela aliança dão o bônus a todos os membros.
+local DataStoreService = game:GetService("DataStoreService")
+local MemoryStoreService = game:GetService("MemoryStoreService")
+local TextService = game:GetService("TextService")
+local TextChatService = game:GetService("TextChatService")
+local RunService = game:GetService("RunService")
+local HttpService = game:GetService("HttpService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local G = require(Shared:WaitForChild("Game"))
+local Data = require(Shared:WaitForChild("Data"))
+local U = require(Shared:WaitForChild("Util"))
+
+local A = {}
+local ctx: any = nil -- funções do Main (sessões, push, entrega)
+
+local allyDS, fortsDS
+local okDS = pcall(function()
+	allyDS = DataStoreService:GetDataStore("7x_ally_v1")
+	fortsDS = DataStoreService:GetDataStore("7x_forts_v1")
+end)
+local DS_OK = okDS and allyDS ~= nil
+
+-- sem DataStore (Studio sem API): tudo fica na memória deste servidor
+local memDocs: { [string]: any } = {}
+local memIndex: { any } = {}
+local memForts: { [string]: any } = {}
+local memMaps: { [string]: { [string]: any } } = {}
+
+local docCache: { [string]: { doc: any, at: number } } = {}
+local forts: { [string]: any } = {}
+local fortsAt = -999
+
+-- ---------- utilidades ----------
+local function dsUpdate(key: string, fn: (any) -> any)
+	if not DS_OK then
+		local new = fn(memDocs[key])
+		if new ~= nil then
+			memDocs[key] = new
+		end
+		return memDocs[key]
+	end
+	local out
+	local ok, err = pcall(function()
+		out = allyDS:UpdateAsync(key, fn)
+	end)
+	if not ok then
+		warn("[7x] aliança: " .. tostring(err))
+		error("O servidor de alianças não respondeu. Tente de novo.", 0)
+	end
+	return out
+end
+local function dsGet(key: string)
+	if not DS_OK then
+		return memDocs[key]
+	end
+	local ok, res = pcall(function()
+		return allyDS:GetAsync(key)
+	end)
+	return ok and res or nil
+end
+local function dsRemove(key: string)
+	if not DS_OK then
+		memDocs[key] = nil
+		return
+	end
+	pcall(function()
+		allyDS:RemoveAsync(key)
+	end)
+end
+
+-- mapas temporários (ajuda, chat, rally) por aliança
+local function sortedMap(name: string)
+	local ok, m = pcall(function()
+		return MemoryStoreService:GetSortedMap(name)
+	end)
+	if ok and m and not RunService:IsStudio() then
+		return m
+	end
+	-- no Studio usamos a memória do servidor (MemoryStore também funciona lá, mas pode estar desligado)
+	memMaps[name] = memMaps[name] or {}
+	local mem = memMaps[name]
+	return {
+		SetAsync = function(_, k, v)
+			mem[k] = v
+			return true
+		end,
+		GetAsync = function(_, k)
+			return mem[k]
+		end,
+		RemoveAsync = function(_, k)
+			mem[k] = nil
+		end,
+		UpdateAsync = function(_, k, fn)
+			local new = fn(mem[k])
+			if new ~= nil then
+				mem[k] = new
+			end
+			return new
+		end,
+		GetRangeAsync = function(_, dir, count)
+			local keys = {}
+			for k in mem do
+				table.insert(keys, k)
+			end
+			table.sort(keys, function(a, b)
+				if dir == Enum.SortDirection.Descending then
+					return a > b
+				end
+				return a < b
+			end)
+			local out = {}
+			for i = 1, math.min(count, #keys) do
+				table.insert(out, { key = keys[i], value = mem[keys[i]] })
+			end
+			return out
+		end,
+	}
+end
+local function msCall(fn)
+	local ok, res = pcall(fn)
+	if not ok then
+		warn("[7x] memória da aliança: " .. tostring(res))
+		return nil
+	end
+	return res
+end
+
+-- avisa os membros conectados (em qualquer servidor) que algo mudou
+local function notify(tag: string, kind: string)
+	if ctx then
+		ctx.notifyLocal(tag, kind)
+		ctx.Kingdom.broadcast("ally", { tag = tag, kind = kind })
+	end
+end
+
+-- texto digitado por jogadores: sempre passa pelo filtro do Roblox
+local function filter(text: string, uid: number): string?
+	local ok, res = pcall(function()
+		local r = TextService:FilterStringAsync(text, uid, Enum.TextFilterContext.PublicChat)
+		return r:GetNonChatStringForBroadcastAsync()
+	end)
+	if ok and type(res) == "string" then
+		return res
+	end
+	return nil
+end
+local chatAllowed: { [number]: boolean } = {}
+local function canChat(uid: number): boolean
+	if chatAllowed[uid] ~= nil then
+		return chatAllowed[uid]
+	end
+	local ok, res = pcall(function()
+		return TextChatService:CanUserChatAsync(uid)
+	end)
+	local allowed = (ok and res == true) or (not ok and RunService:IsStudio())
+	chatAllowed[uid] = allowed
+	return allowed
+end
+
+-- ---------- documentos de aliança ----------
+local function docKey(tag: string)
+	return "a_" .. tag
+end
+local function getDoc(tag: string, fresh: boolean?)
+	local c = docCache[tag]
+	if c and not fresh and os.clock() - c.at < 30 then
+		return c.doc
+	end
+	local d = dsGet(docKey(tag))
+	docCache[tag] = { doc = d, at = os.clock() }
+	return d
+end
+local function setCache(tag: string, d)
+	docCache[tag] = { doc = d, at = os.clock() }
+end
+local function memberCount(d): number
+	local n = 0
+	for _ in d.members do
+		n += 1
+	end
+	return n
+end
+local function docPower(d): number
+	local p = 0
+	for _, m in d.members do
+		p += m.power or 0
+	end
+	return p
+end
+local function updateIndex(d, removedTag: string?)
+	local function fn(list)
+		list = type(list) == "table" and list or {}
+		for i = #list, 1, -1 do
+			if list[i].tag == (removedTag or (d and d.tag)) then
+				table.remove(list, i)
+			end
+		end
+		if d and not removedTag then
+			table.insert(list, { tag = d.tag, name = d.name, n = memberCount(d), power = docPower(d), open = d.open })
+		end
+		table.sort(list, function(a, b)
+			return (a.power or 0) > (b.power or 0)
+		end)
+		while #list > 200 do
+			table.remove(list)
+		end
+		return list
+	end
+	if not DS_OK then
+		memIndex = fn(memIndex)
+		return
+	end
+	pcall(function()
+		allyDS:UpdateAsync("index", fn)
+	end)
+end
+local function getIndex()
+	if not DS_OK then
+		return memIndex
+	end
+	local ok, res = pcall(function()
+		return allyDS:GetAsync("index")
+	end)
+	return (ok and type(res) == "table") and res or {}
+end
+
+-- ---------- Fortes da aliança (globais) ----------
+local function loadForts(force: boolean?)
+	if not force and os.clock() - fortsAt < 60 then
+		return
+	end
+	fortsAt = os.clock()
+	if not DS_OK then
+		forts = memForts
+		return
+	end
+	local ok, res = pcall(function()
+		return fortsDS:GetAsync("forts")
+	end)
+	if ok and type(res) == "table" then
+		forts = res
+	end
+end
+local function applyForts()
+	if not ctx then
+		return
+	end
+	for _, sess in ctx.allSessions() do
+		pcall(G.setForts, sess.s, forts)
+	end
+end
+-- uma aliança tomou um Forte
+function A.fortTaken(fid: string, tag: string, garrison, byName: string)
+	local rec = { tag = tag, garrison = garrison, since = os.time(), by = byName }
+	if not DS_OK then
+		memForts[fid] = rec
+		forts = memForts
+	else
+		pcall(function()
+			fortsDS:UpdateAsync("forts", function(old)
+				old = type(old) == "table" and old or {}
+				old[fid] = rec
+				forts = old
+				return old
+			end)
+		end)
+	end
+	applyForts()
+	if ctx then
+		ctx.Kingdom.broadcast("forts", { fid = fid, tag = tag })
+	end
+end
+
+-- ---------- estado da aliança para o painel ----------
+local function chatList(tag: string)
+	local m = sortedMap("chat_" .. tag)
+	local res = msCall(function()
+		return m:GetRangeAsync(Enum.SortDirection.Descending, 40)
+	end) or {}
+	local out = {}
+	for i = #res, 1, -1 do
+		table.insert(out, res[i].value)
+	end
+	return out
+end
+local function helpList(tag: string)
+	local m = sortedMap("help_" .. tag)
+	local res = msCall(function()
+		return m:GetRangeAsync(Enum.SortDirection.Ascending, 100)
+	end) or {}
+	local out = {}
+	for _, e in res do
+		local v = e.value
+		if type(v) == "table" and (v.untilT or 0) > os.time() then
+			v.id = e.key
+			table.insert(out, v)
+		end
+	end
+	return out
+end
+local function rallyList(tag: string)
+	local m = sortedMap("rally_" .. tag)
+	local res = msCall(function()
+		return m:GetRangeAsync(Enum.SortDirection.Ascending, 20)
+	end) or {}
+	local out = {}
+	for _, e in res do
+		local v = e.value
+		if type(v) == "table" and not v.done and (v.launch or 0) > os.time() - 5 then
+			table.insert(out, v)
+		end
+	end
+	return out
+end
+
+-- ---------- operações pedidas pelo cliente ----------
+local OPS = {}
+
+OPS.state = function(player, sess, args)
+	local s = sess.s
+	if not G.realAlly(s) then
+		return { none = true, list = getIndex(), npc = s.alliance or false }
+	end
+	local d = getDoc(s.alliance, args and args.fresh)
+	if not d or not d.members[tostring(sess.uid)] then
+		-- a aliança acabou ou você foi removido
+		G.setAlliance(s, false)
+		ctx.push(player, true)
+		return { none = true, list = getIndex() }
+	end
+	local helps = {}
+	for _, h in helpList(s.alliance) do
+		h.mine = h.uid == sess.uid
+		h.helped = h.helpers and table.find(h.helpers, sess.uid) ~= nil
+		table.insert(helps, h)
+	end
+	local myForts = {}
+	for fid, f in forts do
+		if f.tag == s.alliance then
+			table.insert(myForts, fid)
+		end
+	end
+	return { doc = d, helps = helps, rallies = rallyList(s.alliance), chat = chatList(s.alliance), forts = myForts, me = sess.uid, chatOk = canChat(sess.uid) }
+end
+
+OPS.list = function()
+	return { list = getIndex() }
+end
+
+OPS.create = function(player, sess, args)
+	local s = sess.s
+	local tag, name = args.tag, args.name
+	if type(tag) ~= "string" or type(name) ~= "string" then
+		return "Inválido"
+	end
+	tag = string.upper(tag)
+	if not string.match(tag, "^[A-Z0-9][A-Z0-9][A-Z0-9]?[A-Z0-9]?$") then
+		return "A sigla precisa ter de 2 a 4 letras ou números"
+	end
+	if #name < 3 or #name > 24 then
+		return "O nome precisa ter de 3 a 24 letras"
+	end
+	if G.npcAlly(tag) then
+		return "Esta sigla é reservada"
+	end
+	if G.realAlly(s) then
+		return "Saia da sua aliança antes"
+	end
+	if s.gems < Data.ALLY_CREATE_GEMS then
+		return "Precisa de " .. Data.ALLY_CREATE_GEMS .. " Diamantes"
+	end
+	local fTag, fName = filter(tag, sess.uid), filter(name, sess.uid)
+	if not fTag or not fName or fTag ~= tag or string.find(fName, "#") then
+		return "Nome ou sigla não permitidos. Escolha outro."
+	end
+	local created = false
+	local d = dsUpdate(docKey(tag), function(old)
+		if old then
+			return nil
+		end
+		created = true
+		return {
+			tag = tag, name = fName, leader = sess.uid, open = true, created = os.time(),
+			notice = "Bem-vindos! Ajudem uns aos outros e conquistem os Fortes juntos.",
+			members = { [tostring(sess.uid)] = { name = s.name, role = 5, power = G.power(s), joined = os.time() } },
+		}
+	end)
+	if not created then
+		return "Esta sigla já está em uso"
+	end
+	s.gems -= Data.ALLY_CREATE_GEMS
+	G.setAlliance(s, tag)
+	G.setForts(s, forts)
+	setCache(tag, d)
+	updateIndex(d)
+	G.emit(s, "Aliança [" .. tag .. "] " .. fName .. " fundada!", "good")
+	return nil
+end
+
+OPS.join = function(player, sess, args)
+	local s = sess.s
+	local tag = type(args.tag) == "string" and string.upper(args.tag) or nil
+	if not tag then
+		return "Inválido"
+	end
+	if G.realAlly(s) then
+		return "Saia da sua aliança antes"
+	end
+	local reason = nil
+	local d = dsUpdate(docKey(tag), function(old)
+		if not old then
+			reason = "Aliança não encontrada"
+			return nil
+		end
+		if not old.open then
+			reason = "Esta aliança está fechada"
+			return nil
+		end
+		if memberCount(old) >= Data.ALLY_MAX then
+			reason = "Aliança cheia"
+			return nil
+		end
+		old.members[tostring(sess.uid)] = { name = s.name, role = 1, power = G.power(s), joined = os.time() }
+		return old
+	end)
+	if reason then
+		return reason
+	end
+	G.setAlliance(s, tag)
+	G.setForts(s, forts)
+	setCache(tag, d)
+	updateIndex(d)
+	notify(tag, "doc")
+	G.emit(s, "Você entrou na aliança [" .. tag .. "]!", "good")
+	return nil
+end
+
+local function removeMember(tag: string, uid: number)
+	local empty = false
+	local d = dsUpdate(docKey(tag), function(old)
+		if not old then
+			return nil
+		end
+		old.members[tostring(uid)] = nil
+		if memberCount(old) == 0 then
+			empty = true
+			return old
+		end
+		if old.leader == uid then
+			-- passa a liderança para o membro mais forte
+			local best, bp = nil, -1
+			for k, m in old.members do
+				if (m.power or 0) > bp then
+					best, bp = tonumber(k), m.power or 0
+				end
+			end
+			old.leader = best
+			if best then
+				old.members[tostring(best)].role = 5
+			end
+		end
+		return old
+	end)
+	if empty then
+		dsRemove(docKey(tag))
+		docCache[tag] = nil
+		updateIndex(nil, tag)
+	elseif d then
+		setCache(tag, d)
+		updateIndex(d)
+	end
+end
+
+OPS.leave = function(player, sess)
+	local s = sess.s
+	if not G.realAlly(s) then
+		return "Você não está em uma aliança de jogadores"
+	end
+	local tag = s.alliance
+	removeMember(tag, sess.uid)
+	G.setAlliance(s, false)
+	G.setForts(s, {})
+	notify(tag, "doc")
+	G.emit(s, "Você saiu da aliança [" .. tag .. "].")
+	return nil
+end
+
+local function myRole(d, uid: number): number
+	local m = d and d.members[tostring(uid)]
+	return m and m.role or 0
+end
+
+OPS.kick = function(player, sess, args)
+	local s = sess.s
+	local target = tonumber(args.uid)
+	if not G.realAlly(s) or not target or target == sess.uid then
+		return "Inválido"
+	end
+	local d = getDoc(s.alliance, true)
+	if not d or myRole(d, sess.uid) < 4 then
+		return "Só o líder e os oficiais podem expulsar"
+	end
+	if myRole(d, target) >= myRole(d, sess.uid) then
+		return "Você não pode expulsar este membro"
+	end
+	removeMember(s.alliance, target)
+	ctx.Kingdom.send(target, { kind = "kicked", tag = s.alliance }, ctx.deliverLocal)
+	notify(s.alliance, "doc")
+	return nil
+end
+
+OPS.promote = function(player, sess, args)
+	local s = sess.s
+	local target = tonumber(args.uid)
+	if not G.realAlly(s) or not target then
+		return "Inválido"
+	end
+	local tag = s.alliance
+	local err = nil
+	local d = dsUpdate(docKey(tag), function(old)
+		if not old or old.leader ~= sess.uid then
+			err = "Só o líder pode promover"
+			return nil
+		end
+		local m = old.members[tostring(target)]
+		if not m or target == sess.uid then
+			err = "Membro não encontrado"
+			return nil
+		end
+		m.role = m.role >= 4 and 1 or 4
+		return old
+	end)
+	if err then
+		return err
+	end
+	setCache(tag, d)
+	notify(tag, "doc")
+	return nil
+end
+
+OPS.settings = function(player, sess, args)
+	local s = sess.s
+	if not G.realAlly(s) then
+		return "Inválido"
+	end
+	local tag = s.alliance
+	local notice = nil
+	if type(args.notice) == "string" then
+		if #args.notice > 200 then
+			return "Aviso muito longo"
+		end
+		notice = filter(args.notice, sess.uid)
+		if not notice then
+			return "Não foi possível filtrar o texto"
+		end
+	end
+	local err = nil
+	local d = dsUpdate(docKey(tag), function(old)
+		if not old or myRole(old, sess.uid) < 4 then
+			err = "Só o líder e os oficiais mudam isso"
+			return nil
+		end
+		if notice then
+			old.notice = notice
+		end
+		if type(args.open) == "boolean" then
+			old.open = args.open
+		end
+		return old
+	end)
+	if err then
+		return err
+	end
+	setCache(tag, d)
+	updateIndex(d)
+	notify(tag, "doc")
+	return nil
+end
+
+local lastChat: { [number]: number } = {}
+OPS.chat = function(player, sess, args)
+	local s = sess.s
+	local text = args.text
+	if not G.realAlly(s) or type(text) ~= "string" then
+		return "Inválido"
+	end
+	text = string.gsub(text, "^%s+", "")
+	text = string.gsub(text, "%s+$", "")
+	if #text == 0 or #text > 200 then
+		return "Mensagem vazia ou longa demais"
+	end
+	if not canChat(sess.uid) then
+		return "O chat está desativado nas configurações da sua conta Roblox"
+	end
+	if os.clock() - (lastChat[sess.uid] or 0) < 2 then
+		return "Espere um pouco para enviar outra mensagem"
+	end
+	lastChat[sess.uid] = os.clock()
+	local clean = filter(text, sess.uid)
+	if not clean then
+		return "Não foi possível enviar (filtro indisponível)"
+	end
+	local key = string.format("%013d_%d", math.floor(workspace:GetServerTimeNow() * 1000), sess.uid)
+	local m = sortedMap("chat_" .. s.alliance)
+	msCall(function()
+		return m:SetAsync(key, { uid = sess.uid, name = s.name, text = clean, t = os.time() }, 7 * 86400)
+	end)
+	notify(s.alliance, "chat")
+	return nil
+end
+
+-- pedido de ajuda (chamado pelo Main quando a ação askHelp dá certo)
+function A.postHelp(sess, kind: string, i)
+	local s = sess.s
+	if not G.realAlly(s) then
+		return
+	end
+	local q = G.getQueue(s, kind, i)
+	if not q then
+		return
+	end
+	local left = math.max(60, q["end"] - G.now())
+	local key = string.format("%d_%s_%s", sess.uid, kind, tostring(i))
+	local m = sortedMap("help_" .. s.alliance)
+	msCall(function()
+		return m:SetAsync(key, { uid = sess.uid, name = s.name, label = q.label, qkind = kind, qi = i, qstart = q.start, max = G.maxHelps(s), helpers = {}, untilT = os.time() + left }, math.min(left + 60, 86400 * 7))
+	end)
+	notify(s.alliance, "help")
+end
+
+local function helpOne(sess, tag: string, id: string): boolean
+	local m = sortedMap("help_" .. tag)
+	local req = nil
+	msCall(function()
+		return m:UpdateAsync(id, function(old)
+			if type(old) ~= "table" or old.uid == sess.uid or (old.untilT or 0) < os.time() then
+				return nil
+			end
+			old.helpers = old.helpers or {}
+			if table.find(old.helpers, sess.uid) or #old.helpers >= (old.max or 3) then
+				return nil
+			end
+			table.insert(old.helpers, sess.uid)
+			req = old
+			return old
+		end, 86400)
+	end)
+	if not req then
+		return false
+	end
+	ctx.Kingdom.send(req.uid, { kind = "help", qkind = req.qkind, qi = req.qi, qstart = req.qstart, by = sess.s.name }, ctx.deliverLocal)
+	G.track(sess.s, "help")
+	return true
+end
+
+OPS.help = function(player, sess, args)
+	local s = sess.s
+	if not G.realAlly(s) or type(args.id) ~= "string" then
+		return "Inválido"
+	end
+	if not helpOne(sess, s.alliance, args.id) then
+		return "Este pedido já foi atendido"
+	end
+	notify(s.alliance, "help")
+	return nil
+end
+
+OPS.helpAll = function(player, sess)
+	local s = sess.s
+	if not G.realAlly(s) then
+		return "Inválido"
+	end
+	local n = 0
+	for _, h in helpList(s.alliance) do
+		if h.uid ~= sess.uid and helpOne(sess, s.alliance, h.id) then
+			n += 1
+		end
+	end
+	if n > 0 then
+		G.emit(s, "Você ajudou " .. n .. " membro(s) da aliança!", "good")
+		notify(s.alliance, "help")
+	end
+	return nil
+end
+
+-- ---------- ataque em grupo ----------
+local function fortById(fid: string)
+	return U.find(Data.FORTS, function(f)
+		return f.id == fid
+	end)
+end
+local function garrisonOf(fid: string)
+	local f = forts[fid]
+	local fo = fortById(fid)
+	if f and f.garrison then
+		return U.copy(f.garrison), fo
+	end
+	return G.fortTroops(fo), fo
+end
+
+local function launch(tag: string, rid: string)
+	local m = sortedMap("rally_" .. tag)
+	local rally = nil
+	msCall(function()
+		return m:UpdateAsync(rid, function(old)
+			if type(old) ~= "table" or old.done then
+				return nil
+			end
+			old.done = true
+			rally = old
+			return old
+		end, 600)
+	end)
+	if not rally then
+		return
+	end
+	local parts = {}
+	for k, p in rally.parts do
+		table.insert(parts, { uid = tonumber(k), troops = p.troops })
+	end
+	local fo = fortById(rally.fid)
+	local cur = forts[rally.fid]
+	local target = fo and fo.name or "?"
+	if cur and cur.tag == tag then
+		-- o Forte já é da aliança: ninguém luta, todos voltam
+		for _, p in parts do
+			ctx.Kingdom.send(p.uid, { kind = "rallyResult", rid = rid, win = true, target = target, left = p.troops, wounded = {} }, ctx.deliverLocal)
+		end
+		return
+	end
+	local def, _ = garrisonOf(rally.fid)
+	local _, leaderSess = ctx.sessionByUid(rally.leader)
+	local leaderHero = leaderSess and G.heroData(leaderSess.s, rally.hero) or nil
+	local res = G.rallyResolve(parts, def, { def = (fo and fo.lvl or 5) * 0.03 + (cur and 0.1 or 0) }, leaderHero, {})
+	if res.win then
+		local garrison = {}
+		for k, n in G.fortTroops(fo) do
+			garrison[k] = math.floor(n * Data.RALLY_GARRISON)
+		end
+		A.fortTaken(rally.fid, tag, garrison, rally.leaderName)
+		notify(tag, "doc")
+	elseif cur then
+		-- a guarnição perdeu tropas na defesa
+		cur.garrison = res.defLeft
+	end
+	for _, p in parts do
+		local per = res.per[tostring(p.uid)] or { left = {}, wounded = {} }
+		ctx.Kingdom.send(p.uid, { kind = "rallyResult", rid = rid, win = res.win, target = target, left = per.left, wounded = per.wounded, gems = res.win and 20 * (fo and fo.lvl or 1) or 0 }, ctx.deliverLocal)
+	end
+	if leaderSess then
+		G.emit(leaderSess.s, (res.win and "Seu ataque em grupo tomou " or "Seu ataque em grupo falhou contra ") .. target, res.win and "good" or "bad")
+	end
+end
+
+OPS.rallyStart = function(player, sess, args)
+	local s = sess.s
+	if not G.realAlly(s) then
+		return "Entre em uma aliança de jogadores"
+	end
+	local fo = type(args.fid) == "string" and fortById(args.fid)
+	if not fo then
+		return "Escolha um Forte ou a Capital"
+	end
+	if forts[fo.id] and forts[fo.id].tag == s.alliance then
+		return "Este alvo já é da sua aliança"
+	end
+	local troops = G.cleanTroops(args.troops)
+	if not troops or type(args.hero) ~= "string" then
+		return "Inválido"
+	end
+	local rid = HttpService:GenerateGUID(false)
+	local launchAt = os.time() + Data.RALLY_WAIT
+	local err = G.rallyJoin(s, rid, args.hero, troops, G.now() + Data.RALLY_WAIT + 300)
+	if err then
+		return err
+	end
+	local rec = {
+		rid = rid, leader = sess.uid, leaderName = s.name, hero = args.hero, fid = fo.id, target = fo.name, launch = launchAt,
+		parts = { [tostring(sess.uid)] = { name = s.name, troops = troops } },
+	}
+	local m = sortedMap("rally_" .. s.alliance)
+	msCall(function()
+		return m:SetAsync(rid, rec, 1800)
+	end)
+	local tag = s.alliance
+	task.delay(Data.RALLY_WAIT, function()
+		local ok, e = pcall(launch, tag, rid)
+		if not ok then
+			warn("[7x] ataque em grupo: " .. tostring(e))
+		end
+	end)
+	notify(tag, "rally")
+	G.emit(s, "Ataque em grupo contra " .. fo.name .. " parte em " .. Data.RALLY_WAIT .. " s. Chame a aliança!", "good")
+	return nil
+end
+
+OPS.rallyJoin = function(player, sess, args)
+	local s = sess.s
+	if not G.realAlly(s) or type(args.rid) ~= "string" or type(args.hero) ~= "string" then
+		return "Inválido"
+	end
+	local troops = G.cleanTroops(args.troops)
+	if not troops then
+		return "Inválido"
+	end
+	local m = sortedMap("rally_" .. s.alliance)
+	local rec = msCall(function()
+		return m:GetAsync(args.rid)
+	end)
+	if type(rec) ~= "table" or rec.done or rec.launch <= os.time() then
+		return "Este ataque já partiu"
+	end
+	local err = G.rallyJoin(s, args.rid, args.hero, troops, G.now() + (rec.launch - os.time()) + 300)
+	if err then
+		return err
+	end
+	local joined = false
+	msCall(function()
+		return m:UpdateAsync(args.rid, function(old)
+			if type(old) ~= "table" or old.done then
+				return nil
+			end
+			old.parts[tostring(sess.uid)] = { name = s.name, troops = troops }
+			joined = true
+			return old
+		end, 1800)
+	end)
+	if not joined then
+		-- não deu tempo: devolve as tropas
+		local r = s.rallies[args.rid]
+		if r then
+			for k, n in r.troops do
+				s.troops[k] = (s.troops[k] or 0) + n
+			end
+			s.rallies[args.rid] = nil
+		end
+		return "Este ataque já partiu"
+	end
+	notify(s.alliance, "rally")
+	return nil
+end
+
+-- chamado pelo RemoteFunction "Ally"
+function A.handle(player, sess, op: string, args)
+	local f = OPS[op]
+	if not f then
+		return "Inválido", nil
+	end
+	if type(args) ~= "table" then
+		args = {}
+	end
+	G.tick(sess.s)
+	local ok, err, res = pcall(f, player, sess, args)
+	if not ok then
+		return tostring(err), nil
+	end
+	if type(err) == "table" then
+		return nil, err -- operações de leitura devolvem dados
+	end
+	sess.dirty = true
+	ctx.push(player, true)
+	return err, res
+end
+
+-- atualiza o poder do membro no documento (de vez em quando)
+function A.touch(sess)
+	local s = sess.s
+	if not G.realAlly(s) then
+		return
+	end
+	local d = getDoc(s.alliance)
+	if not d then
+		return
+	end
+	local m = d.members[tostring(sess.uid)]
+	if not m then
+		G.setAlliance(s, false)
+		return
+	end
+	local p = G.power(s)
+	if math.abs((m.power or 0) - p) > math.max(500, p * 0.05) or m.name ~= s.name then
+		pcall(function()
+			local nd = dsUpdate(docKey(s.alliance), function(old)
+				if not old or not old.members[tostring(sess.uid)] then
+					return nil
+				end
+				old.members[tostring(sess.uid)].power = p
+				old.members[tostring(sess.uid)].name = s.name
+				return old
+			end)
+			if nd then
+				setCache(s.alliance, nd)
+				updateIndex(nd)
+			end
+		end)
+	end
+end
+
+function A.init(c)
+	ctx = c
+	-- expulso por um oficial (em qualquer servidor)
+	G.inboxHandlers.kicked = function(s, ev)
+		if s.alliance == ev.tag then
+			G.setAlliance(s, false)
+			G.setForts(s, {})
+			G.emit(s, "Você foi removido da aliança [" .. tostring(ev.tag) .. "].", "bad")
+		end
+	end
+	c.Kingdom.subscribe("ally", function(data)
+		if type(data) == "table" and type(data.tag) == "string" then
+			docCache[data.tag] = nil
+			c.notifyLocal(data.tag, data.kind)
+		end
+	end)
+	c.Kingdom.subscribe("forts", function()
+		task.spawn(function()
+			loadForts(true)
+			applyForts()
+		end)
+	end)
+	task.spawn(function()
+		while true do
+			loadForts()
+			applyForts()
+			task.wait(60)
+		end
+	end)
+end
+function A.forts()
+	return forts
+end
+
+return A
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="11">
+        <Properties>
           <string name="Name">Kingdom</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — reino compartilhado entre todos os servidores:
 --  • cartão público de cada jogador (o que os outros veem e atacam);
@@ -3654,7 +4803,7 @@ return Kingdom
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="11">
+      <Item class="Script" referent="12">
         <Properties>
           <string name="Name">Main</string>
           <token name="RunContext">0</token>
@@ -3672,6 +4821,7 @@ local G = require(Shared:WaitForChild("Game"))
 local Products = require(Shared:WaitForChild("Products"))
 local Store = require(script.Parent:WaitForChild("Store"))
 local Kingdom = require(script.Parent:WaitForChild("Kingdom"))
+local Alliance = require(script.Parent:WaitForChild("Alliance"))
 
 G.now = function()
 	return workspace:GetServerTimeNow()
@@ -3689,6 +4839,12 @@ BuyRF.Parent = remotes
 local StateRE = Instance.new("RemoteEvent")
 StateRE.Name = "State"
 StateRE.Parent = remotes
+local AllyRF = Instance.new("RemoteFunction")
+AllyRF.Name = "Ally"
+AllyRF.Parent = remotes
+local AllyRE = Instance.new("RemoteEvent")
+AllyRE.Name = "AllyEv"
+AllyRE.Parent = remotes
 remotes.Parent = ReplicatedStorage
 
 -- ---------- Sessões ----------
@@ -3766,6 +4922,7 @@ local function onJoin(player: Player)
 	end
 	Kingdom.setLocal(player.UserId, G.card(s))
 	G.setRivals(s, Kingdom.rivalsFor(player.UserId))
+	G.setForts(s, Alliance.forts())
 	sessions[player] = { s = s, dirty = true, lastSave = os.clock(), sentWorld = -1, sentWorldAt = 0, calls = 0, callsAt = os.clock(), ready = true, lastSync = os.clock(), uid = player.UserId }
 	if not Store.available then
 		G.emit(s, "Modo de teste: o progresso não está sendo salvo (DataStore desligado no Studio).", "bad")
@@ -3826,8 +4983,28 @@ ActionRF.OnServerInvoke = function(player: Player, name: any, args: any)
 		return "Erro inesperado", nil
 	end
 	sess.dirty = true
+	if name == "askHelp" and not err and type(args) == "table" then
+		task.spawn(Alliance.postHelp, sess, args.kind, args.i)
+	end
 	push(player)
 	return err, res
+end
+
+-- ---------- Alianças de jogadores ----------
+AllyRF.OnServerInvoke = function(player: Player, op: any, args: any)
+	local sess = sessions[player]
+	if not sess or not sess.ready then
+		return "Carregando…", nil
+	end
+	local t = os.clock()
+	if t - sess.callsAt > 1 then
+		sess.calls, sess.callsAt = 0, t
+	end
+	sess.calls += 1
+	if sess.calls > 20 or type(op) ~= "string" then
+		return "Calma, comandante!", nil
+	end
+	return Alliance.handle(player, sess, op, args)
 end
 
 -- ---------- Compras com Robux ----------
@@ -3904,7 +5081,9 @@ local function flushOut(sess: Session)
 	if out and #out > 0 then
 		sess.s._out = nil
 		for _, ev in out do
-			if type(ev.to) == "number" then
+			if ev.kind == "fortTaken" and ev.tag == sess.s.alliance then
+				task.spawn(Alliance.fortTaken, ev.fid, ev.tag, ev.garrison, ev.by)
+			elseif type(ev.to) == "number" then
 				task.spawn(Kingdom.send, ev.to, ev, deliverLocal)
 			end
 		end
@@ -3932,7 +5111,32 @@ local function sync(player: Player, sess: Session)
 	Kingdom.setLocal(sess.uid, G.card(sess.s))
 	G.setRivals(sess.s, Kingdom.rivalsFor(sess.uid))
 	task.spawn(drainFor, player, sess)
+	task.spawn(Alliance.touch, sess)
 end
+
+Alliance.init({
+	Kingdom = Kingdom,
+	push = push,
+	deliverLocal = deliverLocal,
+	sessionByUid = sessionByUid,
+	allSessions = function()
+		local out = {}
+		for _, sess in sessions do
+			if sess.ready then
+				table.insert(out, sess)
+			end
+		end
+		return out
+	end,
+	-- avisa os membros conectados neste servidor (o painel recarrega)
+	notifyLocal = function(tag: string, kind: string)
+		for p, sess in sessions do
+			if sess.ready and sess.s.alliance == tag then
+				AllyRE:FireClient(p, kind)
+			end
+		end
+	end,
+})
 
 -- ---------- Relógio do jogo ----------
 task.spawn(function()
@@ -3962,7 +5166,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="12">
+      <Item class="ModuleScript" referent="13">
         <Properties>
           <string name="Name">Store</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — salvar e carregar o progresso no DataStore, com trava de sessão
@@ -4064,29 +5268,29 @@ return Store
       </Item>
     </Item>
   </Item>
-  <Item class="StarterGui" referent="13">
+  <Item class="StarterGui" referent="14">
     <Properties>
       <string name="Name">StarterGui</string>
       <bool name="ResetPlayerGuiOnSpawn">false</bool>
       <token name="ScreenOrientation">2</token>
     </Properties>
   </Item>
-  <Item class="StarterPlayer" referent="14">
+  <Item class="StarterPlayer" referent="15">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <float name="CameraMaxZoomDistance">400</float>
       <token name="DevComputerMovementMode">3</token>
       <token name="DevTouchMovementMode">5</token>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="15">
+    <Item class="StarterPlayerScripts" referent="16">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="16">
+      <Item class="Folder" referent="17">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="17">
+        <Item class="ModuleScript" referent="18">
           <Properties>
             <string name="Name">Build3D</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — peças 3D reutilizáveis (caixas, cilindros, telhados, tanques, soldados, bandeiras)
@@ -4188,7 +5392,7 @@ return B
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="18">
+        <Item class="ModuleScript" referent="19">
           <Properties>
             <string name="Name">Cam</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — câmera de estratégia (vista de cima): arrastar, pinça/roda para zoom, toque para selecionar
@@ -4385,7 +5589,7 @@ return Cam
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="19">
+        <Item class="ModuleScript" referent="20">
           <Properties>
             <string name="Name">City</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — base 3D do jogador (montada no cliente a partir do estado)
@@ -4874,7 +6078,7 @@ return City
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="20">
+        <Item class="LocalScript" referent="21">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — cliente: liga câmera, base 3D, mapa, HUD, painéis, loja e tutorial.
@@ -4913,6 +6117,7 @@ local Panels = require(UI:WaitForChild("Panels"))
 local Shop = require(UI:WaitForChild("Shop"))
 local Guide = require(UI:WaitForChild("Guide"))
 local Missions = require(UI:WaitForChild("Missions"))
+local Ally = require(UI:WaitForChild("Ally"))
 
 -- ---------- tela de carregamento ----------
 local loading = Instance.new("ScreenGui")
@@ -5010,8 +6215,9 @@ end
 Hud.handlers.research = function()
 	Panels.open("research", "Centro de Pesquisa", Panels.researchPanel)
 end
+Panels.hooks.alliance = Ally.panel
 Hud.handlers.alliance = function()
-	Panels.open("alliance", "Aliança", Panels.alliancePanel)
+	Panels.open("alliance", "Aliança", Ally.panel)
 end
 Hud.handlers.items = function()
 	Panels.open("items", "Itens", Panels.itemsPanel)
@@ -5144,7 +6350,7 @@ end)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="21">
+        <Item class="ModuleScript" referent="22">
           <Properties>
             <string name="Name">Net</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — rede do cliente: recebe o estado do servidor e pede ações.
@@ -5162,6 +6368,14 @@ local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local ActionRF = remotes:WaitForChild("Action") :: RemoteFunction
 local BuyRF = remotes:WaitForChild("Buy") :: RemoteFunction
 local StateRE = remotes:WaitForChild("State") :: RemoteEvent
+local AllyRF = remotes:WaitForChild("Ally") :: RemoteFunction
+local AllyRE = remotes:WaitForChild("AllyEv") :: RemoteEvent
+Net.onAlly = nil :: ((string) -> ())?
+AllyRE.OnClientEvent:Connect(function(kind)
+	if Net.onAlly then
+		Net.onAlly(kind)
+	end
+end)
 
 function Net.on(fn: (any, any?) -> ())
 	table.insert(Net.listeners, fn)
@@ -5208,6 +6422,22 @@ function Net.act(name: string, args: { [string]: any }?): (boolean, any)
 	return true, res
 end
 
+-- operações da aliança de jogadores. Retorna (ok, dados)
+function Net.ally(op: string, args: { [string]: any }?): (boolean, any)
+	local ok, err, res = pcall(function()
+		return AllyRF:InvokeServer(op, args or {})
+	end)
+	if not ok then
+		toast("Sem conexão com o servidor.", "bad")
+		return false, nil
+	end
+	if err then
+		toast(err, "bad")
+		return false, nil
+	end
+	return true, res
+end
+
 -- compra com Robux (o servidor valida e abre a janela oficial do Roblox)
 function Net.buy(key: string): boolean
 	local ok, err, how = pcall(function()
@@ -5231,11 +6461,433 @@ return Net
 ]]></string>
           </Properties>
         </Item>
-        <Item class="Folder" referent="22">
+        <Item class="Folder" referent="23">
           <Properties>
             <string name="Name">UI</string>
           </Properties>
-          <Item class="ModuleScript" referent="23">
+          <Item class="ModuleScript" referent="24">
+            <Properties>
+              <string name="Name">Ally</string>
+              <string name="Source"><![CDATA[-- 7x Kingdom — painel da aliança de jogadores: geral, membros, ajuda, chat e ataque em grupo
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Data = require(Shared:WaitForChild("Data"))
+local U = require(Shared:WaitForChild("Util"))
+local G = require(Shared:WaitForChild("Game"))
+local K = require(script.Parent:WaitForChild("Kit"))
+local Panels = require(script.Parent:WaitForChild("Panels"))
+local Portrait = require(script.Parent:WaitForChild("Portrait"))
+local Net = require(script.Parent.Parent:WaitForChild("Net"))
+
+local A = {}
+local cache: any = nil -- último estado vindo do servidor
+local loading = false
+local lastFetch = 0
+
+local function fetch()
+	if loading then
+		return
+	end
+	loading = true
+	local ok, data = Net.ally("state", {})
+	loading = false
+	lastFetch = os.clock()
+	if ok and data then
+		cache = data
+	end
+	if Panels.isOpen("alliance") then
+		Panels.refresh()
+	end
+end
+A.fetch = fetch
+
+-- algo mudou na aliança (chat, ajuda, ataque): recarrega se o painel estiver aberto
+Net.onAlly = function(kind: string)
+	if Panels.isOpen("alliance") then
+		task.spawn(fetch)
+	end
+	if A.onEvent then
+		A.onEvent(kind)
+	end
+end
+A.onEvent = nil :: ((string) -> ())?
+
+local function op(name: string, args: { [string]: any }?)
+	local ok = Net.ally(name, args)
+	task.spawn(fetch)
+	return ok
+end
+
+local function textBox(parent, placeholder: string, max: number, h: number?)
+	local box = K.new("TextBox", {
+		Size = UDim2.new(1, 0, 0, h or 40), BackgroundColor3 = Color3.fromHex("#1b2015"), TextColor3 = K.C.paper,
+		PlaceholderText = placeholder, PlaceholderColor3 = K.C.khaki, Text = "", Font = K.BODY, TextSize = 16,
+		ClearTextOnFocus = false, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true, LayoutOrder = 0,
+	}, parent)
+	K.corner(box, 8)
+	K.pad(box, 10, 4)
+	box:GetPropertyChangedSignal("Text"):Connect(function()
+		if #box.Text > max then
+			box.Text = string.sub(box.Text, 1, max)
+		end
+	end)
+	return box
+end
+
+local function roleName(r: number): string
+	return r >= 5 and "Líder" or (r >= 4 and "Oficial" or "Membro")
+end
+
+-- ---------- sem aliança de jogadores ----------
+local function noneView(c, s, st)
+	K.h(c, "Alianças de jogadores")
+	K.label(c, "Junte-se a comandantes de verdade: ajudem nas filas uns dos outros, conversem e tomem Fortes e a Capital em ataques em grupo. Os Fortes da aliança dão bônus a todos os membros.", 14, { TextColor3 = K.C.khaki })
+	local form = K.card(c, K.C.olive3)
+	K.label(form, "<b>Fundar uma aliança</b> · custa 💎 " .. Data.ALLY_CREATE_GEMS, 16)
+	local tagBox = textBox(form, "Sigla (2 a 4 letras, ex.: BRA)", 4)
+	local nameBox = textBox(form, "Nome da aliança", 24)
+	if st.tag then
+		tagBox.Text = st.tag
+	end
+	if st.name then
+		nameBox.Text = st.name
+	end
+	tagBox.FocusLost:Connect(function()
+		st.tag = string.upper(tagBox.Text)
+		tagBox.Text = st.tag
+	end)
+	nameBox.FocusLost:Connect(function()
+		st.name = nameBox.Text
+	end)
+	local b = K.button(form, "Fundar aliança", "gold", function()
+		st.tag, st.name = string.upper(tagBox.Text), nameBox.Text
+		if op("create", { tag = st.tag, name = st.name }) then
+			st.tag, st.name = nil, nil
+		end
+	end)
+	if s.gems < Data.ALLY_CREATE_GEMS then
+		K.disable(b, "Diamantes insuficientes")
+	end
+	K.h(c, "Alianças abertas", 18)
+	local list = cache and cache.list or {}
+	if not cache then
+		K.label(c, "Carregando…", 15)
+	elseif #list == 0 then
+		K.label(c, "Nenhuma aliança ainda. Funde a primeira!", 15)
+	end
+	for _, a in list do
+		local card = K.card(c)
+		K.label(card, "<b>[" .. a.tag .. "] " .. a.name .. "</b>", 16)
+		K.label(card, string.format("%d/%d membros · poder %s%s", a.n or 0, Data.ALLY_MAX, U.fmt(a.power or 0), a.open == false and " · fechada" or ""), 13, { TextColor3 = K.C.khaki })
+		local jb = K.button(card, "Entrar", "green", function()
+			op("join", { tag = a.tag })
+		end)
+		if a.open == false or (a.n or 0) >= Data.ALLY_MAX then
+			K.disable(jb, "Fechada ou cheia")
+		end
+	end
+	K.h(c, "Aliança de oficiais (NPC)", 18)
+	Panels.alliancePanel(c, s)
+end
+
+-- ---------- abas ----------
+local function generalTab(c, s, d)
+	local head = K.card(c, K.C.olive3)
+	local n = 0
+	local power = 0
+	for _, m in d.members do
+		n += 1
+		power += m.power or 0
+	end
+	K.label(head, "<b>[" .. d.tag .. "] " .. d.name .. "</b>", 22, { Font = K.HEAD })
+	K.label(head, string.format("%d/%d membros · poder total %s · %s", n, Data.ALLY_MAX, U.fmt(power), d.open and "aberta" or "fechada"), 14, { TextColor3 = K.C.khaki })
+	K.label(head, "📣 " .. (d.notice or ""), 15)
+	-- Fortes dominados
+	local fl = {}
+	for _, fid in cache.forts or {} do
+		local fo = U.find(Data.FORTS, function(f)
+			return f.id == fid
+		end)
+		if fo then
+			table.insert(fl, "★ " .. fo.name .. ": " .. fo.buffText)
+		end
+	end
+	K.label(c, #fl > 0 and ("<b>Territórios da aliança</b>\n" .. table.concat(fl, "\n")) or "A aliança ainda não domina nenhum Forte. Organize um ataque em grupo!", 14, { TextColor3 = #fl > 0 and K.C.gold or K.C.khaki })
+	K.label(c, "Ajudas por tarefa: <b>" .. G.maxHelps(s) .. "</b> · cada ajuda corta 1% do tempo (mínimo 1 min)", 14)
+	local row = K.row(c, 8)
+	if s.giftReady then
+		K.button(row, "🎁 Suprimentos", "green", function()
+			Panels.act("claimGift")
+		end)
+	end
+	K.button(row, "Pedir ajuda em todas as filas", "blue", function()
+		for _, q in G.queues(s) do
+			if q.q and not q.q.ask then
+				Net.act("askHelp", { kind = q.kind, i = q.i })
+			end
+		end
+		task.spawn(fetch)
+	end)
+	local me = d.members[tostring(cache.me)]
+	if me and me.role >= 4 then
+		local form = K.card(c)
+		K.label(form, "<b>Administração</b>", 15)
+		local nb = textBox(form, "Novo aviso para a aliança", 200, 56)
+		local r2 = K.row(form, 8)
+		K.button(r2, "Salvar aviso", "gold", function()
+			op("settings", { notice = nb.Text })
+		end)
+		K.button(r2, d.open and "Fechar entradas" or "Abrir entradas", "ghost", function()
+			op("settings", { open = not d.open })
+		end)
+	end
+	K.button(c, "Sair da aliança", "red", function()
+		op("leave")
+	end)
+end
+
+local function membersTab(c, s, d)
+	local myRole = (d.members[tostring(cache.me)] or {}).role or 0
+	local list = {}
+	for k, m in d.members do
+		table.insert(list, { uid = tonumber(k), m = m })
+	end
+	table.sort(list, function(a, b)
+		if a.m.role ~= b.m.role then
+			return a.m.role > b.m.role
+		end
+		return (a.m.power or 0) > (b.m.power or 0)
+	end)
+	for _, e in list do
+		local card = K.card(c, e.uid == cache.me and K.C.olive3 or nil)
+		K.label(card, string.format("<b>%s</b> · %s · poder %s", e.m.name, roleName(e.m.role), U.fmt(e.m.power or 0)), 15)
+		if e.uid ~= cache.me and myRole >= 4 then
+			local r = K.row(card, 8)
+			if d.leader == cache.me then
+				K.button(r, e.m.role >= 4 and "Rebaixar" or "Promover a oficial", "ghost", function()
+					op("promote", { uid = e.uid })
+				end)
+			end
+			if e.m.role < myRole then
+				K.button(r, "Expulsar", "red", function()
+					op("kick", { uid = e.uid })
+				end)
+			end
+		end
+	end
+end
+
+local function helpTab(c, s)
+	local helps = cache.helps or {}
+	local others = 0
+	for _, h in helps do
+		if not h.mine and not h.helped then
+			others += 1
+		end
+	end
+	local b = K.button(c, "🤝 Ajudar todos (" .. others .. ")", "green", function()
+		op("helpAll")
+	end)
+	if others == 0 then
+		K.disable(b, "Nenhum pedido aberto")
+	end
+	if #helps == 0 then
+		K.label(c, "Nenhum pedido de ajuda agora. Peça ajuda nas suas filas para acelerar.", 15)
+	end
+	for _, h in helps do
+		local card = K.card(c, h.mine and K.C.olive3 or nil)
+		local n = h.helpers and #h.helpers or 0
+		K.label(card, "<b>" .. h.name .. "</b> · " .. tostring(h.label), 15)
+		K.bar(card, n / math.max(1, h.max or 1), K.C.blue)
+		K.label(card, n .. "/" .. (h.max or 0) .. " ajudas", 13, { TextColor3 = K.C.khaki })
+		if not h.mine and not h.helped and n < (h.max or 0) then
+			K.button(card, "Ajudar", "green", function()
+				op("help", { id = h.id })
+			end)
+		end
+	end
+end
+
+local function chatTab(c, s, st)
+	local box = K.card(c, Color3.fromHex("#1b2015"))
+	local msgs = cache.chat or {}
+	if #msgs == 0 then
+		K.label(box, "Nenhuma mensagem ainda. Diga olá!", 14, { TextColor3 = K.C.khaki })
+	end
+	for _, m in msgs do
+		local mine = m.uid == cache.me
+		K.label(box, string.format('<font color="%s"><b>%s</b></font> <font color="#8f9a7a">%s</font>\n%s', mine and "#e9b949" or "#9cc8ff", m.name, os.date("%H:%M", m.t or 0), m.text), 15)
+	end
+	if cache.chatOk == false then
+		K.label(c, "O chat está desligado nas configurações da sua conta Roblox.", 14, { TextColor3 = K.C.khaki })
+		return
+	end
+	local input = textBox(c, "Escreva para a aliança…", 200)
+	input.Text = st.draft or ""
+	input.FocusLost:Connect(function(enter)
+		st.draft = input.Text
+		if enter and #input.Text > 0 then
+			local text = input.Text
+			st.draft = ""
+			op("chat", { text = text })
+		end
+	end)
+	K.button(c, "Enviar", "gold", function()
+		local text = input.Text
+		if #text > 0 then
+			st.draft = ""
+			op("chat", { text = text })
+		end
+	end)
+end
+
+-- escolhe comandante livre e completa a tropa até a liderança
+local function picker(c, s, st, onSend: (string, any) -> ())
+	local idle = {}
+	for _, h in s.heroes do
+		if not G.heroBusy(s, h.id) then
+			table.insert(idle, h)
+		end
+	end
+	if #idle == 0 then
+		K.label(c, "Todos os comandantes estão ocupados.", 14)
+		return
+	end
+	st.hero = st.hero and not G.heroBusy(s, st.hero) and st.hero or idle[1].id
+	local row = K.row(c, 6)
+	for _, h in idle do
+		local b = K.new("TextButton", { Size = UDim2.fromOffset(58, 58), BackgroundColor3 = h.id == st.hero and K.C.gold or K.C.olive2, Text = "", LayoutOrder = #row:GetChildren() }, row)
+		K.corner(b, 8)
+		local inner = K.new("Frame", { Position = UDim2.fromOffset(3, 3), Size = UDim2.new(1, -6, 1, -6), BackgroundTransparency = 1 }, b)
+		Portrait.make(inner, h.id)
+		b.Activated:Connect(function()
+			st.hero = h.id
+			Panels.refresh()
+		end)
+	end
+	local hd = G.heroData(s, st.hero)
+	local lead = G.leadership(s, hd)
+	local troops, left = {}, lead
+	local keys = table.clone(Data.TROOP_KEYS)
+	table.sort(keys, function(a, b)
+		return Data.troopTier(a) > Data.troopTier(b)
+	end)
+	for _, k in keys do
+		local n = math.min(s.troops[k] or 0, left)
+		if n > 0 then
+			troops[k] = n
+			left -= n
+		end
+	end
+	K.label(c, Data.heroById(st.hero).name .. " · liderança " .. U.fmt(lead) .. " · tropas: " .. G.fmtTroops(troops), 14)
+	local sb = K.button(c, "Enviar para o ataque em grupo", "red", function()
+		onSend(st.hero, troops)
+	end)
+	if G.sumTroops(troops) == 0 then
+		K.disable(sb, "Sem tropas na base")
+	end
+end
+
+local function rallyTab(c, s, st)
+	K.label(c, "Ataque em grupo: um membro escolhe um Forte ou a Capital, e todos têm " .. Data.RALLY_WAIT .. " s para mandar tropas. As tropas lutam juntas e o Forte vira da aliança.", 14, { TextColor3 = K.C.khaki })
+	local rallies = cache.rallies or {}
+	for _, r in rallies do
+		local card = K.card(c, K.C.olive3)
+		local n, tot = 0, 0
+		for uid, p in r.parts do
+			n += 1
+			tot += G.sumTroops(p.troops)
+		end
+		local left = math.max(0, (r.launch or 0) - G.now())
+		K.label(card, "<b>⚔ " .. tostring(r.target) .. "</b> · líder " .. tostring(r.leaderName), 16)
+		K.label(card, string.format("%d participante(s) · %s tropas · parte em %s", n, U.fmt(tot), U.fmtTime(left)), 14)
+		if not s.rallies[r.rid] and left > 2 then
+			if st.join == r.rid then
+				picker(card, s, st, function(hero, troops)
+					if op("rallyJoin", { rid = r.rid, hero = hero, troops = troops }) then
+						st.join = nil
+					end
+				end)
+			else
+				K.button(card, "Participar", "red", function()
+					st.join = r.rid
+					Panels.refresh()
+				end)
+			end
+		elseif s.rallies[r.rid] then
+			K.label(card, "✔ Suas tropas estão neste ataque", 14, { TextColor3 = K.C.green })
+		end
+	end
+	K.h(c, "Novo ataque em grupo", 18)
+	local mine = {}
+	for _, fid in cache.forts or {} do
+		mine[fid] = true
+	end
+	for _, fo in Data.FORTS do
+		local card = K.card(c)
+		K.label(card, "<b>" .. fo.name .. "</b> · Nv " .. fo.lvl .. " · " .. fo.buffText, 15)
+		if mine[fo.id] then
+			K.label(card, "★ Já é da sua aliança", 14, { TextColor3 = K.C.gold })
+		elseif st.start == fo.id then
+			picker(card, s, st, function(hero, troops)
+				if op("rallyStart", { fid = fo.id, hero = hero, troops = troops }) then
+					st.start = nil
+				end
+			end)
+		else
+			K.button(card, "Organizar ataque", "gold", function()
+				st.start = fo.id
+				Panels.refresh()
+			end)
+		end
+	end
+end
+
+function A.panel(c, s, st)
+	if not cache or os.clock() - lastFetch > 15 then
+		task.spawn(fetch)
+	end
+	if not G.realAlly(s) then
+		noneView(c, s, st)
+		return
+	end
+	if not cache or not cache.doc then
+		K.label(c, "Carregando a aliança…", 15)
+		return
+	end
+	local d = cache.doc
+	st.tab = st.tab or "geral"
+	local helps = 0
+	for _, h in cache.helps or {} do
+		if not h.mine and not h.helped then
+			helps += 1
+		end
+	end
+	local row = K.row(c, 6)
+	for _, t in { { "geral", "Geral" }, { "membros", "Membros" }, { "ajuda", "Ajuda" .. (helps > 0 and (" (" .. helps .. ")") or "") }, { "chat", "Chat" }, { "rally", "⚔ Ataque em grupo" .. (#(cache.rallies or {}) > 0 and (" (" .. #cache.rallies .. ")") or "") } } do
+		K.button(row, t[2], st.tab == t[1] and "gold" or "ghost", function()
+			st.tab = t[1]
+			Panels.refresh()
+		end)
+	end
+	if st.tab == "membros" then
+		membersTab(c, s, d)
+	elseif st.tab == "ajuda" then
+		helpTab(c, s)
+	elseif st.tab == "chat" then
+		chatTab(c, s, st)
+	elseif st.tab == "rally" then
+		rallyTab(c, s, st)
+	else
+		generalTab(c, s, d)
+	end
+end
+
+return A
+]]></string>
+            </Properties>
+          </Item>
+          <Item class="ModuleScript" referent="25">
             <Properties>
               <string name="Name">Guide</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — tutorial: seta que mostra onde tocar para cumprir cada missão inicial
@@ -5455,7 +7107,7 @@ return Guide
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="24">
+          <Item class="ModuleScript" referent="26">
             <Properties>
               <string name="Name">Hud</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — HUD: perfil, recursos, filas, missão, atalhos (Loja, Ofertas, VIP, Campanha, Login), menu e avisos
@@ -5820,7 +7472,7 @@ return H
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="25">
+          <Item class="ModuleScript" referent="27">
             <Properties>
               <string name="Name">Kit</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — kit de interface (cores, fontes e componentes reutilizáveis)
@@ -6054,7 +7706,7 @@ return K
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="26">
+          <Item class="ModuleScript" referent="28">
             <Properties>
               <string name="Name">Missions</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — missões (principal, diárias, conquistas), correio e ranking
@@ -6236,7 +7888,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="27">
+          <Item class="ModuleScript" referent="29">
             <Properties>
               <string name="Name">Panels</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — painéis (janela central com rolagem) de todas as telas do jogo
@@ -6425,7 +8077,7 @@ function P.slotPanel(c, s, st, id: string)
 			end)
 		elseif sl.type == "embassy" then
 			K.button(info, "Aliança", "gold", function()
-				P.open("alliance", "Aliança", P.alliancePanel)
+				P.open("alliance", "Aliança", P.hooks.alliance or P.alliancePanel)
 			end)
 		elseif sl.type == "depot" then
 			K.label(info, "Protege <b>" .. U.fmt(Data.protectCap(lvl)) .. "</b> de cada recurso contra saques.", 15)
@@ -6974,7 +8626,7 @@ end
 
 function P.alliancePanel(c, s)
 	if not s.alliance then
-		K.label(c, "Alianças de oficiais NPC ajudam a acelerar suas filas e mandam suprimentos. (Alianças entre jogadores chegam em uma próxima atualização.)", 14, { TextColor3 = K.C.khaki })
+		K.label(c, "Alianças de oficiais NPC ajudam sozinhas a acelerar suas filas e mandam suprimentos. Boas para começar; depois, junte-se a jogadores de verdade.", 14, { TextColor3 = K.C.khaki })
 		for i, a in Data.ALLIANCES do
 			local card = K.card(c)
 			K.label(card, "<b>[" .. a.tag .. "] " .. a.name .. "</b>", 17)
@@ -6991,8 +8643,10 @@ function P.alliancePanel(c, s)
 	local a = U.find(Data.ALLIANCES, function(x)
 		return x.tag == s.alliance
 	end)
-	K.label(c, "<b>[" .. a.tag .. "] " .. a.name .. "</b>", 20, { Font = K.HEAD })
-	K.label(c, a.desc, 14, { TextColor3 = K.C.khaki })
+	if a then
+		K.label(c, "<b>[" .. a.tag .. "] " .. a.name .. "</b>", 20, { Font = K.HEAD })
+		K.label(c, a.desc, 14, { TextColor3 = K.C.khaki })
+	end
 	K.label(c, "Ajudas por tarefa: <b>" .. G.maxHelps(s) .. "</b> (melhore a Embaixada e o VIP para mais)", 15)
 	if s.giftReady then
 		K.button(c, "🎁 Resgatar suprimentos da aliança", "green", function()
@@ -7009,6 +8663,11 @@ function P.alliancePanel(c, s)
 		end
 		P.refresh()
 	end)
+	if a then
+		K.button(c, "Sair da aliança de oficiais", "red", function()
+			act("leaveAlliance")
+		end)
+	end
 end
 
 -- ======================================================================
@@ -7333,7 +8992,7 @@ return P
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="28">
+          <Item class="ModuleScript" referent="30">
             <Properties>
               <string name="Name">Portrait</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — retratos estilizados dos comandantes, feitos só com Frames
@@ -7485,7 +9144,7 @@ return P
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="29">
+          <Item class="ModuleScript" referent="31">
             <Properties>
               <string name="Name">Shop</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Loja (Robux): Diamantes, Ofertas do QG, VIP 0–15 e Campanha do Deserto (Lawrence)
@@ -7696,7 +9355,7 @@ return S
             </Properties>
           </Item>
         </Item>
-        <Item class="ModuleScript" referent="30">
+        <Item class="ModuleScript" referent="32">
           <Properties>
             <string name="Name">World</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — mapa-múndi 3D (Capital Central, 4 Fortes, nações rivais, recursos, inimigos e marchas)
@@ -8151,7 +9810,7 @@ return World
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="31">
+  <Item class="Workspace" referent="33">
     <Properties>
       <string name="Name">Workspace</string>
       <float name="Gravity">196.2</float>

@@ -163,6 +163,7 @@ function G.migrate(s)
 	end
 	s.daily = s.daily or { day = -1, prog = {}, done = {}, chests = {} }
 	s.ach = s.ach or {}
+	s.rallies = s.rallies or {}
 	if not s.mail then
 		s.mail = {}
 		G.mail(s, "Bem-vindo, Comandante!", "A Fenda do Tempo juntou líderes de três épocas em um só continente. Construa sua base, recrute comandantes e conquiste os Fortes. Aqui chegam recompensas e avisos do Estado-Maior.", { gems = 100, items = { sp15 = 2 } })
@@ -312,11 +313,20 @@ function G.perks(s)
 	return Data.vipPerks(G.vipLevel(s))
 end
 -- soma dos bônus de território ativos (Fortes/Capital)
+function G.npcAlly(tag): boolean
+	return type(tag) == "string" and U.find(Data.ALLIANCES, function(x)
+		return x.tag == tag
+	end) ~= nil
+end
+function G.realAlly(s): boolean
+	return type(s.alliance) == "string" and not G.npcAlly(s.alliance)
+end
 function G.terr(s, key: string): number
 	local t, n = G.now(), 0
+	local kf = s.kforts
 	for _, fo in Data.FORTS do
 		local u = s.territory[fo.id]
-		if u and u > t then
+		if (u and u > t) or (kf and G.realAlly(s) and kf[fo.id] == s.alliance) then
 			n += fo.buff[key] or 0
 		end
 	end
@@ -402,6 +412,11 @@ end
 function G.heroBusy(s, id: string): boolean
 	for _, m in s.marches do
 		if m.hero == id then
+			return true
+		end
+	end
+	for _, r in s.rallies or {} do
+		if r.hero == id then
 			return true
 		end
 	end
@@ -1116,6 +1131,9 @@ function G.sendMarch(s, targetId: number, heroId: string, troops, mtype: string)
 	if target.k == "fort" and (s.territory[target.fid] or 0) > G.now() then
 		return "Esta posição já é sua"
 	end
+	if target.k == "fort" and target.ally and target.ally == s.alliance then
+		return "Este Forte já é da sua aliança"
+	end
 	if target.k == "pl" then
 		if G.castle(s) < Data.PVP_MIN_HQ then
 			return "Ataques a outros comandantes liberam no QG " .. Data.PVP_MIN_HQ
@@ -1377,7 +1395,24 @@ local function arrive(s, m)
 		for _, l in r.log do
 			table.insert(lines, l)
 		end
-		if r.win and isFort then
+		if r.win and isFort and G.realAlly(s) then
+			-- Forte passa a ser da aliança (para todos os servidores) até outra aliança tomar
+			local garrison = G.fortTroops(fo)
+			for k, n in garrison do
+				garrison[k] = math.floor(n * Data.RALLY_GARRISON)
+			end
+			o.owner, o.ally, o.troops = "[" .. s.alliance .. "]", s.alliance, garrison
+			s.kforts = s.kforts or {}
+			s.kforts[o.fid] = s.alliance
+			s._out = s._out or {}
+			table.insert(s._out, { kind = "fortTaken", fid = o.fid, tag = s.alliance, by = s.name, garrison = garrison })
+			s.stats.forts += 1
+			G.addXp(s, hd, 600 * o.lvl)
+			s.gems += 20 * o.lvl
+			table.insert(lines, "Sua aliança domina " .. name .. ": " .. fo.buffText .. " para todos os membros")
+			emit(s, "Sua aliança capturou " .. name .. "!", "good")
+			s.worldVer = (s.worldVer or 0) + 1
+		elseif r.win and isFort then
 			local untilT = G.now() + Data.TERRITORY_HOURS * 3600
 			s.territory[o.fid] = untilT
 			o.owner = "you"
@@ -1626,11 +1661,162 @@ function G.applyInbox(s, ev)
 		G.inboxHandlers[ev.kind](s, ev)
 	end
 end
+-- Fortes dominados por alianças (estado global vindo do servidor): fid → { tag, garrison }
+function G.setForts(s, forts)
+	s.kforts = {}
+	local changed = false
+	for _, o in s.world.objs do
+		if o.k == "fort" then
+			local f = forts[o.fid]
+			if f and f.tag then
+				s.kforts[o.fid] = f.tag
+				if o.ally ~= f.tag then
+					changed = true
+				end
+				o.ally, o.owner = f.tag, "[" .. f.tag .. "]"
+				o.troops = U.copy(f.garrison or o.troops)
+			elseif o.ally then
+				changed = true
+				o.ally = nil
+				o.owner = pick(Data.AI_NAMES)
+				local fo = U.find(Data.FORTS, function(x)
+					return x.id == o.fid
+				end)
+				o.troops = G.fortTroops(fo)
+			end
+		end
+	end
+	if changed then
+		s.worldVer = (s.worldVer or 0) + 1
+	end
+end
+
+-- ---------- ajuda entre membros ----------
+G.inboxHandlers = {}
+G.inboxHandlers.help = function(s, ev)
+	local q = G.getQueue(s, ev.qkind, ev.qi)
+	if not q or not q.ask or (ev.qstart and math.abs((q.start or 0) - ev.qstart) > 1) then
+		return
+	end
+	if q.helps >= G.maxHelps(s) then
+		return
+	end
+	q.helps += 1
+	local cut = math.max(60, (q["end"] - G.now()) * 0.01)
+	q["end"] -= cut
+	emit(s, tostring(ev.by) .. " ajudou: −" .. U.fmtTime(cut) .. " em " .. tostring(q.label), "good")
+end
+
+-- ---------- ataque em grupo (rally) ----------
+-- reserva tropas e comandante para um ataque em grupo
+function G.rallyJoin(s, rid: string, heroId: string, troops, untilT: number): string?
+	if s.rallies[rid] then
+		return "Você já está neste ataque"
+	end
+	local hd = G.heroData(s, heroId)
+	if not hd then
+		return "Escolha um comandante"
+	end
+	if G.heroBusy(s, heroId) then
+		return "Comandante ocupado"
+	end
+	local n = G.sumTroops(troops)
+	if n <= 0 then
+		return "Escolha tropas"
+	end
+	if n > G.leadership(s, hd) then
+		return "Acima da liderança do comandante"
+	end
+	for k, v in troops do
+		if (s.troops[k] or 0) < v then
+			return "Tropas insuficientes"
+		end
+	end
+	for k, v in troops do
+		s.troops[k] -= v
+	end
+	s.rallies[rid] = { troops = U.copy(troops), hero = heroId, ["until"] = untilT }
+	return nil
+end
+-- soma os participantes, luta e divide o que sobrou de forma proporcional
+function G.rallyResolve(parts, defTroops, defMods, leaderHero, attMods)
+	local total = {}
+	for _, p in parts do
+		for k, n in p.troops do
+			total[k] = (total[k] or 0) + n
+		end
+	end
+	local r = G.battle({ troops = total, hero = leaderHero, mods = attMods or {} }, { troops = defTroops, hero = nil, mods = defMods or {} })
+	local per = {}
+	for _, p in parts do
+		local left, wounded = {}, {}
+		for k, n in p.troops do
+			local share = n / math.max(1, total[k])
+			left[k] = math.floor((r.att.left[k] or 0) * share)
+			local lost = math.max(0, n - left[k])
+			wounded[k] = math.floor(lost * 0.6)
+		end
+		per[tostring(p.uid)] = { left = left, wounded = wounded }
+	end
+	return { win = r.win, rounds = r.rounds, per = per, defLeft = r.def.left, total = total }
+end
+G.inboxHandlers.rallyResult = function(s, ev)
+	local r = s.rallies[tostring(ev.rid)]
+	if not r then
+		return
+	end
+	s.rallies[tostring(ev.rid)] = nil
+	local back, wounded = {}, {}
+	for k, n in r.troops do
+		local l = math.clamp(math.floor((ev.left or {})[k] or 0), 0, n)
+		local w = math.clamp(math.floor((ev.wounded or {})[k] or 0), 0, n - l)
+		back[k], wounded[k] = l, w
+		s.troops[k] = (s.troops[k] or 0) + l
+	end
+	local over = toHospital(s, wounded)
+	local hd = G.heroData(s, r.hero)
+	if hd then
+		G.addXp(s, hd, ev.win and 800 or 200)
+	end
+	if ev.win and (ev.gems or 0) > 0 then
+		s.gems += math.min(500, ev.gems)
+	end
+	G.track(s, "rally")
+	local lines = { "Alvo: " .. tostring(ev.target), "Voltaram: " .. fmtT(back), "Feridos: " .. fmtT(wounded) .. (over > 0 and (" (" .. over .. " morreram)") or "") }
+	report(s, { title = (ev.win and "Ataque em grupo vitorioso" or "Ataque em grupo derrotado") .. " · " .. tostring(ev.target), win = ev.win == true, lines = lines, loot = {} })
+	emit(s, ev.win and ("Ataque em grupo venceu: " .. tostring(ev.target) .. "!") or "O ataque em grupo foi derrotado.", ev.win and "good" or "bad")
+end
+-- devolve tropas de ataques em grupo que nunca partiram (servidor do líder caiu, etc.)
+function G.rallyExpire(s)
+	local t = G.now()
+	for rid, r in s.rallies do
+		if t > r["until"] then
+			for k, n in r.troops do
+				s.troops[k] = (s.troops[k] or 0) + n
+			end
+			s.rallies[rid] = nil
+			emit(s, "Ataque em grupo cancelado: tropas voltaram para a base.")
+		end
+	end
+end
+-- muda a aliança do jogador (o servidor chama depois de criar/entrar/sair)
+function G.setAlliance(s, tag)
+	s.alliance = tag or false
+	for _, q in G.queues(s) do
+		if q.q then
+			q.q.ask = false
+		end
+	end
+	if tag then
+		s.nextGift = math.max(s.nextGift or 0, G.now() + 300)
+	end
+end
+
 -- cópia para salvar: sem campos temporários nem bases de outros jogadores
 function G.saveCopy(s)
 	local out = {}
 	for k, v in s do
-		if k ~= "_ev" and k ~= "_out" and k ~= "_rid" and k ~= "rank" then
+		if k ~= "_ev" and k ~= "_out" and k ~= "_rid" and k ~= "rank" and k ~= "kforts" then
 			out[k] = v
 		end
 	end
@@ -1898,6 +2084,7 @@ function G.tick(s)
 	s.last = t
 	dailyLogin(s, t)
 	dailyReset(s)
+	G.rallyExpire(s)
 	-- produção (guarda até 30 min no edifício)
 	for _, sl in Data.SLOTS do
 		local b = s.b[sl.id]
@@ -1907,7 +2094,7 @@ function G.tick(s)
 		end
 	end
 	-- ajuda da aliança (oficiais NPC)
-	if s.alliance and t - s.helpTick > 3 then
+	if s.alliance and not G.realAlly(s) and t - s.helpTick > 3 then
 		s.helpTick = t
 		for _, q in G.queues(s) do
 			if q.q and q.q.ask and q.q.helps < G.maxHelps(s) then
@@ -2058,6 +2245,7 @@ local function cleanTroops(t)
 	end
 	return out
 end
+G.cleanTroops = cleanTroops
 
 local A = {}
 G.actions = A
@@ -2311,6 +2499,16 @@ A.joinAlliance = function(s, a)
 	end
 	s.alliance = a.tag
 	s.nextGift = G.now() + 300
+	return nil
+end
+A.leaveAlliance = function(s)
+	if not s.alliance then
+		return "Você não está em uma aliança"
+	end
+	if G.realAlly(s) then
+		return "Use o painel da aliança para sair"
+	end
+	G.setAlliance(s, false)
 	return nil
 end
 A.claimGift = function(s)

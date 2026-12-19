@@ -13,6 +13,14 @@ local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local ActionRF = remotes:WaitForChild("Action") :: RemoteFunction
 local BuyRF = remotes:WaitForChild("Buy") :: RemoteFunction
 local StateRE = remotes:WaitForChild("State") :: RemoteEvent
+local AllyRF = remotes:WaitForChild("Ally") :: RemoteFunction
+local AllyRE = remotes:WaitForChild("AllyEv") :: RemoteEvent
+Net.onAlly = nil :: ((string) -> ())?
+AllyRE.OnClientEvent:Connect(function(kind)
+	if Net.onAlly then
+		Net.onAlly(kind)
+	end
+end)
 
 function Net.on(fn: (any, any?) -> ())
 	table.insert(Net.listeners, fn)
@@ -47,6 +55,22 @@ end
 function Net.act(name: string, args: { [string]: any }?): (boolean, any)
 	local ok, err, res = pcall(function()
 		return ActionRF:InvokeServer(name, args or {})
+	end)
+	if not ok then
+		toast("Sem conexão com o servidor.", "bad")
+		return false, nil
+	end
+	if err then
+		toast(err, "bad")
+		return false, nil
+	end
+	return true, res
+end
+
+-- operações da aliança de jogadores. Retorna (ok, dados)
+function Net.ally(op: string, args: { [string]: any }?): (boolean, any)
+	local ok, err, res = pcall(function()
+		return AllyRF:InvokeServer(op, args or {})
 	end)
 	if not ok then
 		toast("Sem conexão com o servidor.", "bad")

@@ -7,6 +7,11 @@ local Shop = require(scripts["Client/UI/Shop"])
 local Guide = require(scripts["Client/UI/Guide"])
 local K = require(scripts["Client/UI/Kit"])
 local Missions = require(scripts["Client/UI/Missions"])
+local Ally = require(scripts["Client/UI/Ally"])
+local function allyTab(c, s, st, tab)
+	st.tab = st.tab or tab
+	Ally.panel(c, s, st)
+end
 
 Hud.init()
 Panels.init(Hud.root)
@@ -142,6 +147,9 @@ local function allPanels(deep)
 	end
 	table.insert(list, { "mail", "x", Missions.mailPanel })
 	table.insert(list, { "rank", "x", Missions.rankPanel })
+	for _, tab in { "geral", "membros", "ajuda", "chat", "rally" } do
+		table.insert(list, { "alliance", "x", allyTab, tab })
+	end
 	for _, spec in list do
 		exercise(spec, deep)
 	end
@@ -168,6 +176,12 @@ for _ = 1, 25 do
 	G.act(s, "recruit", { how = "free" })
 end
 G.act(s, "joinAlliance", { tag = Data.ALLIANCES[1].tag })
+G.act(s, "leaveAlliance")
+local okA, errA = Net.ally("create", { tag = "BRA", name = "Brasil Unido" })
+if not okA then
+	report("criar aliança: " .. tostring(errA))
+end
+Ally.fetch()
 for _, ty in Data.TROOP_TYPES do
 	s.troops[ty .. "1"] = 5000
 	s.troops[ty .. "2"] = 2000

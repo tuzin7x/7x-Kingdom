@@ -399,6 +399,89 @@ do
 	ok(old.world.seed == Data.KINGDOM_SEED and old.troops.inf1 == inf0 + 7 and #old.marches == 0, "mundo antigo migrado e tropas devolvidas")
 end
 
+-- alianças reais: ajuda, Fortes da aliança e ataque em grupo
+do
+	local a = G.newState("Líder", 5005)
+	local b = G.newState("Membro", 6006)
+	G.setAlliance(a, "ABC")
+	G.setAlliance(b, "ABC")
+	ok(G.realAlly(a) and not G.npcAlly("ABC") and G.npcAlly(Data.ALLIANCES[1].tag), "aliança real x NPC")
+	-- ajuda
+	b.b.embassy = { lvl = 3, acc = 0 }
+	b.res.food, b.res.steel, b.res.oil = 1e6, 1e6, 1e6
+	ok(act(b, "build", { slot = "hq" }) == nil, "membro começa obra")
+	ok(act(b, "askHelp", { kind = "build", i = 1 }) == nil, "pede ajuda")
+	local q = b.builders[1]
+	local end0 = q["end"]
+	G.applyInbox(b, { kind = "help", qkind = "build", qi = 1, qstart = q.start, by = "Líder" })
+	ok(q["end"] < end0 and q.helps == 1, "ajuda de membro reduz o tempo")
+	G.applyInbox(b, { kind = "help", qkind = "build", qi = 1, qstart = q.start + 999, by = "X" })
+	ok(q.helps == 1, "ajuda para obra antiga é ignorada")
+	adv(5)
+	G.tick(b)
+	ok(q.helps == 1, "aliança real não recebe ajuda automática de NPC")
+	-- Fortes da aliança dão bônus a todos os membros
+	local fortId = Data.FORTS[1].id
+	G.setForts(b, { [fortId] = { tag = "ABC", garrison = { inf1 = 10 } } })
+	ok(G.terr(b, next(Data.FORTS[1].buff)) > 0, "Forte da aliança dá bônus ao membro")
+	G.setForts(b, {})
+	ok(G.terr(b, next(Data.FORTS[1].buff)) == 0, "Forte perdido tira o bônus")
+	-- ataque em grupo
+	a.troops = { inf1 = 2000, tnk1 = 2000 }
+	b.troops = { inf1 = 2000, art1 = 1000 }
+	local ha = G.heroData(a, a.heroes[1].id)
+	local la = G.leadership(a, ha)
+	ok(G.rallyJoin(a, "r1", a.heroes[1].id, { tnk1 = la }, G.now() + 120) == nil, "líder entra no ataque em grupo")
+	ok(G.heroBusy(a, a.heroes[1].id), "comandante fica ocupado")
+	ok(G.rallyJoin(a, "r1", a.heroes[1].id, { tnk1 = 1 }, G.now() + 120) ~= nil, "não entra duas vezes")
+	ok(G.rallyJoin(b, "r1", b.heroes[1].id, { inf1 = 99999 }, G.now() + 120) ~= nil, "não passa da liderança/tropas")
+	local lb = G.leadership(b, G.heroData(b, b.heroes[1].id))
+	ok(G.rallyJoin(b, "r1", b.heroes[1].id, { inf1 = lb }, G.now() + 120) == nil, "membro entra")
+	local parts = { { uid = 5005, troops = a.rallies.r1.troops }, { uid = 6006, troops = b.rallies.r1.troops } }
+	local res = G.rallyResolve(parts, { inf1 = 30 }, {}, ha, {})
+	ok(res.win and res.per["5005"] and res.per["6006"], "ataque em grupo vence guarnição fraca")
+	local tb0 = b.troops.inf1
+	G.applyInbox(b, { kind = "rallyResult", rid = "r1", win = true, target = "Forte", left = res.per["6006"].left, wounded = res.per["6006"].wounded })
+	ok(b.rallies.r1 == nil and b.troops.inf1 > tb0, "tropas do membro voltam")
+	G.applyInbox(b, { kind = "rallyResult", rid = "r1", win = true, target = "Forte", left = { inf1 = 999999 } })
+	ok(b.troops.inf1 <= tb0 + lb, "resultado repetido não cria tropas")
+	-- ataque que nunca partiu: tropas voltam sozinhas
+	local ta0 = a.troops.tnk1
+	adv(200)
+	G.tick(a)
+	ok(a.rallies.r1 == nil and a.troops.tnk1 == ta0 + la, "ataque expirado devolve tropas")
+	-- captura de Forte pela aliança gera evento global
+	local fortObj
+	for _, o in a.world.objs do
+		if o.k == "fort" and not o.capital then
+			fortObj = o
+		end
+	end
+	fortObj.troops = { inf1 = 5 }
+	for _, sl in Data.SLOTS do
+		a.b[sl.id] = a.b[sl.id] or { lvl = 0, acc = 0 }
+		a.b[sl.id].lvl = math.max(a.b[sl.id].lvl, 8)
+	end
+	a.troops.tnk1 = 5000
+	local err = act(a, "march", { target = fortObj.id, hero = a.heroes[1].id, troops = { tnk1 = 300 }, type = "attack" })
+	ok(err == nil, "ataque ao Forte " .. tostring(err))
+	for _ = 1, 40 do
+		adv(1)
+		G.tick(a)
+	end
+	local ft
+	for _, e in a._out or {} do
+		if e.kind == "fortTaken" then
+			ft = e
+		end
+	end
+	ok(ft and ft.tag == "ABC" and fortObj.ally == "ABC", "Forte tomado pela aliança")
+	ok(act(a, "march", { target = fortObj.id, hero = a.heroes[1].id, troops = { tnk1 = 10 }, type = "attack" }) ~= nil, "não ataca Forte da própria aliança")
+	local good4, w4 = jsonSafe(G.saveCopy(a), "a")
+	ok(good4, "save com aliança salvável " .. tostring(w4))
+	ok(act(a, "leaveAlliance", {}) ~= nil, "aliança real sai pelo painel")
+end
+
 -- todos os produtos válidos
 for _, p in P.list do
 	ok(p.robux > 0 and p.name ~= nil, "produto " .. p.key)
