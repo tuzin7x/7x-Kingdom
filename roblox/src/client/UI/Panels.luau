@@ -2099,6 +2099,9 @@ function P.relicReveal(relicId: string)
 end
 
 function P.recruitPanel(c, s, st)
+	if P.hooks.featBanner then
+		P.hooks.featBanner(c, s, st)
+	end
 	local odds = {}
 	for _, o in Data.RECRUIT_ODDS do
 		table.insert(odds, string.format('<font color="%s">%s %d%%</font>', Data.RARITY[o.rarity].color, Data.RARITY[o.rarity].name, math.floor(o.p * 100 + 0.5)))

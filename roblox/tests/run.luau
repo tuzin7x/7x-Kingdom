@@ -2043,6 +2043,56 @@ do
 	ok(G.saveCopy(st)._chron == nil, "registro global não vai para o save do jogador")
 	ok(st.stats.chronClaims == 1 and Data.ACH_BY_ID.chron ~= nil, "resgate conta na conquista Cronista")
 end
+-- Convocação Especial
+do
+	local st = G.newState("Recruta", 1945)
+	local feat = G.featHero()
+	ok(#G.featPool == 4 and table.find(G.featPool, feat) ~= nil and Data.heroById(feat).rarity == 3, "destaque da semana é um lendário (sem o exclusivo VIP)")
+	ok(G.featHero(1) ~= G.featHero(2), "destaque muda de semana para semana")
+	local sum = 0
+	for _, o in Data.FEAT_ODDS do
+		sum += o.p
+	end
+	ok(math.abs(sum - 1) < 1e-9, "chances da Convocação Especial somam 100%")
+	st.gems = 100
+	ok(G.act(st, "featRecruit", { n = 1 }) ~= nil, "sem Diamantes não recruta")
+	ok(G.act(st, "featRecruit", { n = 3 }) ~= nil, "só 1 ou 10 de uma vez")
+	-- sorteio com números fixos: lendário + parte do destaque
+	local seq = { 0.01, 0.2 }
+	local i = 0
+	local function fixed()
+		i += 1
+		return seq[(i - 1) % #seq + 1]
+	end
+	local r = G.featRoll(st, fixed)
+	ok(r.hero == feat and r.feat and not r.dup and G.heroData(st, feat) ~= nil and st.feat.pity == 0, "lendário dentro da parte do destaque dá o destaque")
+	r = G.featRoll(st, fixed)
+	ok(r.dup and r.medals == 40, "destaque repetido vira insígnias")
+	-- lendário fora da parte do destaque dá outro lendário
+	seq = { 0.01, 0.9, 0.0 }
+	i = 0
+	r = G.featRoll(st, fixed)
+	ok(Data.heroById(r.hero).rarity == 3 and r.hero ~= feat and not r.feat, "outro lendário fora da parte do destaque")
+	-- garantia: 30 sorteios comuns seguidos dão o destaque no 30º
+	seq = { 0.99 }
+	i = 0
+	st.feat.pity = 0
+	local guaranteed = nil
+	for k = 1, Data.FEAT_PITY do
+		r = G.featRoll(st, fixed)
+		if r.feat then
+			guaranteed = k
+		end
+	end
+	ok(guaranteed == Data.FEAT_PITY, "destaque garantido no " .. Data.FEAT_PITY .. "º recrutamento")
+	ok(G.featPityLeft(st) == Data.FEAT_PITY, "garantia recomeça depois do destaque")
+	st.gems = 5000
+	local err, res = G.act(st, "featRecruit", { n = 10 })
+	ok(err == nil and #res.list == 10 and st.gems == 5000 - Data.FEAT_GEMS10, "10 recrutamentos de uma vez com desconto")
+	ok(st.stats.featRecruits == 10, "conta os recrutamentos especiais")
+	st.feat.wk -= 1
+	ok(G.featPityLeft(st) == Data.FEAT_PITY, "garantia zera quando muda a semana")
+end
 -- Telégrafo Morse
 do
 	local realNow = G.now

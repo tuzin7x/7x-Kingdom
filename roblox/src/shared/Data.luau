@@ -1553,4 +1553,11 @@ function D.chronTarget(i: number, season: number): number
 	return math.floor(D.CHRON[i].target * (1 + 0.5 * (season - 1)))
 end
 
+-- ---------- Convocação Especial: um lendário em destaque por semana, com chance maior e garantia ----------
+D.FEAT_GEMS = 150 -- 1 recrutamento
+D.FEAT_GEMS10 = 1350 -- 10 recrutamentos (1 grátis)
+D.FEAT_ODDS = { { rarity = 3, p = 0.03 }, { rarity = 2, p = 0.12 }, { rarity = 1, p = 0.30 }, { rarity = 0, p = 0.55 } }
+D.FEAT_SHARE = 0.5 -- quando sai um lendário, metade das vezes é o comandante em destaque
+D.FEAT_PITY = 30 -- o destaque sai garantido no 30º recrutamento sem ele
+
 return D

@@ -5272,5 +5272,7 @@ local Bonds = if script then require(script.Parent.Bonds) else require("./Bonds"
 Bonds(G)
 local Chron = if script then require(script.Parent.Chron) else require("./Chron")
 Chron(G)
+local Featured = if script then require(script.Parent.Featured) else require("./Featured")
+Featured(G)
 
 return G

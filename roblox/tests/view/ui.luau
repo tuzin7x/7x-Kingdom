@@ -872,6 +872,28 @@ local screens = {
 			end
 		end
 	end },
+	{ "convocacao", function()
+		s.gems = 2480
+		push()
+		Panels.open("recruit", "Recrutar comandantes", Panels.recruitPanel)
+	end },
+	{ "convocacao_10", function()
+		local G = require(scripts["Shared/Game"])
+		s.gems = 4000
+		push()
+		Panels.open("recruit", "Recrutar comandantes", Panels.recruitPanel)
+		local list = {}
+		for i, id in { G.featHero(), "konev", "patton", "haig", "foch", "joffre", "bradley", "pershing", "brusilov", "montgomery" } do
+			table.insert(list, { hero = id, dup = i % 3 == 0, medals = 20, feat = i == 1 })
+		end
+		Panels.cur.st.featLast = list
+		Panels.refresh()
+		for _, d in Hud.root:GetDescendants() do
+			if rawget(d, "_c") == "ScrollingFrame" and d.Parent and d.Parent.Name == "Sheet" then
+				d.CanvasPosition = Vector2.new(0, 200)
+			end
+		end
+	end },
 	{ "novos_recursos", function()
 		s.b.hq.lvl = 2
 		push()
