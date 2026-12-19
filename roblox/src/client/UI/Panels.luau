@@ -475,7 +475,7 @@ function P.heroesPanel(c, s)
 		end
 		K.new("TextLabel", { Position = UDim2.fromOffset(4, 110), Size = UDim2.new(1, -8, 0, 36), BackgroundTransparency = 1, Text = h.name, TextWrapped = true, Font = K.BOLD, TextSize = 13, TextColor3 = K.C.paper }, b)
 		K.new("TextLabel", { Position = UDim2.fromOffset(4, 146), Size = UDim2.new(1, -8, 0, 24), BackgroundTransparency = 1, RichText = true,
-			Text = hd and ("Nv " .. hd.lvl .. " · " .. string.rep("★", hd.stars)) or (h.vipOnly and "Exclusivo VIP" or "Não recrutado"),
+			Text = hd and ("Nv " .. hd.lvl .. (hd.stars > 0 and (" · " .. string.rep("★", hd.stars)) or "")) or (h.vipOnly and "Exclusivo VIP" or "Não recrutado"),
 			Font = K.BODY, TextSize = 12, TextColor3 = hd and K.C.gold or K.C.dim }, b)
 		b.Activated:Connect(function()
 			P.open("hero", h.name, P.heroPanel, h.id)

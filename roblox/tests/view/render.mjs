@@ -19,7 +19,7 @@ const port = server.address().port;
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const views = (process.env.VIEWS || 'city,world').split(',');
 for (const v of views) {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 600 } });
+  const page = await browser.newPage({ viewport: { width: Number(process.env.VIEW_W || 1280), height: Number(process.env.VIEW_H || 600) }, deviceScaleFactor: Number(process.env.VIEW_SCALE || 1) });
   page.on('pageerror', (e) => console.log('erro na página:', e.message));
   page.on('console', (m) => m.type() === 'error' && console.log('console:', m.text()));
   await page.goto(`http://localhost:${port}/render.html?view=${v}`);

@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.gstatic.com">
+<style>
+@font-face { font-family: "Oswald"; src: local("Oswald"), url("https://fonts.gstatic.com/s/oswald/v53/TK3_WkUHHAIjg75cFRf3bXL8LICs1_FvsUZiZQ.woff2") format("woff2"); font-weight: 400 700; }
+html, body { margin: 0; padding: 0; background: #6d8a5a; overflow: hidden; }
+#stage { position: relative; overflow: hidden; background: linear-gradient(180deg, #9fc3e0 0%, #b9d3e6 30%, #7f9f62 31%, #6b8a4f 100%); }
+.g { position: absolute; box-sizing: border-box; }
+.in { position: relative; width: 100%; height: 100%; box-sizing: border-box; }
+.t { display: flex; box-sizing: border-box; line-height: 1.15; overflow: hidden; }
+.t > span { display: block; max-width: 100%; }
+.nw > span { white-space: pre; }
+.wr > span { white-space: pre-wrap; overflow-wrap: anywhere; }
+.el > span { overflow: hidden; text-overflow: ellipsis; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script>
+const FONTS = {
+  Oswald: '"Oswald", "DejaVu Sans Condensed", sans-serif',
+  BuilderSans: '"Nunito Sans", "DejaVu Sans", "Noto Color Emoji", sans-serif',
+  BuilderSansBold: '"Nunito Sans", "DejaVu Sans", "Noto Color Emoji", sans-serif',
+  GothamBold: '"DejaVu Sans", sans-serif',
+};
+function rgba(hex, tr) {
+  if (!hex) return null;
+  const h = hex.replace('#', '');
+  const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+  return `rgba(${r},${g},${b},${1 - (tr || 0)})`;
+}
+const isGui = c => ['Frame', 'TextLabel', 'TextButton', 'TextBox', 'ImageLabel', 'ImageButton', 'ScrollingFrame', 'CanvasGroup', 'ViewportFrame'].includes(c);
+const isText = c => c === 'TextLabel' || c === 'TextButton' || c === 'TextBox';
+function calc(scale, off, base) {
+  // base: "100%" relativo ao pai
+  if (!scale) return `${off}px`;
+  return `calc(${scale * 100}% + ${off}px)`;
+}
+function find(node, cls) { return node.k.find(k => k.c === cls); }
+
+function build(node, parentEl, parentLayout) {
+  const p = node.p;
+  if (!isGui(node.c)) return;
+  if (p.Visible === false) return;
+  const el = document.createElement('div');
+  el.className = 'g';
+  el.dataset.n = node.n;
+  const size = p.Size || [0, 0, 0, 0];
+  const pos = p.Position || [0, 0, 0, 0];
+  const ap = p.AnchorPoint || [0, 0];
+  const auto = p.AutomaticSize || 'None';
+  const pad = find(node, 'UIPadding');
+  const list = find(node, 'UIListLayout');
+  const grid = find(node, 'UIGridLayout');
+  const sc = find(node, 'UIScale');
+  const corner = find(node, 'UICorner');
+  const stroke = find(node, 'UIStroke');
+  const grad = find(node, 'UIGradient');
+  const szc = find(node, 'UISizeConstraint');
+  const ar = find(node, 'UIAspectRatioConstraint');
+  const inLayout = parentLayout === 'list';
+  const inGrid = parentLayout === 'grid';
+  if (inLayout || inGrid) {
+    el.style.position = 'relative';
+    el.style.flexShrink = '0';
+    el.style.order = p.LayoutOrder || 0;
+  } else {
+    el.style.left = calc(pos[0], pos[1]);
+    el.style.top = calc(pos[2], pos[3]);
+  }
+  if (inGrid) {
+    el.style.width = '100%'; el.style.height = '100%';
+  } else {
+    if (auto === 'X' || auto === 'XY') { el.style.width = 'max-content'; el.style.minWidth = calc(size[0], size[1]); }
+    else el.style.width = calc(size[0], size[1]);
+    if (auto === 'Y' || auto === 'XY') { el.style.height = 'auto'; el.style.minHeight = calc(size[2], size[3]); }
+    else el.style.height = calc(size[2], size[3]);
+  }
+  if (szc) {
+    const mx = szc.p.MaxSize, mn = szc.p.MinSize;
+    if (mx) { if (mx[0] < 1e6) el.style.maxWidth = mx[0] + 'px'; if (mx[1] < 1e6) el.style.maxHeight = mx[1] + 'px'; }
+    if (mn) { el.style.minWidth = mn[0] + 'px'; el.style.minHeight = mn[1] + 'px'; }
+  }
+  if (ar) el.style.aspectRatio = String(ar.p.AspectRatio || 1);
+  const tf = [];
+  if (!inLayout && !inGrid && (ap[0] || ap[1])) tf.push(`translate(${-ap[0] * 100}%, ${-ap[1] * 100}%)`);
+  if (sc && sc.p.Scale !== undefined && sc.p.Scale !== 1) tf.push(`scale(${sc.p.Scale})`);
+  if (tf.length) el.style.transform = tf.join(' ');
+  el.style.zIndex = p.ZIndex === undefined ? 1 : p.ZIndex;
+  const bgT = p.BackgroundTransparency === undefined ? 0 : p.BackgroundTransparency;
+  if (bgT < 1) el.style.background = rgba(p.BackgroundColor3 || '#a3a2a5', bgT);
+  if (grad && bgT < 1) {
+    let cols = null;
+    const C = grad.p.Color, T = grad.p.Transparency;
+    const rot = (grad.p.Rotation || 0) + 90;
+    if (C && C.a) {
+      const kp = C.a.length >= 2 && typeof C.a[0] === 'string' ? [[0, C.a[0]], [1, C.a[1]]] : (C.a[0] || []).map(k => [k.a[0], k.a[1]]);
+      cols = kp.map(([t, c]) => `${c} ${t * 100}%`).join(',');
+      el.style.background = `linear-gradient(${rot}deg, ${cols})`;
+    }
+    if (T && T.a) {
+      const kp = (T.a[0] || []).map(k => k.a ? [k.a[0], k.a[1]] : null).filter(Boolean);
+      if (kp.length) {
+        const m = kp.map(([t, v]) => `rgba(0,0,0,${1 - v}) ${t * 100}%`).join(',');
+        el.style.webkitMaskImage = `linear-gradient(${rot}deg, ${m})`;
+      }
+    }
+  }
+  if (corner) {
+    const r = corner.p.CornerRadius || [0, 8];
+    el.style.borderRadius = r[0] ? `${r[0] * 100}%` : `${r[1]}px`;
+  }
+  if (pad) {
+    const g = k => (pad.p[k] ? pad.p[k][1] : 0) + 'px';
+    el.style.padding = `${g('PaddingTop')} ${g('PaddingRight')} ${g('PaddingBottom')} ${g('PaddingLeft')}`;
+  }
+  if (p.ClipsDescendants || node.c === 'ScrollingFrame') el.style.overflow = 'hidden';
+  const text = isText(node.c);
+  if (stroke) {
+    const col = rgba(stroke.p.Color || '#000000', stroke.p.Transparency || 0);
+    const th = stroke.p.Thickness === undefined ? 1 : stroke.p.Thickness;
+    if (stroke.p.ApplyStrokeMode === 'Border' || !text) el.style.boxShadow = `0 0 0 ${th}px ${col}`;
+    else el.dataset.tstroke = `${th}|${col}`;
+  }
+  parentEl.appendChild(el);
+
+  const inner = document.createElement('div');
+  inner.className = 'in';
+  if (auto !== 'None') { if (auto !== 'X') inner.style.height = 'auto'; if (auto !== 'Y') inner.style.width = 'max-content'; }
+  el.appendChild(inner);
+  let layout = null;
+  if (list) {
+    layout = 'list';
+    const lp = list.p;
+    inner.style.display = 'flex';
+    const horiz = lp.FillDirection === 'Horizontal';
+    inner.style.flexDirection = horiz ? 'row' : 'column';
+    inner.style.gap = (lp.Padding ? lp.Padding[1] : 0) + 'px';
+    if (lp.Wraps) inner.style.flexWrap = 'wrap';
+    const ha = { Left: 'flex-start', Center: 'center', Right: 'flex-end' }[lp.HorizontalAlignment || 'Left'];
+    const va = { Top: 'flex-start', Center: 'center', Bottom: 'flex-end' }[lp.VerticalAlignment || 'Top'];
+    if (horiz) { inner.style.justifyContent = ha; inner.style.alignItems = va; }
+    else { inner.style.alignItems = ha; inner.style.justifyContent = va; }
+  } else if (grid) {
+    layout = 'grid';
+    const gp = grid.p;
+    const cs = gp.CellSize || [0, 100, 0, 100], cp = gp.CellPadding || [0, 5, 0, 5];
+    inner.style.display = 'grid';
+    inner.style.gridTemplateColumns = `repeat(auto-fill, ${cs[0] ? cs[0] * 100 + '%' : cs[1] + 'px'})`;
+    inner.style.gridAutoRows = cs[2] ? `${cs[2] * 100}%` : `${cs[3]}px`;
+    inner.style.columnGap = cp[1] + 'px';
+    inner.style.rowGap = cp[3] + 'px';
+    if (gp.HorizontalAlignment === 'Right') inner.style.justifyContent = 'end';
+    if (gp.HorizontalAlignment === 'Center') inner.style.justifyContent = 'center';
+  }
+  if (text) {
+    const t = document.createElement('div');
+    t.className = 't ' + (p.TextWrapped ? 'wr' : 'nw') + (p.TextTruncate === 'AtEnd' ? ' el' : '');
+    t.style.position = (auto !== 'None') ? 'relative' : 'absolute';
+    t.style.inset = '0';
+    if (auto !== 'None') { t.style.width = '100%'; }
+    t.style.height = auto === 'Y' || auto === 'XY' ? 'auto' : '100%';
+    t.style.justifyContent = { Left: 'flex-start', Center: 'center', Right: 'flex-end' }[p.TextXAlignment || 'Center'];
+    t.style.alignItems = { Top: 'flex-start', Center: 'center', Bottom: 'flex-end' }[p.TextYAlignment || 'Center'];
+    t.style.textAlign = (p.TextXAlignment || 'Center').toLowerCase();
+    let fs = p.TextSize || 14;
+    if (p.TextScaled) fs = Math.max(8, (size[3] || 20) * 0.75);
+    t.style.fontSize = fs + 'px';
+    const font = p.Font || 'BuilderSans';
+    t.style.fontFamily = FONTS[font] || FONTS.BuilderSans;
+    t.style.fontWeight = /Bold|Oswald/.test(font) ? '700' : '400';
+    if (font === 'Oswald') t.style.fontWeight = '600';
+    t.style.color = rgba(p.TextColor3 || '#1b2a35', p.TextTransparency || 0);
+    if (el.dataset.tstroke) {
+      const [th, col] = el.dataset.tstroke.split('|');
+      t.style.webkitTextStroke = `${th * 0.8}px ${col}`;
+      t.style.paintOrder = 'stroke fill';
+    }
+    const span = document.createElement('span');
+    const str = (node.c === 'TextBox' && !p.Text) ? (p.PlaceholderText || '') : (p.Text !== undefined ? p.Text : 'Label');
+    if (p.RichText) span.innerHTML = str.replace(/<br\s*\/?>/g, '<br>').replace(/<font([^>]*)size="(\d+)"([^>]*)>/g, '<font$1style="font-size:$2px"$3>');
+    else span.textContent = str;
+    if (node.c === 'TextBox' && !p.Text) t.style.opacity = 0.55;
+    t.appendChild(span);
+    inner.appendChild(t);
+  }
+  if (node.c === 'ImageLabel' || node.c === 'ImageButton') {
+    if (p.Image) {
+      const im = document.createElement('div');
+      im.style.cssText = `position:absolute;inset:12%;border-radius:50%;background:${rgba(p.ImageColor3 || '#ffffff', 0.6)}`;
+      inner.appendChild(im);
+    }
+  }
+  if (node.c === 'ViewportFrame') {
+    inner.style.background = 'radial-gradient(circle at 50% 40%, #8a9a70, #3a4530)';
+  }
+  for (const k of node.k) build(k, inner, layout);
+}
+
+function render(data) {
+  const stage = document.getElementById('stage');
+  stage.innerHTML = '';
+  stage.style.width = data.w + 'px';
+  stage.style.height = data.h + 'px';
+  const guis = data.guis.slice().sort((a, b) => (a.p.DisplayOrder || 0) - (b.p.DisplayOrder || 0));
+  for (const sg of guis) {
+    const layer = document.createElement('div');
+    layer.className = 'g';
+    layer.style.cssText = `left:0;top:0;width:${data.w}px;height:${data.h}px;z-index:${(sg.p.DisplayOrder || 0) + 1};`;
+    stage.appendChild(layer);
+    for (const k of sg.k) build(k, layer, null);
+  }
+}
+window.render = render;
+</script>
+</body>
+</html>

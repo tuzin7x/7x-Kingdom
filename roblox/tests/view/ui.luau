@@ -1,0 +1,194 @@
+-- Exporta a interface (ScreenGuis) em JSON para o visualizador de telas (tests/view/ui.html)
+-- Cada tela vira uma linha "@@UI@@nome@@{json}".
+local RunService = game:GetService("RunService")
+local VW, VH = tonumber(UI_W) or 844, tonumber(UI_H) or 390
+workspace.CurrentCamera.ViewportSize = Vector2.new(VW, VH)
+
+local ok, e = pcall(loaders["Client/Main"])
+if not ok then
+	report("Main: " .. tostring(e))
+end
+local Hud = require(scripts["Client/UI/Hud"])
+local Panels = require(scripts["Client/UI/Panels"])
+
+local function frames(n)
+	for _ = 1, n do
+		RunService.RenderStepped:Fire(1 / 60)
+		RunService.Heartbeat:Fire(0.3)
+		stepSleeping()
+	end
+end
+
+-- conta intermediária, para as telas terem conteúdo
+local level = tonumber(SCENE_LEVEL) or 9
+for _, sl in Data.SLOTS do
+	if (sl.hq or 1) <= level + 2 then
+		s.b[sl.id] = s.b[sl.id] or { lvl = 0, acc = 0, at = G.now() }
+		s.b[sl.id].lvl = math.max(s.b[sl.id].lvl or 0, math.min(level, 25))
+	end
+end
+s.troops.inf1, s.troops.tnk1, s.troops.art1 = 3000, 800, 600
+s.gems = 2480
+G.act(s, "build", { slot = "farm2" })
+push()
+frames(6)
+
+local function esc(str: string): string
+	return (str:gsub('[%c"\\]', function(c)
+		if c == "\n" then
+			return "\\n"
+		elseif c == '"' then
+			return '\\"'
+		elseif c == "\\" then
+			return "\\\\"
+		elseif c == "\t" then
+			return " "
+		end
+		return ""
+	end))
+end
+local function num(x: number): string
+	if x ~= x or x == math.huge or x == -math.huge then
+		return "0"
+	end
+	if x == math.floor(x) then
+		return tostring(math.floor(x))
+	end
+	return string.format("%.4f", x)
+end
+local val
+local function seq(t)
+	local out = {}
+	for i = 1, #t do
+		table.insert(out, val(t[i]))
+	end
+	return "[" .. table.concat(out, ",") .. "]"
+end
+function val(v): string?
+	local ty = type(v)
+	if ty == "number" then
+		return num(v)
+	elseif ty == "string" then
+		return '"' .. esc(v) .. '"'
+	elseif ty == "boolean" then
+		return v and "true" or "false"
+	elseif ty == "table" then
+		local mt = getmetatable(v)
+		if mt == Inst then
+			return nil
+		end
+		if v.__enum then
+			return '"' .. v.Name .. '"'
+		end
+		if v.X ~= nil and type(v.X) == "table" and v.X.Scale ~= nil then
+			return "[" .. num(v.X.Scale) .. "," .. num(v.X.Offset) .. "," .. num(v.Y.Scale) .. "," .. num(v.Y.Offset) .. "]"
+		end
+		if v.Scale ~= nil and v.Offset ~= nil then
+			return "[" .. num(v.Scale) .. "," .. num(v.Offset) .. "]"
+		end
+		if v.ToHex then
+			return '"#' .. v:ToHex() .. '"'
+		end
+		if v.R ~= nil and v.G ~= nil and v.B ~= nil then
+			return '"#' .. Color3.new(v.R, v.G, v.B):ToHex() .. '"'
+		end
+		if v.X ~= nil and type(v.X) == "number" and v.Z == nil then
+			return "[" .. num(v.X) .. "," .. num(v.Y) .. "]"
+		end
+		if v.__type then
+			return '{"t":"' .. v.__type .. '","a":' .. seq(v) .. "}"
+		end
+		if #v > 0 then
+			return seq(v)
+		end
+		return nil
+	end
+	return nil
+end
+
+local SKIP = { Parent = true, Name = true }
+local function node(o): string?
+	local cl = rawget(o, "_c")
+	if cl == "LocalScript" or cl == "ModuleScript" or cl == "Sound" or cl == "SoundGroup" or cl == "Folder" and false then
+		return nil
+	end
+	local props = {}
+	for k, v in rawget(o, "_p") do
+		if not SKIP[k] then
+			local sv = val(v)
+			if sv then
+				table.insert(props, '"' .. k .. '":' .. sv)
+			end
+		end
+	end
+	local kids = {}
+	for _, c in rawget(o, "_kids") do
+		local sn = node(c)
+		if sn then
+			table.insert(kids, sn)
+		end
+	end
+	return '{"c":"' .. cl .. '","n":"' .. esc(tostring(rawget(o, "_p").Name or "")) .. '","p":{' .. table.concat(props, ",") .. '},"k":[' .. table.concat(kids, ",") .. "]}"
+end
+
+local gui = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
+local function dump(name: string)
+	frames(2)
+	local list = {}
+	for _, sg in gui:GetChildren() do
+		if rawget(sg, "_c") == "ScreenGui" and sg.Enabled ~= false and (name == "hud_base" or sg.Name ~= "Guia7x") then
+			table.insert(list, node(sg))
+		end
+	end
+	print("@@UI@@" .. name .. '@@{"w":' .. VW .. ',"h":' .. VH .. ',"guis":[' .. table.concat(list, ",") .. "]}")
+end
+
+local H = Hud.handlers
+-- tela limpa: sem história, avisos nem faixas
+local function clean(banners: boolean)
+	Panels.close()
+	for _, d in Hud.root:GetDescendants() do
+		if (banners and d.Name == "Banner") or (rawget(d, "_c") == "TextLabel" and d.ZIndex == 51) then
+			d:Destroy()
+		end
+	end
+end
+s.storySeen = 99
+push()
+frames(2)
+clean(false)
+dump("faixa") -- a faixa do VIP do primeiro login
+clean(true)
+dump("hud_base")
+local screens = {
+	{ "loja", function() H.shop() end },
+	{ "vip", function() H.shop("vip") end },
+	{ "comandantes", function() H.heroes() end },
+	{ "exercito", function() H.army() end },
+	{ "alianca", function() H.alliance() end },
+	{ "evento", function() H.event() end },
+	{ "campanha", function() H.campaign() end },
+	{ "missoes", function() H.missions() end },
+	{ "perfil", function() H.profile() end },
+	{ "pesquisa", function() H.research() end },
+}
+local only = SCREENS and string.split(SCREENS, ",") or nil
+local function want(n)
+	if not only then
+		return true
+	end
+	return table.find(only, n) ~= nil
+end
+for _, sc in screens do
+	if want(sc[1]) then
+		clean(true)
+		local okk, err = pcall(sc[2])
+		if not okk then
+			report(sc[1] .. ": " .. tostring(err))
+		end
+		dump(sc[1])
+	end
+end
+H.toggleView()
+frames(4)
+dump("hud_mapa")

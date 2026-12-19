@@ -90,7 +90,7 @@ local function navButton(parent: Instance, icon: string, text: string, onClick: 
 	K.corner(b, 10)
 	K.stroke(b, Color3.new(0, 0, 0), 1, 0.4)
 	local ic = K.new("TextLabel", { Size = UDim2.new(1, 0, 0, 32), BackgroundTransparency = 1, Text = icon, TextSize = 22 }, b)
-	local tl = K.new("TextLabel", { Position = UDim2.fromOffset(0, 32), Size = UDim2.new(1, 0, 0, 20), BackgroundTransparency = 1, Text = text, Font = K.BOLD, TextSize = 12, TextColor3 = K.C.paper }, b)
+	local tl = K.new("TextLabel", { Position = UDim2.fromOffset(0, 32), Size = UDim2.new(1, 0, 0, 20), BackgroundTransparency = 1, Text = text, Font = K.BOLD, TextSize = utf8.len(text) and utf8.len(text) > 7 and 11 or 12, TextColor3 = K.C.paper }, b)
 	local dot = K.new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 4), Size = UDim2.fromOffset(12, 12), BackgroundColor3 = K.C.red, Visible = false }, b)
 	K.round(dot)
 	K.squish(b)
@@ -385,7 +385,7 @@ local function rebuildQueues(s)
 				fire("speed", q.kind, q.i)
 			end)
 		else
-			K.new("TextLabel", { Position = UDim2.fromOffset(8, 0), Size = UDim2.new(1, -16, 1, 0), BackgroundTransparency = 1, Font = K.BODY, TextSize = 13, TextColor3 = K.C.khaki, TextXAlignment = Enum.TextXAlignment.Left, Text = q.title .. " livre · toque num prédio" }, b)
+			K.new("TextLabel", { Position = UDim2.fromOffset(8, 0), Size = UDim2.new(1, -16, 1, 0), BackgroundTransparency = 1, Font = K.BODY, TextSize = 13, TextColor3 = K.C.khaki, TextXAlignment = Enum.TextXAlignment.Left, Text = "🔨 " .. q.title .. ": livre" }, b)
 		end
 	end
 end
