@@ -101,6 +101,7 @@ local Sky = require(script.Parent:WaitForChild("Sky"))
 local City = require(script.Parent:WaitForChild("City"))
 local World = require(script.Parent:WaitForChild("World"))
 local Range = require(script.Parent:WaitForChild("Range"))
+local Pets = require(script.Parent:WaitForChild("Pets"))
 Weather.groundRoots = { City.root, World.root }
 local UI = script.Parent:WaitForChild("UI")
 local K = require(UI:WaitForChild("Kit"))
@@ -261,6 +262,22 @@ Panels.hooks.focusVillage = function(id: number)
 	if p then
 		Cam.focus(p)
 		World.ping(p)
+	end
+end
+Hud.handlers.mascots = function()
+	Panels.open("mascots", "Mascotes de Guerra", Panels.mascotPanel)
+end
+Panels.hooks.focusMascot = function()
+	Panels.close()
+	if view ~= "city" then
+		setView("city")
+	end
+	local p = Pets.pos()
+	if p then
+		Cam.focus(p)
+		task.delay(0.6, function()
+			Pets.cheer()
+		end)
 	end
 end
 Hud.handlers.hist = function()
@@ -446,6 +463,9 @@ Cam.onTap = function(part, pos)
 		Hud.handlers.arena()
 	elseif t == "museum" then
 		Hud.handlers.museum()
+	elseif t == "mascot" then
+		Hud.handlers.mascots()
+		Pets.cheer()
 	elseif t == "parade" then
 		Hud.handlers.parade()
 	elseif t == "xmas" then
@@ -538,6 +558,13 @@ Net.on(function(s, events)
 				if view == "world" and not Panels.isOpen() then
 					Cam.focus(World.tilePos(e.fx.x, e.fx.y))
 				end
+			end
+			if e.fx and e.fx.t == "mascot" then
+				-- o mascote novo aparece na praça e pula de alegria
+				City.update(s)
+				task.delay(0.3, function()
+					Pets.cheer()
+				end)
 			end
 			if e.fx and e.fx.t == "convoy" then
 				-- fecha o painel e mostra o navio saindo do porto

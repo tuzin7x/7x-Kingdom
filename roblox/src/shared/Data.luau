@@ -919,6 +919,7 @@ D.ACHIEVEMENTS = {
 	{ id = "convoys", name = "Senhor dos Mares", text = "Comboios que voltaram ao porto: %s", stat = "convoys", tiers = { 3, 20, 80, 300 }, gems = { 20, 60, 150, 400 } },
 	{ id = "villages", name = "Libertador", text = "Vilarejos libertados: %s", stat = "villages", tiers = { 1, 4, 8, 12 }, gems = { 20, 60, 150, 400 } },
 	{ id = "bullseyes", name = "Olho de Artilheiro", text = "Tiros na mosca no Campo de Tiro: %s", stat = "bullseyes", tiers = { 1, 10, 40, 150 }, gems = { 20, 60, 150, 400 } },
+	{ id = "mascots", name = "Amigo dos Bichos", text = "Níveis de mascote conquistados: %s", stat = "mascotLv", tiers = { 5, 15, 30, 60 }, gems = { 20, 60, 150, 400 } },
 	{ id = "morse", name = "Telegrafista", text = "Mensagens transmitidas em Morse: %s", stat = "morse", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
 	{ id = "ciphers", name = "Criptoanalista", text = "Mensagens decifradas: %s", stat = "ciphers", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
 	{ id = "airdrops", name = "Ponte Aérea", text = "Caixas de suprimentos abertas: %s", stat = "airdrops", tiers = { 5, 30, 100, 500 }, gems = { 20, 50, 120, 300 } },
@@ -1198,12 +1199,45 @@ D.UNLOCKS = {
 	{ hq = 3, ic = "📦", name = "Ponte Aérea", text = "Um avião solta uma caixa de suprimentos na base a cada 2 horas.", go = "airdrop" },
 	{ hq = 3, ic = "🏟️", name = "Arena de Guerra", text = "Duelos contra outros comandantes, com ranking semanal.", go = "arena" },
 	{ hq = 3, ic = "🚂", name = "Trem Blindado", text = "O chefão do dia: todo o reino ataca o mesmo trem.", go = "boss" },
+	{ hq = 3, ic = "🐕", name = "Mascotes de Guerra", text = "O Sargento Stubby se alista: um cão de verdade da 1ª Guerra que dá bônus.", go = "mascots" },
 	{ hq = 4, ic = "🏘️", name = "Vilarejos", text = "Mande o avião de reconhecimento libertar vilarejos do mapa.", go = "villages" },
 	{ hq = 4, ic = "🎖️", name = "Desfile Militar", text = "Uma vez por dia, suas melhores tropas desfilam na avenida.", go = "parade" },
 	{ hq = 5, ic = "⚓", name = "Comboios do Atlântico", text = "Três navios levam carga por rotas com risco de U-boat.", go = "convoy" },
 	{ hq = 6, ic = "⚔️", name = "PvP", text = "Ataque bases de jogadores reais no mapa-múndi.", go = "none" },
 	{ hq = 8, ic = "🚀", name = "Corrida Espacial", text = "Lance o Sputnik e siga até a Apollo–Soyuz.", go = "space" },
 }
+
+-- ---------- Mascotes de Guerra: animais reais das guerras (como os mascotes do gênero) ----------
+-- um mascote em campanha dá o bônus dele; os outros ficam no canil. Sobe de nível com ração (comida).
+-- unlock: hq = libera no nível do QG · gems = compra com Diamantes · space = depois de um lançamento da Corrida Espacial (0 = não pede)
+D.MASCOT_HQ = 3
+D.MASCOT_MAX = 10
+D.MASCOT_PER = 0.005 -- bônus por nível (5% no nível 10)
+D.mascotFeedCost = function(lvl: number): number
+	return math.floor(1500 * 1.6 ^ (lvl - 1) / 50 + 0.5) * 50 -- comida para ir do nível lvl ao lvl+1
+end
+D.MASCOT_PLAY_GOLD = 100 -- × nível do QG, uma brincadeira por dia
+D.MASCOT_PLAY_GEMS = 5
+D.MASCOTS = {
+	{ id = "stubby", ic = "🐕", kind = "dog", fur = "#8a6a48", fur2 = "#e8dcc4", name = "Sargento Stubby", y = "1917–1918", key = "hp", unlock = { hq = 3, gems = 0, space = 0 },
+		text = "Cão vira-lata que acompanhou a 102ª Infantaria americana nas trincheiras da França. Avisava sobre ataques de gás, achava feridos e ganhou o título honorário de sargento." },
+	{ id = "chips", ic = "🐕‍🦺", kind = "dog", fur = "#b08a58", fur2 = "#3a2e22", name = "Chips", y = "1943", key = "def", unlock = { hq = 5, gems = 0, space = 0 },
+		text = "Cão do exército americano, mistura de pastor-alemão. Na Sicília, em julho de 1943, avançou contra um ninho de metralhadora e ajudou a capturar os soldados que estavam lá." },
+	{ id = "smoky", ic = "🐶", kind = "pup", fur = "#c8a46a", fur2 = "#5a5a62", name = "Smoky", y = "1944", key = "build", unlock = { hq = 0, gems = 500, space = 0 },
+		text = "Cadelinha yorkshire de menos de 2 kg achada na Nova Guiné. Puxou um fio de telégrafo por dentro de um cano de 20 metros sob uma pista de pouso e poupou dias de escavação." },
+	{ id = "simon", ic = "🐈", kind = "cat", fur = "#2a2a2a", fur2 = "#f2f2f2", name = "Simon", y = "1949", key = "prod", unlock = { hq = 0, gems = 800, space = 0 },
+		text = "Gato do navio britânico HMS Amethyst. Ferido por estilhaços no Incidente do Rio Yangtzé, em 1949, continuou caçando os ratos que atacavam a comida da tripulação." },
+	{ id = "reckless", ic = "🐴", kind = "horse", fur = "#8a4a2a", fur2 = "#f2ece0", name = "Sargento Reckless", y = "1953", key = "gather", unlock = { hq = 7, gems = 0, space = 0 },
+		text = "Égua dos fuzileiros navais americanos na Guerra da Coreia. Na batalha pelos postos Vegas, em março de 1953, fez dezenas de viagens sozinha levando munição até a linha de frente." },
+	{ id = "wojtek", ic = "🐻", kind = "bear", fur = "#5a3a22", fur2 = "#3a2616", name = "Wojtek", y = "1942–1945", key = "atk", unlock = { hq = 0, gems = 1500, space = 0 },
+		text = "Urso-pardo adotado por soldados poloneses no Irã e alistado como soldado. Na Batalha de Monte Cassino, na Itália, em 1944, ajudou a carregar caixas de munição." },
+	{ id = "laika", ic = "🐾", kind = "dog", fur = "#e8e0d0", fur2 = "#7a5a3a", name = "Laika", y = "1957", key = "train", unlock = { hq = 0, gems = 0, space = 1 },
+		text = "Cadela soviética levada ao espaço na Sputnik 2, em novembro de 1957: o primeiro animal a dar a volta na Terra em órbita. A nave não tinha como voltar." },
+}
+D.MASCOT_BY_ID = {}
+for _, m in D.MASCOTS do
+	D.MASCOT_BY_ID[m.id] = m
+end
 
 -- ---------- Trégua de Natal (evento de fim de ano: 15/12 a 6/1, horário UTC) ----------
 D.XMAS_TEXT = "Na noite de 24 de dezembro de 1914, em vários trechos da frente ocidental, soldados britânicos e alemães pararam de atirar e cantaram canções de Natal. No dia seguinte, muitos saíram das trincheiras, trocaram presentes na terra de ninguém e enterraram seus mortos. Em alguns lugares houve até partidas de futebol. Os comandos dos dois lados proibiram novas tréguas nos anos seguintes."

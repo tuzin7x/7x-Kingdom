@@ -220,6 +220,7 @@ function G.migrate(s)
 	s.vil = s.vil or { freed = {}, trip = false, day = 0, n = 0 }
 	s.range = s.range or { day = 0, shots = {} }
 	s.morse = s.morse or { day = 0, n = 0 }
+	s.masc = s.masc or { own = {}, active = "", day = 0 }
 	s.airdrop = s.airdrop or { last = G.now(), seq = 0, n = 0, list = {} }
 	s.wheel = s.wheel or { day = -1, free = false, paid = 0 }
 	s.pass = s.pass or { season = -1, xp = 0, prem = false, free = {}, paid = {} }
@@ -474,7 +475,7 @@ function G.terr(s, key: string): number
 			n += fo.buff[key] or 0
 		end
 	end
-	return n + G.allyTechBonus(s, key) + G.nationBonus(s, key) + G.relicBonus(s, key) + G.paradeBonus(s, key) + G.spaceBonus(s, key) + G.histBonus(key) - (key == "prod" and G.burning(s) and Data.FIRE_PROD or 0)
+	return n + G.allyTechBonus(s, key) + G.nationBonus(s, key) + G.relicBonus(s, key) + G.mascotBonus(s, key) + G.paradeBonus(s, key) + G.spaceBonus(s, key) + G.histBonus(key) - (key == "prod" and G.burning(s) and Data.FIRE_PROD or 0)
 end
 -- base pegando fogo depois de uma defesa perdida
 function G.burning(s): boolean
@@ -5244,5 +5245,9 @@ function G.storyUnlocked(s): number
 	end
 	return n
 end
+
+-- sistemas em módulos separados (o verificador de tipos tem limite por arquivo)
+local Mascots = if script then require(script.Parent.Mascots) else require("./Mascots")
+Mascots(G)
 
 return G

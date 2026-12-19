@@ -1008,6 +1008,7 @@ D.ACHIEVEMENTS = {
 	{ id = "convoys", name = "Senhor dos Mares", text = "Comboios que voltaram ao porto: %s", stat = "convoys", tiers = { 3, 20, 80, 300 }, gems = { 20, 60, 150, 400 } },
 	{ id = "villages", name = "Libertador", text = "Vilarejos libertados: %s", stat = "villages", tiers = { 1, 4, 8, 12 }, gems = { 20, 60, 150, 400 } },
 	{ id = "bullseyes", name = "Olho de Artilheiro", text = "Tiros na mosca no Campo de Tiro: %s", stat = "bullseyes", tiers = { 1, 10, 40, 150 }, gems = { 20, 60, 150, 400 } },
+	{ id = "mascots", name = "Amigo dos Bichos", text = "Níveis de mascote conquistados: %s", stat = "mascotLv", tiers = { 5, 15, 30, 60 }, gems = { 20, 60, 150, 400 } },
 	{ id = "morse", name = "Telegrafista", text = "Mensagens transmitidas em Morse: %s", stat = "morse", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
 	{ id = "ciphers", name = "Criptoanalista", text = "Mensagens decifradas: %s", stat = "ciphers", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
 	{ id = "airdrops", name = "Ponte Aérea", text = "Caixas de suprimentos abertas: %s", stat = "airdrops", tiers = { 5, 30, 100, 500 }, gems = { 20, 50, 120, 300 } },
@@ -1287,12 +1288,45 @@ D.UNLOCKS = {
 	{ hq = 3, ic = "📦", name = "Ponte Aérea", text = "Um avião solta uma caixa de suprimentos na base a cada 2 horas.", go = "airdrop" },
 	{ hq = 3, ic = "🏟️", name = "Arena de Guerra", text = "Duelos contra outros comandantes, com ranking semanal.", go = "arena" },
 	{ hq = 3, ic = "🚂", name = "Trem Blindado", text = "O chefão do dia: todo o reino ataca o mesmo trem.", go = "boss" },
+	{ hq = 3, ic = "🐕", name = "Mascotes de Guerra", text = "O Sargento Stubby se alista: um cão de verdade da 1ª Guerra que dá bônus.", go = "mascots" },
 	{ hq = 4, ic = "🏘️", name = "Vilarejos", text = "Mande o avião de reconhecimento libertar vilarejos do mapa.", go = "villages" },
 	{ hq = 4, ic = "🎖️", name = "Desfile Militar", text = "Uma vez por dia, suas melhores tropas desfilam na avenida.", go = "parade" },
 	{ hq = 5, ic = "⚓", name = "Comboios do Atlântico", text = "Três navios levam carga por rotas com risco de U-boat.", go = "convoy" },
 	{ hq = 6, ic = "⚔️", name = "PvP", text = "Ataque bases de jogadores reais no mapa-múndi.", go = "none" },
 	{ hq = 8, ic = "🚀", name = "Corrida Espacial", text = "Lance o Sputnik e siga até a Apollo–Soyuz.", go = "space" },
 }
+
+-- ---------- Mascotes de Guerra: animais reais das guerras (como os mascotes do gênero) ----------
+-- um mascote em campanha dá o bônus dele; os outros ficam no canil. Sobe de nível com ração (comida).
+-- unlock: hq = libera no nível do QG · gems = compra com Diamantes · space = depois de um lançamento da Corrida Espacial (0 = não pede)
+D.MASCOT_HQ = 3
+D.MASCOT_MAX = 10
+D.MASCOT_PER = 0.005 -- bônus por nível (5% no nível 10)
+D.mascotFeedCost = function(lvl: number): number
+	return math.floor(1500 * 1.6 ^ (lvl - 1) / 50 + 0.5) * 50 -- comida para ir do nível lvl ao lvl+1
+end
+D.MASCOT_PLAY_GOLD = 100 -- × nível do QG, uma brincadeira por dia
+D.MASCOT_PLAY_GEMS = 5
+D.MASCOTS = {
+	{ id = "stubby", ic = "🐕", kind = "dog", fur = "#8a6a48", fur2 = "#e8dcc4", name = "Sargento Stubby", y = "1917–1918", key = "hp", unlock = { hq = 3, gems = 0, space = 0 },
+		text = "Cão vira-lata que acompanhou a 102ª Infantaria americana nas trincheiras da França. Avisava sobre ataques de gás, achava feridos e ganhou o título honorário de sargento." },
+	{ id = "chips", ic = "🐕‍🦺", kind = "dog", fur = "#b08a58", fur2 = "#3a2e22", name = "Chips", y = "1943", key = "def", unlock = { hq = 5, gems = 0, space = 0 },
+		text = "Cão do exército americano, mistura de pastor-alemão. Na Sicília, em julho de 1943, avançou contra um ninho de metralhadora e ajudou a capturar os soldados que estavam lá." },
+	{ id = "smoky", ic = "🐶", kind = "pup", fur = "#c8a46a", fur2 = "#5a5a62", name = "Smoky", y = "1944", key = "build", unlock = { hq = 0, gems = 500, space = 0 },
+		text = "Cadelinha yorkshire de menos de 2 kg achada na Nova Guiné. Puxou um fio de telégrafo por dentro de um cano de 20 metros sob uma pista de pouso e poupou dias de escavação." },
+	{ id = "simon", ic = "🐈", kind = "cat", fur = "#2a2a2a", fur2 = "#f2f2f2", name = "Simon", y = "1949", key = "prod", unlock = { hq = 0, gems = 800, space = 0 },
+		text = "Gato do navio britânico HMS Amethyst. Ferido por estilhaços no Incidente do Rio Yangtzé, em 1949, continuou caçando os ratos que atacavam a comida da tripulação." },
+	{ id = "reckless", ic = "🐴", kind = "horse", fur = "#8a4a2a", fur2 = "#f2ece0", name = "Sargento Reckless", y = "1953", key = "gather", unlock = { hq = 7, gems = 0, space = 0 },
+		text = "Égua dos fuzileiros navais americanos na Guerra da Coreia. Na batalha pelos postos Vegas, em março de 1953, fez dezenas de viagens sozinha levando munição até a linha de frente." },
+	{ id = "wojtek", ic = "🐻", kind = "bear", fur = "#5a3a22", fur2 = "#3a2616", name = "Wojtek", y = "1942–1945", key = "atk", unlock = { hq = 0, gems = 1500, space = 0 },
+		text = "Urso-pardo adotado por soldados poloneses no Irã e alistado como soldado. Na Batalha de Monte Cassino, na Itália, em 1944, ajudou a carregar caixas de munição." },
+	{ id = "laika", ic = "🐾", kind = "dog", fur = "#e8e0d0", fur2 = "#7a5a3a", name = "Laika", y = "1957", key = "train", unlock = { hq = 0, gems = 0, space = 1 },
+		text = "Cadela soviética levada ao espaço na Sputnik 2, em novembro de 1957: o primeiro animal a dar a volta na Terra em órbita. A nave não tinha como voltar." },
+}
+D.MASCOT_BY_ID = {}
+for _, m in D.MASCOTS do
+	D.MASCOT_BY_ID[m.id] = m
+end
 
 -- ---------- Trégua de Natal (evento de fim de ano: 15/12 a 6/1, horário UTC) ----------
 D.XMAS_TEXT = "Na noite de 24 de dezembro de 1914, em vários trechos da frente ocidental, soldados britânicos e alemães pararam de atirar e cantaram canções de Natal. No dia seguinte, muitos saíram das trincheiras, trocaram presentes na terra de ninguém e enterraram seus mortos. Em alguns lugares houve até partidas de futebol. Os comandos dos dois lados proibiram novas tréguas nos anos seguintes."
@@ -1679,6 +1713,7 @@ function G.migrate(s)
 	s.vil = s.vil or { freed = {}, trip = false, day = 0, n = 0 }
 	s.range = s.range or { day = 0, shots = {} }
 	s.morse = s.morse or { day = 0, n = 0 }
+	s.masc = s.masc or { own = {}, active = "", day = 0 }
 	s.airdrop = s.airdrop or { last = G.now(), seq = 0, n = 0, list = {} }
 	s.wheel = s.wheel or { day = -1, free = false, paid = 0 }
 	s.pass = s.pass or { season = -1, xp = 0, prem = false, free = {}, paid = {} }
@@ -1933,7 +1968,7 @@ function G.terr(s, key: string): number
 			n += fo.buff[key] or 0
 		end
 	end
-	return n + G.allyTechBonus(s, key) + G.nationBonus(s, key) + G.relicBonus(s, key) + G.paradeBonus(s, key) + G.spaceBonus(s, key) + G.histBonus(key) - (key == "prod" and G.burning(s) and Data.FIRE_PROD or 0)
+	return n + G.allyTechBonus(s, key) + G.nationBonus(s, key) + G.relicBonus(s, key) + G.mascotBonus(s, key) + G.paradeBonus(s, key) + G.spaceBonus(s, key) + G.histBonus(key) - (key == "prod" and G.burning(s) and Data.FIRE_PROD or 0)
 end
 -- base pegando fogo depois de uma defesa perdida
 function G.burning(s): boolean
@@ -6704,11 +6739,150 @@ function G.storyUnlocked(s): number
 	return n
 end
 
+-- sistemas em módulos separados (o verificador de tipos tem limite por arquivo)
+local Mascots = if script then require(script.Parent.Mascots) else require("./Mascots")
+Mascots(G)
+
 return G
 ]]></string>
         </Properties>
       </Item>
       <Item class="ModuleScript" referent="10">
+        <Properties>
+          <string name="Name">Mascots</string>
+          <string name="Source"><![CDATA[-- 7x Kingdom — Mascotes de Guerra (lógica pura, chamada pelo Game: registra as funções e as ações)
+-- Fica num arquivo próprio porque o verificador de tipos do Luau tem limite de complexidade por módulo.
+local Data = if script then require(script.Parent.Data) else require("./Data")
+local U = if script then require(script.Parent.Util) else require("./Util")
+
+return function(G: any)
+	local A = G.actions
+	local emit = G.emit
+	function G.mascotLvl(s, id: string): number
+		return math.clamp(tonumber(s.masc and s.masc.own[id]) or 0, 0, Data.MASCOT_MAX)
+	end
+	-- bônus do mascote em campanha (só um por vez)
+	function G.mascotBonus(s, key: string): number
+		local mc = s.masc
+		local m = mc and Data.MASCOT_BY_ID[mc.active]
+		if not m or m.key ~= key then
+			return 0
+		end
+		return Data.MASCOT_PER * G.mascotLvl(s, m.id)
+	end
+	-- por que ainda não dá para adotar (nil = pode)
+	function G.mascotLock(s, m): string?
+		local u = m.unlock
+		if u.hq > 0 and G.castle(s) < u.hq then
+			return "Libera no QG nível " .. u.hq
+		end
+		if u.space > 0 and (s.space.stage or 0) < u.space then
+			return "Libera depois do lançamento do " .. Data.SPACE[u.space].name
+		end
+		if G.castle(s) < Data.MASCOT_HQ then
+			return "Os mascotes abrem no QG nível " .. Data.MASCOT_HQ
+		end
+		return nil
+	end
+	local function mascotTotal(s): number
+		local n = 0
+		for _, m in Data.MASCOTS do
+			n += G.mascotLvl(s, m.id)
+		end
+		return n
+	end
+	-- coisas para fazer no canil (bolinha no botão): brincadeira do dia ou mascote grátis para adotar
+	function G.mascotReady(s): number
+		if G.castle(s) < Data.MASCOT_HQ then
+			return 0
+		end
+		local n = 0
+		if s.masc.active ~= "" and s.masc.day ~= G.dayNum() then
+			n += 1
+		end
+		for _, m in Data.MASCOTS do
+			if G.mascotLvl(s, m.id) == 0 and m.unlock.gems == 0 and G.mascotLock(s, m) == nil then
+				n += 1
+			end
+		end
+		return n
+	end
+	A.mascotAdopt = function(s, a)
+		local m = Data.MASCOT_BY_ID[a and a.id]
+		if not m then
+			return "Mascote desconhecido"
+		end
+		if G.mascotLvl(s, m.id) > 0 then
+			return m.name .. " já está no seu canil"
+		end
+		local why = G.mascotLock(s, m)
+		if why then
+			return why
+		end
+		local gems = m.unlock.gems
+		if gems > 0 then
+			if s.res.gems < gems then
+				return "Diamantes insuficientes"
+			end
+			s.res.gems -= gems
+		end
+		s.masc.own[m.id] = 1
+		if s.masc.active == "" then
+			s.masc.active = m.id
+		end
+		s.stats.mascotLv = mascotTotal(s)
+		emit(s, m.ic .. " " .. m.name .. " se juntou às suas tropas!", "good", nil, { t = "mascot", id = m.id })
+		return nil, { id = m.id }
+	end
+	A.mascotFeed = function(s, a)
+		local m = Data.MASCOT_BY_ID[a and a.id]
+		if not m then
+			return "Mascote desconhecido"
+		end
+		local lv = G.mascotLvl(s, m.id)
+		if lv == 0 then
+			return "Adote " .. m.name .. " primeiro"
+		end
+		if lv >= Data.MASCOT_MAX then
+			return m.name .. " já está no nível máximo"
+		end
+		local cost = Data.mascotFeedCost(lv)
+		if s.res.food < cost then
+			return "Comida insuficiente (" .. U.fmt(cost) .. ")"
+		end
+		s.res.food -= cost
+		s.masc.own[m.id] = lv + 1
+		s.stats.mascotLv = mascotTotal(s)
+		emit(s, m.ic .. " " .. m.name .. " subiu para o nível " .. (lv + 1), "good")
+		return nil, { lvl = lv + 1 }
+	end
+	A.mascotSet = function(s, a)
+		local m = Data.MASCOT_BY_ID[a and a.id]
+		if not m or G.mascotLvl(s, m.id) == 0 then
+			return "Esse mascote não está no seu canil"
+		end
+		s.masc.active = m.id
+		emit(s, m.ic .. " " .. m.name .. " agora acompanha suas tropas", "info", nil, { t = "mascot", id = m.id })
+		return nil, {}
+	end
+	A.mascotPlay = function(s, _a)
+		local m = Data.MASCOT_BY_ID[s.masc.active]
+		if not m then
+			return "Adote um mascote primeiro"
+		end
+		if s.masc.day == G.dayNum() then
+			return m.name .. " já brincou hoje. Volte amanhã!"
+		end
+		s.masc.day = G.dayNum()
+		local rew = { gold = Data.MASCOT_PLAY_GOLD * G.castle(s), gems = Data.MASCOT_PLAY_GEMS }
+		G.give(s, rew)
+		return nil, { rew = rew, id = m.id }
+	end
+end
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="11">
         <Properties>
           <string name="Name">Products</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — catálogo de compras com Robux (Developer Products)
@@ -6843,7 +7017,7 @@ return P
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="11">
+      <Item class="ModuleScript" referent="12">
         <Properties>
           <string name="Name">Util</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — utilidades compartilhadas (formatação, tabelas, RNG com semente)
@@ -6949,15 +7123,15 @@ return U
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="12">
+  <Item class="ServerScriptService" referent="13">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="13">
+    <Item class="Folder" referent="14">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="ModuleScript" referent="14">
+      <Item class="ModuleScript" referent="15">
         <Properties>
           <string name="Name">Alliance</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — alianças de jogadores (valem em todos os servidores)
@@ -7971,7 +8145,7 @@ return A
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="15">
+      <Item class="ModuleScript" referent="16">
         <Properties>
           <string name="Name">Kingdom</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — reino compartilhado entre todos os servidores:
@@ -8481,7 +8655,7 @@ return Kingdom
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="16">
+      <Item class="Script" referent="17">
         <Properties>
           <string name="Name">Main</string>
           <token name="RunContext">0</token>
@@ -8893,7 +9067,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="17">
+      <Item class="ModuleScript" referent="18">
         <Properties>
           <string name="Name">Store</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — salvar e carregar o progresso no DataStore, com trava de sessão
@@ -8995,29 +9169,29 @@ return Store
       </Item>
     </Item>
   </Item>
-  <Item class="StarterGui" referent="18">
+  <Item class="StarterGui" referent="19">
     <Properties>
       <string name="Name">StarterGui</string>
       <bool name="ResetPlayerGuiOnSpawn">false</bool>
       <token name="ScreenOrientation">2</token>
     </Properties>
   </Item>
-  <Item class="StarterPlayer" referent="19">
+  <Item class="StarterPlayer" referent="20">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <float name="CameraMaxZoomDistance">400</float>
       <token name="DevComputerMovementMode">3</token>
       <token name="DevTouchMovementMode">5</token>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="20">
+    <Item class="StarterPlayerScripts" referent="21">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="21">
+      <Item class="Folder" referent="22">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="22">
+        <Item class="ModuleScript" referent="23">
           <Properties>
             <string name="Name">Anim</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — animações das peças 3D (bandeiras, radares, bombas de petróleo, guindastes, veículos)
@@ -9187,7 +9361,7 @@ return Anim
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="23">
+        <Item class="ModuleScript" referent="24">
           <Properties>
             <string name="Name">Build3D</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — peças 3D reutilizáveis (caixas, cilindros, telhados, tanques, soldados, bandeiras)
@@ -9499,7 +9673,7 @@ return B
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="24">
+        <Item class="ModuleScript" referent="25">
           <Properties>
             <string name="Name">Cam</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — câmera de estratégia (vista de cima): arrastar, pinça/roda para zoom, toque para selecionar
@@ -9756,7 +9930,7 @@ return Cam
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="25">
+        <Item class="ModuleScript" referent="26">
           <Properties>
             <string name="Name">City</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — base 3D do jogador (montada no cliente a partir do estado)
@@ -9774,6 +9948,7 @@ local Anim = require(script.Parent:WaitForChild("Anim"))
 local Figure = require(script.Parent:WaitForChild("Figure"))
 local Units = require(script.Parent:WaitForChild("Units"))
 local Decor = require(script.Parent:WaitForChild("Decor"))
+local Pets = require(script.Parent:WaitForChild("Pets"))
 
 local City = {}
 local C = 8 -- studs por célula da grade
@@ -10156,6 +10331,7 @@ function City.update(s)
 	end
 	updateStatue(s)
 	updateDecor(s)
+	Pets.update(root, s)
 	-- bandeiras da base nas cores da nação escolhida
 	if s.nation ~= natShown then
 		natShown = s.nation
@@ -11652,7 +11828,7 @@ return City
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="26">
+        <Item class="ModuleScript" referent="27">
           <Properties>
             <string name="Name">CityBuild</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — modelos 3D dos edifícios da base.
@@ -12294,7 +12470,7 @@ return BUILD
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="27">
+        <Item class="ModuleScript" referent="28">
           <Properties>
             <string name="Name">CityScene</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — cenário fixo da base: muralha com torres e portão, avenidas, praça do QG,
@@ -13236,7 +13412,7 @@ return Scene
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="28">
+        <Item class="ModuleScript" referent="29">
           <Properties>
             <string name="Name">Decor</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — modelos 3D das decorações da base (cada uma cabe num quadrado de ~7 studs)
@@ -13411,7 +13587,7 @@ return Decor
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="29">
+        <Item class="ModuleScript" referent="30">
           <Properties>
             <string name="Name">Figure</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — estátua 3D de um comandante (a partir do mesmo "look" dos retratos)
@@ -13585,7 +13761,7 @@ return Figure
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="30">
+        <Item class="LocalScript" referent="31">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — cliente: liga câmera, base 3D, mapa, HUD, painéis, loja e tutorial.
@@ -13691,6 +13867,7 @@ local Sky = require(script.Parent:WaitForChild("Sky"))
 local City = require(script.Parent:WaitForChild("City"))
 local World = require(script.Parent:WaitForChild("World"))
 local Range = require(script.Parent:WaitForChild("Range"))
+local Pets = require(script.Parent:WaitForChild("Pets"))
 Weather.groundRoots = { City.root, World.root }
 local UI = script.Parent:WaitForChild("UI")
 local K = require(UI:WaitForChild("Kit"))
@@ -13851,6 +14028,22 @@ Panels.hooks.focusVillage = function(id: number)
 	if p then
 		Cam.focus(p)
 		World.ping(p)
+	end
+end
+Hud.handlers.mascots = function()
+	Panels.open("mascots", "Mascotes de Guerra", Panels.mascotPanel)
+end
+Panels.hooks.focusMascot = function()
+	Panels.close()
+	if view ~= "city" then
+		setView("city")
+	end
+	local p = Pets.pos()
+	if p then
+		Cam.focus(p)
+		task.delay(0.6, function()
+			Pets.cheer()
+		end)
 	end
 end
 Hud.handlers.hist = function()
@@ -14036,6 +14229,9 @@ Cam.onTap = function(part, pos)
 		Hud.handlers.arena()
 	elseif t == "museum" then
 		Hud.handlers.museum()
+	elseif t == "mascot" then
+		Hud.handlers.mascots()
+		Pets.cheer()
 	elseif t == "parade" then
 		Hud.handlers.parade()
 	elseif t == "xmas" then
@@ -14128,6 +14324,13 @@ Net.on(function(s, events)
 				if view == "world" and not Panels.isOpen() then
 					Cam.focus(World.tilePos(e.fx.x, e.fx.y))
 				end
+			end
+			if e.fx and e.fx.t == "mascot" then
+				-- o mascote novo aparece na praça e pula de alegria
+				City.update(s)
+				task.delay(0.3, function()
+					Pets.cheer()
+				end)
 			end
 			if e.fx and e.fx.t == "convoy" then
 				-- fecha o painel e mostra o navio saindo do porto
@@ -14303,7 +14506,7 @@ end)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="31">
+        <Item class="ModuleScript" referent="32">
           <Properties>
             <string name="Name">Net</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — rede do cliente: recebe o estado do servidor e pede ações.
@@ -14437,7 +14640,313 @@ return Net
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="32">
+        <Item class="ModuleScript" referent="33">
+          <Properties>
+            <string name="Name">Pets</string>
+            <string name="Source"><![CDATA[-- 7x Kingdom — Mascotes de Guerra em 3D: cão, gato, cavalo e urso montados com peças,
+-- com pernas que andam, rabo que abana e cabeça que olha em volta. O mascote em campanha
+-- passeia pela praça do QG, para nos cantos e pula de alegria quando é adotado ou alimentado.
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local Players = game:GetService("Players")
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Data = require(Shared:WaitForChild("Data"))
+local B = require(script.Parent:WaitForChild("Build3D"))
+
+local Pets = {}
+local M = Enum.Material
+
+-- peça do boneco: off = posição em relação ao pivô (no chão, frente para -Z)
+-- role: leg (gira no quadril), tail (abana), head (olha em volta), body (sobe e desce)
+type Bit = { p: BasePart, off: CFrame, role: string, hip: CFrame?, ph: number }
+export type Rig = { model: Model, bits: { Bit }, kind: string, speed: number, stride: number }
+
+local function bit(rig: Rig, size: Vector3, off: CFrame, color: string, role: string, mat: Enum.Material?, shape: Enum.PartType?, hip: CFrame?, ph: number?): BasePart
+	local p = B.part(rig.model, size, off, color, mat or M.SmoothPlastic, shape)
+	p.CanQuery = false
+	table.insert(rig.bits, { p = p, off = off, role = role, hip = hip, ph = ph or 0 })
+	return p
+end
+
+-- quatro pernas: hy = altura do quadril, len = comprimento, w = grossura, dx/dz = afastamento
+local function legs(rig: Rig, hy: number, len: number, w: number, dx: number, dzF: number, dzB: number, color: string, paw: string?)
+	for _, l in { { -dx, dzF, 0 }, { dx, dzF, math.pi }, { -dx, dzB, math.pi }, { dx, dzB, 0 } } do
+		local hip = CFrame.new(l[1], hy, l[2])
+		bit(rig, Vector3.new(w, len, w), hip * CFrame.new(0, -len / 2, 0), color, "leg", M.SmoothPlastic, nil, hip, l[3])
+		if paw then
+			bit(rig, Vector3.new(w * 1.1, w * 0.6, w * 1.3), hip * CFrame.new(0, -len + w * 0.3, -w * 0.12), paw, "leg", M.SmoothPlastic, nil, hip, l[3])
+		end
+	end
+end
+
+local function dog(rig: Rig, m, s: number)
+	local f, f2 = m.fur, m.fur2
+	local hy = 0.72 * s
+	legs(rig, hy, 0.72 * s, 0.22 * s, 0.24 * s, -0.5 * s, 0.5 * s, f, f2)
+	bit(rig, Vector3.new(0.62, 0.58, 1.5) * s, CFrame.new(0, hy + 0.22 * s, 0), f, "body", M.Fabric)
+	bit(rig, Vector3.new(0.56, 0.5, 0.5) * s, CFrame.new(0, hy + 0.18 * s, -0.62 * s), f2, "body", M.Fabric)
+	local neck = CFrame.new(0, hy + 0.5 * s, -0.72 * s)
+	bit(rig, Vector3.new(0.5, 0.48, 0.52) * s, neck * CFrame.new(0, 0.18 * s, -0.12 * s), f, "head", M.Fabric, nil, neck)
+	bit(rig, Vector3.new(0.3, 0.26, 0.36) * s, neck * CFrame.new(0, 0.06 * s, -0.5 * s), f2, "head", M.Fabric, nil, neck)
+	bit(rig, Vector3.new(0.14, 0.12, 0.1) * s, neck * CFrame.new(0, 0.16 * s, -0.69 * s), "#1a1a1a", "head", M.SmoothPlastic, nil, neck)
+	for _, sx in { -1, 1 } do
+		bit(rig, Vector3.new(0.08, 0.08, 0.04) * s, neck * CFrame.new(sx * 0.13 * s, 0.26 * s, -0.385 * s), "#111111", "head", M.SmoothPlastic, nil, neck)
+		bit(rig, Vector3.new(0.12, 0.26, 0.18) * s, neck * CFrame.new(sx * 0.2 * s, 0.46 * s, -0.02 * s) * CFrame.Angles(0, 0, sx * 0.35), f2 == "#e8dcc4" and f or f2, "head", M.Fabric, nil, neck)
+	end
+	local tb = CFrame.new(0, hy + 0.4 * s, 0.74 * s)
+	bit(rig, Vector3.new(0.12, 0.12, 0.55) * s, tb * CFrame.Angles(math.rad(35), 0, 0) * CFrame.new(0, 0, 0.26 * s), f, "tail", M.Fabric, nil, tb)
+	return hy
+end
+
+local BUILD: { [string]: (Rig, any) -> () } = {}
+BUILD.dog = function(rig, m)
+	local hy = dog(rig, m, 1)
+	if m.id == "stubby" then
+		-- a capinha de lã com as medalhas que as moças de Chateau-Thierry costuraram para ele
+		bit(rig, Vector3.new(0.68, 0.36, 0.9), CFrame.new(0, hy + 0.38, 0.02), "#4f5a3a", "body", M.Fabric)
+		for i, c in { "#e9b949", "#c0c0c8", "#e9b949" } do
+			bit(rig, Vector3.new(0.04, 0.12, 0.12), CFrame.new(-0.35, hy + 0.36, -0.22 + i * 0.16), c, "body", M.Metal)
+		end
+	elseif m.id == "laika" then
+		-- arreio vermelho da missão
+		bit(rig, Vector3.new(0.66, 0.2, 0.3), CFrame.new(0, hy + 0.32, -0.2), "#b8322a", "body", M.Fabric)
+		bit(rig, Vector3.new(0.66, 0.2, 0.3), CFrame.new(0, hy + 0.32, 0.3), "#b8322a", "body", M.Fabric)
+	elseif m.id == "chips" then
+		bit(rig, Vector3.new(0.6, 0.08, 0.14), CFrame.new(0, hy + 0.5, -0.66), "#6b3a22", "body", M.Fabric)
+	end
+end
+BUILD.pup = function(rig, m)
+	dog(rig, m, 0.62)
+	rig.stride = 0.6
+end
+BUILD.cat = function(rig, m)
+	local f, f2 = m.fur, m.fur2
+	local hy = 0.42
+	legs(rig, hy, 0.42, 0.13, 0.15, -0.32, 0.32, f, f2)
+	bit(rig, Vector3.new(0.4, 0.36, 0.95), CFrame.new(0, hy + 0.14, 0), f, "body", M.Fabric)
+	bit(rig, Vector3.new(0.36, 0.3, 0.3), CFrame.new(0, hy + 0.1, -0.38), f2, "body", M.Fabric)
+	local neck = CFrame.new(0, hy + 0.3, -0.48)
+	bit(rig, Vector3.new(0.38, 0.34, 0.34), neck * CFrame.new(0, 0.1, -0.08), f, "head", M.Fabric, nil, neck)
+	bit(rig, Vector3.new(0.22, 0.14, 0.08), neck * CFrame.new(0, 0.02, -0.27), f2, "head", M.Fabric, nil, neck)
+	for _, sx in { -1, 1 } do
+		bit(rig, Vector3.new(0.07, 0.07, 0.03), neck * CFrame.new(sx * 0.09, 0.14, -0.255), "#9ac83a", "head", M.Neon, nil, neck)
+		bit(rig, Vector3.new(0.12, 0.12, 0.05), neck * CFrame.new(sx * 0.11, 0.3, -0.06) * CFrame.Angles(0, 0, math.rad(45)), f, "head", M.Fabric, nil, neck)
+	end
+	-- rabo em pé, em dois pedaços, com a ponta curvada
+	local tb = CFrame.new(0, hy + 0.28, 0.46)
+	bit(rig, Vector3.new(0.09, 0.5, 0.09), tb * CFrame.Angles(math.rad(-20), 0, 0) * CFrame.new(0, 0.25, 0), f, "tail", M.Fabric, nil, tb)
+	bit(rig, Vector3.new(0.09, 0.09, 0.24), tb * CFrame.new(0, 0.5, 0.06), f, "tail", M.Fabric, nil, tb)
+	rig.stride = 0.55
+end
+BUILD.horse = function(rig, m)
+	local f, f2 = m.fur, m.fur2
+	local hy = 1.7
+	legs(rig, hy, 1.7, 0.3, 0.36, -0.95, 0.9, f, "#2a2a2a")
+	bit(rig, Vector3.new(0.95, 0.95, 2.4), CFrame.new(0, hy + 0.35, 0), f, "body", M.Fabric)
+	local neck = CFrame.new(0, hy + 0.6, -1.1)
+	bit(rig, Vector3.new(0.5, 1.2, 0.6), neck * CFrame.Angles(math.rad(-30), 0, 0) * CFrame.new(0, 0.5, 0), f, "head", M.Fabric, nil, neck)
+	bit(rig, Vector3.new(0.12, 1.1, 0.3), neck * CFrame.Angles(math.rad(-30), 0, 0) * CFrame.new(0, 0.55, 0.32), "#2a1a12", "head", M.Fabric, nil, neck)
+	bit(rig, Vector3.new(0.44, 0.44, 1.0), neck * CFrame.new(0, 1.15, -0.75), f, "head", M.Fabric, nil, neck)
+	bit(rig, Vector3.new(0.12, 0.3, 0.6), neck * CFrame.new(0, 1.3, -0.85), f2, "head", M.Fabric, nil, neck)
+	for _, sx in { -1, 1 } do
+		bit(rig, Vector3.new(0.1, 0.26, 0.12), neck * CFrame.new(sx * 0.14, 1.48, -0.42), f, "head", M.Fabric, nil, neck)
+		bit(rig, Vector3.new(0.05, 0.09, 0.09), neck * CFrame.new(sx * 0.23, 1.25, -0.82), "#111111", "head", M.SmoothPlastic, nil, neck)
+	end
+	-- cangalha com as caixas de munição que ela levava para os fuzileiros
+	bit(rig, Vector3.new(1.1, 0.12, 1.0), CFrame.new(0, hy + 0.86, -0.1), "#6b4a2a", "body", M.Fabric)
+	for _, sx in { -1, 1 } do
+		bit(rig, Vector3.new(0.34, 0.6, 0.8), CFrame.new(sx * 0.66, hy + 0.5, -0.1), "#4f5a3a", "body", M.Wood)
+		bit(rig, Vector3.new(0.36, 0.08, 0.82), CFrame.new(sx * 0.66, hy + 0.72, -0.1), "#e9b949", "body", M.Metal)
+	end
+	local tb = CFrame.new(0, hy + 0.7, 1.2)
+	bit(rig, Vector3.new(0.2, 0.9, 0.2), tb * CFrame.Angles(math.rad(25), 0, 0) * CFrame.new(0, -0.45, 0), "#2a1a12", "tail", M.Fabric, nil, tb)
+	rig.speed, rig.stride = 3.4, 0.45
+end
+BUILD.bear = function(rig, m)
+	local f, f2 = m.fur, m.fur2
+	local hy = 0.9
+	legs(rig, hy, 0.9, 0.46, 0.42, -0.7, 0.7, f, f2)
+	bit(rig, Vector3.new(1.25, 1.1, 2.0), CFrame.new(0, hy + 0.4, 0), f, "body", M.Fabric)
+	bit(rig, Vector3.new(1.0, 0.5, 0.6), CFrame.new(0, hy + 1.0, -0.6), f, "body", M.Fabric)
+	local neck = CFrame.new(0, hy + 0.7, -1.0)
+	bit(rig, Vector3.new(0.85, 0.75, 0.75), neck * CFrame.new(0, 0.05, -0.25), f, "head", M.Fabric, nil, neck)
+	bit(rig, Vector3.new(0.42, 0.34, 0.36), neck * CFrame.new(0, -0.08, -0.74), "#8a6a48", "head", M.Fabric, nil, neck)
+	bit(rig, Vector3.new(0.18, 0.12, 0.08), neck * CFrame.new(0, 0.02, -0.93), "#111111", "head", M.SmoothPlastic, nil, neck)
+	for _, sx in { -1, 1 } do
+		bit(rig, Vector3.new(0.24, 0.24, 0.24), neck * CFrame.new(sx * 0.34, 0.46, -0.16), f2, "head", M.Fabric, Enum.PartType.Ball, neck)
+		bit(rig, Vector3.new(0.09, 0.09, 0.04), neck * CFrame.new(sx * 0.2, 0.18, -0.63), "#111111", "head", M.SmoothPlastic, nil, neck)
+	end
+	-- a caixa de munição de artilharia nas costas (Monte Cassino, 1944)
+	bit(rig, Vector3.new(0.7, 0.42, 0.9), CFrame.new(0, hy + 1.16, 0.25), "#4f5a3a", "body", M.Wood)
+	bit(rig, Vector3.new(0.72, 0.06, 0.18), CFrame.new(0, hy + 1.2, 0.25), "#e9b949", "body", M.Metal)
+	local tb = CFrame.new(0, hy + 0.7, 1.0)
+	bit(rig, Vector3.new(0.22, 0.22, 0.22), tb, f2, "tail", M.Fabric, Enum.PartType.Ball, tb)
+	rig.speed, rig.stride = 2.2, 0.35
+end
+
+-- monta o mascote (pivô no chão, olhando para -Z)
+function Pets.build(parent: Instance, id: string): Rig?
+	local m = Data.MASCOT_BY_ID[id]
+	if not m then
+		return nil
+	end
+	local model = Instance.new("Model")
+	model.Name = "Mascote_" .. id
+	B.root(model)
+	local rig: Rig = { model = model, bits = {}, kind = m.kind, speed = 3, stride = 0.5 }
+	if m.kind == "pup" then
+		rig.speed = 2.4
+	elseif m.kind == "cat" then
+		rig.speed = 2.2
+	end
+	BUILD[m.kind](rig, m)
+	model.Parent = parent
+	return rig
+end
+
+-- põe cada peça no lugar: walk 0..1 (andando), t = tempo, look = virada da cabeça, jump = altura do pulo
+function Pets.pose(rig: Rig, base: CFrame, t: number, walk: number, look: number, jump: number)
+	local fq = 9 * (rig.stride > 0 and 0.5 / rig.stride or 1)
+	local swing = math.sin(t * fq)
+	local bob = math.abs(swing) * 0.05 * walk + jump
+	local wag = math.sin(t * (walk > 0.5 and 10 or 16)) * (rig.kind == "cat" and 0.25 or 0.7)
+	local nod = math.sin(t * fq * 2) * 0.05 * walk
+	for _, b in rig.bits do
+		local cf
+		if b.role == "leg" and b.hip then
+			local a = math.sin(t * fq + b.ph) * 0.55 * walk + (jump > 0.05 and (b.ph == 0 and -0.6 or 0.6) or 0)
+			cf = b.hip * CFrame.Angles(a, 0, 0) * b.hip:Inverse() * b.off
+		elseif b.role == "tail" and b.hip then
+			cf = b.hip * CFrame.Angles(0, wag, 0) * b.hip:Inverse() * b.off
+		elseif b.role == "head" and b.hip then
+			cf = b.hip * CFrame.Angles(nod, look, 0) * b.hip:Inverse() * b.off
+		else
+			cf = b.off
+		end
+		b.p.CFrame = base * CFrame.new(0, bob, 0) * cf
+	end
+end
+
+-- ---------- o mascote passeando pela praça do QG ----------
+-- vai e volta pela calçada da praça (em L, passando na frente da estátua); y = altura do piso da praça
+local Y = 0.7
+local PATH = { Vector3.new(98.5, Y, 69.8), Vector3.new(75, Y, 69.8), Vector3.new(69.8, Y, 75), Vector3.new(69.8, Y, 98.5), Vector3.new(69.8, Y, 75), Vector3.new(75, Y, 69.8) }
+Pets.PATH = PATH
+local cur: { id: string, rig: Rig?, i: number, f: number, wait: number, yaw: number, jumpT: number } = { id = "", i = 1, f = 0, wait = 0, yaw = 0, jumpT = -10 }
+local holder: Instance? = nil
+
+function Pets.update(root: Instance, s)
+	holder = root
+	local id = s.masc and s.masc.active or ""
+	if id == cur.id then
+		return
+	end
+	if cur.rig then
+		cur.rig.model:Destroy()
+		cur.rig = nil
+	end
+	cur.id = id
+	if id ~= "" then
+		cur.rig = Pets.build(root, id)
+		if cur.rig then
+			cur.rig.model:SetAttribute("Tap", "mascot")
+			for _, b in cur.rig.bits do
+				b.p:SetAttribute("Tap", "mascot")
+			end
+		end
+	end
+end
+function Pets.current(): Rig?
+	return cur.rig
+end
+function Pets.pos(): Vector3?
+	local r = cur.rig
+	return r and r.model.PrimaryPart and r.model.PrimaryPart.Position or nil
+end
+
+-- corações subindo e um pulinho de alegria
+local gui = Players.LocalPlayer:WaitForChild("PlayerGui")
+function Pets.cheer(text: string?)
+	local r = cur.rig
+	if not r or not r.model.PrimaryPart then
+		return
+	end
+	cur.jumpT = os.clock()
+	for k = 0, 4 do
+		local bb = Instance.new("BillboardGui")
+		bb.Adornee = r.model.PrimaryPart
+		bb.Size = UDim2.fromOffset(40, 40)
+		bb.StudsOffsetWorldSpace = Vector3.new((k - 2) * 0.5, 2.5, 0)
+		bb.AlwaysOnTop = true
+		bb.LightInfluence = 0
+		bb.ResetOnSpawn = false
+		local l = Instance.new("TextLabel")
+		l.BackgroundTransparency = 1
+		l.Size = UDim2.fromScale(1, 1)
+		l.TextScaled = true
+		l.Text = k == 2 and (text or "❤️") or "❤️"
+		l.Parent = bb
+		bb.Parent = gui
+		task.delay(k * 0.15, function()
+			TweenService:Create(bb, TweenInfo.new(1.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { StudsOffsetWorldSpace = Vector3.new((k - 2) * 1.1, 7 + k % 2, 0) }):Play()
+			TweenService:Create(l, TweenInfo.new(1.6, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1 }):Play()
+		end)
+		task.delay(2 + k * 0.15, function()
+			bb:Destroy()
+		end)
+	end
+end
+
+-- avança o passeio (também chamado pelo teste das fotos)
+function Pets.step(dt: number)
+	local r = cur.rig
+	if not r or not holder or not r.model:IsDescendantOf(workspace) then
+		return
+	end
+	local now = os.clock()
+	local a, b = PATH[cur.i], PATH[cur.i % #PATH + 1]
+	local dir = b - a
+	local len = math.max(0.1, dir.Magnitude)
+	local want = math.atan2(-dir.X, -dir.Z)
+	local walk = 0
+	local look = 0
+	if cur.wait > 0 then
+		-- parado no canto: vira devagar para o próximo trecho e olha em volta
+		cur.wait -= dt
+		local d = (want - cur.yaw + math.pi) % (2 * math.pi) - math.pi
+		cur.yaw += d * math.min(1, dt * 3)
+		look = math.sin(now * 1.3) * 0.6
+	else
+		walk = 1
+		cur.f += dt * r.speed / len
+		cur.yaw = want
+		if cur.f >= 1 then
+			cur.f = 0
+			cur.i = cur.i % #PATH + 1
+			cur.wait = 2.2
+		end
+	end
+	local pos = a + dir * math.min(cur.f, 1)
+	local jt = now - cur.jumpT
+	local jump = jt < 1.2 and math.abs(math.sin(jt * math.pi * 2.5)) * 0.9 or 0
+	if jump > 0 then
+		walk = 0
+	end
+	local base = CFrame.new(pos) * CFrame.Angles(0, cur.yaw, 0)
+	if r.model.PrimaryPart then
+		r.model.PrimaryPart.CFrame = base
+	end
+	Pets.pose(r, base, now, walk, look, jump)
+end
+RunService.Heartbeat:Connect(function(dt: number?)
+	Pets.step(math.min(dt or 1 / 60, 0.1))
+end)
+
+return Pets
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="34">
           <Properties>
             <string name="Name">Range</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Campo de Tiro de Artilharia em 3D (cenário próprio, longe da base)
@@ -14684,7 +15193,7 @@ return Range
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="33">
+        <Item class="ModuleScript" referent="35">
           <Properties>
             <string name="Name">Sfx</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — efeitos sonoros e música
@@ -14728,7 +15237,7 @@ local ON_ACT = {
 	claimQuest = "reward", claimDaily = "reward", claimDailyChest = "reward", claimAch = "fanfare", claimEvent = "fanfare",
 	claimMail = "reward", claimAllMail = "reward", claimGift = "reward", claimLogin = "reward", claimVipChest = "reward",
 	speedItem = "good", speedGems = "good", freeFinish = "good", heroXp = "good", starUp = "fanfare", talent = "good", equip = "build", recall = "march",
-	askHelp = "tab", joinAlliance = "fanfare", quiz = "tab", newsRead = "coin", parade = "fanfare", xmasGift = "fanfare", spaceLaunch = "fanfare", airdropOpen = "coin", extinguish = "good", cipherSolve = "fanfare", convoySend = "march", convoyClaim = "coin", histGift = "fanfare", villageScout = "march", villageTribute = "coin", rangeFire = "tab", morseSend = "fanfare", relicUp = "build", bossClaim = "coin", bossGlobal = "fanfare", wheel = "coin", passClaim = "coin", promote = "good", decorBuy = "fanfare", merchantBuy = "coin", merchantRefresh = "tab", arenaBuy = "coin", nationSet = "fanfare", skinBuy = "fanfare", skinWear = "tab", gearUp = "build", honorBuy = "coin", arenaRefresh = "tab", arenaClaim = "fanfare", decorPlace = "build", passBuyLevel = "good", claimCard = "coin",
+	askHelp = "tab", joinAlliance = "fanfare", quiz = "tab", newsRead = "coin", parade = "fanfare", xmasGift = "fanfare", spaceLaunch = "fanfare", airdropOpen = "coin", extinguish = "good", cipherSolve = "fanfare", convoySend = "march", convoyClaim = "coin", histGift = "fanfare", villageScout = "march", villageTribute = "coin", rangeFire = "tab", morseSend = "fanfare", mascotAdopt = "fanfare", mascotFeed = "build", mascotSet = "tab", mascotPlay = "coin", relicUp = "build", bossClaim = "coin", bossGlobal = "fanfare", wheel = "coin", passClaim = "coin", promote = "good", decorBuy = "fanfare", merchantBuy = "coin", merchantRefresh = "tab", arenaBuy = "coin", nationSet = "fanfare", skinBuy = "fanfare", skinWear = "tab", gearUp = "build", honorBuy = "coin", arenaRefresh = "tab", arenaClaim = "fanfare", decorPlace = "build", passBuyLevel = "good", claimCard = "coin",
 }
 
 local folder = Instance.new("SoundGroup")
@@ -14848,7 +15357,7 @@ return Sfx
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="34">
+        <Item class="ModuleScript" referent="36">
           <Properties>
             <string name="Name">Sky</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — ciclo de dia e noite suave (só visual, no cliente)
@@ -14966,11 +15475,11 @@ return Sky
 ]]></string>
           </Properties>
         </Item>
-        <Item class="Folder" referent="35">
+        <Item class="Folder" referent="37">
           <Properties>
             <string name="Name">UI</string>
           </Properties>
-          <Item class="ModuleScript" referent="36">
+          <Item class="ModuleScript" referent="38">
             <Properties>
               <string name="Name">Ally</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — painel da aliança de jogadores: geral, membros, ajuda, chat e ataque em grupo
@@ -15537,7 +16046,7 @@ return A
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="37">
+          <Item class="ModuleScript" referent="39">
             <Properties>
               <string name="Name">Guide</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — tutorial: seta que mostra onde tocar para cumprir cada missão inicial
@@ -15757,7 +16266,7 @@ return Guide
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="38">
+          <Item class="ModuleScript" referent="40">
             <Properties>
               <string name="Name">Hud</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — HUD: perfil, recursos, filas, missão, atalhos (Loja, Ofertas, VIP, Campanha, Login), menu e avisos
@@ -15878,6 +16387,8 @@ local histBtn: GuiObject? = nil
 local histIcon: TextLabel? = nil
 local histDot: Frame? = nil
 local vilBtn: GuiObject? = nil
+local petBtn: GuiObject? = nil
+local petDot: GuiObject? = nil
 local vilDot: Frame? = nil
 local sideToggleDot: Frame? = nil
 -- atalho lateral: ícone redondo com degradê e rótulo contornado embaixo (leve sobre a cidade)
@@ -16040,6 +16551,13 @@ function H.init()
 	vilBtn, vilDot = vb, vd
 	vb.Visible = false
 	K.tag("side:villages", vb)
+	-- Mascotes de Guerra (a partir do QG 3)
+	local pb2, _, _, pd2 = sideButton(side, "🐕", "Mascotes", "#6a5a3a", function()
+		fire("mascots")
+	end)
+	petBtn, petDot = pb2, pd2
+	pb2.Visible = false
+	K.tag("side:mascots", pb2)
 	-- evento de fim de ano (só aparece de 15/12 a 6/1)
 	local xb, _, _, xd = sideButton(side, "🎄", "Natal", "#2f6a34", function()
 		fire("xmas")
@@ -16566,6 +17084,10 @@ function H.update(s)
 		vilBtn.Visible = G.castle(s) >= Data.VIL_HQ
 		vilDot.Visible = G.villageTributeReady(s) or (not s.vil.trip and G.villageCount(s) < #G.villageList(s) and (s.res.oil or 0) >= G.villageCost(s) and G.villageCount(s) == 0)
 	end
+	if petBtn and petDot and s.masc then
+		petBtn.Visible = G.castle(s) >= Data.MASCOT_HQ
+		petDot.Visible = G.mascotReady(s) > 0
+	end
 	local hday = G.histToday()
 	if histBtn and histIcon and histDot then
 		histBtn.Visible = hday ~= nil
@@ -16724,7 +17246,7 @@ return H
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="39">
+          <Item class="ModuleScript" referent="41">
             <Properties>
               <string name="Name">Kit</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — kit de interface (cores, fontes e componentes reutilizáveis)
@@ -17105,7 +17627,7 @@ return K
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="40">
+          <Item class="ModuleScript" referent="42">
             <Properties>
               <string name="Name">Missions</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — missões (principal, diárias, conquistas), correio e ranking
@@ -18022,7 +18544,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="41">
+          <Item class="ModuleScript" referent="43">
             <Properties>
               <string name="Name">Panels</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — painéis (janela central com rolagem) de todas as telas do jogo
@@ -18040,6 +18562,7 @@ local Figure = require(script.Parent.Parent:WaitForChild("Figure"))
 local B3 = require(script.Parent.Parent:WaitForChild("Build3D"))
 local Units = require(script.Parent.Parent:WaitForChild("Units"))
 local Decor = require(script.Parent.Parent:WaitForChild("Decor"))
+local Pets = require(script.Parent.Parent:WaitForChild("Pets"))
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 
@@ -18248,7 +18771,7 @@ end
 
 -- executa ação e redesenha
 -- ações cujo resgate abre a janela de recompensas
-local SHOW_REWARDS = { merchantBuy = true, newsRead = true, xmasGift = true, airdropOpen = true, cipherSolve = true, convoyClaim = true, histGift = true, villageTribute = true, morseSend = true, bossClaim = true, bossGlobal = true, claimLogin = true, claimVipChest = true, claimGift = true, claimAch = true, claimMail = true, claimAllMail = true,
+local SHOW_REWARDS = { merchantBuy = true, newsRead = true, xmasGift = true, airdropOpen = true, cipherSolve = true, convoyClaim = true, histGift = true, villageTribute = true, morseSend = true, mascotPlay = true, bossClaim = true, bossGlobal = true, claimLogin = true, claimVipChest = true, claimGift = true, claimAch = true, claimMail = true, claimAllMail = true,
 	claimDailyChest = true, claimEvent = true, claimCard = true, passClaim = true, arenaClaim = true, honorBuy = true }
 local function act(name: string, args: any?): (boolean, any)
 	local ok, res = Net.act(name, args)
@@ -19526,6 +20049,144 @@ function P.villagePanel(c, s, st, id: number?)
 		K.disable(b, "Petróleo insuficiente")
 	end
 	villageOdds(c, s)
+end
+
+-- Mascotes de Guerra: canil com os animais reais das guerras
+local function mascotPreview(parent: Instance, id: string): ViewportFrame?
+	local mk = Data.MASCOT_BY_ID[id]
+	local big = mk and (mk.kind == "horse" or mk.kind == "bear")
+	local small = mk and (mk.kind == "pup" or mk.kind == "cat")
+	return viewport3D(parent, "pet:" .. id, function(m)
+		local rig = Pets.build(m, id)
+		if rig then
+			-- de frente para a câmera, um pouco de lado
+			Pets.pose(rig, CFrame.Angles(0, math.rad(145), 0), 0.3, 0, -0.3, 0)
+		end
+		local ground = Instance.new("Part")
+		ground.Anchored = true
+		ground.Size = Vector3.new(10, 0.4, 10)
+		ground.CFrame = CFrame.new(0, -0.2, 0)
+		ground.Color = Color3.fromHex("#7a9a4a")
+		ground.Material = Enum.Material.Grass
+		ground.Parent = m
+	end, Vector3.new(0, big and 1.5 or small and 0.45 or 0.8, 0), big and 9 or small and 3.6 or 5.2, true, { "#d9e8f2", "#8fae6a" })
+end
+local function mascotUnlockText(m): string
+	local u = m.unlock
+	if u.gems > 0 then
+		return "💎 " .. U.fmt(u.gems)
+	elseif u.space > 0 then
+		return "🚀 após o " .. Data.SPACE[u.space].name
+	end
+	return "🏰 QG " .. math.max(u.hq, Data.MASCOT_HQ)
+end
+local PET_SHORT = { atk = "ataque", def = "defesa", hp = "vida", march = "marcha", gather = "coleta", train = "treino", build = "construção", prod = "produção" }
+function P.mascotPanel(c, s, st)
+	if G.castle(s) < Data.MASCOT_HQ then
+		local lock = K.card(c, Color3.fromHex("#2e3326"))
+		K.label(lock, "🔒 Os Mascotes de Guerra abrem no QG " .. Data.MASCOT_HQ .. ".", 17, { Font = K.BOLD, TextColor3 = K.C.gold })
+		return
+	end
+	local mc = s.masc
+	st.sel = st.sel or (mc.active ~= "" and mc.active) or Data.MASCOTS[1].id
+	local sel = Data.MASCOT_BY_ID[st.sel] or Data.MASCOTS[1]
+	local lv = G.mascotLvl(s, sel.id)
+	K.label(c, "Animais de verdade serviram ao lado dos soldados: levavam mensagens, achavam feridos, carregavam munição e animavam a tropa. O mascote em campanha passeia pela praça do QG e dá o bônus dele.", 14, { TextColor3 = K.C.khaki })
+	-- mascote escolhido: janela 3D + história + nível
+	local det = K.card(c, Color3.fromHex("#efe5c8"))
+	K.stroke(det, mc.active == sel.id and K.C.gold or Color3.fromHex("#5a4a2a"), 2.5, 0)
+	local row = K.frame(det, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 210) })
+	local vpHolder = K.frame(row, { BackgroundTransparency = 1, Size = UDim2.fromOffset(220, 210) })
+	local vp = mascotPreview(vpHolder, sel.id)
+	if vp then
+		vp.Size = UDim2.fromScale(1, 1)
+		vp.ImageTransparency = lv > 0 and 0 or 0.35
+	end
+	local info = K.frame(row, { BackgroundTransparency = 1, Position = UDim2.fromOffset(232, 0), Size = UDim2.new(1, -232, 1, 0) })
+	K.new("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, info)
+	K.label(info, sel.ic .. "  <b>" .. sel.name .. "</b>  ·  " .. sel.y, 18, { TextColor3 = Color3.fromHex("#2a2418"), Font = Enum.Font.Merriweather })
+	K.label(info, sel.text, 14, { TextColor3 = Color3.fromHex("#4a3e2a"), Font = Enum.Font.Merriweather })
+	K.label(info, string.format("Bônus em campanha: <b>+%s %s</b>  (+%s por nível)", pct(Data.MASCOT_PER * math.max(lv, 1)), Data.RELIC_KEY_NAME[sel.key], pct(Data.MASCOT_PER)), 14, { TextColor3 = Color3.fromHex("#6a5a3a") })
+	if lv > 0 then
+		K.label(info, string.format("Nível %d/%d", lv, Data.MASCOT_MAX), 14, { Font = K.BOLD, TextColor3 = Color3.fromHex("#5a4a2a") })
+		K.bar(info, lv / Data.MASCOT_MAX, K.C.gold, 10)
+	end
+	local acts = K.row(det, 8)
+	if lv == 0 then
+		local why = G.mascotLock(s, sel)
+		local gems = sel.unlock.gems
+		local b = K.button(acts, gems > 0 and ("🐾 Adotar  💎 " .. U.fmt(gems)) or "🐾 Adotar grátis", "gold", function()
+			local ok = act("mascotAdopt", { id = sel.id })
+			if ok then
+				Pets.cheer("🐾")
+			end
+		end)
+		K.tag("btn:mascotAdopt", b)
+		if why then
+			K.disable(b, why)
+		elseif s.res.gems < gems then
+			K.disable(b, "Diamantes insuficientes")
+		end
+	else
+		local cost = lv < Data.MASCOT_MAX and Data.mascotFeedCost(lv) or 0
+		local fb = K.button(acts, lv >= Data.MASCOT_MAX and "Nível máximo" or ("🍖 Ração  🌾 " .. U.fmt(cost)), "gold", function()
+			local ok = act("mascotFeed", { id = sel.id })
+			if ok and mc.active == sel.id then
+				Pets.cheer("⬆")
+			end
+		end)
+		K.tag("btn:mascotFeed", fb)
+		if lv >= Data.MASCOT_MAX then
+			K.disable(fb, "Nível máximo")
+		elseif (s.res.food or 0) < cost then
+			K.disable(fb, "🍖 Falta comida: 🌾 " .. U.fmt(cost))
+		end
+		if mc.active ~= sel.id then
+			K.tag("btn:mascotSet", K.button(acts, "🎖️ Pôr em campanha", "blue", function()
+				act("mascotSet", { id = sel.id })
+			end))
+		else
+			local pb = K.button(acts, "🦴 Brincar", "ghost", function()
+				local ok = act("mascotPlay")
+				if ok then
+					Pets.cheer()
+				end
+			end)
+			K.tag("btn:mascotPlay", pb)
+			if mc.day == G.dayNum() then
+				K.disable(pb, "Já brincou hoje")
+			end
+			K.tag("btn:mascotSee", K.button(acts, "📍 Ver na base", "ghost", function()
+				if P.hooks.focusMascot then
+					P.hooks.focusMascot()
+				end
+			end))
+		end
+	end
+	if lv > 0 and mc.active == sel.id then
+		K.label(det, string.format("🦴 Brincar uma vez por dia dá 💰 %s ouro e 💎 %d.", U.fmt(Data.MASCOT_PLAY_GOLD * G.castle(s)), Data.MASCOT_PLAY_GEMS), 13, { TextColor3 = Color3.fromHex("#6a5a3a") })
+	end
+	-- canil: todos os mascotes
+	K.label(c, "<b>Canil</b>", 16, { Font = K.HEAD, TextColor3 = K.C.gold })
+	local grid = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
+	K.new("UIGridLayout", { CellSize = UDim2.new(1 / 4, -6, 0, 118), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }, grid)
+	for i, m in Data.MASCOTS do
+		local mlv = G.mascotLvl(s, m.id)
+		local isSel = st.sel == m.id
+		local cell = K.new("TextButton", { BackgroundColor3 = isSel and Color3.fromHex("#3e4a30") or Color3.fromHex("#262c1e"), Text = "", AutoButtonColor = true, LayoutOrder = i }, grid)
+		K.corner(cell, 10)
+		K.stroke(cell, mc.active == m.id and K.C.gold or K.C.khaki, isSel and 3 or 1.5, mlv > 0 and 0 or 0.5)
+		K.tag("btn:mascot-" .. m.id, cell)
+		K.new("TextLabel", { Position = UDim2.new(0, 0, 0, 6), Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1, Text = m.ic, TextSize = 38, TextTransparency = mlv > 0 and 0 or 0.45 }, cell)
+		K.new("TextLabel", { Position = UDim2.new(0, 4, 0, 52), Size = UDim2.new(1, -8, 0, 20), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 14, TextColor3 = mlv > 0 and K.C.paper or K.C.dim, Text = m.name, TextTruncate = Enum.TextTruncate.AtEnd }, cell)
+		K.new("TextLabel", { Position = UDim2.new(0, 4, 0, 72), Size = UDim2.new(1, -8, 0, 18), BackgroundTransparency = 1, Font = K.BODY, TextSize = 12, TextColor3 = K.C.khaki, Text = m.y .. " · " .. (PET_SHORT[m.key] or m.key) }, cell)
+		local foot = mlv > 0 and ((mc.active == m.id and "🎖️ " or "") .. "Nível " .. mlv) or mascotUnlockText(m)
+		K.new("TextLabel", { Position = UDim2.new(0, 4, 0, 92), Size = UDim2.new(1, -8, 0, 20), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 13, TextColor3 = mlv > 0 and K.C.gold or K.C.paper, Text = foot }, cell)
+		cell.Activated:Connect(function()
+			st.sel = m.id
+			P.refresh()
+		end)
+	end
 end
 
 -- Bem-vindo de volta: resumo do que ficou pronto enquanto o jogador estava fora
@@ -21661,7 +22322,7 @@ return P
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="42">
+          <Item class="ModuleScript" referent="44">
             <Properties>
               <string name="Name">Portrait</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — retratos estilizados dos comandantes, feitos só com Frames
@@ -21813,7 +22474,7 @@ return P
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="43">
+          <Item class="ModuleScript" referent="45">
             <Properties>
               <string name="Name">Shop</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Loja (Robux): Diamantes, Ofertas do QG, VIP 0–15 e Campanha do Deserto (Lawrence)
@@ -22303,7 +22964,7 @@ return S
             </Properties>
           </Item>
         </Item>
-        <Item class="ModuleScript" referent="44">
+        <Item class="ModuleScript" referent="46">
           <Properties>
             <string name="Name">Units</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — modelos 3D das tropas por tipo e nível (frente para +X, apoiados em y = 0)
@@ -22427,7 +23088,7 @@ return Units
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="45">
+        <Item class="ModuleScript" referent="47">
           <Properties>
             <string name="Name">Weather</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — clima (só visual, no cliente): céu limpo, nublado, chuva com relâmpagos ou neve.
@@ -22685,7 +23346,7 @@ return Weather
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="46">
+        <Item class="ModuleScript" referent="48">
           <Properties>
             <string name="Name">World</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — mapa-múndi 3D (Capital Central, 4 Fortes, nações rivais, recursos, inimigos e marchas)
@@ -23779,7 +24440,7 @@ return World
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="47">
+  <Item class="Workspace" referent="49">
     <Properties>
       <string name="Name">Workspace</string>
       <float name="Gravity">196.2</float>

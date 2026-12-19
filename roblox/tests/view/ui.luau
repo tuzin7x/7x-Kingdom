@@ -238,6 +238,23 @@ local screens = {
 		push()
 		Panels.open("quests", "Missões", require(scripts["Client/UI/Missions"]).questsPanel, "news")
 	end },
+	{ "mascotes", function()
+		s.masc = { own = { stubby = 6, smoky = 2, wojtek = 4 }, active = "wojtek", day = 0 }
+		push()
+		Panels.open("mascots", "Mascotes de Guerra", Panels.mascotPanel)
+		Panels.cur.st.sel = "wojtek"
+		Panels.refresh()
+	end },
+	{ "mascotes_canil", function()
+		Panels.open("mascots", "Mascotes de Guerra", Panels.mascotPanel)
+		Panels.cur.st.sel = "reckless"
+		Panels.refresh()
+		for _, d in game:GetService("Players").LocalPlayer.PlayerGui:GetDescendants() do
+			if d:IsA("ScrollingFrame") and d.Parent and d.Parent.Name == "Sheet" then
+				d.CanvasPosition = Vector2.new(0, 220)
+			end
+		end
+	end },
 	{ "museu", function()
 		s.museum = { own = { adrian = 3, mascara = 2, telegrafo = 1, cherami = 2, marki = 1, m1 = 1, cobra = 4, enigma = 1, muro = 2, sputnik = 1 }, frag = 46 }
 		push()

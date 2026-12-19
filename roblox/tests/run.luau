@@ -1445,6 +1445,64 @@ do
 	ok(has.questsrange, "lista lembra do Campo de Tiro")
 	G.now = realNow
 end
+-- Mascotes de Guerra
+do
+	local realNow = G.now
+	local t = 7000000
+	G.now = function()
+		return t
+	end
+	local st = G.newState("Tratador", 1917)
+	st.b.hq.lvl = 2
+	ok(G.act(st, "mascotAdopt", { id = "stubby" }) ~= nil and G.mascotReady(st) == 0, "mascotes fechados antes do QG 3")
+	st.b.hq.lvl = 3
+	ok(G.mascotReady(st) == 1, "Stubby grátis para adotar")
+	ok(G.act(st, "mascotAdopt", { id = "xx" }) ~= nil and G.act(st, "mascotAdopt", { id = "chips" }) ~= nil, "id inválido e QG baixo")
+	st._ev = {}
+	local e1 = G.act(st, "mascotAdopt", { id = "stubby" })
+	ok(e1 == nil and G.mascotLvl(st, "stubby") == 1 and st.masc.active == "stubby", "adota e põe em campanha")
+	ok(st._ev[1] and st._ev[1].fx and st._ev[1].fx.t == "mascot", "adoção pede a animação")
+	ok(G.act(st, "mascotAdopt", { id = "stubby" }) ~= nil, "não adota duas vezes")
+	ok(math.abs(G.mascotBonus(st, "hp") - Data.MASCOT_PER) < 1e-9 and G.mascotBonus(st, "atk") == 0, "bônus só da chave do mascote")
+	local withM = G.terr(st, "hp")
+	st.masc.active = ""
+	ok(math.abs(withM - G.terr(st, "hp") - Data.MASCOT_PER) < 1e-9, "bônus entra na soma geral")
+	st.masc.active = "stubby"
+	st.res.gems = 100
+	ok(G.act(st, "mascotAdopt", { id = "smoky" }) ~= nil, "Smoky custa Diamantes")
+	st.res.gems = 600
+	ok(G.act(st, "mascotAdopt", { id = "smoky" }) == nil and st.res.gems == 100 and st.masc.active == "stubby", "compra sem trocar o ativo")
+	ok(G.act(st, "mascotAdopt", { id = "laika" }) ~= nil, "Laika só depois do Sputnik")
+	st.space.stage = 1
+	ok(G.mascotLock(st, Data.MASCOT_BY_ID.laika) == nil, "Laika liberada pela Corrida Espacial")
+	st.res.food = 0
+	ok(G.act(st, "mascotFeed", { id = "stubby" }) ~= nil, "ração custa comida")
+	ok(G.act(st, "mascotFeed", { id = "wojtek" }) ~= nil, "não alimenta quem não adotou")
+	st.res.food = 1e9
+	for _ = 1, 20 do
+		G.act(st, "mascotFeed", { id = "stubby" })
+	end
+	ok(G.mascotLvl(st, "stubby") == Data.MASCOT_MAX and math.abs(G.mascotBonus(st, "hp") - 0.05) < 1e-9, "nível 10 dá 5%")
+	ok(st.stats.mascotLv == Data.MASCOT_MAX + 1, "conquista conta os níveis")
+	ok(G.act(st, "mascotSet", { id = "wojtek" }) ~= nil, "não põe em campanha quem não adotou")
+	ok(G.act(st, "mascotSet", { id = "smoky" }) == nil and G.mascotBonus(st, "hp") == 0 and G.mascotBonus(st, "build") > 0, "troca o mascote ativo")
+	local g0 = st.res.gold
+	local e2, r2 = G.act(st, "mascotPlay")
+	ok(e2 == nil and r2.rew.gems == Data.MASCOT_PLAY_GEMS and st.res.gold > g0, "brincadeira do dia")
+	ok(G.act(st, "mascotPlay") ~= nil, "uma brincadeira por dia")
+	t += 86400
+	ok(G.mascotReady(st) >= 1 and G.act(st, "mascotPlay") == nil, "volta no dia seguinte")
+	local prev = 0
+	for lv = 1, Data.MASCOT_MAX - 1 do
+		local c = Data.mascotFeedCost(lv)
+		ok(c > prev and c % 50 == 0, "ração cresce por nível " .. lv)
+		prev = c
+	end
+	for _, m in Data.MASCOTS do
+		ok(m.text ~= "" and Data.RELIC_KEY_NAME[m.key] ~= nil, "mascote " .. m.id .. " tem texto e bônus conhecido")
+	end
+	G.now = realNow
+end
 -- Telégrafo Morse
 do
 	local realNow = G.now

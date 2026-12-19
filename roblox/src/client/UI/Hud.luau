@@ -116,6 +116,8 @@ local histBtn: GuiObject? = nil
 local histIcon: TextLabel? = nil
 local histDot: Frame? = nil
 local vilBtn: GuiObject? = nil
+local petBtn: GuiObject? = nil
+local petDot: GuiObject? = nil
 local vilDot: Frame? = nil
 local sideToggleDot: Frame? = nil
 -- atalho lateral: ícone redondo com degradê e rótulo contornado embaixo (leve sobre a cidade)
@@ -278,6 +280,13 @@ function H.init()
 	vilBtn, vilDot = vb, vd
 	vb.Visible = false
 	K.tag("side:villages", vb)
+	-- Mascotes de Guerra (a partir do QG 3)
+	local pb2, _, _, pd2 = sideButton(side, "🐕", "Mascotes", "#6a5a3a", function()
+		fire("mascots")
+	end)
+	petBtn, petDot = pb2, pd2
+	pb2.Visible = false
+	K.tag("side:mascots", pb2)
 	-- evento de fim de ano (só aparece de 15/12 a 6/1)
 	local xb, _, _, xd = sideButton(side, "🎄", "Natal", "#2f6a34", function()
 		fire("xmas")
@@ -803,6 +812,10 @@ function H.update(s)
 	if vilBtn and vilDot and s.vil then
 		vilBtn.Visible = G.castle(s) >= Data.VIL_HQ
 		vilDot.Visible = G.villageTributeReady(s) or (not s.vil.trip and G.villageCount(s) < #G.villageList(s) and (s.res.oil or 0) >= G.villageCost(s) and G.villageCount(s) == 0)
+	end
+	if petBtn and petDot and s.masc then
+		petBtn.Visible = G.castle(s) >= Data.MASCOT_HQ
+		petDot.Visible = G.mascotReady(s) > 0
 	end
 	local hday = G.histToday()
 	if histBtn and histIcon and histDot then

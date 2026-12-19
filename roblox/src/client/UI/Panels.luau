@@ -13,6 +13,7 @@ local Figure = require(script.Parent.Parent:WaitForChild("Figure"))
 local B3 = require(script.Parent.Parent:WaitForChild("Build3D"))
 local Units = require(script.Parent.Parent:WaitForChild("Units"))
 local Decor = require(script.Parent.Parent:WaitForChild("Decor"))
+local Pets = require(script.Parent.Parent:WaitForChild("Pets"))
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 
@@ -221,7 +222,7 @@ end
 
 -- executa ação e redesenha
 -- ações cujo resgate abre a janela de recompensas
-local SHOW_REWARDS = { merchantBuy = true, newsRead = true, xmasGift = true, airdropOpen = true, cipherSolve = true, convoyClaim = true, histGift = true, villageTribute = true, morseSend = true, bossClaim = true, bossGlobal = true, claimLogin = true, claimVipChest = true, claimGift = true, claimAch = true, claimMail = true, claimAllMail = true,
+local SHOW_REWARDS = { merchantBuy = true, newsRead = true, xmasGift = true, airdropOpen = true, cipherSolve = true, convoyClaim = true, histGift = true, villageTribute = true, morseSend = true, mascotPlay = true, bossClaim = true, bossGlobal = true, claimLogin = true, claimVipChest = true, claimGift = true, claimAch = true, claimMail = true, claimAllMail = true,
 	claimDailyChest = true, claimEvent = true, claimCard = true, passClaim = true, arenaClaim = true, honorBuy = true }
 local function act(name: string, args: any?): (boolean, any)
 	local ok, res = Net.act(name, args)
@@ -1499,6 +1500,144 @@ function P.villagePanel(c, s, st, id: number?)
 		K.disable(b, "Petróleo insuficiente")
 	end
 	villageOdds(c, s)
+end
+
+-- Mascotes de Guerra: canil com os animais reais das guerras
+local function mascotPreview(parent: Instance, id: string): ViewportFrame?
+	local mk = Data.MASCOT_BY_ID[id]
+	local big = mk and (mk.kind == "horse" or mk.kind == "bear")
+	local small = mk and (mk.kind == "pup" or mk.kind == "cat")
+	return viewport3D(parent, "pet:" .. id, function(m)
+		local rig = Pets.build(m, id)
+		if rig then
+			-- de frente para a câmera, um pouco de lado
+			Pets.pose(rig, CFrame.Angles(0, math.rad(145), 0), 0.3, 0, -0.3, 0)
+		end
+		local ground = Instance.new("Part")
+		ground.Anchored = true
+		ground.Size = Vector3.new(10, 0.4, 10)
+		ground.CFrame = CFrame.new(0, -0.2, 0)
+		ground.Color = Color3.fromHex("#7a9a4a")
+		ground.Material = Enum.Material.Grass
+		ground.Parent = m
+	end, Vector3.new(0, big and 1.5 or small and 0.45 or 0.8, 0), big and 9 or small and 3.6 or 5.2, true, { "#d9e8f2", "#8fae6a" })
+end
+local function mascotUnlockText(m): string
+	local u = m.unlock
+	if u.gems > 0 then
+		return "💎 " .. U.fmt(u.gems)
+	elseif u.space > 0 then
+		return "🚀 após o " .. Data.SPACE[u.space].name
+	end
+	return "🏰 QG " .. math.max(u.hq, Data.MASCOT_HQ)
+end
+local PET_SHORT = { atk = "ataque", def = "defesa", hp = "vida", march = "marcha", gather = "coleta", train = "treino", build = "construção", prod = "produção" }
+function P.mascotPanel(c, s, st)
+	if G.castle(s) < Data.MASCOT_HQ then
+		local lock = K.card(c, Color3.fromHex("#2e3326"))
+		K.label(lock, "🔒 Os Mascotes de Guerra abrem no QG " .. Data.MASCOT_HQ .. ".", 17, { Font = K.BOLD, TextColor3 = K.C.gold })
+		return
+	end
+	local mc = s.masc
+	st.sel = st.sel or (mc.active ~= "" and mc.active) or Data.MASCOTS[1].id
+	local sel = Data.MASCOT_BY_ID[st.sel] or Data.MASCOTS[1]
+	local lv = G.mascotLvl(s, sel.id)
+	K.label(c, "Animais de verdade serviram ao lado dos soldados: levavam mensagens, achavam feridos, carregavam munição e animavam a tropa. O mascote em campanha passeia pela praça do QG e dá o bônus dele.", 14, { TextColor3 = K.C.khaki })
+	-- mascote escolhido: janela 3D + história + nível
+	local det = K.card(c, Color3.fromHex("#efe5c8"))
+	K.stroke(det, mc.active == sel.id and K.C.gold or Color3.fromHex("#5a4a2a"), 2.5, 0)
+	local row = K.frame(det, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 210) })
+	local vpHolder = K.frame(row, { BackgroundTransparency = 1, Size = UDim2.fromOffset(220, 210) })
+	local vp = mascotPreview(vpHolder, sel.id)
+	if vp then
+		vp.Size = UDim2.fromScale(1, 1)
+		vp.ImageTransparency = lv > 0 and 0 or 0.35
+	end
+	local info = K.frame(row, { BackgroundTransparency = 1, Position = UDim2.fromOffset(232, 0), Size = UDim2.new(1, -232, 1, 0) })
+	K.new("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, info)
+	K.label(info, sel.ic .. "  <b>" .. sel.name .. "</b>  ·  " .. sel.y, 18, { TextColor3 = Color3.fromHex("#2a2418"), Font = Enum.Font.Merriweather })
+	K.label(info, sel.text, 14, { TextColor3 = Color3.fromHex("#4a3e2a"), Font = Enum.Font.Merriweather })
+	K.label(info, string.format("Bônus em campanha: <b>+%s %s</b>  (+%s por nível)", pct(Data.MASCOT_PER * math.max(lv, 1)), Data.RELIC_KEY_NAME[sel.key], pct(Data.MASCOT_PER)), 14, { TextColor3 = Color3.fromHex("#6a5a3a") })
+	if lv > 0 then
+		K.label(info, string.format("Nível %d/%d", lv, Data.MASCOT_MAX), 14, { Font = K.BOLD, TextColor3 = Color3.fromHex("#5a4a2a") })
+		K.bar(info, lv / Data.MASCOT_MAX, K.C.gold, 10)
+	end
+	local acts = K.row(det, 8)
+	if lv == 0 then
+		local why = G.mascotLock(s, sel)
+		local gems = sel.unlock.gems
+		local b = K.button(acts, gems > 0 and ("🐾 Adotar  💎 " .. U.fmt(gems)) or "🐾 Adotar grátis", "gold", function()
+			local ok = act("mascotAdopt", { id = sel.id })
+			if ok then
+				Pets.cheer("🐾")
+			end
+		end)
+		K.tag("btn:mascotAdopt", b)
+		if why then
+			K.disable(b, why)
+		elseif s.res.gems < gems then
+			K.disable(b, "Diamantes insuficientes")
+		end
+	else
+		local cost = lv < Data.MASCOT_MAX and Data.mascotFeedCost(lv) or 0
+		local fb = K.button(acts, lv >= Data.MASCOT_MAX and "Nível máximo" or ("🍖 Ração  🌾 " .. U.fmt(cost)), "gold", function()
+			local ok = act("mascotFeed", { id = sel.id })
+			if ok and mc.active == sel.id then
+				Pets.cheer("⬆")
+			end
+		end)
+		K.tag("btn:mascotFeed", fb)
+		if lv >= Data.MASCOT_MAX then
+			K.disable(fb, "Nível máximo")
+		elseif (s.res.food or 0) < cost then
+			K.disable(fb, "🍖 Falta comida: 🌾 " .. U.fmt(cost))
+		end
+		if mc.active ~= sel.id then
+			K.tag("btn:mascotSet", K.button(acts, "🎖️ Pôr em campanha", "blue", function()
+				act("mascotSet", { id = sel.id })
+			end))
+		else
+			local pb = K.button(acts, "🦴 Brincar", "ghost", function()
+				local ok = act("mascotPlay")
+				if ok then
+					Pets.cheer()
+				end
+			end)
+			K.tag("btn:mascotPlay", pb)
+			if mc.day == G.dayNum() then
+				K.disable(pb, "Já brincou hoje")
+			end
+			K.tag("btn:mascotSee", K.button(acts, "📍 Ver na base", "ghost", function()
+				if P.hooks.focusMascot then
+					P.hooks.focusMascot()
+				end
+			end))
+		end
+	end
+	if lv > 0 and mc.active == sel.id then
+		K.label(det, string.format("🦴 Brincar uma vez por dia dá 💰 %s ouro e 💎 %d.", U.fmt(Data.MASCOT_PLAY_GOLD * G.castle(s)), Data.MASCOT_PLAY_GEMS), 13, { TextColor3 = Color3.fromHex("#6a5a3a") })
+	end
+	-- canil: todos os mascotes
+	K.label(c, "<b>Canil</b>", 16, { Font = K.HEAD, TextColor3 = K.C.gold })
+	local grid = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
+	K.new("UIGridLayout", { CellSize = UDim2.new(1 / 4, -6, 0, 118), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }, grid)
+	for i, m in Data.MASCOTS do
+		local mlv = G.mascotLvl(s, m.id)
+		local isSel = st.sel == m.id
+		local cell = K.new("TextButton", { BackgroundColor3 = isSel and Color3.fromHex("#3e4a30") or Color3.fromHex("#262c1e"), Text = "", AutoButtonColor = true, LayoutOrder = i }, grid)
+		K.corner(cell, 10)
+		K.stroke(cell, mc.active == m.id and K.C.gold or K.C.khaki, isSel and 3 or 1.5, mlv > 0 and 0 or 0.5)
+		K.tag("btn:mascot-" .. m.id, cell)
+		K.new("TextLabel", { Position = UDim2.new(0, 0, 0, 6), Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1, Text = m.ic, TextSize = 38, TextTransparency = mlv > 0 and 0 or 0.45 }, cell)
+		K.new("TextLabel", { Position = UDim2.new(0, 4, 0, 52), Size = UDim2.new(1, -8, 0, 20), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 14, TextColor3 = mlv > 0 and K.C.paper or K.C.dim, Text = m.name, TextTruncate = Enum.TextTruncate.AtEnd }, cell)
+		K.new("TextLabel", { Position = UDim2.new(0, 4, 0, 72), Size = UDim2.new(1, -8, 0, 18), BackgroundTransparency = 1, Font = K.BODY, TextSize = 12, TextColor3 = K.C.khaki, Text = m.y .. " · " .. (PET_SHORT[m.key] or m.key) }, cell)
+		local foot = mlv > 0 and ((mc.active == m.id and "🎖️ " or "") .. "Nível " .. mlv) or mascotUnlockText(m)
+		K.new("TextLabel", { Position = UDim2.new(0, 4, 0, 92), Size = UDim2.new(1, -8, 0, 20), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 13, TextColor3 = mlv > 0 and K.C.gold or K.C.paper, Text = foot }, cell)
+		cell.Activated:Connect(function()
+			st.sel = m.id
+			P.refresh()
+		end)
+	end
 end
 
 -- Bem-vindo de volta: resumo do que ficou pronto enquanto o jogador estava fora

@@ -91,6 +91,35 @@ local cc = Vector3.new(69.8, 0, 69.8)
 local camSave = workspace.CurrentCamera.CFrame
 workspace.CurrentCamera.CFrame = CFrame.lookAt(cc + Vector3.new(-22, 16, -22), cc + Vector3.new(4, 4, 4))
 dump("praca")
+-- Mascotes de Guerra: o mascote em campanha passeando pela praça e a fila com todos
+do
+	local Pets = require(scripts["Client/Pets"])
+	s.masc.own.wojtek, s.masc.active = 3, "wojtek"
+	push()
+	frames(20)
+	local pp = Pets.pos() or cc
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(pp + Vector3.new(-9, 6, -9), pp + Vector3.new(0, 1, 0))
+	dump("mascote_praca")
+	local lineup = Instance.new("Model")
+	lineup.Parent = workspace
+	local O = Vector3.new(-600, 0, -600)
+	local gp = Instance.new("Part")
+	gp.Anchored, gp.Size, gp.CFrame, gp.Color, gp.Material = true, Vector3.new(60, 0.4, 30), CFrame.new(O + Vector3.new(0, -0.2, 0)), Color3.fromHex("#7a9a4a"), Enum.Material.Grass
+	gp.Parent = lineup
+	local xs = { stubby = -9, chips = -6, smoky = -3.6, simon = -1.6, laika = 1, reckless = 5, wojtek = 10 }
+	for _, m in G.Data.MASCOTS do
+		local rig = Pets.build(lineup, m.id)
+		if rig then
+			local base = CFrame.new(O + Vector3.new(xs[m.id] or 0, 0, 0)) * CFrame.Angles(0, math.rad(200), 0)
+			rig.model.PrimaryPart.CFrame = base
+			Pets.pose(rig, base, 0.4, 0.6, 0.2, 0)
+		end
+	end
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(O + Vector3.new(0.5, 6, 17), O + Vector3.new(0.5, 1.2, 0))
+	dump("mascotes")
+	lineup:Destroy()
+	workspace.CurrentCamera.CFrame = camSave
+end
 -- aviões de patrulha sobre a base
 do
 	local plane = nil
