@@ -286,10 +286,12 @@ function A.giftAll(tag: string, tier: number, fromUid: number)
 		return
 	end
 	local ev = { kind = "allyGift", tag = tag, tier = tier, at = os.time() }
+	-- um por vez, com folga: membros offline custam uma gravação no DataStore cada
 	for k in d.members do
 		local uid = tonumber(k)
 		if uid then
-			task.spawn(ctx.Kingdom.send, uid, ev, ctx.deliverLocal)
+			pcall(ctx.Kingdom.send, uid, ev, ctx.deliverLocal)
+			task.wait(0.25)
 		end
 	end
 end

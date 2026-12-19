@@ -8,6 +8,8 @@ LUAU=${LUAU:-luau}
 OUT=$(mktemp -d)
 python3 bundle.py "$OUT/ui.luau" test.luau
 python3 bundle.py "$OUT/main.luau" main_test.luau
+python3 bundle_srv.py "$OUT/srv.luau"
 "$LUAU" "$OUT/ui.luau" | tail -1
 "$LUAU" "$OUT/main.luau" | tail -1
+"$LUAU" "$OUT/srv.luau" | tail -1
 rm -rf "$OUT"

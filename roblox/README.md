@@ -193,7 +193,7 @@ src/client/Range.luau         Campo de Tiro de Artilharia (pista, obuseiro, alvo
 src/client/Sfx.luau           sons e música
 src/client/UI/*.luau          HUD, janelas, loja/VIP, aliança, missões/evento, retratos e tutorial
 tests/run.luau                testes da lógica (rode: luau tests/run.luau)
-tests/smoke/                  teste de fumaça do cliente num Roblox simulado
+tests/smoke/                  teste de fumaça do cliente e do servidor (alianças, Chat do Reino, presentes) num Roblox simulado
 tests/view/                   prints aproximados da base, do mapa e das telas, sem abrir o Roblox
 ```
 

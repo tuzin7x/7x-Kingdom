@@ -1,0 +1,159 @@
+-- Teste do servidor (Alliance + Kingdom) num Roblox falso: Chat do Reino, filtro, avisos e presentes
+local fails, oks = 0, 0
+local function ok(c, msg)
+	if c then
+		oks += 1
+	else
+		fails += 1
+		print("FALHOU: " .. msg)
+	end
+end
+-- serviços falsos
+local TS = game:GetService("TextService")
+TS.FilterStringAsync = function(_, text, _uid, _ctx)
+	return { GetNonChatStringForBroadcastAsync = function()
+		return (string.gsub(text, "palavrao", "########"))
+	end }
+end
+local blocked = { [3] = true }
+game:GetService("TextChatService").CanUserChatAsync = function(_, uid)
+	return not blocked[uid]
+end
+local subs, published = {}, {}
+local MS = game:GetService("MessagingService")
+MS.SubscribeAsync = function(_, topic, fn)
+	subs[topic] = subs[topic] or {}
+	table.insert(subs[topic], fn)
+	return { Disconnect = function() end }
+end
+MS.PublishAsync = function(_, topic, data)
+	table.insert(published, { topic = topic, data = data })
+	for _, fn in subs[topic] or {} do
+		fn({ Data = data })
+	end
+end
+
+local G = require(scripts["Shared/Game"])
+local Data = require(scripts["Shared/Data"])
+local Kingdom = require(scripts["Server/Kingdom"])
+local A = require(scripts["Server/Alliance"])
+
+local sessions = {}
+local function newSess(uid, name)
+	local s = G.newState(name, uid)
+	G.tick(s)
+	local se = { uid = uid, s = s, ready = true, dirty = false }
+	sessions[uid] = se
+	return se
+end
+local a, b, c = newSess(1, "Ana"), newSess(2, "Rui"), newSess(3, "Leo")
+local fired = {}
+local function firedFor(uid, kind)
+	local n = 0
+	for _, f in fired do
+		if f.uid == uid and f.kind == kind then
+			n += 1
+		end
+	end
+	return n
+end
+A.init({
+	Kingdom = Kingdom,
+	push = function() end,
+	deliverLocal = function(uid, ev)
+		local se = sessions[uid]
+		if se then
+			G.applyInbox(se.s, ev)
+			return true
+		end
+		return false
+	end,
+	sessionByUid = function(uid)
+		return sessions[uid] and {} or nil, sessions[uid]
+	end,
+	allSessions = function()
+		local out = {}
+		for _, se in sessions do
+			table.insert(out, se)
+		end
+		return out
+	end,
+	notifyAll = function(kind, data, filt)
+		for _, se in sessions do
+			if not filt or filt(se) then
+				table.insert(fired, { uid = se.uid, kind = kind, data = data })
+			end
+		end
+	end,
+	notifyLocal = function() end,
+})
+local P = {}
+-- roda uma função que espera (task.wait) até o fim
+local function run(fn, ...)
+	local co = task.spawn(fn, ...)
+	for _ = 1, 500 do
+		if coroutine.status(co) == "dead" then
+			return
+		end
+		stepSleeping()
+	end
+	error("função não terminou")
+end
+
+-- Chat do Reino
+local e0, st0 = A.handle(P, a, "kstate", {})
+ok(e0 == nil and type(st0) == "table" and #st0.chat == 0 and st0.chatOk == true, "estado do chat vazio")
+ok(A.handle(P, a, "ksay", { text = "oi" }) ~= nil, "escrever precisa de QG 3")
+a.s.b.hq.lvl, b.s.b.hq.lvl, c.s.b.hq.lvl = 5, 5, 5
+ok(A.handle(P, a, "ksay", { text = "   " }) ~= nil, "mensagem vazia recusada")
+ok(A.handle(P, a, "ksay", { text = string.rep("a", 151) }) ~= nil, "mensagem longa recusada")
+local e1 = A.handle(P, a, "ksay", { text = "  olá palavrao  " })
+ok(e1 == nil, "mensagem enviada (" .. tostring(e1) .. ")")
+ok(firedFor(1, "kchat") == 1 and firedFor(2, "kchat") == 1, "entregue uma vez neste servidor (mesmo com o eco do MessagingService)")
+ok(firedFor(3, "kchat") == 0, "quem não pode usar o chat não recebe mensagem de jogador")
+local last = fired[#fired]
+ok(last.data.text == "olá ########" and last.data.name == "Ana" and type(last.data.id) == "string", "texto filtrado e sem espaços nas pontas")
+ok(#published >= 1 and published[#published].data.tag == "*", "mandada para os outros servidores")
+ok(A.handle(P, a, "ksay", { text = "de novo" }) ~= nil, "intervalo entre mensagens")
+ok(A.handle(P, c, "ksay", { text = "oi" }) ~= nil, "chat desligado na conta não escreve")
+-- mensagem que veio de outro servidor
+local before = #fired
+for _, fn in subs["7x_ally"] or {} do
+	fn({ Data = { tag = "*", kind = "kchat", msg = { id = "9999999999999_77", uid = 77, name = "Outro", text = "de longe", t = os.time() } } })
+end
+ok(#fired - before == 2, "mensagem de outro servidor chega a quem pode ler")
+for _, fn in subs["7x_ally"] or {} do
+	fn({ Data = { tag = "*", kind = "kchat", msg = { id = "9999999999999_77", uid = 77, name = "Outro", text = "de longe", t = os.time() } } })
+end
+ok(#fired - before == 2, "mesma mensagem não chega duas vezes")
+-- aviso do Estado-Maior chega a todos
+before = #fired
+A.announce("🌟 teste de aviso")
+ok(#fired - before == 3, "aviso chega também a quem tem o chat desligado")
+local _, stc = A.handle(P, c, "kstate", {})
+local onlySys = true
+for _, m in stc.chat do
+	onlySys = onlySys and m.sys == true
+end
+ok(stc.chatOk == false and #stc.chat >= 1 and onlySys, "chat desligado vê só os avisos")
+local _, sta = A.handle(P, a, "kstate", {})
+ok(#sta.chat >= 2, "histórico guarda as mensagens (" .. #sta.chat .. ")")
+
+-- aliança, presentes e Forte tomado
+a.s.gems = 1000
+local ec = A.handle(P, a, "create", { tag = "aco", name = "Brigada de Aço" })
+ok(ec == nil and a.s.alliance == "ACO", "aliança criada (" .. tostring(ec) .. ")")
+ok(A.handle(P, b, "join", { tag = "ACO" }) == nil and b.s.alliance == "ACO", "segundo membro entrou")
+run(A.giftAll, "ACO", 2, 1)
+ok(G.agiftReady(a.s) == 1 and G.agiftReady(b.s) == 1 and G.agiftReady(c.s) == 0, "presente para cada membro")
+run(A.giftAll, "ACO", 2, 3)
+ok(G.agiftReady(a.s) == 1, "quem não é da aliança não gera presente")
+before = #fired
+A.fortTaken("fortN", "ACO", {}, "Ana")
+local ann = fired[#fired]
+ok(#fired - before == 3 and ann.data.sys and string.find(ann.data.text, "tomou o Forte Norte") ~= nil, "Forte tomado vira aviso do reino")
+
+print(oks .. " ok, " .. fails .. " falhas (servidor)")
+if fails > 0 then
+	error("falhas no teste do servidor")
+end
