@@ -254,13 +254,14 @@ local function buildTerrain(seed: number, objs: { any }?, home: any?)
 	local W = size + 160
 	for i = 1, 9 do
 		local cx0, cz = rnd() * W, rnd() * size
-		local y = 62 + rnd() * 18
+		-- acima da câmera no zoom normal (só a sombra passa pelo chão); afastando o zoom, elas aparecem
+		local y = 205 + rnd() * 30
 		local speed = 3 + rnd() * 2.5
 		for j = 1, 4 do
-			local d = 10 + rnd() * 9
-			local off = Vector3.new((j - 2.5) * 8 + rnd() * 4, (j % 2) * 3, rnd() * 8 - 4)
+			local d = 16 + rnd() * 12
+			local off = Vector3.new((j - 2.5) * 12 + rnd() * 5, (j % 2) * 4, rnd() * 10 - 5)
 			local puff = B.part(m, Vector3.new(d, d, d), CFrame.new(), "#ffffff", Enum.Material.SmoothPlastic, Enum.PartType.Ball)
-			puff.Transparency = 0.22
+			puff.Transparency = 0.3
 			puff.CanQuery = false
 			puff.CanTouch = false
 			Anim.add(puff, function(t: number)
@@ -653,40 +654,123 @@ KIND.fort = function(m, p, o)
 		B.box(m, 4, 0.2, 0.5, p.X, 4, p.Z + 5.6, "#1b1d1f", M.SmoothPlastic)
 	end
 end
+-- base no mapa (sua e dos outros jogadores): cresce com o QG, em quatro estágios
+--   QG 1–4 paliçada de madeira · 5–9 muralha de pedra · 10–16 fortaleza com ameias e fábrica
+--   17+ cidadela com muralha dupla, cúpula, colunas, torres com cúpulas e holofotes
+local function baseTier(lvl: number): number
+	return lvl >= 17 and 4 or (lvl >= 10 and 3 or (lvl >= 5 and 2 or 1))
+end
+World.baseTier = baseTier
+local function merlons(m: Instance, p: Vector3, size: number, h: number, color: string)
+	local n = math.max(3, math.floor(size / 3))
+	for _, sd in { { 0, -1 }, { 0, 1 }, { -1, 0 }, { 1, 0 } } do
+		local horiz = sd[1] == 0
+		for i = 1, n - 1 do
+			local t = -size / 2 + i * size / n
+			local x = horiz and p.X + t or p.X + sd[1] * size / 2
+			local z = horiz and p.Z + sd[2] * size / 2 or p.Z + t
+			B.box(m, 0.9, 0.8, 0.9, x, h, z, color, M.Concrete)
+		end
+	end
+end
+local function palisade(m: Instance, p: Vector3, size: number)
+	local n = math.floor(size * 4 / 1.3)
+	for i = 0, n - 1 do
+		local f = i / n * 4
+		local side = math.floor(f)
+		local t = (f - side) * size - size / 2
+		local x = side == 0 and p.X + t or (side == 1 and p.X + size / 2 or (side == 2 and p.X - t or p.X - size / 2))
+		local z = side == 0 and p.Z - size / 2 or (side == 1 and p.Z + t or (side == 2 and p.Z + size / 2 or p.Z - t))
+		if not (side == 2 and math.abs(t) < 2.2) then
+			B.cyl(m, 0.9, 3 + (i % 3) * 0.3, x, 0, z, "#6b4a2a", M.Wood)
+		end
+	end
+end
+local function cityModel(m, p, lvl: number, col: string, mine: boolean)
+	local tier = baseTier(lvl)
+	local size = WT * (2.2 + math.min(lvl, 25) / 25 * 1.2)
+	B.box(m, size - 1, 0.3, size - 1, p.X, 0, p.Z, tier == 1 and "#8a7a52" or "#a3916a", M.Ground)
+	if tier == 1 then
+		palisade(m, p, size)
+		B.box(m, 7, 3.2, 5, p.X, 0.3, p.Z - 2, "#8a6a42", M.WoodPlanks)
+		B.gable(m, 7.4, 5.4, p.X, 3.5, p.Z - 2, "#5a3e26", M.WoodPlanks)
+		B.tent(m, p.X - 5, p.Z + 4, 0.3)
+		B.tent(m, p.X + 5, p.Z + 4, -0.3)
+		B.campfire(m, p.X, p.Z + 5)
+		B.flag(m, p.X + 6, 0.3, p.Z - 5, 8, col)
+		return size
+	end
+	local wallH = tier == 2 and 2.6 or (tier == 3 and 3.4 or 4.2)
+	walls(m, p, size, tier >= 3 and "#8f8a7c" or "#7d786a", wallH, tier >= 3 and "#8a857a" or "#6e6a5c")
+	if tier >= 3 then
+		merlons(m, p, size, wallH, "#8f8a7c")
+		-- portão em arco com duas bandeiras
+		B.box(m, 5, wallH + 1.6, 1.8, p.X, 0, p.Z + size / 2, "#7a756a", M.Concrete)
+		B.box(m, 2.6, wallH - 0.4, 1.9, p.X, 0, p.Z + size / 2, "#2b2620", M.WoodPlanks)
+		B.flag(m, p.X - 3.4, wallH + 1.6, p.Z + size / 2 + 0.6, 4, col)
+		B.flag(m, p.X + 3.4, wallH + 1.6, p.Z + size / 2 + 0.6, 4, col)
+	end
+	if tier == 4 then
+		-- muralha externa baixa
+		walls(m, p, size + 7, "#9a9488", 1.8, "#8f8a7c")
+	end
+	if tier == 2 then
+		keep(m, p.X, p.Z - 1.5, 8, 5 + lvl * 0.2, 6, "#bdb19a", col)
+		B.box(m, 5, 2.4, 3.4, p.X - 5, 0.3, p.Z + 4, "#6f6a52", M.WoodPlanks)
+		B.box(m, 5.4, 0.3, 3.8, p.X - 5, 2.7, p.Z + 4, "#4f5a3a", M.Metal)
+		B.flag(m, p.X + 5.5, 0.3, p.Z + 4.5, 9, col)
+	elseif tier == 3 then
+		keep(m, p.X - 1.5, p.Z - 2, 9, 6.5, 7, "#c9bea6", col)
+		B.cyl(m, 3.6, 12 + lvl * 0.2, p.X + 5, 0.3, p.Z - 5, "#9a9284", M.Concrete)
+		B.part(m, Vector3.new(3.8, 3.8, 3.8), CFrame.new(p.X + 5, 12.3 + lvl * 0.2, p.Z - 5), col, M.Metal, Enum.PartType.Ball)
+		-- fábrica com chaminé e um tanque no pátio
+		B.box(m, 5, 3, 4, p.X - 6, 0.3, p.Z + 5, "#7d4a3a", M.Brick)
+		B.cyl(m, 1.2, 7, p.X - 7.5, 3.3, p.Z + 4, "#7a4a36", M.Brick)
+		B.tank(m, CFrame.new(p.X + 5, 0.3, p.Z + 5) * CFrame.Angles(0, 0.6, 0), "#56603e", 0.7)
+		B.flag(m, p.X - 1.5, 7.3, p.Z - 2, 7, col)
+	else
+		-- cidadela: palácio com colunas e cúpula, torres com cúpulas e holofotes
+		B.box(m, 12, 6.5, 7, p.X, 0.3, p.Z - 1.5, "#e2d6b8", M.Limestone)
+		B.box(m, 12.6, 0.5, 7.6, p.X, 6.8, p.Z - 1.5, "#a8987a", M.Concrete)
+		for i = 0, 4 do
+			B.cyl(m, 0.8, 6, p.X - 4 + i * 2, 0.3, p.Z + 2.6, "#f1ecdf", M.Marble)
+		end
+		B.cyl(m, 5.4, 4, p.X, 7.3, p.Z - 1.5, "#e2d6b8", M.Limestone)
+		B.part(m, Vector3.new(5.4, 5.4, 5.4), CFrame.new(p.X, 11.3, p.Z - 1.5), "#e9b949", M.Foil, Enum.PartType.Ball)
+		B.flag(m, p.X, 13.8, p.Z - 1.5, 6, col)
+		for _, c in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
+			local tx, tz = p.X + c[1] * size / 2, p.Z + c[2] * size / 2
+			B.cyl(m, wallH * 1.2, wallH * 2.3, tx, 0, tz, "#8a857a", M.Concrete)
+			B.part(m, Vector3.new(wallH * 1.25, wallH * 1.25, wallH * 1.25), CFrame.new(tx, wallH * 2.3, tz), "#5f8f7a", M.Metal, Enum.PartType.Ball)
+			local beam = B.part(m, Vector3.new(0.8, 0.8, 22), CFrame.lookAt(Vector3.new(tx, wallH * 2.3 + 1, tz), Vector3.new(tx + c[1] * 14, 30, tz + c[2] * 14)) * CFrame.new(0, 0, -11), "#fff3c4", M.Neon)
+			beam.CastShadow = false
+			B.nightOnly(beam, 0.75)
+		end
+		B.cyl(m, 3.6, 3, p.X + 7, 0.3, p.Z + 6, "#c9c6bb", M.Metal)
+		B.tank(m, CFrame.new(p.X - 6, 0.3, p.Z + 6) * CFrame.Angles(0, -0.5, 0), "#56603e", 0.7)
+		B.box(m, 5, 0.3, 4, p.X + 7, 0.3, p.Z - 7, "#d4b04a", M.Grass)
+	end
+	if mine then
+		-- estandarte dourado de quem joga
+		B.flag(m, p.X - size / 2 + 1, wallH + 0.8, p.Z - size / 2 + 1, 7, "#e9b949")
+	end
+	return size
+end
+
 KIND.pl = function(m, p, o)
 	-- base de outro jogador: cresce com o QG
 	local lvl = o.lvl or 1
-	local size = WT * (2 + math.min(lvl, 25) / 25)
 	local col = (o.tag ~= "" and o.tag == ((World.state and World.state.alliance) or "")) and "#4f86c6" or "#8a3a2a"
-	walls(m, p, size, "#7d786a", 2.4 + lvl * 0.06, "#6e6a5c")
-	keep(m, p.X, p.Z - 1, 8, 5 + lvl * 0.2, 6, "#bdb19a", col)
-	if lvl >= 10 then
-		B.cyl(m, 3.4, 9 + lvl * 0.3, p.X + 5, 0, p.Z - 4, "#9a9284", M.Concrete)
-		B.part(m, Vector3.new(3.6, 3.6, 3.6), CFrame.new(p.X + 5, 9 + lvl * 0.3, p.Z - 4), col, M.Metal, Enum.PartType.Ball)
-	end
-	B.flag(m, p.X - 5, 0, p.Z + 5, 10, col)
+	local size = cityModel(m, p, lvl, col, false)
 	if (o.shield or 0) > G.now() then
 		local dome = B.part(m, Vector3.new(size * 1.2, size * 1.2, size * 1.2), CFrame.new(p.X, 0, p.Z), "#7fd6ff", M.ForceField, Enum.PartType.Ball)
 		dome.Transparency = 0.35
 		dome.CastShadow = false
 	end
 end
--- sua base no mapa: miniatura da base de verdade
-local function homeModel(m, p)
-	walls(m, p, WT * 3, "#8f8a7c", 3, "#8a857a")
-	B.box(m, WT * 3 - 1, 0.3, WT * 3 - 1, p.X, 0, p.Z, "#a3916a", M.Ground)
-	B.box(m, 10, 6, 6, p.X, 0.3, p.Z - 1, "#d6c7a5", M.Limestone)
-	B.box(m, 10.5, 0.5, 6.5, p.X, 6.3, p.Z - 1, "#a8987a", M.Concrete)
-	for i = 0, 3 do
-		B.cyl(m, 0.8, 5.6, p.X - 3 + i * 2, 0.3, p.Z + 2.4, "#f1ecdf", M.Marble)
-	end
-	B.box(m, 3.6, 6, 3.6, p.X, 6.8, p.Z - 1.5, "#d6c7a5", M.Limestone)
-	B.part(m, Vector3.new(3.6, 3.6, 3.6), CFrame.new(p.X, 13.4, p.Z - 1.5), "#5f8f7a", M.Metal, Enum.PartType.Ball)
-	B.flag(m, p.X, 15, p.Z - 1.5, 6, "#e9b949")
-	B.box(m, 4, 3, 4, p.X - 9, 0.3, p.Z + 8, "#7d4a3a", M.Brick)
-	B.cyl(m, 1.2, 7, p.X - 10, 3.3, p.Z + 7, "#7a4a36", M.Brick)
-	B.cyl(m, 3.6, 3, p.X + 9, 0.3, p.Z + 9, "#c9c6bb", M.Metal)
-	B.box(m, 5, 0.3, 4, p.X + 8, 0.3, p.Z - 8, "#d4b04a", M.Grass)
+-- sua base no mapa: miniatura que cresce com o seu QG
+local function homeModel(m, p, lvl: number)
+	cityModel(m, p, lvl, "#3f7fd8", true)
 end
 
 type View = { model: Model, label: BillboardGui?, text: TextLabel?, key: string }
@@ -927,7 +1011,7 @@ function World.update(s)
 		buildTerrain(s.world.seed, s.world.objs, s.world.home)
 	end
 	-- base transferida: remonta no lugar novo
-	local homeKey = "home:" .. s.world.home.x .. ":" .. s.world.home.y
+	local homeKey = "home:" .. s.world.home.x .. ":" .. s.world.home.y .. ":" .. G.castle(s)
 	if homeView and homeView.key ~= homeKey then
 		homeView.model:Destroy()
 		homeView = nil
@@ -939,7 +1023,7 @@ function World.update(s)
 		local p = World.tilePos(s.world.home.x, s.world.home.y)
 		local hit = B.part(m, Vector3.new(WT * 3, 6, WT * 3), CFrame.new(p + Vector3.new(0, 3, 0)), "#ffffff")
 		hit.Transparency = 1
-		homeModel(m, p)
+		homeModel(m, p, G.castle(s))
 		m.Parent = objFolder
 		local b, l = label(hit, "🏰 " .. s.name .. " (você)", "#e9b949", 16, 170)
 		homeView = { model = m, label = b, text = l, key = homeKey }

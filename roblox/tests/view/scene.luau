@@ -447,6 +447,53 @@ do
 	push()
 	frames(2)
 end
+-- bases no mapa em cada estágio do QG (paliçada, muralha, fortaleza, cidadela)
+do
+	local h = s.world.home
+	local added = {}
+	-- uma fileira de terra firme e vazia perto da base
+	local x0, y0 = h.x, h.y + 8
+	for yy = h.y - 20, h.y + 20 do
+		for xx = h.x - 20, h.x + 4 do
+			local okRow = true
+			for dx = -2, 18 do
+				for dy = -2, 2 do
+					if not G.walkable(s.world.seed, xx + dx, yy + dy) then
+						okRow = false
+					end
+				end
+			end
+			if okRow and math.abs(yy - h.y) > 4 then
+				x0, y0 = xx, yy
+				break
+			end
+		end
+		if x0 ~= h.x then
+			break
+		end
+	end
+	for _, o in s.world.objs do
+		if o.y >= y0 - 2 and o.y <= y0 + 2 and o.x >= x0 - 2 and o.x <= x0 + 18 then
+			o.y += 9
+		end
+	end
+	for i, lvl in { 3, 7, 13, 21 } do
+		local o = { id = 990000 + i, k = "pl", x = x0 + (i - 1) * 5, y = y0, lvl = lvl, tag = i == 2 and "ACO" or "BRA", name = "Base QG " .. lvl, uid = 5000 + i, shield = 0 }
+		table.insert(s.world.objs, o)
+		table.insert(added, o)
+	end
+	push()
+	frames(4)
+	local a, b = World.tilePos(x0, y0), World.tilePos(x0 + 15, y0)
+	local mid = (a + b) / 2
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(mid + Vector3.new(0, 70, 105), mid + Vector3.new(0, 4, 0))
+	dump("bases_niveis")
+	for _, o in added do
+		table.remove(s.world.objs, table.find(s.world.objs, o))
+	end
+	push()
+	frames(2)
+end
 -- Território da Aliança: bandeiras fincadas, anéis do território e estandartes ao vento
 do
 	local keepTag = s.alliance
