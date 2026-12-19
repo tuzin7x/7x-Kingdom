@@ -310,4 +310,100 @@ function B.tree(m: Instance, x: number, z: number, h: number, pine: boolean?)
 	end
 end
 
+-- ===================== arquitetura dos prédios (telhados, estandartes, toldos) =====================
+-- cunha: base completa, aresta alta no +Z local e rampa descendo para o -Z
+function B.wedge(m: Instance, size: Vector3, cf: CFrame, color: Color3 | string, mat: Enum.Material?): WedgePart
+	local p = Instance.new("WedgePart")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanTouch = false
+	p.CastShadow = size.Magnitude > 5
+	p.Size = size
+	p.CFrame = if B.lift ~= 0 then cf + Vector3.new(0, B.lift, 0) else cf
+	p.Color = if typeof(color) == "string" then Color3.fromHex(color) else color
+	p.Material = mat or Enum.Material.SmoothPlastic
+	p.Parent = m
+	return p
+end
+-- telhado de duas águas maciço: oitão na cor da parede, águas com beiral e cumeeira
+-- (cumeeira ao longo do X local; base em y; sx = comprimento, sz = vão, h = altura)
+function B.roof(m: Instance, sx: number, sz: number, x: number, y: number, z: number, h: number, wall: Color3 | string, roofCol: Color3 | string, rotY: number?, mat: Enum.Material?, ridge: (Color3 | string)?)
+	local base = CFrame.new(x, y, z) * CFrame.Angles(0, rotY or 0, 0)
+	local half = sz / 2
+	B.wedge(m, Vector3.new(sx, h, half), base * CFrame.new(0, h / 2, -half / 2), wall, Enum.Material.SmoothPlastic)
+	B.wedge(m, Vector3.new(sx, h, half), base * CFrame.new(0, h / 2, half / 2) * CFrame.Angles(0, math.pi, 0), wall, Enum.Material.SmoothPlastic)
+	local a = math.atan2(h, half)
+	local slope = math.sqrt(half * half + h * h)
+	local ov, th = math.min(0.9, sz * 0.09), 0.45
+	for _, sgn in { -1, 1 } do
+		-- água: centro no meio da rampa, empurrada para fora pela espessura e pelo beiral
+		local cf = base * CFrame.new(0, h / 2, sgn * half / 2) * CFrame.Angles(sgn * a, 0, 0) * CFrame.new(0, th / 2, sgn * (ov / 2 - 0.1))
+		B.part(m, Vector3.new(sx + ov * 1.4, th, slope + ov + 0.2), cf, roofCol, mat or Enum.Material.Slate)
+	end
+	B.part(m, Vector3.new(sx + ov * 1.6, 0.4, 0.7), base * CFrame.new(0, h + 0.2, 0), ridge or roofCol, Enum.Material.SmoothPlastic)
+	return h
+end
+-- telhado em cruz (torres quadradas): dois telhados de duas águas cruzados
+function B.crossRoof(m: Instance, s: number, x: number, y: number, z: number, h: number, wall: Color3 | string, roofCol: Color3 | string, mat: Enum.Material?, ridge: (Color3 | string)?)
+	B.roof(m, s, s, x, y, z, h, wall, roofCol, 0, mat, ridge)
+	B.roof(m, s, s, x, y, z, h, wall, roofCol, math.pi / 2, mat, ridge)
+end
+-- pináculo: agulha fina com bola dourada na ponta
+function B.spire(m: Instance, x: number, y: number, z: number, h: number, color: Color3 | string?)
+	local c = color or "#e9b949"
+	B.cyl(m, 0.9, h * 0.35, x, y, z, c, Enum.Material.Metal)
+	B.cyl(m, 0.45, h * 0.65, x, y + h * 0.35, z, c, Enum.Material.Metal)
+	return B.ball(m, 0.9, x, y + h, z, c, Enum.Material.Metal)
+end
+-- estandarte pendurado na parede (cf na face da parede, no topo do pano, +Z para fora)
+-- cores da nação quando nation = true (recolore junto com as bandeiras)
+function B.banner(m: Instance, cf: CFrame, w: number, h: number, color: Color3 | string, trim: Color3 | string?, nation: boolean?): Part
+	local rod = B.part(m, Vector3.new(w + 0.6, 0.25, 0.25), cf * CFrame.new(0, 0.1, 0.25), "#e9b949", Enum.Material.Metal)
+	rod.CastShadow = false
+	local cloth = B.part(m, Vector3.new(w, h, 0.12), cf * CFrame.new(0, -h / 2, 0.14), color, Enum.Material.Fabric)
+	cloth.CastShadow = false
+	-- ponta em V embaixo (duas cunhas)
+	local tipH = math.min(h * 0.3, w * 0.6)
+	local bot = cf * CFrame.new(0, -h, 0.14)
+	local tips = {}
+	for _, sgn in { -1, 1 } do
+		local tp = B.wedge(m, Vector3.new(0.12, tipH, w / 2), bot * CFrame.new(sgn * w / 4, -tipH / 2, 0) * CFrame.Angles(0, sgn * -math.pi / 2, 0) * CFrame.Angles(0, 0, math.pi), color, Enum.Material.Fabric)
+		tp.CastShadow = false
+		table.insert(tips, tp)
+	end
+	local em = B.part(m, Vector3.new(w * 0.5, w * 0.5, 0.1), cf * CFrame.new(0, -h * 0.45, 0.22) * CFrame.Angles(0, 0, math.pi / 4), trim or "#e9b949", Enum.Material.SmoothPlastic)
+	em.CastShadow = false
+	if nation then
+		for _, p in { cloth, tips[1], tips[2] } do
+			table.insert(natFlags, { a = p, b = em })
+			if B.natColors then
+				p.Color = B.natColors[1]
+				em.Color = B.natColors[2]
+			end
+		end
+	end
+	return cloth
+end
+-- toldo listrado inclinado (cf na parede, no meio da borda de cima, +Z para fora)
+function B.awning(m: Instance, cf: CFrame, w: number, depth: number, n: number, c1: Color3 | string, c2: Color3 | string)
+	local a = math.rad(28)
+	for i = 1, n do
+		local ox = -w / 2 + (i - 0.5) * w / n
+		local p = B.part(m, Vector3.new(w / n, 0.18, depth), cf * CFrame.new(ox, 0, 0) * CFrame.Angles(a, 0, 0) * CFrame.new(0, 0, depth / 2), i % 2 == 1 and c1 or c2, Enum.Material.Fabric)
+		p.CastShadow = false
+	end
+end
+-- ameias no topo de um retângulo, só nas faces que a câmera vê (+Z e +X)
+function B.merlons(m: Instance, sx: number, sz: number, x: number, y: number, z: number, color: Color3 | string, mat: Enum.Material?, gap: number?)
+	local g = gap or 2.2
+	local nx = math.max(2, math.floor(sx / g))
+	local nz = math.max(2, math.floor(sz / g))
+	for i = 0, nx - 1 do
+		B.box(m, 0.9, 0.9, 0.9, x - sx / 2 + 0.45 + i * (sx - 0.9) / (nx - 1), y, z + sz / 2 - 0.45, color, mat)
+	end
+	for i = 0, nz - 2 do
+		B.box(m, 0.9, 0.9, 0.9, x + sx / 2 - 0.45, y, z - sz / 2 + 0.45 + i * (sz - 0.9) / (nz - 1), color, mat)
+	end
+end
+
 return B

@@ -876,4 +876,34 @@ for r, ty in { "inf", "art", "tnk" } do
 end
 workspace.CurrentCamera.CFrame = CFrame.lookAt(T0 + Vector3.new(6, 16, 30), T0 + Vector3.new(0, 1, 0))
 dump("tropas")
+-- galeria dos prédios da cidade no nível 20 (grade 5 × 3) e o QG nos níveis 1, 10 e 20, longe do mapa
+do
+	local CB = require(scripts["Client/CityBuild"])
+	local pg = Instance.new("Folder")
+	pg.Parent = workspace
+	local P0 = Vector3.new(-7000, 0, 7000)
+	local tipos = { "defense", "farm", "steelmill", "oilwell", "mint", "barracks", "artillery", "tankfactory", "hospital", "lab", "command", "depot", "embassy", "hq" }
+	local tam = { hq = { 24, 24 }, defense = { 9.6, 19.2 }, lab = { 14.4, 16 } }
+	for i, ty in tipos do
+		local sz = tam[ty] or { 16, 16 }
+		local c, r = (i - 1) % 5, (i - 1) // 5
+		local m = Instance.new("Model")
+		m.Parent = pg
+		CB[ty](m, P0.X + (c - 2) * 26 + (ty == "hq" and 6 or 0), P0.Z + (r - 1) * 26 + (ty == "hq" and 3 or 0), sz[1], sz[2], 20)
+	end
+	local Q0 = P0 + Vector3.new(0, 0, 200)
+	for j, lv in { 1, 10, 20 } do
+		local m = Instance.new("Model")
+		m.Parent = pg
+		local p = Q0 + Vector3.new(1, 0, -1).Unit * ((j - 2) * 32)
+		CB.hq(m, p.X, p.Z, 24, 24, lv)
+	end
+	local yaw, pitch = math.rad(45), math.rad(50)
+	local dir = Vector3.new(math.sin(yaw) * math.cos(pitch), math.sin(pitch), math.cos(yaw) * math.cos(pitch))
+	workspace.CurrentCamera.FieldOfView = 40
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(P0 + Vector3.new(0, 4, 0) + dir * 175, P0 + Vector3.new(0, 4, 0))
+	dump("predios")
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(Q0 + Vector3.new(0, 6, 0) + dir * 120, Q0 + Vector3.new(0, 6, 0))
+	dump("predios_qg")
+end
 print("@@JSON@@{" .. table.concat(out, ",") .. "}")
