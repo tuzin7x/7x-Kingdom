@@ -1,77 +1,17 @@
 # 7x Kingdom — modelos 3D feitos no Blender por script (sem interface), para virar MeshPart no Roblox.
-# Uso:  python modelos.py <pasta_saida> [nome ...]
+# Uso:  python modelos.py <pasta_saida> [nome ...] [--sem-previa]
 #   - precisa do módulo bpy (pip install bpy; a versão segue o Python, ex.: bpy 5.3 para Python 3.13)
-#   - para cada modelo grava <nome>.fbx (para importar/enviar ao Roblox) e <nome>.png (prévia renderizada)
-# Estilo: low poly com cantos chanfrados (bevel), cores chapadas por material, como os gráficos do gênero.
+#   - para cada modelo grava <nome>.fbx (para enviar ao Roblox com tools/enviar_modelos.py) e <nome>.png (prévia)
+#   - veículos e peças ficam aqui; os prédios da cidade ficam em predios/*.py (um arquivo por grupo)
+#   - convenções (frente em -Y, uma peça por material, 1 unidade = 1 stud): veja base.py
+import glob
+import importlib.util
 import math
 import os
 import sys
 
-import bpy
-from mathutils import Vector
-
-# ---------------------------------------------------------------- utilidades
-def limpar():
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-
-def mat(nome, cor, rough=0.6, metal=0.0):
-    m = bpy.data.materials.get(nome)
-    if m:
-        return m
-    m = bpy.data.materials.new(nome)
-    m.use_nodes = True
-    b = m.node_tree.nodes.get("Principled BSDF")
-    r, g, bl = (int(cor[i:i + 2], 16) / 255 for i in (1, 3, 5))
-    b.inputs["Base Color"].default_value = (r ** 2.2, g ** 2.2, bl ** 2.2, 1)
-    b.inputs["Roughness"].default_value = rough
-    b.inputs["Metallic"].default_value = metal
-    m.diffuse_color = (r, g, bl, 1)
-    return m
-
-def aplicar(o, m, bevel=0.0, seg=2):
-    o.data.materials.append(m)
-    if bevel > 0:
-        mod = o.modifiers.new("chanfro", "BEVEL")
-        mod.width = bevel
-        mod.segments = seg
-        mod.limit_method = "ANGLE"
-    for p in o.data.polygons:
-        p.use_smooth = False
-    return o
-
-def caixa(nome, pos, tam, m, bevel=0.06, rot=(0, 0, 0)):
-    bpy.ops.mesh.primitive_cube_add(size=1, location=pos, rotation=rot)
-    o = bpy.context.object
-    o.name = nome
-    o.scale = tam
-    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-    return aplicar(o, m, bevel)
-
-def cilindro(nome, pos, raio, alt, m, lados=12, rot=(0, 0, 0), bevel=0.03, raio2=None):
-    if raio2 is None:
-        bpy.ops.mesh.primitive_cylinder_add(vertices=lados, radius=raio, depth=alt, location=pos, rotation=rot)
-    else:
-        bpy.ops.mesh.primitive_cone_add(vertices=lados, radius1=raio, radius2=raio2, depth=alt, location=pos, rotation=rot)
-    o = bpy.context.object
-    o.name = nome
-    return aplicar(o, m, bevel)
-
-def juntar(nome):
-    objs = [o for o in bpy.context.scene.objects if o.type == "MESH"]
-    for o in objs:
-        bpy.context.view_layer.objects.active = o
-        for md in list(o.modifiers):
-            bpy.ops.object.modifier_apply(modifier=md.name)
-    bpy.ops.object.select_all(action="DESELECT")
-    for o in objs:
-        o.select_set(True)
-    bpy.context.view_layer.objects.active = objs[0]
-    bpy.ops.object.join()
-    o = bpy.context.object
-    o.name = nome
-    # origem no centro da base (o Roblox posiciona pelo centro da caixa)
-    bpy.ops.object.origin_set(type="ORIGIN_GEOMETRY", center="BOUNDS")
-    return o
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from base import bloco, caixa, cilindro, juntar, mat, rodar  # noqa: E402
 
 # ---------------------------------------------------------------- modelos
 def tanque():
@@ -123,58 +63,15 @@ def canhao():
 
 MODELOS = {"tanque": tanque, "torre_castelo": torre_castelo, "canhao": canhao}
 
-# ---------------------------------------------------------------- prévia e exportação
-def previa(o, arq):
-    cena = bpy.context.scene
-    cena.render.engine = "CYCLES"
-    cena.cycles.device = "CPU"
-    cena.cycles.samples = 48
-    cena.cycles.use_denoising = True
-    cena.render.resolution_x, cena.render.resolution_y = 900, 640
-    cena.render.film_transparent = False
-    mundo = bpy.data.worlds.new("ceu")
-    cena.world = mundo
-    mundo.use_nodes = True
-    mundo.node_tree.nodes["Background"].inputs["Color"].default_value = (0.55, 0.7, 0.9, 1)
-    mundo.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.7
-    # chão
-    bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 0, o.location.z - o.dimensions.z / 2))
-    bpy.context.object.data.materials.append(mat("grama", "#6f9a45", 1.0))
-    # sol
-    bpy.ops.object.light_add(type="SUN", rotation=(math.radians(50), math.radians(10), math.radians(35)))
-    bpy.context.object.data.energy = 4.0
-    bpy.context.object.data.angle = math.radians(8)
-    # câmera em 3/4 vista de cima, enquadrando o modelo
-    r = max(o.dimensions) * 1.7
-    alvo = o.location
-    bpy.ops.object.camera_add(location=alvo + Vector((r * 0.75, -r * 0.85, r * 0.7)))
-    cam = bpy.context.object
-    d = alvo - cam.location
-    cam.rotation_euler = d.to_track_quat("-Z", "Y").to_euler()
-    cam.data.lens = 50
-    cena.camera = cam
-    cena.render.filepath = arq
-    bpy.ops.render.render(write_still=True)
-
-def exportar(o, arq):
-    bpy.ops.object.select_all(action="DESELECT")
-    o.select_set(True)
-    bpy.context.view_layer.objects.active = o
-    # Roblox: Y para cima, unidade em studs (1 unidade = 1 stud)
-    bpy.ops.export_scene.fbx(filepath=arq, use_selection=True, apply_scale_options="FBX_SCALE_ALL", axis_forward="-Z", axis_up="Y", bake_space_transform=True)
-
-def main():
-    args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
-    saida = os.path.abspath(args[0] if args else "saida")
-    nomes = args[1:] or list(MODELOS)
-    os.makedirs(saida, exist_ok=True)
-    for n in nomes:
-        limpar()
-        o = MODELOS[n]()
-        tris = sum(len(p.vertices) - 2 for p in o.data.polygons)
-        exportar(o, os.path.join(saida, n + ".fbx"))
-        previa(o, os.path.join(saida, n + ".png"))
-        print("ok", n, "triângulos:", tris)
+# prédios da cidade: cada predios/<grupo>.py tem um dicionário MODELOS com nomes "predio_<tipo>"
+for arq in sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), "predios", "*.py"))):
+    nome = os.path.splitext(os.path.basename(arq))[0]
+    if nome.startswith("_"):
+        continue
+    spec = importlib.util.spec_from_file_location("predios_" + nome, arq)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    MODELOS.update(mod.MODELOS)
 
 if __name__ == "__main__":
-    main()
+    rodar(MODELOS)

@@ -16659,6 +16659,7 @@ local Siren = require(script.Parent:WaitForChild("Siren"))
 local Activity = require(script.Parent:WaitForChild("Activity"))
 local Vehicles = require(script.Parent:WaitForChild("Vehicles"))
 local Siege = require(script.Parent:WaitForChild("Siege"))
+local Models3D = require(script.Parent:WaitForChild("Models3D"))
 
 local City = {}
 local C = 8 -- studs por célula da grade
@@ -16854,9 +16855,16 @@ local function rebuild(s, sl, v: SlotView, lvl: number, inQueue: boolean, unlock
 	anchor.CastShadow = false
 	v.anchor = anchor
 	if lvl > 0 then
-		local fn = BUILD[sl.type]
-		if fn then
-			fn(m, c.X, c.Z, w, d, lvl)
+		-- modelo do Blender, se já foi enviado ao Roblox (tools/enviar_modelos.py); senão, as peças por código
+		local nome = Models3D.building(sl.type, BUILD.tier(lvl))
+		local mdl = nome and Models3D.place(nome, CFrame.new(c.X, B.lift, c.Z), math.min(w, d) * 0.9)
+		if mdl then
+			mdl.Parent = m
+		else
+			local fn = BUILD[sl.type]
+			if fn then
+				fn(m, c.X, c.Z, w, d, lvl)
+			end
 		end
 	end
 	if inQueue then
@@ -17218,7 +17226,7 @@ function City.update(s)
 		local lvl = G.lvl(s, sl.id)
 		local inQueue = G.buildingInQueue(s, sl.id) ~= nil
 		local unlocked = castle >= sl.unlock
-		local key = lvl .. "|" .. tostring(inQueue) .. "|" .. tostring(unlocked)
+		local key = lvl .. "|" .. tostring(inQueue) .. "|" .. tostring(unlocked) .. "|" .. (Models3D.building(sl.type, BUILD.tier(math.max(lvl, 1))) or "")
 		if key ~= v.key then
 			v.key = key
 			rebuild(s, sl, v, lvl, inQueue, unlocked)
@@ -30651,6 +30659,14 @@ endVisit = function()
 		City.update(Net.s)
 	end
 end
+-- modelos do Blender chegam do servidor depois que a cidade já foi montada: remonta os prédios
+pcall(function()
+	ReplicatedStorage.ChildAdded:Connect(function(ch)
+		if ch.Name == "Modelos3D" and Net.s then
+			City.update(Net.s)
+		end
+	end)
+end)
 Panels.hooks.visit = function(o)
 	Panels.close()
 	local fs = G.visitState(o)
@@ -31169,6 +31185,35 @@ function M.get(nome: string, tamanho: number?): Model?
 		end
 	end
 	return m
+end
+
+-- coloca o modelo com o centro da base em "base" (CFrame no chão), girado junto, cabendo em "largura" studs
+-- na maior medida horizontal. Devolve o modelo (sem pai) ou nil se não houver esse modelo.
+function M.place(nome: string, base: CFrame, largura: number): Model?
+	local m = M.get(nome)
+	if not m then
+		return nil
+	end
+	local cf, ext = m:GetBoundingBox()
+	local maior = math.max(ext.X, ext.Z)
+	if maior > 0 then
+		m:ScaleTo(m:GetScale() * largura / maior)
+		cf, ext = m:GetBoundingBox()
+	end
+	-- leva o centro de baixo da caixa até a base pedida
+	local fundo = cf.Position - Vector3.new(0, ext.Y / 2, 0)
+	m:PivotTo(base * CFrame.new(m:GetPivot().Position - fundo))
+	return m
+end
+
+-- nome do modelo de um prédio: primeiro a versão do nível ("predio_hq_3"), depois a geral ("predio_hq")
+function M.building(tipo: string, nivel: number): string?
+	for _, n in { "predio_" .. tipo .. "_" .. nivel, "predio_" .. tipo } do
+		if M.has(n) then
+			return n
+		end
+	end
+	return nil
 end
 
 return M

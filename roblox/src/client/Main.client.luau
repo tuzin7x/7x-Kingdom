@@ -554,6 +554,14 @@ endVisit = function()
 		City.update(Net.s)
 	end
 end
+-- modelos do Blender chegam do servidor depois que a cidade já foi montada: remonta os prédios
+pcall(function()
+	ReplicatedStorage.ChildAdded:Connect(function(ch)
+		if ch.Name == "Modelos3D" and Net.s then
+			City.update(Net.s)
+		end
+	end)
+end)
 Panels.hooks.visit = function(o)
 	Panels.close()
 	local fs = G.visitState(o)

@@ -21,6 +21,7 @@ local Siren = require(script.Parent:WaitForChild("Siren"))
 local Activity = require(script.Parent:WaitForChild("Activity"))
 local Vehicles = require(script.Parent:WaitForChild("Vehicles"))
 local Siege = require(script.Parent:WaitForChild("Siege"))
+local Models3D = require(script.Parent:WaitForChild("Models3D"))
 
 local City = {}
 local C = 8 -- studs por célula da grade
@@ -216,9 +217,16 @@ local function rebuild(s, sl, v: SlotView, lvl: number, inQueue: boolean, unlock
 	anchor.CastShadow = false
 	v.anchor = anchor
 	if lvl > 0 then
-		local fn = BUILD[sl.type]
-		if fn then
-			fn(m, c.X, c.Z, w, d, lvl)
+		-- modelo do Blender, se já foi enviado ao Roblox (tools/enviar_modelos.py); senão, as peças por código
+		local nome = Models3D.building(sl.type, BUILD.tier(lvl))
+		local mdl = nome and Models3D.place(nome, CFrame.new(c.X, B.lift, c.Z), math.min(w, d) * 0.9)
+		if mdl then
+			mdl.Parent = m
+		else
+			local fn = BUILD[sl.type]
+			if fn then
+				fn(m, c.X, c.Z, w, d, lvl)
+			end
 		end
 	end
 	if inQueue then
@@ -580,7 +588,7 @@ function City.update(s)
 		local lvl = G.lvl(s, sl.id)
 		local inQueue = G.buildingInQueue(s, sl.id) ~= nil
 		local unlocked = castle >= sl.unlock
-		local key = lvl .. "|" .. tostring(inQueue) .. "|" .. tostring(unlocked)
+		local key = lvl .. "|" .. tostring(inQueue) .. "|" .. tostring(unlocked) .. "|" .. (Models3D.building(sl.type, BUILD.tier(math.max(lvl, 1))) or "")
 		if key ~= v.key then
 			v.key = key
 			rebuild(s, sl, v, lvl, inQueue, unlocked)
