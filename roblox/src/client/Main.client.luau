@@ -562,6 +562,7 @@ pcall(function()
 		end
 	end)
 end)
+Panels.hooks.objModel = World.modelFor
 Panels.hooks.visit = function(o)
 	Panels.close()
 	local fs = G.visitState(o)

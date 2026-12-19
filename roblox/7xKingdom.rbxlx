@@ -30667,6 +30667,7 @@ pcall(function()
 		end
 	end)
 end)
+Panels.hooks.objModel = World.modelFor
 Panels.hooks.visit = function(o)
 	Panels.close()
 	local fs = G.visitState(o)
@@ -40407,6 +40408,47 @@ local function viewport3D(parent: Instance, key: string, build: (Model) -> (), c
 	return vpf
 end
 P.viewport3D = viewport3D
+-- prévia girando de um modelo que já existe no mundo (objetos do mapa): copia as peças para a janela 3D,
+-- com um chão de grama embaixo, e a câmera gira em volta do centro dele
+local function worldPreview(parent: Instance, key: string, src: Model?, height: number?): ViewportFrame?
+	if not src then
+		return nil
+	end
+	local okB, cf, ext = pcall(function()
+		return src:GetBoundingBox()
+	end)
+	if not okB or not cf then
+		return nil
+	end
+	local size = math.max(ext.X, ext.Z, 8)
+	local vpf = viewport3D(parent, key, function(m)
+		for _, ch in src:GetChildren() do
+			if not ch:IsA("BillboardGui") then
+				local cl = ch:Clone()
+				if cl then
+					for _, d in cl:GetDescendants() do
+						if d:IsA("BillboardGui") or d:IsA("ParticleEmitter") or d:IsA("Smoke") or d:IsA("Fire") then
+							d:Destroy()
+						end
+					end
+					cl.Parent = m
+				end
+			end
+		end
+		local ground = Instance.new("Part")
+		ground.Anchored = true
+		ground.Size = Vector3.new(size * 1.8, 0.4, size * 1.8)
+		ground.CFrame = CFrame.new(cf.Position.X, cf.Position.Y - ext.Y / 2 - 0.25, cf.Position.Z)
+		ground.Color = Color3.fromHex("#6f8f45")
+		ground.Material = Enum.Material.Grass
+		ground.Parent = m
+	end, cf.Position - Vector3.new(0, ext.Y * 0.15, 0), size * 1.25 + 10)
+	if vpf then
+		vpf.Size = UDim2.new(1, 0, 0, height or 170)
+	end
+	return vpf
+end
+P.worldPreview = worldPreview
 local function buildingPreview(parent: Instance, btype: string, w: number, d: number, lvl: number): ViewportFrame?
 	local fn = (CityBuild :: any)[btype]
 	if not fn then
@@ -43340,6 +43382,10 @@ function P.objPanel(c, s, st, id: number)
 	end
 	local h = s.world.home
 	local dist = math.sqrt((o.x - h.x) ^ 2 + (o.y - h.y) ^ 2)
+	-- o alvo em 3D, girando (cópia do modelo do mapa)
+	if P.hooks.objModel then
+		worldPreview(c, "obj:" .. id .. ":" .. tostring(o.lvl), P.hooks.objModel(id), 170)
+	end
 	K.label(c, string.format("Coordenadas %d, %d · distância %.0f", o.x, o.y, dist), 13, { TextColor3 = K.C.khaki })
 	if o.k == "node" then
 		P.retitle(Data.NODE[o.res].name .. " Nv " .. o.lvl)
@@ -48507,6 +48553,14 @@ function World.setVisible(on: boolean)
 			v.label.Enabled = on
 		end
 	end
+end
+-- modelo 3D de um objeto do mapa (para a prévia girando no painel de toque)
+function World.modelFor(id: number): Model?
+	local v = views[id]
+	return v and v.model or nil
+end
+function World.homeModel(): Model?
+	return homeView and homeView.model or nil
 end
 function World.objPos(o): Vector3
 	return World.tilePos(o.x, o.y)

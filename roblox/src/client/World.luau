@@ -1562,6 +1562,14 @@ function World.setVisible(on: boolean)
 		end
 	end
 end
+-- modelo 3D de um objeto do mapa (para a prévia girando no painel de toque)
+function World.modelFor(id: number): Model?
+	local v = views[id]
+	return v and v.model or nil
+end
+function World.homeModel(): Model?
+	return homeView and homeView.model or nil
+end
 function World.objPos(o): Vector3
 	return World.tilePos(o.x, o.y)
 end
