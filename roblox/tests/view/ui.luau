@@ -229,6 +229,16 @@ local screens = {
 	{ "evento", function() H.event() end },
 	{ "campanha", function() H.campaign() end },
 	{ "missoes", function() H.missions() end },
+	{ "missoes_tarefas", function()
+		s.daily = { day = G.dayNum(), prog = { collect = 5, build = 1, quiz = 1 }, done = { quiz = true }, chests = {} }
+		push()
+		H.missions()
+		for _, d in Hud.root:GetDescendants() do
+			if rawget(d, "_c") == "ScrollingFrame" and d.Parent and d.Parent.Name == "Sheet" then
+				d.CanvasPosition = Vector2.new(0, 330)
+			end
+		end
+	end },
 	{ "academia", function()
 		Panels.open("quests", "Missões", require(scripts["Client/UI/Missions"]).questsPanel, "quiz")
 	end },

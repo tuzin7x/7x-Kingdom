@@ -43,29 +43,132 @@ local function progressCard(parent, title: string, sub: string, cur: number, nee
 	end
 end
 
-local function dailyTab(c, s)
+-- trilha de baús igualmente espaçados; o escolhido mostra os prêmios embaixo
+local function chestTrack(c, st, key: string, tiers, pts: number, isGot: (number) -> boolean, claim: (number) -> (), tagName: string?)
+	local nT = #tiers
+	local track = K.frame(c, { Size = UDim2.new(1, 0, 0, 118), BackgroundColor3 = Color3.fromHex("#1e2618") })
+	K.corner(track, 12)
+	K.stroke(track, Color3.fromHex("#4a5238"), 1, 0)
+	-- fração preenchida: cada trecho vale um baú
+	local frac = 0
+	local prev = 0
+	for _, tier in tiers do
+		if pts >= tier.pts then
+			frac += 1
+			prev = tier.pts
+		else
+			frac += math.clamp((pts - prev) / (tier.pts - prev), 0, 1)
+			break
+		end
+	end
+	local x0, x1 = 0.08, 0.92
+	local lineBg = K.new("Frame", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(x0, 0, 0, 46), Size = UDim2.new(x1 - x0, 0, 0, 10), BackgroundColor3 = Color3.fromHex("#0f140c") }, track)
+	K.corner(lineBg, 5)
+	local fill = K.new("Frame", { Size = UDim2.fromScale(frac / nT, 1), BackgroundColor3 = Color3.new(1, 1, 1) }, lineBg)
+	K.corner(fill, 5)
+	K.new("UIGradient", { Color = ColorSequence.new(Color3.fromHex("#b8862e"), K.C.gold) }, fill)
+	local you = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(x0 + (x1 - x0) * frac / nT, 0, 0, 34), Size = UDim2.fromOffset(84, 20), BackgroundColor3 = K.C.gold, Font = K.BOLD, TextSize = 12, TextColor3 = K.C.ink, Text = "★ " .. U.fmt(pts), ZIndex = 3 }, track)
+	K.corner(you, 10)
+	local sk = "sel_" .. key
+	if st[sk] == nil or tiers[st[sk]] == nil then
+		for i in tiers do
+			if not isGot(i) then
+				st[sk] = i
+				break
+			end
+		end
+		st[sk] = st[sk] or nT
+	end
+	for i, tier in tiers do
+		local got = isGot(i)
+		local ready = not got and pts >= tier.pts
+		local cx = x0 + (x1 - x0) * i / nT
+		local sz = 44 + i * 3
+		local node = K.new("TextButton", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(cx, 0, 0, 46), Size = UDim2.fromOffset(sz, sz), AutoButtonColor = true, ZIndex = 2,
+			BackgroundColor3 = got and Color3.fromHex("#3a4a2c") or (ready and K.C.green or Color3.fromHex("#2c3424")),
+			Text = got and "✔" or (i >= nT - 1 and "💰" or "🎁"), TextSize = got and 22 or 24, Font = K.BOLD, TextColor3 = got and K.C.gold or K.C.paper }, track)
+		K.round(node)
+		local sel = st[sk] == i
+		K.stroke(node, sel and K.C.paper or (ready and Color3.fromHex("#ffd76a") or K.C.gold), sel and 3 or 2, (got or ready or sel) and 0 or 0.5)
+		if ready then
+			K.glow(node)
+		end
+		K.squish(node)
+		node.Activated:Connect(function()
+			st[sk] = i
+			Panels.refresh()
+		end)
+		K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(cx, 0, 0, 78), Size = UDim2.fromOffset(110, 32), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 13, RichText = true,
+			TextColor3 = (got or ready) and K.C.gold or K.C.khaki, Text = "Baú " .. i .. '\n<font size="12">' .. U.fmt(tier.pts) .. " pts</font>" }, track)
+	end
+	local i = st[sk]
+	local tier = tiers[i]
+	local got = isGot(i)
+	local ready = not got and pts >= tier.pts
+	local det = K.card(c, Color3.fromHex("#2c3424"))
+	K.label(det, string.format("<b>Baú %d</b> · %s", i, got and '<font color="#7fd17a">✔ já resgatado</font>' or (ready and '<font color="#ffd76a">pronto para abrir!</font>' or ("faltam " .. U.fmt(tier.pts - pts) .. " pontos"))), 17)
+	K.rewardTiles(det, tier.rew, 58)
+	if ready then
+		local b = K.button(det, "🎁 Resgatar baú " .. i, "green", function()
+			claim(i)
+			st[sk] = nil
+		end)
+		if tagName then
+			K.tag(tagName, b)
+		end
+	end
+end
+
+local DAILY_ICON = { collect = "🧺", build = "🏗️", train = "🪖", research = "🔬", recruit = "🎖️", kill = "⚔️", gather = "⛏️", camp = "🗺️", speed = "⏱️", help = "🤝", scout = "🔍", quiz = "🎓" }
+local function dailyTab(c, s, st)
 	local pts = G.dailyPts(s)
 	local head = K.card(c, K.C.olive3)
 	K.label(head, "<b>Atividade de hoje: " .. pts .. " pontos</b> · renova em " .. U.fmtTime((G.dayNum() + 1) * 86400 - G.now()), 16)
-	K.bar(head, math.clamp(pts / 100, 0, 1), K.C.gold, 12)
-	local chests = K.row(head, 8)
-	for i, ch in Data.DAILY_CHESTS do
-		local opened = s.daily.chests["c" .. i] == true
-		local ready = pts >= ch.pts and not opened
-		local b = K.button(chests, (opened and "✔ " or "🎁 ") .. ch.pts, ready and "green" or "ghost", function()
-			act("claimDailyChest", { i = i })
-		end)
-		if not ready then
-			K.disable(b, opened and "Já aberto" or ("Precisa de " .. ch.pts .. " pontos"))
-		end
-	end
-	K.label(head, "Baús: " .. K.rewardText(Data.DAILY_CHESTS[#Data.DAILY_CHESTS].rew) .. " no último.", 12, { TextColor3 = K.C.khaki })
-	for _, d in Data.DAILY do
+	chestTrack(c, st, "daily", Data.DAILY_CHESTS, pts, function(i)
+		return s.daily.chests["c" .. i] == true
+	end, function(i)
+		act("claimDailyChest", { i = i })
+	end, "btn:daily-chest")
+	-- tarefas em grade: prontas primeiro, concluídas por último
+	local list = {}
+	for i, d in Data.DAILY do
 		local cur = s.daily.prog[d.id] or 0
-		local state = s.daily.done[d.id] and "done" or (cur >= d.n and "ready" or "doing")
-		progressCard(c, d.text, "", cur, d.n, "+" .. d.pts .. " pontos", state, function()
-			act("claimDaily", { id = d.id })
-		end)
+		local state = s.daily.done[d.id] and 3 or (cur >= d.n and 1 or 2)
+		table.insert(list, { d = d, cur = cur, state = state, i = i })
+	end
+	table.sort(list, function(a, b)
+		if a.state ~= b.state then
+			return a.state < b.state
+		end
+		return a.i < b.i
+	end)
+	local grid = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
+	K.new("UIGridLayout", { CellSize = UDim2.new(0.5, -5, 0, 84), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder }, grid)
+	for k, x in list do
+		local d = x.d
+		local done, ready = x.state == 3, x.state == 1
+		local card = K.new("Frame", { LayoutOrder = k, BackgroundColor3 = done and Color3.fromHex("#2c3424") or K.C.olive2 }, grid)
+		K.corner(card, 10)
+		K.stroke(card, ready and Color3.fromHex("#7fd17a") or Color3.fromHex("#4a5238"), ready and 2 or 1, 0)
+		local icon = K.new("TextLabel", { Position = UDim2.fromOffset(10, 12), Size = UDim2.fromOffset(52, 52), BackgroundColor3 = Color3.fromHex("#20261a"), Text = DAILY_ICON[d.id] or "📋", TextSize = 28 }, card)
+		K.corner(icon, 10)
+		K.stroke(icon, K.C.gold, 1, 0.5)
+		local right = (ready or done) and 120 or 16
+		K.new("TextLabel", { Position = UDim2.fromOffset(72, 8), Size = UDim2.new(1, -72 - right, 0, 38), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 14, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top,
+			TextColor3 = done and K.C.dim or K.C.paper, Text = d.text }, card)
+		local barBg = K.new("Frame", { Position = UDim2.fromOffset(72, 50), Size = UDim2.new(1, -72 - right, 0, 8), BackgroundColor3 = Color3.fromHex("#1b2015") }, card)
+		K.corner(barBg, 4)
+		local f = K.new("Frame", { Size = UDim2.fromScale(math.clamp(x.cur / d.n, 0, 1), 1), BackgroundColor3 = (ready or done) and K.C.green or K.C.gold }, barBg)
+		K.corner(f, 4)
+		K.new("TextLabel", { Position = UDim2.fromOffset(72, 60), Size = UDim2.new(1, -72 - right, 0, 18), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, RichText = true,
+			TextColor3 = K.C.khaki, Text = math.min(x.cur, d.n) .. " / " .. d.n .. '   <font color="#e9b949">+' .. d.pts .. " pts</font>" }, card)
+		if ready then
+			K.button(card, "Resgatar", "green", function()
+				act("claimDaily", { id = d.id })
+			end, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(102, 38), AutomaticSize = Enum.AutomaticSize.None })
+		elseif done then
+			K.new("TextLabel", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(102, 38), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 18, TextColor3 = K.C.green, Text = "✔ Feita" }, card)
+		end
 	end
 end
 
@@ -147,7 +250,7 @@ function M.questsPanel(c, s, st, tab: string?)
 	st.tab = st.tab or tab or "main"
 	tabs(c, st, { { "main", "Principal" }, { "daily", "Diárias", G.dailyReady(s) }, { "ach", "Conquistas", G.achReady(s) }, { "quiz", "🎓 Academia", G.quizReady(s) } })
 	if st.tab == "daily" then
-		dailyTab(c, s)
+		dailyTab(c, s, st)
 	elseif st.tab == "ach" then
 		achTab(c, s)
 	elseif st.tab == "quiz" then
@@ -268,77 +371,11 @@ function M.eventPanel(c, s, st, tab: string?)
 		K.label(c, "Próxima semana: " .. nxt.icon .. " <b>" .. nxt.name .. "</b> — " .. nxt.desc, 14, { TextColor3 = K.C.khaki })
 		return
 	end
-	-- baús por faixa de pontos: trilha com baús igualmente espaçados
-	local tiers = Data.EVENT_TIERS
-	local nT = #tiers
-	local track = K.frame(c, { Size = UDim2.new(1, 0, 0, 118), BackgroundColor3 = Color3.fromHex("#1e2618") })
-	K.corner(track, 12)
-	K.stroke(track, Color3.fromHex("#4a5238"), 1, 0)
-	-- fração preenchida: cada trecho vale um baú
-	local frac = 0
-	local prev = 0
-	for _, tier in tiers do
-		if e.pts >= tier.pts then
-			frac += 1
-			prev = tier.pts
-		else
-			frac += math.clamp((e.pts - prev) / (tier.pts - prev), 0, 1)
-			break
-		end
-	end
-	local x0, x1 = 0.08, 0.92
-	local lineBg = K.new("Frame", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(x0, 0, 0, 46), Size = UDim2.new(x1 - x0, 0, 0, 10), BackgroundColor3 = Color3.fromHex("#0f140c") }, track)
-	K.corner(lineBg, 5)
-	local fill = K.new("Frame", { Size = UDim2.fromScale(frac / nT, 1), BackgroundColor3 = Color3.new(1, 1, 1) }, lineBg)
-	K.corner(fill, 5)
-	K.new("UIGradient", { Color = ColorSequence.new(Color3.fromHex("#b8862e"), K.C.gold) }, fill)
-	-- marcador "você"
-	local you = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(x0 + (x1 - x0) * frac / nT, 0, 0, 34), Size = UDim2.fromOffset(84, 20), BackgroundColor3 = K.C.gold, Font = K.BOLD, TextSize = 12, TextColor3 = K.C.ink, Text = "★ " .. U.fmt(e.pts), ZIndex = 3 }, track)
-	K.corner(you, 10)
-	if st.sel == nil then
-		for i in tiers do
-			if not e.got["t" .. i] then
-				st.sel = i
-				break
-			end
-		end
-		st.sel = st.sel or nT
-	end
-	for i, tier in tiers do
-		local got = e.got["t" .. i] == true
-		local ready = not got and e.pts >= tier.pts
-		local cx = x0 + (x1 - x0) * i / nT
-		local sz = 46 + i * 3
-		local node = K.new("TextButton", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(cx, 0, 0, 46), Size = UDim2.fromOffset(sz, sz), AutoButtonColor = true, ZIndex = 2,
-			BackgroundColor3 = got and Color3.fromHex("#3a4a2c") or (ready and K.C.green or Color3.fromHex("#2c3424")),
-			Text = got and "✔" or (i >= 4 and "💰" or "🎁"), TextSize = got and 22 or 24, Font = K.BOLD, TextColor3 = got and K.C.gold or K.C.paper }, track)
-		K.round(node)
-		K.stroke(node, st.sel == i and K.C.paper or (ready and Color3.fromHex("#ffd76a") or K.C.gold), st.sel == i and 3 or 2, (got or ready or st.sel == i) and 0 or 0.5)
-		if ready then
-			K.glow(node)
-		end
-		K.squish(node)
-		node.Activated:Connect(function()
-			st.sel = i
-			Panels.refresh()
-		end)
-		K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(cx, 0, 0, 78), Size = UDim2.fromOffset(110, 32), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 13, RichText = true,
-			TextColor3 = (got or ready) and K.C.gold or K.C.khaki, Text = "Baú " .. i .. '\n<font size="12">' .. U.fmt(tier.pts) .. " pts</font>" }, track)
-	end
-	-- detalhe do baú escolhido
-	local i = st.sel
-	local tier = tiers[i]
-	local got = e.got["t" .. i] == true
-	local ready = not got and e.pts >= tier.pts
-	local det = K.card(c, Color3.fromHex("#2c3424"))
-	K.label(det, string.format("<b>Baú %d</b> · %s", i, got and '<font color="#7fd17a">✔ já resgatado</font>' or (ready and '<font color="#ffd76a">pronto para abrir!</font>' or ("faltam " .. U.fmt(tier.pts - e.pts) .. " pontos"))), 17)
-	K.rewardTiles(det, tier.rew, 58)
-	if ready then
-		K.tag("btn:event-claim", K.button(det, "🎁 Resgatar baú " .. i, "green", function()
-			act("claimEvent", { i = i })
-			st.sel = nil
-		end))
-	end
+	chestTrack(c, st, "ev", Data.EVENT_TIERS, e.pts, function(i)
+		return e.got["t" .. i] == true
+	end, function(i)
+		act("claimEvent", { i = i })
+	end, "btn:event-claim")
 	K.h(c, "Como pontuar", 18)
 	for _, h in ev.how do
 		K.label(c, "• " .. h, 14)
