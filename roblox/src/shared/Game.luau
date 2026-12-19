@@ -743,6 +743,53 @@ function G.startTrain(s, key: string, n: number): string?
 	G.evAdd(s, "trainPow", n * Data.troopTier(key))
 	return nil
 end
+-- Promoção: tropas de um nível sobem para um nível maior pagando só a diferença
+-- de custo e de tempo. Usa a fila de treino do prédio; as tropas saem do exército
+-- enquanto são promovidas e voltam no nível novo.
+function G.promoteCost(from: string, to: string, n: number)
+	local o = {}
+	local a, b = Data.troopDef(from).cost, Data.troopDef(to).cost
+	for r, v in b do
+		local d = v - (a[r] or 0)
+		if d > 0 then
+			o[r] = d * n
+		end
+	end
+	return o
+end
+function G.promoteTime(s, from: string, to: string, n: number): number
+	return math.max(1, (Data.troopDef(to).time - Data.troopDef(from).time) * n / G.trainSpeed(s))
+end
+function G.startPromote(s, from: string, to: string, n: number): string?
+	local ty = Data.troopType(from)
+	if Data.troopType(to) ~= ty or not Data.TRAIN_BUILDING[ty] then
+		return "Tropa inválida"
+	end
+	if Data.troopTier(to) <= Data.troopTier(from) then
+		return "Escolha um nível maior"
+	end
+	if s.training[ty] then
+		return "Já há tropas em treinamento aqui"
+	end
+	if not G.tierUnlocked(s, ty, Data.troopTier(to)) then
+		return "Nível bloqueado"
+	end
+	local have = s.troops[from] or 0
+	n = math.min(math.floor(n), have, G.trainCapS(s, ty))
+	if n < 1 then
+		return "Nenhuma tropa para promover"
+	end
+	local cost = G.promoteCost(from, to, n)
+	if not G.canAfford(s, cost) then
+		return "Recursos insuficientes"
+	end
+	G.pay(s, cost)
+	s.troops[from] = have - n
+	local now = G.now()
+	s.training[ty] = { key = to, from = from, n = n, start = now, ["end"] = now + G.promoteTime(s, from, to, n), helps = 0, ask = false, label = "Promovendo " .. n .. " para T" .. Data.troopTier(to) }
+	G.evAdd(s, "trainPow", n * (Data.troopTier(to) - Data.troopTier(from)))
+	return nil
+end
 function G.healCost(w)
 	local o = {}
 	for k, n in w do
@@ -2434,7 +2481,7 @@ function G.tick(s)
 			s.troops[q.key] = (s.troops[q.key] or 0) + q.n
 			s.stats.trained += q.n
 			s.training[ty] = nil
-			emit(s, q.n .. " " .. Data.troopName(q.key) .. " prontos!", "good", nil, { t = "trained", ty = ty, tier = Data.troopTier(q.key), n = q.n })
+			emit(s, q.n .. " " .. Data.troopName(q.key) .. (q.from and " promovidos!" or " prontos!"), "good", nil, { t = "trained", ty = ty, tier = Data.troopTier(q.key), n = q.n })
 		end
 	end
 	if s.researchQ and s.researchQ["end"] <= t then
@@ -2583,6 +2630,12 @@ A.train = function(s, a)
 		return "Inválido"
 	end
 	return G.startTrain(s, a.key, a.n)
+end
+A.promote = function(s, a)
+	if not isStr(a.from) or not isStr(a.to) or not isInt(a.n, 1, 1e6) or not table.find(Data.TROOP_KEYS, a.from) or not table.find(Data.TROOP_KEYS, a.to) then
+		return "Inválido"
+	end
+	return G.startPromote(s, a.from, a.to, a.n)
 end
 A.heal = function(s)
 	return G.startHeal(s)
@@ -3227,7 +3280,7 @@ A.readReports = function(s)
 end
 
 -- Executa uma ação. Retorna (erro, resultado).
-local TRACK = { collect = "collect", collectAll = "collect", build = "build", train = "train", research = "research", recruit = "recruit", speedItem = "speed", speedGems = "speed", askHelp = "help", campaign = "camp", heal = "heal" }
+local TRACK = { collect = "collect", collectAll = "collect", build = "build", train = "train", promote = "train", research = "research", recruit = "recruit", speedItem = "speed", speedGems = "speed", askHelp = "help", campaign = "camp", heal = "heal" }
 function G.act(s, name: string, args)
 	local f = type(name) == "string" and A[name]
 	if not f then

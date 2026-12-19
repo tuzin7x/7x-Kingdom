@@ -462,6 +462,53 @@ function P.trainPanel(c, s, st, ty: string)
 	if q then
 		K.disable(b, "Aguarde o lote atual")
 	end
+	-- promoção: tropas de nível menor sobem para o nível escolhido pagando só a diferença
+	if st.tier > 1 then
+		local sources = {}
+		for t = 1, st.tier - 1 do
+			if (s.troops[ty .. t] or 0) > 0 then
+				table.insert(sources, t)
+			end
+		end
+		local card = K.card(c, Color3.fromHex("#2c3324"))
+		K.stroke(card, K.C.gold, 1, 0.5)
+		K.label(card, "<b>⬆ Promover para T" .. st.tier .. "</b>  ·  paga só a diferença de custo e de tempo", 15, { TextColor3 = K.C.gold })
+		if #sources == 0 then
+			K.label(card, "Você não tem tropas de nível menor deste tipo para promover.", 13, { TextColor3 = K.C.dim })
+		else
+			if not table.find(sources, st.from or 0) then
+				st.from = sources[#sources]
+			end
+			local fromKey = ty .. st.from
+			local pick = K.row(card, 6)
+			for _, t in sources do
+				K.button(pick, "De T" .. t .. " (" .. U.fmt(s.troops[ty .. t]) .. ")", st.from == t and "gold" or "ghost", function()
+					st.from = t
+					P.refresh()
+				end)
+			end
+			local pcap = math.min(cap, s.troops[fromKey] or 0)
+			st.pn = math.clamp(st.pn or pcap, 1, math.max(1, pcap))
+			local prow = K.row(card, 6)
+			local function setP(n)
+				st.pn = math.clamp(n, 1, math.max(1, pcap))
+				P.refresh()
+			end
+			K.button(prow, "−10", "ghost", function() setP(st.pn - 10) end)
+			K.label(prow, "<b>" .. st.pn .. "</b> / " .. pcap, 16, { Size = UDim2.fromOffset(90, 36), AutomaticSize = Enum.AutomaticSize.None, TextXAlignment = Enum.TextXAlignment.Center })
+			K.button(prow, "+10", "ghost", function() setP(st.pn + 10) end)
+			K.button(prow, "Máx", "ghost", function() setP(pcap) end)
+			local toKey = ty .. st.tier
+			K.costs(card, G.promoteCost(fromKey, toKey, st.pn), s)
+			K.label(card, "⏱ " .. U.fmtTime(G.promoteTime(s, fromKey, toKey, st.pn)) .. "  (treinar do zero: " .. U.fmtTime(G.trainTime(s, toKey, st.pn)) .. ")", 13, { TextColor3 = K.C.khaki })
+			local pb = K.tag("btn:promote", K.button(card, "Promover " .. st.pn .. " para T" .. st.tier, "green", function()
+				act("promote", { from = fromKey, to = toKey, n = st.pn })
+			end))
+			if q then
+				K.disable(pb, "Aguarde o lote atual")
+			end
+		end
+	end
 end
 
 -- ======================================================================

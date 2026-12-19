@@ -777,6 +777,32 @@ do
 	ok(G.cardDaysLeft(s) == 0 and act(s, "claimCard", {}) ~= nil, "cartão expira")
 end
 
+-- promoção de tropas
+do
+	local s = G.newState("Promo", 94)
+	s.b.barracks.lvl = 10
+	s.troops.inf1 = 500
+	s.res.food, s.res.steel, s.res.oil, s.res.gold = 1e7, 1e7, 1e7, 1e7
+	local c = G.promoteCost("inf1", "inf2", 10)
+	ok(c.food == 500 and c.steel == 400 and c.oil == 200, "custo é a diferença entre os níveis")
+	ok(G.promoteTime(s, "inf1", "inf2", 100) < G.trainTime(s, "inf2", 100), "promover é mais rápido que treinar")
+	ok(act(s, "promote", { from = "inf2", to = "inf1", n = 5 }) ~= nil, "não rebaixa")
+	ok(act(s, "promote", { from = "inf1", to = "art2", n = 5 }) ~= nil, "não muda de tipo")
+	local f0 = s.res.food
+	ok(act(s, "promote", { from = "inf1", to = "inf3", n = 100 }) == nil, "promove T1 para T3")
+	ok(s.troops.inf1 == 400 and s.training.inf.from == "inf1" and s.training.inf.key == "inf3", "tropas saem do exército durante a promoção")
+	ok(s.res.food == f0 - (170 - 40) * 100, "paga a diferença de comida")
+	ok(act(s, "train", { key = "inf1", n = 1 }) ~= nil, "fila ocupada pela promoção")
+	adv(G.promoteTime(s, "inf1", "inf3", 100) + 2)
+	G.tick(s)
+	ok((s.troops.inf3 or 0) == 100 and s.training.inf == nil, "voltam no nível novo")
+	ok(act(s, "promote", { from = "inf1", to = "inf2", n = 9999 }) == nil and s.troops.inf1 == math.max(0, 400 - G.trainCapS(s, "inf")), "limite pela capacidade do prédio")
+	local s2 = G.newState("Promo2", 95)
+	s2.troops.inf1 = 50
+	s2.res.food, s2.res.steel, s2.res.oil = 1e7, 1e7, 1e7
+	ok(act(s2, "promote", { from = "inf1", to = "inf2", n = 10 }) ~= nil, "nível bloqueado sem Quartel 5")
+end
+
 -- resgates devolvem a recompensa (para a janela de recompensas)
 do
 	local s = G.newState("Premios", 93)

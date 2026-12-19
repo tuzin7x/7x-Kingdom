@@ -217,6 +217,21 @@ local screens = {
 		s.b.tankfactory.lvl = math.max(s.b.tankfactory.lvl, 5)
 		Panels.open("train", "Treinar", Panels.trainPanel, "tnk")
 	end },
+	{ "promover", function()
+		s.b.tankfactory = s.b.tankfactory or { lvl = 0, acc = 0, at = G.now() }
+		s.b.tankfactory.lvl = math.max(s.b.tankfactory.lvl, 10)
+		s.troops.tnk1 = 800
+		s.troops.tnk2 = 120
+		push()
+		Panels.open("train", "Treinar", Panels.trainPanel, "tnk")
+		Panels.cur.st.tier = 3
+		Panels.refresh()
+		for _, d in Hud.root:GetDescendants() do
+			if rawget(d, "_c") == "ScrollingFrame" and d.Parent and d.Parent.Name == "Sheet" then
+				d.CanvasPosition = Vector2.new(0, 300)
+			end
+		end
+	end },
 	{ "alianca", function() H.alliance() end },
 	{ "alianca_npc", function()
 		H.alliance()
