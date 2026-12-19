@@ -890,7 +890,7 @@ function H.photo(on: boolean, onSpin: (() -> ())?, onExit: (() -> ())?)
 end
 -- visita à base de outro jogador: some o HUD e aparece só a faixa com o nome e o botão de voltar
 local visitGui: ScreenGui? = nil
-function H.visit(title: string?, onBack: (() -> ())?)
+function H.visit(title: string?, onBack: (() -> ())?, salute: { text: string, why: string?, onClick: () -> () }?)
 	if screen then
 		screen.Enabled = title == nil
 	end
@@ -909,6 +909,13 @@ function H.visit(title: string?, onBack: (() -> ())?)
 	K.pad(bar, 6, 10)
 	K.list(bar, 10, true)
 	K.label(bar, "👁  Visitando a base de <b>" .. title .. "</b>", 17, { Size = UDim2.fromOffset(0, 40), AutomaticSize = Enum.AutomaticSize.X, TextWrapped = false, TextYAlignment = Enum.TextYAlignment.Center })
+	if salute then
+		local sb = K.button(bar, salute.text, "blue", salute.onClick)
+		K.tag("btn:salute", sb)
+		if salute.why then
+			K.disable(sb, salute.why)
+		end
+	end
 	K.tag("btn:visitBack", K.button(bar, "🏰 Voltar à minha base", "gold", function()
 		if onBack then
 			onBack()

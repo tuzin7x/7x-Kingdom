@@ -3811,6 +3811,9 @@ function P.profilePanel(c, s)
 	pill("⚔ Poder " .. U.fmt(G.power(s)), Color3.fromHex("#20261a"), K.C.gold)
 	pill("👑 VIP " .. G.vipLevel(s), K.C.gold, K.C.ink)
 	pill("🏛 QG Nv " .. G.castle(s), Color3.fromHex("#20261a"), K.C.paper)
+	if (s.stats.salutes or 0) > 0 then
+		pill("🫡 " .. U.fmt(s.stats.salutes) .. " continências", Color3.fromHex("#24303a"), K.C.paper)
+	end
 	if best then
 		local d = Data.heroById(best.id)
 		K.label(info, "Comandante principal: <b>" .. d.name .. "</b> · Nv " .. (best.lvl or 1) .. " " .. string.rep("★", best.stars or 0), 14, { TextColor3 = K.C.khaki })

@@ -920,6 +920,7 @@ D.ACHIEVEMENTS = {
 	{ id = "villages", name = "Libertador", text = "Vilarejos libertados: %s", stat = "villages", tiers = { 1, 4, 8, 12 }, gems = { 20, 60, 150, 400 } },
 	{ id = "bullseyes", name = "Olho de Artilheiro", text = "Tiros na mosca no Campo de Tiro: %s", stat = "bullseyes", tiers = { 1, 10, 40, 150 }, gems = { 20, 60, 150, 400 } },
 	{ id = "mascots", name = "Amigo dos Bichos", text = "Níveis de mascote conquistados: %s", stat = "mascotLv", tiers = { 5, 15, 30, 60 }, gems = { 20, 60, 150, 400 } },
+	{ id = "salutes", name = "Respeitado", text = "Continências recebidas na sua base: %s", stat = "salutes", tiers = { 1, 10, 50, 200 }, gems = { 20, 60, 150, 400 } },
 	{ id = "ops", name = "Comando Especial", text = "Operações Especiais cumpridas: %s", stat = "ops", tiers = { 1, 10, 50, 150 }, gems = { 20, 60, 150, 400 } },
 	{ id = "morse", name = "Telegrafista", text = "Mensagens transmitidas em Morse: %s", stat = "morse", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
 	{ id = "ciphers", name = "Criptoanalista", text = "Mensagens decifradas: %s", stat = "ciphers", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
@@ -1241,6 +1242,10 @@ D.MASCOT_BY_ID = {}
 for _, m in D.MASCOTS do
 	D.MASCOT_BY_ID[m.id] = m
 end
+
+-- continência na base visitada: até 5 jogadores diferentes por dia; quem visita ganha ouro, o dono recebe o aviso
+D.SALUTE_DAY = 5
+D.SALUTE_GOLD = 100 -- × nível do QG
 
 -- ---------- Operações Especiais: missões históricas com tempo (como as expedições do gênero) ----------
 -- 3 por dia (iguais para o jogador o dia todo). Um comandante parado vai; volta depois do tempo.

@@ -1009,6 +1009,7 @@ D.ACHIEVEMENTS = {
 	{ id = "villages", name = "Libertador", text = "Vilarejos libertados: %s", stat = "villages", tiers = { 1, 4, 8, 12 }, gems = { 20, 60, 150, 400 } },
 	{ id = "bullseyes", name = "Olho de Artilheiro", text = "Tiros na mosca no Campo de Tiro: %s", stat = "bullseyes", tiers = { 1, 10, 40, 150 }, gems = { 20, 60, 150, 400 } },
 	{ id = "mascots", name = "Amigo dos Bichos", text = "Níveis de mascote conquistados: %s", stat = "mascotLv", tiers = { 5, 15, 30, 60 }, gems = { 20, 60, 150, 400 } },
+	{ id = "salutes", name = "Respeitado", text = "Continências recebidas na sua base: %s", stat = "salutes", tiers = { 1, 10, 50, 200 }, gems = { 20, 60, 150, 400 } },
 	{ id = "ops", name = "Comando Especial", text = "Operações Especiais cumpridas: %s", stat = "ops", tiers = { 1, 10, 50, 150 }, gems = { 20, 60, 150, 400 } },
 	{ id = "morse", name = "Telegrafista", text = "Mensagens transmitidas em Morse: %s", stat = "morse", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
 	{ id = "ciphers", name = "Criptoanalista", text = "Mensagens decifradas: %s", stat = "ciphers", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
@@ -1330,6 +1331,10 @@ D.MASCOT_BY_ID = {}
 for _, m in D.MASCOTS do
 	D.MASCOT_BY_ID[m.id] = m
 end
+
+-- continência na base visitada: até 5 jogadores diferentes por dia; quem visita ganha ouro, o dono recebe o aviso
+D.SALUTE_DAY = 5
+D.SALUTE_GOLD = 100 -- × nível do QG
 
 -- ---------- Operações Especiais: missões históricas com tempo (como as expedições do gênero) ----------
 -- 3 por dia (iguais para o jogador o dia todo). Um comandante parado vai; volta depois do tempo.
@@ -7404,6 +7409,66 @@ return function(G: any)
 		fs.space.stage = math.clamp(tonumber(base.space) or 0, 0, #Data.SPACE)
 		fs.visit = true
 		return fs
+	end
+
+	-- ---------- continência ----------
+	local A = G.actions
+	local emit = G.emit
+	local function saluteDay(s)
+		s.salute = s.salute or { day = 0, to = {} }
+		if s.salute.day ~= G.dayNum() then
+			s.salute.day = G.dayNum()
+			s.salute.to = {}
+		end
+	end
+	function G.saluteLeft(s): number
+		saluteDay(s)
+		local n = 0
+		for _ in s.salute.to do
+			n += 1
+		end
+		return math.max(0, Data.SALUTE_DAY - n)
+	end
+	function G.saluted(s, uid: number): boolean
+		saluteDay(s)
+		return s.salute.to[tostring(uid)] == true
+	end
+	A.salute = function(s, a)
+		local uid = a and a.uid
+		if type(uid) ~= "number" or uid == s.uid then
+			return "Comandante inválido"
+		end
+		local target = nil
+		for _, o in s.world.objs do
+			if o.k == "pl" and o.uid == uid then
+				target = o
+			end
+		end
+		if not target then
+			return "Essa base não está no seu mapa"
+		end
+		if G.saluted(s, uid) then
+			return "Você já prestou continência a " .. target.name .. " hoje"
+		end
+		if G.saluteLeft(s) <= 0 then
+			return "Já foram " .. Data.SALUTE_DAY .. " continências hoje"
+		end
+		s.salute.to[tostring(uid)] = true
+		local rew = { gold = Data.SALUTE_GOLD * math.max(1, G.castle(s)) }
+		G.give(s, rew)
+		s._out = s._out or {}
+		table.insert(s._out, { kind = "salute", to = uid, from = s.uid, fromName = s.name, at = G.now() })
+		emit(s, "🫡 Continência a " .. target.name .. "!", "good")
+		return nil, { rew = rew }
+	end
+	local baseInbox = G.applyInbox
+	G.applyInbox = function(s, ev)
+		if type(ev) == "table" and ev.kind == "salute" then
+			s.stats.salutes = (s.stats.salutes or 0) + 1
+			emit(s, "🫡 " .. tostring(ev.fromName or "Um comandante") .. " visitou sua base e prestou continência!", "good")
+			return
+		end
+		return baseInbox(s, ev)
 	end
 end
 ]]></string>
@@ -14669,7 +14734,31 @@ Panels.hooks.visit = function(o)
 	end
 	City.update(fs)
 	Cam.focus(Vector3.new(84, 0, 84))
-	Hud.visit(o.name .. " · QG " .. tostring(o.lvl or G.castle(fs)), endVisit)
+	local title = o.name .. " · QG " .. tostring(o.lvl or G.castle(fs))
+	local function banner()
+		local s = Net.s
+		local why = nil
+		if s and G.saluted(s, o.uid) then
+			why = "🫡 Continência prestada"
+		elseif s and G.saluteLeft(s) <= 0 then
+			why = "🫡 Limite de hoje"
+		end
+		Hud.visit(title, endVisit, {
+			text = "🫡 Prestar continência",
+			why = why,
+			onClick = function()
+				local ok = Net.act("salute", { uid = o.uid })
+				if ok and visiting == o then
+					banner()
+					local p = Pets.pos()
+					if p then
+						Pets.cheer("🫡")
+					end
+				end
+			end,
+		})
+	end
+	banner()
 end
 Panels.hooks.photo = function()
 	Hud.photo(true, function()
@@ -15772,7 +15861,7 @@ local ON_ACT = {
 	claimQuest = "reward", claimDaily = "reward", claimDailyChest = "reward", claimAch = "fanfare", claimEvent = "fanfare",
 	claimMail = "reward", claimAllMail = "reward", claimGift = "reward", claimLogin = "reward", claimVipChest = "reward",
 	speedItem = "good", speedGems = "good", freeFinish = "good", heroXp = "good", starUp = "fanfare", talent = "good", equip = "build", recall = "march",
-	askHelp = "tab", joinAlliance = "fanfare", quiz = "tab", newsRead = "coin", parade = "fanfare", xmasGift = "fanfare", spaceLaunch = "fanfare", airdropOpen = "coin", extinguish = "good", cipherSolve = "fanfare", convoySend = "march", convoyClaim = "coin", histGift = "fanfare", villageScout = "march", villageTribute = "coin", rangeFire = "tab", morseSend = "fanfare", mascotAdopt = "fanfare", mascotFeed = "build", mascotSet = "tab", mascotPlay = "coin", opStart = "march", opClaim = "fanfare", relicUp = "build", bossClaim = "coin", bossGlobal = "fanfare", wheel = "coin", passClaim = "coin", promote = "good", decorBuy = "fanfare", merchantBuy = "coin", merchantRefresh = "tab", arenaBuy = "coin", nationSet = "fanfare", skinBuy = "fanfare", skinWear = "tab", gearUp = "build", honorBuy = "coin", arenaRefresh = "tab", arenaClaim = "fanfare", decorPlace = "build", passBuyLevel = "good", claimCard = "coin",
+	askHelp = "tab", joinAlliance = "fanfare", quiz = "tab", newsRead = "coin", parade = "fanfare", xmasGift = "fanfare", spaceLaunch = "fanfare", airdropOpen = "coin", extinguish = "good", cipherSolve = "fanfare", convoySend = "march", convoyClaim = "coin", histGift = "fanfare", villageScout = "march", villageTribute = "coin", rangeFire = "tab", morseSend = "fanfare", mascotAdopt = "fanfare", mascotFeed = "build", mascotSet = "tab", mascotPlay = "coin", opStart = "march", opClaim = "fanfare", salute = "fanfare", relicUp = "build", bossClaim = "coin", bossGlobal = "fanfare", wheel = "coin", passClaim = "coin", promote = "good", decorBuy = "fanfare", merchantBuy = "coin", merchantRefresh = "tab", arenaBuy = "coin", nationSet = "fanfare", skinBuy = "fanfare", skinWear = "tab", gearUp = "build", honorBuy = "coin", arenaRefresh = "tab", arenaClaim = "fanfare", decorPlace = "build", passBuyLevel = "good", claimCard = "coin",
 }
 
 local folder = Instance.new("SoundGroup")
@@ -17696,7 +17785,7 @@ function H.photo(on: boolean, onSpin: (() -> ())?, onExit: (() -> ())?)
 end
 -- visita à base de outro jogador: some o HUD e aparece só a faixa com o nome e o botão de voltar
 local visitGui: ScreenGui? = nil
-function H.visit(title: string?, onBack: (() -> ())?)
+function H.visit(title: string?, onBack: (() -> ())?, salute: { text: string, why: string?, onClick: () -> () }?)
 	if screen then
 		screen.Enabled = title == nil
 	end
@@ -17715,6 +17804,13 @@ function H.visit(title: string?, onBack: (() -> ())?)
 	K.pad(bar, 6, 10)
 	K.list(bar, 10, true)
 	K.label(bar, "👁  Visitando a base de <b>" .. title .. "</b>", 17, { Size = UDim2.fromOffset(0, 40), AutomaticSize = Enum.AutomaticSize.X, TextWrapped = false, TextYAlignment = Enum.TextYAlignment.Center })
+	if salute then
+		local sb = K.button(bar, salute.text, "blue", salute.onClick)
+		K.tag("btn:salute", sb)
+		if salute.why then
+			K.disable(sb, salute.why)
+		end
+	end
 	K.tag("btn:visitBack", K.button(bar, "🏰 Voltar à minha base", "gold", function()
 		if onBack then
 			onBack()
@@ -22935,6 +23031,9 @@ function P.profilePanel(c, s)
 	pill("⚔ Poder " .. U.fmt(G.power(s)), Color3.fromHex("#20261a"), K.C.gold)
 	pill("👑 VIP " .. G.vipLevel(s), K.C.gold, K.C.ink)
 	pill("🏛 QG Nv " .. G.castle(s), Color3.fromHex("#20261a"), K.C.paper)
+	if (s.stats.salutes or 0) > 0 then
+		pill("🫡 " .. U.fmt(s.stats.salutes) .. " continências", Color3.fromHex("#24303a"), K.C.paper)
+	end
 	if best then
 		local d = Data.heroById(best.id)
 		K.label(info, "Comandante principal: <b>" .. d.name .. "</b> · Nv " .. (best.lvl or 1) .. " " .. string.rep("★", best.stars or 0), 14, { TextColor3 = K.C.khaki })

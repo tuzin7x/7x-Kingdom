@@ -1601,6 +1601,17 @@ do
 	local bad = G.visitState({ name = "x", uid = 1, base = { b = { hq = 999, farm1 = "a" }, nat = "zz", masc = "dragao", decor = { ["1"] = "nada" } } })
 	ok(G.lvl(bad, "hq") == 25 and G.lvl(bad, "farm1") == 0 and not bad.nation and bad.masc.active == "" and bad.decor.spots["1"] == nil, "dados estranhos são ignorados")
 	ok(G.lvl(G.visitState({ name = "y", uid = 2 }), "hq") == 0, "sem resumo, base vazia")
+	-- continência
+	local g0 = me.res.gold
+	ok(G.act(me, "salute", { uid = 1234567 }) ~= nil, "só bases do seu mapa")
+	me._out = nil
+	local e3, r3 = G.act(me, "salute", { uid = pl.uid })
+	ok(e3 == nil and r3.rew.gold > 0 and me.res.gold > g0, "continência dá ouro")
+	ok(me._out and me._out[1].kind == "salute" and me._out[1].to == pl.uid, "aviso vai para o dono")
+	ok(G.act(me, "salute", { uid = pl.uid }) ~= nil and G.saluteLeft(me) == Data.SALUTE_DAY - 1, "uma por jogador por dia")
+	st._ev = {}
+	G.applyInbox(st, me._out[1])
+	ok(st.stats.salutes == 1 and st._ev[1] and string.find(st._ev[1].msg, "Visitante") ~= nil, "dono recebe a continência")
 end
 -- Telégrafo Morse
 do

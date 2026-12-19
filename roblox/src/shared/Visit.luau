@@ -58,4 +58,64 @@ return function(G: any)
 		fs.visit = true
 		return fs
 	end
+
+	-- ---------- continência ----------
+	local A = G.actions
+	local emit = G.emit
+	local function saluteDay(s)
+		s.salute = s.salute or { day = 0, to = {} }
+		if s.salute.day ~= G.dayNum() then
+			s.salute.day = G.dayNum()
+			s.salute.to = {}
+		end
+	end
+	function G.saluteLeft(s): number
+		saluteDay(s)
+		local n = 0
+		for _ in s.salute.to do
+			n += 1
+		end
+		return math.max(0, Data.SALUTE_DAY - n)
+	end
+	function G.saluted(s, uid: number): boolean
+		saluteDay(s)
+		return s.salute.to[tostring(uid)] == true
+	end
+	A.salute = function(s, a)
+		local uid = a and a.uid
+		if type(uid) ~= "number" or uid == s.uid then
+			return "Comandante inválido"
+		end
+		local target = nil
+		for _, o in s.world.objs do
+			if o.k == "pl" and o.uid == uid then
+				target = o
+			end
+		end
+		if not target then
+			return "Essa base não está no seu mapa"
+		end
+		if G.saluted(s, uid) then
+			return "Você já prestou continência a " .. target.name .. " hoje"
+		end
+		if G.saluteLeft(s) <= 0 then
+			return "Já foram " .. Data.SALUTE_DAY .. " continências hoje"
+		end
+		s.salute.to[tostring(uid)] = true
+		local rew = { gold = Data.SALUTE_GOLD * math.max(1, G.castle(s)) }
+		G.give(s, rew)
+		s._out = s._out or {}
+		table.insert(s._out, { kind = "salute", to = uid, from = s.uid, fromName = s.name, at = G.now() })
+		emit(s, "🫡 Continência a " .. target.name .. "!", "good")
+		return nil, { rew = rew }
+	end
+	local baseInbox = G.applyInbox
+	G.applyInbox = function(s, ev)
+		if type(ev) == "table" and ev.kind == "salute" then
+			s.stats.salutes = (s.stats.salutes or 0) + 1
+			emit(s, "🫡 " .. tostring(ev.fromName or "Um comandante") .. " visitou sua base e prestou continência!", "good")
+			return
+		end
+		return baseInbox(s, ev)
+	end
 end

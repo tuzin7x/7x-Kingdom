@@ -426,7 +426,31 @@ Panels.hooks.visit = function(o)
 	end
 	City.update(fs)
 	Cam.focus(Vector3.new(84, 0, 84))
-	Hud.visit(o.name .. " · QG " .. tostring(o.lvl or G.castle(fs)), endVisit)
+	local title = o.name .. " · QG " .. tostring(o.lvl or G.castle(fs))
+	local function banner()
+		local s = Net.s
+		local why = nil
+		if s and G.saluted(s, o.uid) then
+			why = "🫡 Continência prestada"
+		elseif s and G.saluteLeft(s) <= 0 then
+			why = "🫡 Limite de hoje"
+		end
+		Hud.visit(title, endVisit, {
+			text = "🫡 Prestar continência",
+			why = why,
+			onClick = function()
+				local ok = Net.act("salute", { uid = o.uid })
+				if ok and visiting == o then
+					banner()
+					local p = Pets.pos()
+					if p then
+						Pets.cheer("🫡")
+					end
+				end
+			end,
+		})
+	end
+	banner()
 end
 Panels.hooks.photo = function()
 	Hud.photo(true, function()
