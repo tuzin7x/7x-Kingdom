@@ -909,6 +909,12 @@ end
 local baseTier = Art.tier
 World.baseTier = baseTier
 local function cityModel(m, p, lvl: number, col: string, mine: boolean): number
+	-- modelo do Blender da faixa do QG (telhados na cor do dono); senão o castelo por código
+	local tier = baseTier(lvl)
+	local size = WT * (2.2 + math.min(lvl, 25) / 25 * 1.2)
+	if blender(m, "mapa_base_" .. tier, p, tier == 4 and size + 6 or size + 2, 0, "telhado", col) then
+		return size
+	end
 	return Art.castle(m, p, lvl, col, mine)
 end
 
@@ -1275,6 +1281,10 @@ end
 -- modelos do Blender chegaram depois do mapa montado: remonta o terreno (vilarejos) e os objetos
 function World.reloadModels(s)
 	builtSeed = nil
+	if homeView then
+		destroyView(homeView)
+		homeView = nil
+	end
 	for id, v in views do
 		destroyView(v)
 		views[id] = nil
