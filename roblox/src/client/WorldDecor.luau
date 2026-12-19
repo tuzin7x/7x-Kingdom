@@ -337,6 +337,36 @@ return function(m: Instance, c: Ctx)
 		end
 	end
 
+	-- ---------- pedras e arbustos: quebram o gramado liso das planícies (1 a 2 peças cada) ----------
+	local rocks, bushes = 0, 0
+	local ROCK = { "#8a877c", "#7d7a70", "#969284" }
+	for _ = 1, 600 do
+		if rocks >= 40 and bushes >= 70 then
+			break
+		end
+		local x, y = 2 + math.floor(rnd() * (N - 4)), 2 + math.floor(rnd() * (N - 4))
+		local t = tileT(x, y)
+		if (t == 0 or t == 1) and free(x, y) and not nearVillage(x, y, 2) and not nearFort(x, y, 3) then
+			local px, pz = at(x, y, 0.2 + rnd() * 0.6, 0.2 + rnd() * 0.6)
+			if t == 0 and rocks < 40 then
+				-- pedra grande meio enterrada com uma menor ao lado
+				rocks += 1
+				local sz = 1.6 + rnd() * 1.6
+				local col = ROCK[rocks % #ROCK + 1]
+				B.part(m, Vector3.new(sz * 1.4, sz, sz * 1.1), CFrame.new(px, sz * 0.3, pz) * CFrame.Angles(rnd() * 0.4, rnd() * 3, rnd() * 0.4), col, M.Rock)
+				if rocks % 2 == 0 then
+					B.part(m, Vector3.new(sz * 0.7, sz * 0.5, sz * 0.6), CFrame.new(px + sz, sz * 0.15, pz + sz * 0.4) * CFrame.Angles(rnd() * 0.5, rnd() * 3, 0.2), col, M.Rock).CastShadow = false
+				end
+			elseif bushes < 70 then
+				-- arbusto baixo (moita) no capim
+				bushes += 1
+				local d = 1.4 + rnd() * 1.2
+				local bush = B.ball(m, d, px, d * 0.3, pz, LEAF[(bushes * 3) % #LEAF + 1], M.Grass)
+				bush.CastShadow = false
+			end
+		end
+	end
+
 	-- ---------- arame farpado (estacas e fios) diante de cada Forte ----------
 	for _, f in c.forts do
 		local side = f.out:Cross(Vector3.yAxis)
@@ -393,5 +423,5 @@ return function(m: Instance, c: Ctx)
 	-- faróis nas pontas da costa mais perto da Capital
 	lighthouse(m, x0 + 34, z1 - 34)
 	lighthouse(m, x1 - 34, z0 + 34)
-	return { trees = trees, fields = fields, farms = farms, wrecks = wrecks, ruins = ruins }
+	return { trees = trees, fields = fields, farms = farms, wrecks = wrecks, ruins = ruins, rocks = rocks, bushes = bushes }
 end

@@ -13,6 +13,8 @@ import glob as _glob
 for _f in sorted(_glob.glob(os.path.join(src, 'client', 'Locale', '*.luau'))):
     _n = os.path.basename(_f)[:-5]
     mods['Client/Locale/' + _n] = 'client/Locale/' + _n + '.luau'
+# modelos caprichados do mapa-múndi
+mods['Client/WorldArt'] = 'client/WorldArt.luau'
 out = [open(os.path.join(here, 'mock.luau')).read()]
 out.append('''
 local RS = game:GetService("ReplicatedStorage")
