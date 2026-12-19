@@ -14334,6 +14334,7 @@ game:BindToClose(function()
 	task.wait(if RunService:IsStudio() then 1 else 5)
 end)
 
+local ownerCache: { [number]: boolean } = {}
 -- dono do jogo: no Studio, o criador (conta) ou o dono do grupo (cargo 255)
 local function isOwner(player: Player): boolean
 	if RunService:IsStudio() then
@@ -14342,11 +14343,17 @@ local function isOwner(player: Player): boolean
 	if game.CreatorType == Enum.CreatorType.User then
 		return player.UserId == game.CreatorId
 	end
-	local ok, rank = pcall(function()
+	if ownerCache[player.UserId] ~= nil then
+		return ownerCache[player.UserId]
+	end
+	local ok, yes = pcall(function()
 		local info = game:GetService("GroupService"):GetGroupInfoAsync(game.CreatorId)
 		return info and info.Owner and info.Owner.Id == player.UserId
 	end)
-	return ok and rank == true
+	if ok then
+		ownerCache[player.UserId] = yes == true
+	end
+	return ok and yes == true
 end
 
 -- ---------- Ações do cliente ----------
