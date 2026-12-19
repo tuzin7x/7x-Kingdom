@@ -2214,6 +2214,7 @@ function G.card(s)
 		ar = G.arenaCard(s),
 		bs = (s.boss and s.boss.day == G.dayNum() and s.boss.dmg > 0) and { d = s.boss.day, v = s.boss.dmg } or false,
 		base = G.baseLayout(s),
+		nat = s.nation or false,
 	}
 end
 -- coloca no seu mapa as bases de outros jogadores (lista de cartões)
@@ -2245,7 +2246,7 @@ function G.setRivals(s, cards)
 			table.insert(s.world.objs, {
 				id = id, k = "pl", uid = c.uid, name = c.name, lvl = c.hq, power = c.power, tag = c.tag or "",
 				troops = c.troops or {}, hero = c.hero or nil, mods = c.mods or {}, stash = c.stash or {},
-				shield = c.shield or 0, x = p.x, y = p.y, base = c.base or nil,
+				shield = c.shield or 0, x = p.x, y = p.y, base = c.base or nil, nat = c.nat or false,
 			})
 		end
 	end

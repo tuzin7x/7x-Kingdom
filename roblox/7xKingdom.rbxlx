@@ -5922,6 +5922,7 @@ function G.card(s)
 		ar = G.arenaCard(s),
 		bs = (s.boss and s.boss.day == G.dayNum() and s.boss.dmg > 0) and { d = s.boss.day, v = s.boss.dmg } or false,
 		base = G.baseLayout(s),
+		nat = s.nation or false,
 	}
 end
 -- coloca no seu mapa as bases de outros jogadores (lista de cartões)
@@ -5953,7 +5954,7 @@ function G.setRivals(s, cards)
 			table.insert(s.world.objs, {
 				id = id, k = "pl", uid = c.uid, name = c.name, lvl = c.hq, power = c.power, tag = c.tag or "",
 				troops = c.troops or {}, hero = c.hero or nil, mods = c.mods or {}, stash = c.stash or {},
-				shield = c.shield or 0, x = p.x, y = p.y, base = c.base or nil,
+				shield = c.shield or 0, x = p.x, y = p.y, base = c.base or nil, nat = c.nat or false,
 			})
 		end
 	end
@@ -47738,18 +47739,39 @@ local function cityModel(m, p, lvl: number, col: string, mine: boolean): number
 	return Art.castle(m, p, lvl, col, mine)
 end
 
+-- mastro com a bandeira oficial da nação do jogador, ao lado do castelo
+local function nationPole(m, p: Vector3, size: number, nid: any)
+	if type(nid) ~= "string" or not Data.NATION_BY_ID[nid] then
+		return
+	end
+	local h = math.clamp(size * 1.1, 14, 26)
+	local fx, fz = p.X + size * 0.55, p.Z + size * 0.3
+	B.cyl(m, 0.45, h, fx, 0, fz, "#d8d8d8", M.Metal)
+	B.ball(m, 0.9, fx, h + 0.2, fz, "#e9b949", M.Foil)
+	-- o pano abre para +X, de frente para a câmera do mapa (que olha para -Z): a face de trás é a da frente
+	local fw = 8
+	local fh = fw / Flag.ratio(nid)
+	local top = h - 0.4
+	local f = B.part(m, Vector3.new(fw, fh, 0.16), CFrame.new(fx + 0.3 + fw / 2, top - fh / 2, fz), Flag.main(nid), M.Fabric)
+	f.CastShadow = false
+	Flag.cloth(f, nid, 0, 1, true)
+	Anim.sway(f, CFrame.new(fx, top, fz), 0.2, 2, (p.X + p.Z) % 6)
+end
+
 KIND.pl = function(m, p, o)
 	-- base de outro jogador: cresce com o QG
 	local lvl = o.lvl or 1
 	local col = (o.tag ~= "" and o.tag == ((World.state and World.state.alliance) or "")) and "#4f86c6" or "#8a3a2a"
 	local size = cityModel(m, p, lvl, col, false)
+	nationPole(m, p, size, o.nat)
 	if (o.shield or 0) > G.now() then
 		Art.shield(m, p, size)
 	end
 end
 -- sua base no mapa: miniatura que cresce com o seu QG
-local function homeModel(m, p, lvl: number, shielded: boolean)
+local function homeModel(m, p, lvl: number, shielded: boolean, nid: any)
 	local size = cityModel(m, p, lvl, "#3f7fd8", true)
+	nationPole(m, p, size, nid)
 	if shielded then
 		Art.shield(m, p, size)
 	end
@@ -47838,7 +47860,7 @@ local function objKey(o): string
 		return "boss|" .. tostring(o.day)
 	end
 	if o.k == "pl" then
-		return "pl|" .. o.lvl .. "|" .. tostring((o.shield or 0) > G.now()) .. "|" .. tostring(o.tag)
+		return "pl|" .. o.lvl .. "|" .. tostring((o.shield or 0) > G.now()) .. "|" .. tostring(o.tag) .. "|" .. tostring(o.nat)
 	end
 	return o.k .. "|" .. tostring(o.lvl) .. "|" .. tostring(o.res) .. (G.airOn(o) > 0 and "|b" or "")
 end
@@ -48009,7 +48031,7 @@ function World.update(s)
 	end
 	-- base transferida: remonta no lugar novo
 	local shielded = (s.shieldUntil or 0) > G.now()
-	local homeKey = "home:" .. s.world.home.x .. ":" .. s.world.home.y .. ":" .. G.castle(s) .. ":" .. tostring(shielded)
+	local homeKey = "home:" .. s.world.home.x .. ":" .. s.world.home.y .. ":" .. G.castle(s) .. ":" .. tostring(shielded) .. ":" .. tostring(s.nation)
 	if homeView and homeView.key ~= homeKey then
 		homeView.model:Destroy()
 		homeView = nil
@@ -48023,7 +48045,7 @@ function World.update(s)
 		hit.Transparency = 1
 		local keepLift = B.lift
 		B.setLift(keepLift + tileLift(s.world.home.x, s.world.home.y))
-		homeModel(m, p, G.castle(s), shielded)
+		homeModel(m, p, G.castle(s), shielded, s.nation)
 		B.setLift(keepLift)
 		m.Parent = objFolder
 		local b, l = label(hit, "🏰 " .. s.name .. " (você)", "#e9b949", 16, 170)
