@@ -682,7 +682,7 @@ local function capitalFame(m, p, size: number)
 	end
 	local na = warLeader()
 	if na then
-		local fx = p.X + 20
+		local fx = p.X + 30
 		B.cyl(m, 3.4, 1, fx, 0, front, "#cfc8b4", M.Marble)
 		B.cyl(m, 0.6, 20, fx, 1, front, "#d8d8d8", M.Metal)
 		B.ball(m, 1, fx, 21.2, front, "#e9b949", M.Foil)
@@ -697,6 +697,115 @@ local function capitalFame(m, p, size: number)
 		b.MaxDistance = 260
 		l.TextSize = 12
 	end
+end
+-- Monumento da Vitória na praça da Capital: cresce com as etapas da semana (base em degraus,
+-- pedestal com placa, estátua de bronze com a bandeira, chama eterna e coroa de louros). A etapa em
+-- obra ganha andaime e guindaste
+local function monuStage(): number
+	local st = World.state
+	if not st then
+		return 0
+	end
+	local ok, k = pcall(function()
+		return G.monuStage(G.monuTotal(st))
+	end)
+	return ok and k or 0
+end
+local function capitalMonument(m, p, size: number)
+	local k = monuStage()
+	local x, z = p.X + 18, p.Z + size / 2 - 11
+	local bronze, marble = "#b07a3a", "#e6dfcc"
+	local top = 0
+	local anchor
+	if k >= 1 then
+		anchor = B.box(m, 12, 0.8, 10, x, 0, z, "#cfc8b4", M.Marble)
+		B.box(m, 10, 0.8, 8, x, 0.8, z, "#dcd5c2", M.Marble)
+		B.box(m, 8, 0.8, 6, x, 1.6, z, marble, M.Marble)
+		top = 2.4
+	else
+		-- terreno marcado: estacas e cordão
+		for _, c in { { -5, -4 }, { 5, -4 }, { -5, 4 }, { 5, 4 } } do
+			B.box(m, 0.3, 1.4, 0.3, x + c[1], 0, z + c[2], "#8a6a3a", M.Wood)
+		end
+		B.box(m, 10, 0.1, 0.1, x, 1.2, z - 4, "#e9b949", M.Fabric)
+		B.box(m, 10, 0.1, 0.1, x, 1.2, z + 4, "#e9b949", M.Fabric)
+		anchor = B.box(m, 2, 1.2, 0.2, x, 0.6, z + 4.6, "#c9b27a", M.Wood)
+	end
+	if k >= 2 then
+		B.box(m, 4.4, 6, 4.4, x, top, z, marble, M.Marble)
+		B.box(m, 5.2, 0.6, 5.2, x, top + 6, z, "#cfc8b4", M.Marble)
+		B.box(m, 5.2, 0.5, 5.2, x, top, z, "#cfc8b4", M.Marble)
+		B.box(m, 2.6, 1.6, 0.2, x, top + 2.4, z + 2.25, bronze, M.Metal)
+		top += 6.6
+	end
+	if k >= 3 then
+		statue(m, x, top, z, bronze, M.Metal)
+		-- mastro na mão erguida, com a bandeira tremulando
+		local px = x + 2
+		B.cyl(m, 0.25, 9, px, top + 3, z - 0.3, "#8a8f96", M.Metal)
+		local fl = B.part(m, Vector3.new(0.15, 1.8, 3.2), CFrame.new(px, top + 11, z + 1.4), "#b52a2a", M.Fabric)
+		fl.CastShadow = false
+		Anim.sway(fl, CFrame.new(px, top + 11, z - 0.3), 0.2, 2, 0.5)
+		top += 6.5
+	end
+	if k >= 4 then
+		-- chama eterna: dois braseiros na frente e a coroa de louros girando sobre a estátua
+		for _, sx in { -4.4, 4.4 } do
+			B.cyl(m, 1.2, 2.2, x + sx, 2.4, z + 3.4, "#55595f", M.Metal)
+			B.cyl(m, 1.8, 0.4, x + sx, 4.6, z + 3.4, "#3a3d40", M.Metal)
+			local base = CFrame.new(x + sx, 5.6, z + 3.4)
+			local f1 = B.part(m, Vector3.new(1.2, 1.2, 1.2), base, "#ff8a2a", M.Neon, Enum.PartType.Ball)
+			local f2 = B.part(m, Vector3.new(0.7, 0.7, 0.7), base * CFrame.new(0, 0.7, 0), "#ffe08a", M.Neon, Enum.PartType.Ball)
+			for i, f in { f1, f2 } do
+				f.CastShadow = false
+				Anim.add(f, function(t: number)
+					return base * CFrame.new(math.sin(t * 9 + i + sx) * 0.12, (i - 1) * 0.7 + math.abs(math.sin(t * 6 + sx)) * 0.35, 0)
+				end)
+			end
+			local l = Instance.new("PointLight")
+			l.Color = Color3.fromHex("#ffb050")
+			l.Range = 14
+			l.Brightness = 1.6
+			l.Parent = f1
+		end
+		local center = CFrame.new(x, top + 0.6, z)
+		for i = 0, 9 do
+			local a = i / 10 * math.pi * 2
+			local leaf = B.part(m, Vector3.new(0.5, 0.25, 1), center * CFrame.Angles(0, a, 0) * CFrame.new(2.2, 0, 0) * CFrame.Angles(0, 0, 0.5), "#e9b949", M.Foil)
+			leaf.CastShadow = false
+			local off = center:ToObjectSpace(leaf.CFrame)
+			Anim.add(leaf, function(t: number)
+				return center * CFrame.new(0, math.sin(t * 1.4) * 0.3, 0) * CFrame.Angles(0, t * 0.6, 0) * off
+			end)
+		end
+	elseif k < #Data.MONU_STAGES then
+		-- andaime e guindaste na etapa em obra
+		local h = ({ 3, 7, 8 })[k + 1] or 4
+		for _, c in { { -3.4, -3.4 }, { 3.4, -3.4 }, { -3.4, 3.4 }, { 3.4, 3.4 } } do
+			B.box(m, 0.25, top + h, 0.25, x + c[1], 0, z + c[2], "#c9a25a", M.Wood)
+		end
+		for j = 1, 2 do
+			local y = (top + h) * j / 2
+			B.box(m, 7, 0.2, 0.3, x, y, z - 3.4, "#c9a25a", M.Wood)
+			B.box(m, 7, 0.2, 0.3, x, y, z + 3.4, "#c9a25a", M.Wood)
+		end
+		local cx = x - 7
+		B.box(m, 0.6, top + h + 6, 0.6, cx, 0, z - 3, "#e0a020", M.Metal)
+		local pivot = CFrame.new(cx, top + h + 6, z - 3)
+		local arm = B.part(m, Vector3.new(9, 0.4, 0.4), pivot * CFrame.new(4, 0, 0), "#e0a020", M.Metal)
+		local hook = B.part(m, Vector3.new(0.9, 0.9, 0.9), pivot * CFrame.new(7.6, -3, 0), "#9a9284", M.Concrete)
+		for _, part in { arm, hook } do
+			part.CastShadow = false
+			local off = pivot:ToObjectSpace(part.CFrame)
+			Anim.add(part, function(t: number)
+				return pivot * CFrame.Angles(0, math.sin(t * 0.5) * 0.6, 0) * off * CFrame.new(0, part == hook and math.sin(t * 0.9) * 0.6 or 0, 0)
+			end)
+		end
+	end
+	local sg = Data.MONU_STAGES[k]
+	local b, l = label(anchor, "🗽 Monumento da Vitória · " .. (sg and ("etapa " .. k .. "/" .. #Data.MONU_STAGES) or "em obra"), "#ffe08a", top + 10, 200)
+	b.MaxDistance = 220
+	l.TextSize = 12
 end
 KIND.fort = function(m, p, o)
 	local size = o.capital and WT * 7 or WT * 4.4
@@ -727,6 +836,7 @@ KIND.fort = function(m, p, o)
 		end
 		capitalRegalia(m, p, size)
 		capitalFame(m, p, size)
+		capitalMonument(m, p, size)
 	else
 		-- torre de menagem
 		B.box(m, 11, 7, 11, p.X, 0, p.Z, "#8a8274", M.Concrete)
@@ -930,7 +1040,7 @@ local function objKey(o): string
 				extra ..= "|" .. tostring(e.uid) .. e.name
 			end
 			local na = warLeader()
-			extra ..= "|n" .. (na and na.id or "")
+			extra ..= "|n" .. (na and na.id or "") .. "|mo" .. monuStage()
 		end
 		return "fort|" .. tostring(o.owner) .. "|" .. o.lvl .. (mar and ("|m" .. tostring(mar.uid) .. tostring(mar.tag)) or "") .. extra
 	end

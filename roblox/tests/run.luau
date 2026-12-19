@@ -2783,6 +2783,65 @@ do
 	ok(jsonSafe(G.saveCopy(fs), "s"), "estado da forja grava no DataStore")
 end
 
+-- Monumento da Vitória
+do
+	local ms = G.newState("Pedreira", 7701)
+	G.tick(ms)
+	ms.res.food = 1e7
+	ms.res.gold = 1e7
+	ok(act(ms, "monuGive", { r = "food" }) ~= nil, "monumento trancado antes do QG")
+	ms.b.hq.lvl = Data.MONU_HQ
+	ok(act(ms, "monuGive", { r = "nada" }) ~= nil, "recurso inválido recusa")
+	local food0, gems0 = ms.res.food, ms.gems
+	local e = act(ms, "monuGive", { r = "food" })
+	ok(e == nil and ms.res.food == food0 - G.monuGift(ms, "food") and ms.gems == gems0 + Data.MONU_GIFT_REW.gems, "doação cobra o recurso e agradece (" .. tostring(e) .. ")")
+	ok(G.monuGift(ms, "food") == Data.MONU_GIFT[1].perHq * Data.MONU_HQ, "doação cresce com o QG")
+	for _ = 2, Data.MONU_DAY do
+		act(ms, "monuGive", { r = "gold" })
+	end
+	local d = G.monuState(ms)
+	ok(d.today == Data.MONU_DAY and d.n == Data.MONU_DAY and act(ms, "monuGive", { r = "food" }) ~= nil, "limite de doações por dia")
+	local n, wk = G.monuTake(ms)
+	ok(n == Data.MONU_DAY and wk == G.weekNum() and d.pend == 0 and G.monuTake(ms) == 0, "o servidor recolhe os blocos pendentes")
+	-- etapas
+	ok(G.monuStage(0) == 0 and G.monuStage(Data.MONU_STAGES[1].n) == 1 and G.monuStage(Data.MONU_STAGES[4].n + 5) == 4, "etapas pelo total de blocos")
+	ok(act(ms, "monuClaim", { i = 1 }) ~= nil, "etapa não alcançada recusa")
+	G.setMonument(ms, { week = G.weekNum(), n = 0 })
+	G.setMonument(ms, { week = G.weekNum(), n = Data.MONU_STAGES[2].n })
+	ok(G.monuTotal(ms) == Data.MONU_STAGES[2].n, "total global vem do servidor")
+	local fx = false
+	for _, ev in ms._ev or {} do
+		if ev.fx and ev.fx.t == "monu" and ev.fx.stage == 2 then
+			fx = true
+		end
+	end
+	ok(fx, "avisa quando o monumento sobe de etapa")
+	ok(act(ms, "monuClaim", { i = 1 }) == nil and act(ms, "monuClaim", { i = 2 }) == nil, "abre os baús das etapas alcançadas")
+	ok(act(ms, "monuClaim", { i = 1 }) ~= nil and act(ms, "monuClaim", { i = 3 }) ~= nil and act(ms, "monuClaim", { i = 9 }) ~= nil, "baú repetido, longe ou inexistente recusa")
+	ok(d.got["1"] and d.got["2"], "baús guardados por chave de texto")
+	-- quem não doou o mínimo não recebe
+	local ls = G.newState("Ausente", 7702)
+	G.tick(ls)
+	ls.b.hq.lvl = Data.MONU_HQ
+	G.setMonument(ls, { week = G.weekNum(), n = 99999 })
+	ok(act(ls, "monuClaim", { i = 1 }) ~= nil, "sem o mínimo de doações não recebe")
+	-- dia e semana viram
+	adv(86400)
+	ok(G.monuState(ms).today == 0 and G.monuState(ms).n == Data.MONU_DAY, "dia novo libera doações e mantém a semana")
+	adv(7 * 86400)
+	d = G.monuState(ms)
+	ok(d.n == 0 and next(d.got) == nil and G.monuTotal(ms) == 0, "semana nova recomeça o monumento")
+	ok(G.saveCopy(ms)._monu == nil, "total global não vai para o save")
+	local hub
+	for _, h in G.activities(ms) do
+		if h.id == "monu" then
+			hub = h
+		end
+	end
+	ok(hub and hub.open and hub.ready, "Monumento na Central de Atividades")
+	ok(jsonSafe(G.saveCopy(ms), "s"), "estado do monumento grava no DataStore")
+end
+
 -- Telégrafo Morse
 do
 	local realNow = G.now
@@ -2821,7 +2880,7 @@ do
 end
 -- avisos de recursos novos por nível do QG
 do
-	local hqs = { range = Data.RANGE_HQ, morse = Data.MORSE_HQ, airdrop = Data.AIRDROP_HQ, boss = Data.BOSS_HQ, villages = Data.VIL_HQ, parade = Data.PARADE_HQ, convoy = Data.CONVOY_HQ, chron = Data.CHRON_HQ, bonds = Data.BOND_HQ, air = Data.AIR_HQ, alliance = Data.ASSIST_HQ, reinf = Data.REINF_HQ, flags = Data.FLAG_HQ, treasure = Data.DIG_HQ, nwar = Data.NW_HQ, forge = Data.FORGE_HQ }
+	local hqs = { range = Data.RANGE_HQ, morse = Data.MORSE_HQ, airdrop = Data.AIRDROP_HQ, boss = Data.BOSS_HQ, villages = Data.VIL_HQ, parade = Data.PARADE_HQ, convoy = Data.CONVOY_HQ, chron = Data.CHRON_HQ, bonds = Data.BOND_HQ, air = Data.AIR_HQ, alliance = Data.ASSIST_HQ, reinf = Data.REINF_HQ, flags = Data.FLAG_HQ, treasure = Data.DIG_HQ, nwar = Data.NW_HQ, forge = Data.FORGE_HQ, monu = Data.MONU_HQ }
 	local good = true
 	for _, u in Data.UNLOCKS do
 		local want = hqs[u.tab or u.go]

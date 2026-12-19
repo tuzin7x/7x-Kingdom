@@ -947,6 +947,7 @@ D.ACHIEVEMENTS = {
 	{ id = "digs", name = "Caçador de Tesouros", text = "Esconderijos abertos pelos sapadores: %s", stat = "digs", tiers = { 1, 10, 40, 150 }, gems = { 20, 60, 150, 400 } },
 	{ id = "nwar", name = "Patriota", text = "Pontos de guerra somados para a sua nação: %s", stat = "nwPts", tiers = { 1000, 10000, 50000, 200000 }, gems = { 20, 60, 150, 400 } },
 	{ id = "forged", name = "Mestre Ferreiro", text = "Peças forjadas na Forja de Campanha: %s", stat = "forged", tiers = { 1, 5, 20, 60 }, gems = { 20, 60, 150, 400 } },
+	{ id = "monu", name = "Pedra Fundamental", text = "Blocos doados ao Monumento da Vitória: %s", stat = "monu", tiers = { 1, 10, 50, 150 }, gems = { 20, 60, 150, 400 } },
 	{ id = "radar", name = "Sentinela", text = "Ataques de outros comandantes vistos pelo radar: %s", stat = "radar", tiers = { 1, 10, 40, 120 }, gems = { 20, 50, 120, 300 } },
 	{ id = "codes", name = "Mensageiro", text = "Códigos de Resgate usados: %s", stat = "codes", tiers = { 1, 3, 6, 10 }, gems = { 10, 30, 60, 120 } },
 	{ id = "morse", name = "Telegrafista", text = "Mensagens transmitidas em Morse: %s", stat = "morse", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
@@ -1765,5 +1766,20 @@ D.FORGE_SALVAGE = 10 -- Sucata por peça desmontada
 D.FORGE_COST = { scrap = 40, steel = 15000, gold = 2500 } -- forjar uma peça escolhida
 D.FORGE_KILL_CHANCE = 0.3 -- chance de Sucata ao derrotar um inimigo no mapa
 D.FORGE_KILL = { 1, 3 } -- quanto cai quando cai
+
+-- Monumento da Vitória: meta da semana somada por todos os jogadores de todos os servidores. Cada
+-- doação de recursos assenta um bloco; a cada etapa o monumento cresce na Capital e quem ajudou
+-- (o mínimo de doações na semana) recebe o baú da etapa
+D.MONU_HQ = 6
+D.MONU_DAY = 5 -- doações por dia
+D.MONU_MIN = 3 -- doações na semana para receber os baús das etapas
+D.MONU_GIFT = { { id = "food", perHq = 4000 }, { id = "steel", perHq = 4000 }, { id = "oil", perHq = 800 }, { id = "gold", perHq = 500 } }
+D.MONU_GIFT_REW = { gems = 10 } -- agradecimento por doação
+D.MONU_STAGES = {
+	{ n = 300, name = "Alicerce", ic = "🧱", rew = { food = 30000, steel = 20000 } },
+	{ n = 1200, name = "Pedestal", ic = "🏛️", rew = { gold = 20000, items = { sp60 = 2 } } },
+	{ n = 3000, name = "Estátua de Bronze", ic = "🪖", rew = { gems = 200, items = { token = 1 } } },
+	{ n = 6000, name = "Chama Eterna", ic = "🔥", rew = { gems = 400, items = { sp480 = 1, token = 2 } } },
+}
 
 return D

@@ -365,6 +365,27 @@ ok(NW.view().t.us == 999 and NW.view().t.br == store[wk].br, "relê o que os out
 NW.apply(c.s)
 ok(c.s._nwar and c.s._nwar.week == G.weekNum() and c.s._nwar.prev ~= nil, "jogador recebe o placar e a semana anterior")
 
+-- Monumento da Vitória: doações de todos os servidores somam no total da semana
+local MO = require(scripts["Server/Monument"])
+for _, se in { a, b } do
+	se.s.b.hq.lvl = math.max(se.s.b.hq.lvl, Data.MONU_HQ)
+	se.s.res.food = math.max(se.s.res.food, 1e7)
+end
+ok(G.act(a.s, "monuGive", { r = "food" }) == nil and G.act(a.s, "monuGive", { r = "food" }) == nil and G.act(b.s, "monuGive", { r = "food" }) == nil, "jogadores doam")
+MO.collect(a.s)
+MO.collect(b.s)
+ok(MO.view().n == 3 and a.s._monu and a.s._monu.n >= 2, "total soma as doações do servidor")
+MO.flush()
+local mk = "m" .. G.weekNum()
+ok(store[mk] == 3, "total gravado no registro global")
+MO.collect(a.s)
+MO.flush()
+ok(store[mk] == 3 and MO.view().n == 3, "nada em dobro quando não há doação nova")
+store[mk] = 500
+MO.refresh()
+MO.apply(c.s)
+ok(MO.view().n == 500 and c.s._monu.n == 500 and G.monuStage(c.s._monu.n) == 1, "relê o que os outros servidores somaram")
+
 print(oks .. " ok, " .. fails .. " falhas (servidor)")
 if fails > 0 then
 	error("falhas no teste do servidor")

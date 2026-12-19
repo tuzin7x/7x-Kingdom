@@ -802,6 +802,26 @@ local screens = {
 	{ "forja_bigorna", function()
 		require(scripts["Client/UI/Forge"]).anvil(Hud.root, "armor", "feet")
 	end },
+	{ "monumento", function()
+		s.b.hq.lvl = math.max(s.b.hq.lvl, Data.MONU_HQ)
+		s.res.food, s.res.steel = math.max(s.res.food, 100000), math.max(s.res.steel, 100000)
+		local d = G.monuState(s)
+		d.n, d.today, d.got = 4, 2, { ["1"] = true }
+		s._monu = { week = G.weekNum(), n = 1870 }
+		push()
+		require(scripts["Client/UI/Monument"]).open()
+	end },
+	{ "monumento_completo", function()
+		s.b.hq.lvl = math.max(s.b.hq.lvl, Data.MONU_HQ)
+		local d = G.monuState(s)
+		d.n, d.today = 6, 5
+		s._monu = { week = G.weekNum(), n = 6420 }
+		push()
+		require(scripts["Client/UI/Monument"]).open()
+	end },
+	{ "monumento_etapa", function()
+		require(scripts["Client/UI/Monument"]).unveil(Hud.root, 3)
+	end },
 	{ "natal", function()
 		Panels.open("xmas", "Trégua de Natal", Panels.xmasPanel)
 	end },

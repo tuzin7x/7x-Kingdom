@@ -437,6 +437,24 @@ do
 	dump("capital_marechal")
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(cp + Vector3.new(0, 30, 72), cp + Vector3.new(0, 6, 22))
 	dump("capital_podio")
+	-- Monumento da Vitória: em obra na etapa 2 e completo com a chama eterna
+	s._monu = { week = G.weekNum(), n = 1870 }
+	push()
+	frames(4)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(cp + Vector3.new(40, 22, 62), cp + Vector3.new(18, 8, 24))
+	dump("monumento_obra")
+	s._monu = { week = G.weekNum(), n = 6420 }
+	push()
+	frames(4)
+	local t0 = os.clock()
+	while os.clock() - t0 < 0.4 do
+	end
+	frames(2)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(cp + Vector3.new(36, 20, 58), cp + Vector3.new(18, 9, 24))
+	dump("monumento_completo")
+	s._monu = nil
+	push()
+	frames(2)
 	local L = game:GetService("Lighting")
 	local h, st = Sky.at(0.86)
 	local keep = { L.ClockTime, L.Ambient, L.OutdoorAmbient, L.Brightness }

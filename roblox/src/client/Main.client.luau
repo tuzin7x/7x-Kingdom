@@ -138,6 +138,7 @@ local FlagsUI = require(UI:WaitForChild("Flags"))
 local TreasureUI = require(UI:WaitForChild("Treasure"))
 local NationWarUI = require(UI:WaitForChild("NationWar"))
 local ForgeUI = require(UI:WaitForChild("Forge"))
+local MonumentUI = require(UI:WaitForChild("Monument"))
 
 -- ---------- tela de carregamento ----------
 
@@ -455,6 +456,10 @@ end
 Hud.handlers.forge = function()
 	ForgeUI.open()
 end
+-- Monumento da Vitória
+Hud.handlers.monu = function()
+	MonumentUI.open()
+end
 Panels.hooks.focusTile = function(x: number, y: number)
 	Panels.close()
 	if view ~= "world" then
@@ -722,6 +727,10 @@ Net.on(function(s, events)
 			if e.fx and e.fx.t == "title" then
 				Sfx.play("fanfare")
 				TitlesUI.ceremony(Hud.root, e.fx.id, e.fx.by)
+			end
+			if e.fx and e.fx.t == "monu" then
+				Sfx.play("fanfare")
+				MonumentUI.unveil(Hud.root, e.fx.stage)
 			end
 			if e.fx and e.fx.t == "forge" then
 				Sfx.play("build")
