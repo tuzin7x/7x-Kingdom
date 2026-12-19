@@ -12467,6 +12467,18 @@ local function harbor(root: Instance)
 	local lamp = B.ball(m, 1.1, fx, 12.1, fz, "#fff4c8", M.Neon)
 	B.lit(lamp)
 	B.cyl(m, 2, 0.5, fx, 12.8, fz, "#3a3a36", M.Metal)
+	-- facho do farol girando à noite
+	for k = 0, 1 do
+		local beam = B.part(m, Vector3.new(26, 1.4, 1.4), CFrame.new(fx, 12.1, fz), "#fff4c8", M.Neon)
+		beam.CanCollide = false
+		beam.CastShadow = false
+		B.nightOnly(beam, 0.72)
+		local c0 = Vector3.new(fx, 12.1, fz)
+		Anim.add(beam, function(now: number)
+			local a = now * 0.9 + k * math.pi
+			return CFrame.new(c0) * CFrame.Angles(0, a, 0) * CFrame.new(13.5, 0, 0)
+		end)
+	end
 	B.flag(m, h.X - 26, 0.3, h.Z + 16, 8, "#1f3a5a")
 	B.lamp(m, h.X + 2, h.Z + 5)
 	B.lamp(m, h.X + 30, h.Z - 5)
