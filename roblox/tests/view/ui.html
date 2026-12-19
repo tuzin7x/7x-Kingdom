@@ -138,6 +138,7 @@ function build(node, parentEl, parentLayout) {
   inner.className = 'in';
   if (auto !== 'None') { if (auto !== 'X') inner.style.height = 'auto'; if (auto !== 'Y') inner.style.width = 'max-content'; }
   el.appendChild(inner);
+  if (node.c === 'ScrollingFrame' && p.CanvasPosition && p.CanvasPosition[1]) inner.style.transform = `translateY(${-p.CanvasPosition[1]}px)`;
   let layout = null;
   if (list) {
     layout = 'list';

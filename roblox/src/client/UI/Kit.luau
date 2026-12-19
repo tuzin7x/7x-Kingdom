@@ -247,6 +247,74 @@ function K.rewardText(rew): string
 	return table.concat(parts, "  ·  ")
 end
 
+-- recompensa em quadradinhos (ícone grande + quantidade), para ofertas e baús
+local ITEM_ICON = { speed = "⏱️", xp = "📘", token = "📜", shield = "🛡️" }
+local function shortItem(it): string
+	if it.kind == "speed" then
+		local sec = it.sec
+		return sec >= 3600 and (math.floor(sec / 3600) .. " h") or (math.floor(sec / 60) .. " min")
+	elseif it.kind == "xp" then
+		return "+" .. U.fmt(it.amt) .. " XP"
+	elseif it.kind == "token" then
+		return "Convocação"
+	elseif it.kind == "shield" then
+		return "Escudo " .. (it.sec >= 3600 and (math.floor(it.sec / 3600) .. " h") or (math.floor(it.sec / 60) .. " min"))
+	elseif it.kind == "res" then
+		return U.fmt(it.amt)
+	end
+	return it.name
+end
+function K.rewardTiles(parent: Instance?, rew, size: number?)
+	local w = size or 64
+	local box = K.frame(parent, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
+	K.grid(box, w, w - 4, 6)
+	local n = 0
+	local function tile(icon: string, cap: string, count: string?)
+		n += 1
+		local t = K.new("Frame", { BackgroundColor3 = Color3.fromHex("#1f2418"), BackgroundTransparency = 0.15, LayoutOrder = n }, box)
+		K.corner(t, 8)
+		K.stroke(t, K.C.khaki, 1, 0.75)
+		K.new("TextLabel", { Size = UDim2.new(1, 0, 0.6, 0), BackgroundTransparency = 1, Text = icon, TextSize = math.floor(w * 0.4) }, t)
+		K.new("TextLabel", { Position = UDim2.fromScale(0, 0.58), Size = UDim2.new(1, -4, 0.4, 0), BackgroundTransparency = 1, Text = cap, Font = K.BOLD, TextSize = 11, TextColor3 = K.C.paper, TextWrapped = true }, t)
+		if count then
+			local c = K.new("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -2, 0, 2), Size = UDim2.fromOffset(0, 16), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = K.C.red, Text = count, Font = K.BOLD, TextSize = 11, TextColor3 = K.C.paper, ZIndex = 3 }, t)
+			K.corner(c, 6)
+			K.pad(c, 4, 0)
+		end
+	end
+	for _, res in { "gems", "food", "steel", "oil", "gold" } do
+		if rew[res] and rew[res] > 0 then
+			tile(Data.RES_ICON[res], U.fmt(rew[res]))
+		end
+	end
+	if rew.items then
+		local keys = {}
+		for k in rew.items do
+			table.insert(keys, k)
+		end
+		table.sort(keys, function(a, b)
+			return (Data.ITEMS[a].order or 0) < (Data.ITEMS[b].order or 0)
+		end)
+		for _, k in keys do
+			local it = Data.ITEMS[k]
+			local icon = it.kind == "res" and Data.RES_ICON[it.res] or ITEM_ICON[it.kind] or "📦"
+			local cnt = rew.items[k]
+			tile(icon, shortItem(it), cnt > 1 and ("×" .. cnt) or nil)
+		end
+	end
+	return box
+end
+-- quanto o pacote vale em Diamantes (itens pelo preço da loja, recursos pela troca dos itens de recurso)
+function K.gemValue(rew): number
+	local v = rew.gems or 0
+	v += (rew.food or 0) / 100 + (rew.steel or 0) / 100 + (rew.oil or 0) / 40 + (rew.gold or 0) / 12.5
+	for k, n in rew.items or {} do
+		local it = Data.ITEMS[k]
+		v += (it and it.price or 0) * n
+	end
+	return v
+end
+
 function K.card(parent: Instance?, color: Color3?)
 	local c = K.frame(parent, { BackgroundColor3 = color or K.C.olive2, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
 	K.corner(c, 10)
@@ -256,6 +324,16 @@ function K.card(parent: Instance?, color: Color3?)
 	return c
 end
 
+-- contorno dourado pulsando (chama atenção sem mudar a cor do botão)
+function K.glow(o: GuiObject)
+	local st = o:FindFirstChildOfClass("UIStroke") or K.new("UIStroke", { ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, o)
+	st.Color = Color3.fromHex("#ffd76a")
+	st.Thickness = 2.5
+	st.Transparency = 0.8
+	local t = TweenService:Create(st, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0 })
+	t:Play()
+	return t
+end
 function K.pulse(o: GuiObject)
 	local t = TweenService:Create(o, TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { BackgroundColor3 = K.C.gold })
 	t:Play()

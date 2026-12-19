@@ -34,27 +34,53 @@ local function testBanner(c, s)
 	end
 end
 
+-- valor do pacote comparado a comprar Diamantes avulsos (100 💎 por R$ 80)
+local GEMS_PER_ROBUX = 100 / 80
+local function valuePct(p): number?
+	if not p.give or p.robux <= 0 then
+		return nil
+	end
+	local v = K.gemValue(p.give) / (p.robux * GEMS_PER_ROBUX) * 100
+	if v < 150 then
+		return nil
+	end
+	return math.floor(v / 50 + 0.5) * 50
+end
+
 local function productCard(c, s, p, extra: string?)
-	local card = K.card(c)
-	K.label(card, "<b>" .. p.name .. "</b>", 17)
+	local card = K.card(c, Color3.fromHex("#3a3322"))
+	K.stroke(card, K.C.gold, 1.5, 0.35)
+	local head = K.frame(card, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 26) })
+	K.label(head, "<b>" .. p.name .. "</b>", 18, { Font = K.HEAD, TextColor3 = K.C.gold, Size = UDim2.new(1, -120, 1, 0), AutomaticSize = Enum.AutomaticSize.None, TextTruncate = Enum.TextTruncate.AtEnd, TextYAlignment = Enum.TextYAlignment.Center })
+	local val = valuePct(p)
+	if val then
+		local badge = K.new("TextLabel", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0), Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, Rotation = -4,
+			BackgroundColor3 = K.C.red, Text = val .. "% de valor", Font = K.BOLD, TextSize = 13, TextColor3 = K.C.paper }, head)
+		K.corner(badge, 6)
+		K.pad(badge, 8, 0)
+		K.stroke(badge, Color3.fromHex("#ffd76a"), 1.5, 0.2)
+	end
 	if p.give then
-		K.label(card, K.rewardText(p.give), 13, { TextColor3 = K.C.khaki })
+		K.rewardTiles(card, p.give, 62)
 	end
 	if extra then
 		K.label(card, extra, 13, { TextColor3 = K.C.gold })
 	end
-	K.label(card, "+" .. U.fmt(Products.vipPoints(p.robux)) .. " pontos VIP", 12, { TextColor3 = K.C.gem })
 	local bought = (s.bought[p.key] or 0) > 0 and p.kind ~= "gems"
 	local err = G.canBuy(s, p.key)
-	local b = K.button(card, bought and "Comprado ✔" or price(p), bought and "ghost" or "gem", function()
+	local row = K.frame(card, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 38) })
+	K.label(row, "+" .. U.fmt(Products.vipPoints(p.robux)) .. " pontos VIP", 12, { TextColor3 = K.C.gem, Size = UDim2.new(0.5, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.None, TextYAlignment = Enum.TextYAlignment.Center })
+	local b = K.button(row, bought and "Comprado ✔" or price(p), bought and "ghost" or "green", function()
 		Net.buy(p.key)
 		task.wait(0.3)
 		Panels.refresh()
-	end)
+	end, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0), TextSize = 17 })
 	if bought then
 		K.disable(b)
 	elseif err then
 		K.disable(b, "🔒 " .. err)
+	else
+		K.glow(b)
 	end
 	return card
 end
@@ -145,7 +171,8 @@ function S.vipBlock(c, s)
 	if not chestOk then
 		K.disable(b)
 	else
-		K.label(card, "Baú de hoje: " .. K.rewardText(Data.vipChest(v)), 12, { TextColor3 = K.C.khaki })
+		K.label(card, "Baú de hoje:", 12, { TextColor3 = K.C.khaki })
+		K.rewardTiles(card, Data.vipChest(v), 54)
 	end
 end
 
@@ -191,7 +218,8 @@ function S.loginPanel(c, s)
 		K.new("TextLabel", { Size = UDim2.fromScale(1, 0.5), BackgroundTransparency = 1, Text = "Dia " .. d, Font = K.BOLD, TextSize = 14, TextColor3 = K.C.paper }, cell)
 		K.new("TextLabel", { Position = UDim2.fromScale(0, 0.5), Size = UDim2.fromScale(1, 0.5), BackgroundTransparency = 1, Text = "💎 " .. 20 * d, Font = K.BODY, TextSize = 13, TextColor3 = K.C.gem }, cell)
 	end
-	K.label(c, "Presente de hoje: " .. K.rewardText(G.loginGift(s.login.streak)), 14, { TextColor3 = K.C.khaki })
+	K.label(c, "Presente de hoje:", 14, { TextColor3 = K.C.khaki })
+	K.rewardTiles(c, G.loginGift(s.login.streak), 58)
 	K.label(c, "Pontos VIP de hoje: +" .. Data.vipDailyPts(s.login.streak) .. " (já somados)", 14, { TextColor3 = K.C.gem })
 	local b = K.tag("btn:login", K.button(c, s.login.gift and "Resgatar presente" or "Resgatado hoje ✔", s.login.gift and "green" or "ghost", function()
 		Panels.act("claimLogin")

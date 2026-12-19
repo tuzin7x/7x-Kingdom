@@ -164,6 +164,16 @@ dump("hud_base")
 local screens = {
 	{ "loja", function() H.shop() end },
 	{ "vip", function() H.shop("vip") end },
+	{ "ofertas", function() H.shop("hq") end },
+	{ "vip_ofertas", function()
+		H.shop("vip")
+		for _, d in Hud.root:GetDescendants() do
+			if rawget(d, "_c") == "ScrollingFrame" and d.Parent and d.Parent.Name == "Sheet" then
+				d.CanvasPosition = Vector2.new(0, 250)
+			end
+		end
+	end },
+	{ "lawrence", function() H.shop("lawrence") end },
 	{ "comandantes", function() H.heroes() end },
 	{ "exercito", function() H.army() end },
 	{ "alianca", function() H.alliance() end },

@@ -24,15 +24,18 @@ local function tabs(c, st, list)
 	end
 end
 
-local function progressCard(parent, title: string, sub: string, cur: number, need: number, rewardText: string, state: string, onClaim: () -> ())
+local function progressCard(parent, title: string, sub: string, cur: number, need: number, reward: any, state: string, onClaim: () -> ())
 	local card = K.card(parent, state == "done" and Color3.fromHex("#2c3424") or nil)
 	K.label(card, "<b>" .. title .. "</b>", 16)
 	if sub ~= "" then
 		K.label(card, sub, 13, { TextColor3 = K.C.khaki })
 	end
 	K.bar(card, math.clamp(cur / math.max(1, need), 0, 1), state == "ready" and K.C.green or K.C.gold)
+	if type(reward) == "table" then
+		K.rewardTiles(card, reward, 54)
+	end
 	local row = K.row(card, 8)
-	K.label(row, U.fmt(math.min(cur, need)) .. " / " .. U.fmt(need) .. " · " .. rewardText, 13, { Size = UDim2.new(0.62, 0, 0, 0) })
+	K.label(row, U.fmt(math.min(cur, need)) .. " / " .. U.fmt(need) .. (type(reward) == "string" and (" · " .. reward) or ""), 13, { Size = UDim2.new(0.62, 0, 0, 0) })
 	if state == "ready" then
 		K.button(row, "Resgatar", "green", onClaim)
 	elseif state == "done" then
@@ -229,7 +232,7 @@ function M.eventPanel(c, s, st, tab: string?)
 	for i, tier in Data.EVENT_TIERS do
 		local got = e.got["t" .. i] == true
 		local state = got and "done" or (e.pts >= tier.pts and "ready" or "doing")
-		progressCard(c, "Baú " .. i, "", e.pts, tier.pts, K.rewardText(tier.rew), state, function()
+		progressCard(c, "Baú " .. i, "", e.pts, tier.pts, tier.rew, state, function()
 			act("claimEvent", { i = i })
 		end)
 	end

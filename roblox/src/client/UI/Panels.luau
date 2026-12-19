@@ -798,7 +798,7 @@ function P.questsPanel(c, s)
 	local card = K.card(c)
 	K.label(card, "<b>Missão " .. s.quest .. " de " .. #Data.QUESTS .. "</b>", 15, { TextColor3 = K.C.khaki })
 	K.label(card, q.text, 18, { Font = K.HEAD })
-	K.label(card, "Recompensa: " .. K.rewardText(q.reward), 14)
+	K.rewardTiles(card, q.reward, 56)
 	local b = K.tag("btn:claim", K.button(card, done and "Resgatar recompensa" or "Em andamento", done and "green" or "ghost", function()
 		local ok = act("claimQuest")
 		if ok and s.settings.tutorial and s.quest <= 15 then
