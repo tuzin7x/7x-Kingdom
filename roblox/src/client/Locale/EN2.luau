@@ -744,6 +744,7 @@ local T: { [string]: string } = {
 	["Islândia → Murmansk"] = "Iceland → Murmansk",
 	["Item insuficiente"] = "Not enough items",
 	["Itens"] = "Items",
+	["Itens de teste"] = "Test items",
 	["Itália"] = "Italy",
 	["Itália e Áustria-Hungria"] = "Italy and Austria-Hungary",
 	["Ivan Konev"] = "Ivan Konev",
@@ -907,6 +908,5 @@ local T: { [string]: string } = {
 	["Marcha de {} voltou"] = "March of {} returned",
 	["Marcha não encontrada"] = "March not found",
 	["Marchas"] = "Marches",
-	["Marchas de coleta às vezes acham mapas"] = "Gathering marches sometimes find maps",
 }
 return T

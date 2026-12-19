@@ -3219,6 +3219,42 @@ do
 	ok(bad == 0, "marcadores {} iguais nas traduções")
 end
 
+-- Painel do Dono (atalhos de teste; o servidor só deixa o dono usar)
+do
+	local d = G.newState("Dono")
+	ok(G.act(d, "dev", { op = "res" }) ~= nil, "dev não é ação comum de G.act")
+	local f0 = d.res.food
+	ok(G.devApply(d, "res") == nil and d.res.food == f0 + 1000000 and d.gems >= 50000, "dev: recursos")
+	-- obra em andamento termina na hora
+	ok(G.act(d, "build", { slot = "hq" }) == nil, "dev: começa obra")
+	local lv = d.b.hq.lvl
+	ok(G.devApply(d, "timers") == nil and d.b.hq.lvl == lv + 1, "dev: terminar tempos conclui a obra")
+	ok(G.devApply(d, "hq") == nil and d.b.hq.lvl == 3, "dev: QG sobe 1")
+	ok(G.devApply(d, "all") == nil and d.b.command and d.b.command.lvl == 3, "dev: prédios liberados no nível do QG")
+	local function vl(pts)
+		local l = 0
+		for i, need in Data.VIP_PTS do
+			if pts >= need then
+				l = i - 1
+			end
+		end
+		return l
+	end
+	local v0 = vl(d.vip.pts)
+	ok(G.devApply(d, "vip") == nil and vl(d.vip.pts) == v0 + 1, "dev: VIP sobe 1")
+	local i0 = d.troops.inf3 or 0
+	ok(G.devApply(d, "troops") == nil and d.troops.inf3 == i0 + 2000, "dev: tropas")
+	ok(G.devApply(d, "items") == nil and (d.items.sp480 or 0) >= 10, "dev: itens")
+	-- ataque simulado chega em 6 s
+	local n0 = #d.incoming
+	ok(G.devApply(d, "raid") == nil and #d.incoming == n0 + 1 and d.incoming[#d.incoming].arrive == G.now() + 6, "dev: ataque simulado")
+	ok(G.devApply(d, "nada") ~= nil and G.devApply(d, 5) ~= nil, "dev: atalho inválido recusado")
+	for _ = 1, 30 do
+		G.devApply(d, "hq")
+	end
+	ok(d.b.hq.lvl == Data.BUILDINGS.hq.max and G.devApply(d, "hq") ~= nil, "dev: QG para no máximo")
+end
+
 -- Telégrafo Morse
 do
 	local realNow = G.now

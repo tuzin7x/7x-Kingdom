@@ -1,6 +1,16 @@
 --!strict
 -- Dicionário português → espanhol (parte 4). Gerado a partir dos textos do jogo; veja Lang.luau.
 local T: { [string]: string } = {
+	["Tratado de Paris de 1856"] = "Tratado de París de 1856",
+	["Tratado de Tordesilhas"] = "Tratado de Tordesillas",
+	["Tratado de Versalhes"] = "Tratado de Versalles",
+	["Treina artilharia. Nível 5 libera T2, nível 10 libera T3."] = "Entrena artillería. Nivel 5 desbloquea T2, nivel 10 desbloquea T3.",
+	["Treina infantaria. Nível 5 libera T2 (2ª Guerra), nível 10 libera T3 (Guerra Fria)."] = "Entrena infantería. Nivel 5 desbloquea T2 (Segunda Guerra), nivel 10 desbloquea T3 (Guerra Fría).",
+	["Treinados"] = "Entrenadas",
+	["Treinar"] = "Entrenar",
+	["Treinar "] = "Entrenar ",
+	["Treinar {}"] = "Entrenar {}",
+	["Treine %s soldados"] = "Entrena %s soldados",
 	["Treine 30 tropas"] = "Entrena 30 tropas",
 	["Treine mais tropas para desfilar"] = "Entrena más tropas para desfilar",
 	["Treine tropas 2 vezes"] = "Entrena tropas 2 veces",
@@ -778,6 +788,7 @@ local T: { [string]: string } = {
 	["🚫 Tirar do desfile"] = "🚫 Quitar del desfile",
 	["🛒 Mercador"] = "🛒 Mercader",
 	["🛠️ Melhorado: "] = "🛠️ Mejorado: ",
+	["🛠️ Painel do Dono (testes)"] = "🛠️ Panel del Dueño (pruebas)",
 	["🛡 Escudo ativo por "] = "🛡 Escudo activo por ",
 	["🛡 Escudo ativo por {}"] = "🛡 Escudo activo por {}",
 	["🛡 Protegido (iniciante, QG abaixo de "] = "🛡 Protegido (novato, CG menor a ",

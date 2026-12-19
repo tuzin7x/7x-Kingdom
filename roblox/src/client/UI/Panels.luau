@@ -20,6 +20,27 @@ local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 
 local P = {}
+
+-- dono do jogo (só para mostrar o Painel do Dono; quem decide de verdade é o servidor)
+local ownerCache: boolean? = nil
+function P.isOwner(): boolean
+	if ownerCache ~= nil then
+		return ownerCache
+	end
+	local ok, res = pcall(function()
+		if RunService:IsStudio() then
+			return true
+		end
+		local lp = game:GetService("Players").LocalPlayer
+		if game.CreatorType == Enum.CreatorType.User then
+			return lp.UserId == game.CreatorId
+		end
+		local info = game:GetService("GroupService"):GetGroupInfoAsync(game.CreatorId)
+		return info ~= nil and info.Owner ~= nil and info.Owner.Id == lp.UserId
+	end)
+	ownerCache = ok and res == true
+	return ownerCache :: boolean
+end
 P.hooks = {} :: { [string]: any } -- setView, focusObj, openShop
 P.cur = nil :: any
 
@@ -4067,6 +4088,21 @@ function P.profilePanel(c, s)
 		end
 	end)
 	K.tag("btn:photoMode", pb)
+	-- Painel do Dono: só aparece para o criador do jogo (ou no Studio); o servidor confere de novo
+	if P.isOwner() then
+		K.h(c, "🛠️ Painel do Dono (testes)", 18)
+		K.label(c, "Só você vê isto. Serve para testar o jogo rápido; outros jogadores não têm acesso.", 13, { TextColor3 = K.C.dim })
+		local dg = gridOf(c, 3, 44, 8)
+		for i, op in G.DEV_OPS do
+			local b = K.button(dg, op.ic .. " " .. op.text, op.id == "raid" and "red" or "ghost", function()
+				local ok = act("dev", { op = op.id })
+				if ok and op.id == "raid" then
+					P.close()
+				end
+			end, { LayoutOrder = i, AutomaticSize = Enum.AutomaticSize.None, TextSize = 14, TextTruncate = Enum.TextTruncate.AtEnd })
+			K.tag("btn:dev-" .. op.id, b)
+		end
+	end
 	if not s.saving then
 		K.label(c, "⚠ Progresso não está sendo salvo (DataStore desligado neste servidor de teste).", 13, { TextColor3 = Color3.fromHex("#ff8a7a") })
 	end

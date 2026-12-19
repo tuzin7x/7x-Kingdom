@@ -2816,6 +2816,148 @@ return D
       </Item>
       <Item class="ModuleScript" referent="18">
         <Properties>
+          <string name="Name">Dev</string>
+          <string name="Source"><![CDATA[-- 7x Kingdom — Painel do Dono (lógica pura): atalhos para o criador testar o jogo no Studio ou no
+-- servidor publicado (dar recursos, terminar tempos, subir o QG, simular ataque...).
+-- NÃO é uma ação comum: G.act não conhece "dev". Só o servidor chama G.devApply, e só depois de
+-- conferir que quem pediu é o dono do jogo (ou que está rodando no Studio).
+local Data = if script then require(script.Parent.Data) else require("./Data")
+
+return function(G: any)
+	local emit = G.emit
+
+	-- lista mostrada no painel (id, ícone, texto)
+	G.DEV_OPS = {
+		{ id = "res", ic = "💰", text = "Recursos e Diamantes" },
+		{ id = "timers", ic = "⏩", text = "Terminar todos os tempos" },
+		{ id = "hq", ic = "🏛️", text = "Subir o QG 1 nível" },
+		{ id = "all", ic = "🏗️", text = "Prédios no nível do QG" },
+		{ id = "vip", ic = "👑", text = "Subir 1 nível VIP" },
+		{ id = "troops", ic = "🪖", text = "Tropas (2.000 de cada)" },
+		{ id = "items", ic = "🎒", text = "Itens de teste" },
+		{ id = "raid", ic = "⚔️", text = "Simular ataque à base" },
+		{ id = "shield", ic = "🛡️", text = "Tirar escudo / incêndio" },
+	}
+
+	local function vipLevel(pts: number): number
+		local lv = 0
+		for i, need in Data.VIP_PTS do
+			if pts >= need then
+				lv = i - 1
+			end
+		end
+		return lv
+	end
+
+	-- aplica um atalho; devolve mensagem de erro ou nil
+	function G.devApply(s, op: any): string?
+		if type(op) ~= "string" then
+			return "Inválido"
+		end
+		local now = G.now()
+		if op == "res" then
+			G.give(s, { food = 1000000, steel = 1000000, oil = 500000, gold = 200000, gems = 50000 })
+			emit(s, "Painel do Dono: recursos e Diamantes adicionados.", "good")
+		elseif op == "timers" then
+			for _, q in s.builders do
+				if type(q) == "table" then
+					q["end"] = now
+				end
+			end
+			for _, q in s.training do
+				q["end"] = now
+			end
+			if type(s.researchQ) == "table" then
+				s.researchQ["end"] = now
+			end
+			if type(s.healQ) == "table" then
+				s.healQ["end"] = now
+			end
+			for _, m in s.marches do
+				if type(m) == "table" then
+					for _, k in { "arrive", "back", "done", "end" } do
+						if type(m[k]) == "number" and m[k] > now then
+							m[k] = now
+						end
+					end
+				end
+			end
+			G.tick(s)
+			emit(s, "Painel do Dono: tempos terminados.", "good")
+		elseif op == "hq" then
+			local max = Data.BUILDINGS.hq.max or 25
+			local hq = s.b.hq
+			if hq.lvl >= max then
+				return "O QG já está no máximo"
+			end
+			hq.lvl += 1
+			emit(s, "Painel do Dono: QG agora é nível " .. hq.lvl .. ".", "good")
+		elseif op == "all" then
+			local lv = s.b.hq.lvl
+			for _, sl in Data.SLOTS do
+				if sl.type ~= "hq" and sl.unlock <= lv then
+					local b = s.b[sl.id]
+					local max = Data.BUILDINGS[sl.type].max or lv
+					if b then
+						b.lvl = math.max(b.lvl, math.min(lv, max))
+					else
+						s.b[sl.id] = { lvl = math.min(lv, max), acc = 0 }
+					end
+				end
+			end
+			emit(s, "Painel do Dono: prédios no nível do QG.", "good")
+		elseif op == "vip" then
+			local cur = vipLevel(s.vip.pts)
+			local nxt = Data.VIP_PTS[cur + 2]
+			if not nxt then
+				return "O VIP já está no máximo"
+			end
+			s.vip.pts = nxt
+			emit(s, "Painel do Dono: VIP " .. (cur + 1) .. ".", "good")
+		elseif op == "troops" then
+			for _, ty in { "inf", "art", "tnk" } do
+				for t = 1, 3 do
+					local k = ty .. t
+					s.troops[k] = (s.troops[k] or 0) + 2000
+				end
+			end
+			emit(s, "Painel do Dono: tropas adicionadas.", "good")
+		elseif op == "items" then
+			G.give(s, { items = { sp60 = 20, sp480 = 10, token = 20, xp5 = 20, shield8 = 3 } })
+			emit(s, "Painel do Dono: itens adicionados.", "good")
+		elseif op == "raid" then
+			-- uma ofensiva da IA que chega em poucos segundos (vale até na Trégua e antes do QG 4)
+			local ais = {}
+			for _, o in s.world.objs do
+				if o.k == "ai" then
+					table.insert(ais, o)
+				end
+			end
+			if #ais == 0 then
+				return "Não há inimigo no mapa para atacar"
+			end
+			local ai = ais[(s.seq % #ais) + 1]
+			local tier = math.min(3, 1 + math.floor((ai.lvl or 1) / 4))
+			local n = math.floor((G.troopPower(s.troops) + 200) * 0.7 / ({ 1, 3, 7 })[tier])
+			s.shieldUntil = 0
+			table.insert(s.incoming, { id = s.seq, ai = ai.id, name = ai.name, troops = { ["inf" .. tier] = math.floor(n * 0.4), ["art" .. tier] = math.floor(n * 0.3), ["tnk" .. tier] = math.floor(n * 0.3) }, start = now, arrive = now + 6, x = ai.x, y = ai.y })
+			s.seq += 1
+			emit(s, ai.name .. " lançou uma ofensiva contra sua base! Chega em 6 s.", "bad")
+		elseif op == "shield" then
+			s.shieldUntil = 0
+			s.burnUntil = 0
+			emit(s, "Painel do Dono: escudo e incêndio removidos.", "good")
+		else
+			return "Atalho desconhecido"
+		end
+		return nil
+	end
+end
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="19">
+        <Properties>
           <string name="Name">Featured</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Convocação Especial (lógica pura): a cada semana um comandante lendário fica em
 -- destaque, com chance maior que no recrutamento comum e garantia depois de alguns recrutamentos.
@@ -2934,7 +3076,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="19">
+      <Item class="ModuleScript" referent="20">
         <Properties>
           <string name="Name">Flags</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Território da Aliança (lógica pura): oficiais fincam bandeiras no mapa-múndi; cada
@@ -3093,7 +3235,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="20">
+      <Item class="ModuleScript" referent="21">
         <Properties>
           <string name="Name">Flak</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Defesa Antiaérea (lógica pura): três ondas de bombardeiros por dia. O servidor sorteia
@@ -3263,7 +3405,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="21">
+      <Item class="ModuleScript" referent="22">
         <Properties>
           <string name="Name">Forge</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Forja de Campanha (lógica pura): peças de equipamento sobrando (que nenhum comandante
@@ -3392,7 +3534,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="22">
+      <Item class="ModuleScript" referent="23">
         <Properties>
           <string name="Name">Forms</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Formações de combate (lógica pura): a marcha de ataque leva uma formação que muda
@@ -3467,7 +3609,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="23">
+      <Item class="ModuleScript" referent="24">
         <Properties>
           <string name="Name">Fund</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Bônus de Guerra (lógica pura): o fundo de crescimento. Depois da compra (produto
@@ -3560,7 +3702,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="24">
+      <Item class="ModuleScript" referent="25">
         <Properties>
           <string name="Name">Game</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — lógica do jogo (pura: sem APIs do Roblox).
@@ -8881,7 +9023,7 @@ return G
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="25">
+      <Item class="ModuleScript" referent="26">
         <Properties>
           <string name="Name">GemMine</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Jazidas de Diamantes (lógica pura): recursos raros no mapa-múndi a partir do QG 4.
@@ -8928,7 +9070,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="26">
+      <Item class="ModuleScript" referent="27">
         <Properties>
           <string name="Name">Guard</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Comandante da Guarnição (lógica pura): o jogador escolhe quem defende a base
@@ -8986,7 +9128,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="27">
+      <Item class="ModuleScript" referent="28">
         <Properties>
           <string name="Name">Herald</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Arauto do Reino (lógica pura): feitos que viram aviso do Estado-Maior no Chat do Reino.
@@ -9058,7 +9200,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="28">
+      <Item class="ModuleScript" referent="29">
         <Properties>
           <string name="Name">Hub</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Central de Atividades (lógica pura): a lista dos sistemas da base com o que há
@@ -9115,7 +9257,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="29">
+      <Item class="ModuleScript" referent="30">
         <Properties>
           <string name="Name">Mascots</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Mascotes de Guerra (lógica pura, chamada pelo Game: registra as funções e as ações)
@@ -9250,7 +9392,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="30">
+      <Item class="ModuleScript" referent="31">
         <Properties>
           <string name="Name">Mines</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Sapadores (lógica pura): campo minado diário.
@@ -9466,7 +9608,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="31">
+      <Item class="ModuleScript" referent="32">
         <Properties>
           <string name="Name">Monument</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Monumento da Vitória (lógica pura): meta da semana de todos os servidores juntos.
@@ -9625,7 +9767,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="32">
+      <Item class="ModuleScript" referent="33">
         <Properties>
           <string name="Name">NationWar</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Guerra das Nações (lógica pura): cada semana as nações disputam quem soma mais pontos
@@ -9792,7 +9934,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="33">
+      <Item class="ModuleScript" referent="34">
         <Properties>
           <string name="Name">Ops</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Operações Especiais (lógica pura, chamada pelo Game: registra as funções e as ações)
@@ -9970,7 +10112,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="34">
+      <Item class="ModuleScript" referent="35">
         <Properties>
           <string name="Name">Products</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — catálogo de compras com Robux (Developer Products)
@@ -10114,7 +10256,7 @@ return P
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="35">
+      <Item class="ModuleScript" referent="36">
         <Properties>
           <string name="Name">Radar</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Radar de Alerta: quando outro comandante marcha contra a sua base, o radar avisa
@@ -10327,7 +10469,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="36">
+      <Item class="ModuleScript" referent="37">
         <Properties>
           <string name="Name">Ranks</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Ranking de Alianças (lógica pura): soma o poder dos membros de cada aliança que
@@ -10372,7 +10514,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="37">
+      <Item class="ModuleScript" referent="38">
         <Properties>
           <string name="Name">Reinf</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Reforços da Aliança (lógica pura): um membro manda tropas para guarnecer a base de
@@ -10706,7 +10848,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="38">
+      <Item class="ModuleScript" referent="39">
         <Properties>
           <string name="Name">Sea</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Caça aos Submarinos (lógica pura): a frota inimiga fica escondida num quadriculado de mar
@@ -10935,7 +11077,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="39">
+      <Item class="ModuleScript" referent="40">
         <Properties>
           <string name="Name">SeaData</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — dados da Caça aos Submarinos (fora do Data.luau para não pesar no verificador de tipos)
@@ -10961,7 +11103,7 @@ return SD
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="40">
+      <Item class="ModuleScript" referent="41">
         <Properties>
           <string name="Name">Systems</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — carregador dos sistemas mais novos: cada módulo recebe a tabela G e acrescenta ações,
@@ -10994,11 +11136,13 @@ return function(G: any)
 	Workshop(G)
 	local Sea = if script then require(script.Parent.Sea) else require("./Sea")
 	Sea(G)
+	local Dev = if script then require(script.Parent.Dev) else require("./Dev")
+	Dev(G)
 end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="41">
+      <Item class="ModuleScript" referent="42">
         <Properties>
           <string name="Name">Titles</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Títulos do Reino (lógica pura): o líder da aliança que domina a Capital Central
@@ -11090,7 +11234,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="42">
+      <Item class="ModuleScript" referent="43">
         <Properties>
           <string name="Name">Treasure</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Caça ao Tesouro (lógica pura): um mapa de esconderijo revela um ponto de escavação
@@ -11371,7 +11515,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="43">
+      <Item class="ModuleScript" referent="44">
         <Properties>
           <string name="Name">Util</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — utilidades compartilhadas (formatação, tabelas, RNG com semente)
@@ -11475,7 +11619,7 @@ return U
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="44">
+      <Item class="ModuleScript" referent="45">
         <Properties>
           <string name="Name">Visit</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — visitas a bases de outros jogadores (lógica pura, chamada pelo Game).
@@ -11602,7 +11746,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="45">
+      <Item class="ModuleScript" referent="46">
         <Properties>
           <string name="Name">Workshop</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Oficina de Blindados (lógica pura): a linha de montagem fabrica Peças com o tempo,
@@ -11841,15 +11985,15 @@ end
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="46">
+  <Item class="ServerScriptService" referent="47">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="47">
+    <Item class="Folder" referent="48">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="ModuleScript" referent="48">
+      <Item class="ModuleScript" referent="49">
         <Properties>
           <string name="Name">Alliance</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — alianças de jogadores (valem em todos os servidores)
@@ -13106,7 +13250,7 @@ return A
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="49">
+      <Item class="ModuleScript" referent="50">
         <Properties>
           <string name="Name">Badges</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — entrega dos Emblemas do Roblox (BadgeService) e o placar da lista de jogadores
@@ -13179,7 +13323,7 @@ return B
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="50">
+      <Item class="ModuleScript" referent="51">
         <Properties>
           <string name="Name">Chronicle</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Crônica da Guerra no servidor: um registro global no DataStore com a etapa atual e o
@@ -13293,7 +13437,7 @@ return C
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="51">
+      <Item class="ModuleScript" referent="52">
         <Properties>
           <string name="Name">Flags</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Território da Aliança no servidor: o registro global das bandeiras no DataStore.
@@ -13483,7 +13627,7 @@ return F
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="52">
+      <Item class="ModuleScript" referent="53">
         <Properties>
           <string name="Name">Kingdom</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — reino compartilhado entre todos os servidores:
@@ -13993,7 +14137,7 @@ return Kingdom
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="53">
+      <Item class="Script" referent="54">
         <Properties>
           <string name="Name">Main</string>
           <token name="RunContext">0</token>
@@ -14190,6 +14334,21 @@ game:BindToClose(function()
 	task.wait(if RunService:IsStudio() then 1 else 5)
 end)
 
+-- dono do jogo: no Studio, o criador (conta) ou o dono do grupo (cargo 255)
+local function isOwner(player: Player): boolean
+	if RunService:IsStudio() then
+		return true
+	end
+	if game.CreatorType == Enum.CreatorType.User then
+		return player.UserId == game.CreatorId
+	end
+	local ok, rank = pcall(function()
+		local info = game:GetService("GroupService"):GetGroupInfoAsync(game.CreatorId)
+		return info and info.Owner and info.Owner.Id == player.UserId
+	end)
+	return ok and rank == true
+end
+
 -- ---------- Ações do cliente ----------
 ActionRF.OnServerInvoke = function(player: Player, name: any, args: any)
 	local sess = sessions[player]
@@ -14207,6 +14366,17 @@ ActionRF.OnServerInvoke = function(player: Player, name: any, args: any)
 	end
 	if type(name) ~= "string" then
 		return "Inválido", nil
+	end
+	-- Painel do Dono: só no Studio ou para o criador do jogo (conferido aqui, nunca no cliente)
+	if name == "dev" then
+		if not isOwner(player) then
+			return "Só o dono do jogo pode usar isso", nil
+		end
+		G.tick(sess.s)
+		local err = G.devApply(sess.s, type(args) == "table" and args.op or nil)
+		sess.dirty = true
+		push(player, true)
+		return err, nil
 	end
 	sess.s._arenaPool = Kingdom.arenaPool(sess.uid)
 	sess.s._bossTotal = Kingdom.bsTotal(G.dayNum())
@@ -14491,7 +14661,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="54">
+      <Item class="ModuleScript" referent="55">
         <Properties>
           <string name="Name">Monument</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Monumento da Vitória no servidor: o total de blocos da semana no DataStore (uma chave
@@ -14620,7 +14790,7 @@ return M
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="55">
+      <Item class="ModuleScript" referent="56">
         <Properties>
           <string name="Name">NationWar</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Guerra das Nações no servidor: o placar global da semana no DataStore (uma chave por
@@ -14782,7 +14952,7 @@ return N
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="56">
+      <Item class="ModuleScript" referent="57">
         <Properties>
           <string name="Name">Store</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — salvar e carregar o progresso no DataStore, com trava de sessão
@@ -14882,7 +15052,7 @@ return Store
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="57">
+      <Item class="ModuleScript" referent="58">
         <Properties>
           <string name="Name">Titles</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Títulos do Reino no servidor: um registro global no DataStore com quem ocupa cada
@@ -15059,29 +15229,29 @@ return T
       </Item>
     </Item>
   </Item>
-  <Item class="StarterGui" referent="58">
+  <Item class="StarterGui" referent="59">
     <Properties>
       <string name="Name">StarterGui</string>
       <bool name="ResetPlayerGuiOnSpawn">false</bool>
       <token name="ScreenOrientation">2</token>
     </Properties>
   </Item>
-  <Item class="StarterPlayer" referent="59">
+  <Item class="StarterPlayer" referent="60">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <float name="CameraMaxZoomDistance">400</float>
       <token name="DevComputerMovementMode">3</token>
       <token name="DevTouchMovementMode">5</token>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="60">
+    <Item class="StarterPlayerScripts" referent="61">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="61">
+      <Item class="Folder" referent="62">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="62">
+        <Item class="ModuleScript" referent="63">
           <Properties>
             <string name="Name">Activity</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — a base trabalhando: cenas que aparecem só enquanto a tarefa corre.
@@ -15319,7 +15489,7 @@ return Act
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="63">
+        <Item class="ModuleScript" referent="64">
           <Properties>
             <string name="Name">AirFx</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Apoio Aéreo no mapa-múndi: três aviões em V saem da sua base, soltam bombas sobre o
@@ -15420,7 +15590,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="64">
+        <Item class="ModuleScript" referent="65">
           <Properties>
             <string name="Name">Anim</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — animações das peças 3D (bandeiras, radares, bombas de petróleo, guindastes, veículos)
@@ -15606,7 +15776,7 @@ return Anim
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="65">
+        <Item class="ModuleScript" referent="66">
           <Properties>
             <string name="Name">Build3D</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — peças 3D reutilizáveis (caixas, cilindros, telhados, tanques, soldados, bandeiras)
@@ -15925,7 +16095,7 @@ return B
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="66">
+        <Item class="ModuleScript" referent="67">
           <Properties>
             <string name="Name">Cam</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — câmera de estratégia (vista de cima): arrastar, pinça/roda para zoom, toque para selecionar
@@ -16198,7 +16368,7 @@ return Cam
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="67">
+        <Item class="ModuleScript" referent="68">
           <Properties>
             <string name="Name">City</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — base 3D do jogador (montada no cliente a partir do estado)
@@ -18309,7 +18479,7 @@ return City
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="68">
+        <Item class="ModuleScript" referent="69">
           <Properties>
             <string name="Name">CityBuild</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — modelos 3D dos edifícios da base.
@@ -18952,7 +19122,7 @@ return BUILD
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="69">
+        <Item class="ModuleScript" referent="70">
           <Properties>
             <string name="Name">CityScene</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — cenário fixo da base: muralha com torres e portão, avenidas, praça do QG,
@@ -19956,7 +20126,7 @@ return Scene
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="70">
+        <Item class="ModuleScript" referent="71">
           <Properties>
             <string name="Name">Decor</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — modelos 3D das decorações da base (cada uma cabe num quadrado de ~7 studs)
@@ -20131,7 +20301,7 @@ return Decor
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="71">
+        <Item class="ModuleScript" referent="72">
           <Properties>
             <string name="Name">Figure</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — estátua 3D de um comandante (a partir do mesmo "look" dos retratos)
@@ -20305,7 +20475,7 @@ return Figure
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="72">
+        <Item class="ModuleScript" referent="73">
           <Properties>
             <string name="Name">Flak</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Defesa Antiaérea em 3D (cenário próprio, longe da base): canhão antiaéreo de dois canos
@@ -20724,7 +20894,7 @@ return Flak
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="73">
+        <Item class="ModuleScript" referent="74">
           <Properties>
             <string name="Name">Heli</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — helicóptero das Operações Especiais no heliponto da base.
@@ -20911,7 +21081,7 @@ return Heli
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="74">
+        <Item class="ModuleScript" referent="75">
           <Properties>
             <string name="Name">Lang</string>
             <string name="Source"><![CDATA[--!strict
@@ -21369,11 +21539,11 @@ return L
 ]]></string>
           </Properties>
         </Item>
-        <Item class="Folder" referent="75">
+        <Item class="Folder" referent="76">
           <Properties>
             <string name="Name">Locale</string>
           </Properties>
-          <Item class="ModuleScript" referent="76">
+          <Item class="ModuleScript" referent="77">
             <Properties>
               <string name="Name">EN1</string>
               <string name="Source"><![CDATA[--!strict
@@ -22527,7 +22697,7 @@ return T
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="77">
+          <Item class="ModuleScript" referent="78">
             <Properties>
               <string name="Name">EN2</string>
               <string name="Source"><![CDATA[--!strict
@@ -23276,6 +23446,7 @@ local T: { [string]: string } = {
 	["Islândia → Murmansk"] = "Iceland → Murmansk",
 	["Item insuficiente"] = "Not enough items",
 	["Itens"] = "Items",
+	["Itens de teste"] = "Test items",
 	["Itália"] = "Italy",
 	["Itália e Áustria-Hungria"] = "Italy and Austria-Hungary",
 	["Ivan Konev"] = "Ivan Konev",
@@ -23439,18 +23610,18 @@ local T: { [string]: string } = {
 	["Marcha de {} voltou"] = "March of {} returned",
 	["Marcha não encontrada"] = "March not found",
 	["Marchas"] = "Marches",
-	["Marchas de coleta às vezes acham mapas"] = "Gathering marches sometimes find maps",
 }
 return T
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="78">
+          <Item class="ModuleScript" referent="79">
             <Properties>
               <string name="Name">EN3</string>
               <string name="Source"><![CDATA[--!strict
 -- Dicionário português → inglês (parte 3). Gerado a partir dos textos do jogo; veja Lang.luau.
 local T: { [string]: string } = {
+	["Marchas de coleta às vezes acham mapas"] = "Gathering marches sometimes find maps",
 	["Marchas simultâneas: <b>"] = "Simultaneous marches: <b>",
 	["Marchas simultâneas: <b>{}</b> · Poder: <b>{}</b>"] = "Simultaneous marches: <b>{}</b> · Power: <b>{}</b>",
 	["Marechal"] = "Marshal",
@@ -24020,6 +24191,7 @@ local T: { [string]: string } = {
 	["Protege <b>"] = "Protects <b>",
 	["Protege <b>{}</b> de cada recurso contra saques."] = "Protects <b>{}</b> of each resource from plunder.",
 	["Protege recursos contra saques de nações inimigas."] = "Protects resources from enemy nations' raids.",
+	["Prédios no nível do QG"] = "Buildings to HQ level",
 	["Prêmio da temporada da Arena: Liga "] = "Arena season reward: League ",
 	["Prêmio da temporada da Arena: Liga {}"] = "Arena season reward: League {}",
 	["Prêmio para todos se a meta for batida:"] = "Prize for everyone if the goal is reached:",
@@ -24130,6 +24302,7 @@ local T: { [string]: string } = {
 	["Recrute no Gabinete de Guerra."] = "Recruit at the War Office.",
 	["Recrute um comandante no Gabinete de Guerra"] = "Recruit a commander at the War Office",
 	["Recurso inválido"] = "Invalid resource",
+	["Recursos e Diamantes"] = "Resources and Diamonds",
 	["Recursos guardados no Depósito ficam protegidos de saques."] = "Resources stored in the Depot are protected from looting.",
 	["Recursos insuficientes"] = "Not enough Resources",
 	["Recursos insuficientes (ver itens)"] = "Not enough Resources (see items)",
@@ -24275,6 +24448,7 @@ local T: { [string]: string } = {
 	["Sexta-feira"] = "Friday",
 	["Siderúrgica"] = "Steel Mill",
 	["Sigla (ex.: BRA)"] = "Tag (e.g. BRA)",
+	["Simular ataque à base"] = "Simulate base attack",
 	["Sinais demais no fim da mensagem"] = "Too many signals at the end of the message",
 	["Sinal japonês de que o ataque a Pearl Harbor pegou os americanos de surpresa"] = "Japanese signal that the attack on Pearl Harbor had caught the Americans by surprise",
 	["Singapura"] = "Singapore",
@@ -24315,7 +24489,9 @@ local T: { [string]: string } = {
 	["Suas tropas participaram da tomada de Berlim e chegaram a Praga em maio de 1945."] = "His troops took part in the capture of Berlin and reached Prague in May 1945.",
 	["Suba o QG ao nível 2"] = "Upgrade the HQ to level 2",
 	["Suba o nível, as estrelas, os talentos e o equipamento do comandante, ou libere tropas de nível maior."] = "Raise your commander's level, stars, Talents and Gear, or unlock higher-tier troops.",
+	["Subir 1 nível VIP"] = "Raise 1 VIP level",
 	["Subir estrela"] = "Star up",
+	["Subir o QG 1 nível"] = "Raise HQ 1 level",
 	["Submarino"] = "Submarine",
 	["Sucata: {} · peças sobrando: {}"] = "Scrap: {} · parts left: {}",
 	["Sucedeu MacArthur no comando das forças da ONU na Coreia, em 1951."] = "Succeeded MacArthur in command of UN forces in Korea in 1951.",
@@ -24330,11 +24506,13 @@ local T: { [string]: string } = {
 	["Só dá para desmontar peças sobrando (que nenhum comandante está usando). Inimigos derrotados no mapa deixam Sucata ({}% de chance, {} a {})."] = "You can only dismantle spare pieces (not used by any commander). Enemies defeated on the map drop Scrap ({}% chance, {} to {}).",
 	["Só dá para espionar bases, nações rivais e Fortes"] = "You can only scout bases, rival nations and Forts",
 	["Só o Marechal do Reino (líder da aliança que domina a Capital) nomeia ministros"] = "Only the Kingdom Marshal (leader of the alliance holding the Capital) appoints ministers",
+	["Só o dono do jogo pode usar isso"] = "Only the game owner can use this",
 	["Só o líder e os oficiais mudam isso"] = "Only the leader and officers can change this",
 	["Só o líder e os oficiais podem expulsar"] = "Only the leader and officers can kick",
 	["Só o líder pode promover"] = "Only the leader can promote",
 	["Só oficiais e o líder fincam bandeiras"] = "Only officers and the leader can plant flags",
 	["Só para construções"] = "Buildings only",
+	["Só você vê isto. Serve para testar o jogo rápido; outros jogadores não têm acesso."] = "Only you can see this. It's for testing the game quickly; other players can't use it.",
 	["Só {} peça(s) sobrando"] = "Only {} part(s) left",
 	["T. E. Lawrence"] = "T. E. Lawrence",
 	["T. E. Lawrence se juntou ao seu exército!"] = "T. E. Lawrence joined your army!",
@@ -24371,6 +24549,7 @@ local T: { [string]: string } = {
 	["Terminar agora · 💎 "] = "Finish now · 💎 ",
 	["Terminar agora · 💎 {}"] = "Finish now · 💎 {}",
 	["Terminar grátis"] = "Finish free",
+	["Terminar todos os tempos"] = "Finish all timers",
 	["Termine %d construções"] = "Finish %d constructions",
 	["Termine o campo que já está aberto"] = "Finish the field that's already open",
 	["Termine o esconderijo que já está marcado no mapa"] = "Finish the hideout already marked on the map",
@@ -24389,6 +24568,7 @@ local T: { [string]: string } = {
 	["Tesouro: +"] = "Treasure: +",
 	["Tesouro: +{} Diamantes e {}"] = "Treasure: +{} Diamonds and {}",
 	["Tirar"] = "Remove",
+	["Tirar escudo / incêndio"] = "Remove shield / fire",
 	["Tiro fora do tempo"] = "Shot out of time",
 	["Tiro inválido"] = "Invalid shot",
 	["Tiro {}: {}° · carga {} → caiu a {} m (alvo {} m) · {} · <b>{}{}</b>"] = "Shot {}: {}° · charge {} → landed at {} m (target {} m) · {} · <b>{}{}</b>",
@@ -24439,6 +24619,17 @@ local T: { [string]: string } = {
 	["Tratado de Versalhes"] = "Treaty of Versailles",
 	["Treina artilharia. Nível 5 libera T2, nível 10 libera T3."] = "Trains artillery. Level 5 unlocks T2, level 10 unlocks T3.",
 	["Treina infantaria. Nível 5 libera T2 (2ª Guerra), nível 10 libera T3 (Guerra Fria)."] = "Trains infantry. Level 5 unlocks T2 (World War II), level 10 unlocks T3 (Cold War).",
+}
+return T
+]]></string>
+            </Properties>
+          </Item>
+          <Item class="ModuleScript" referent="80">
+            <Properties>
+              <string name="Name">EN4</string>
+              <string name="Source"><![CDATA[--!strict
+-- Dicionário português → inglês (parte 4). Gerado a partir dos textos do jogo; veja Lang.luau.
+local T: { [string]: string } = {
 	["Treinados"] = "Trained",
 	["Treinar"] = "Train",
 	["Treinar "] = "Train ",
@@ -24453,17 +24644,6 @@ local T: { [string]: string } = {
 	["Trem Blindado"] = "Armored Train",
 	["Trem Blindado atingido: "] = "Armored Train hit: ",
 	["Trem Blindado atingido: {} de dano!"] = "Armored Train hit: {} damage!",
-}
-return T
-]]></string>
-            </Properties>
-          </Item>
-          <Item class="ModuleScript" referent="79">
-            <Properties>
-              <string name="Name">EN4</string>
-              <string name="Source"><![CDATA[--!strict
--- Dicionário português → inglês (parte 4). Gerado a partir dos textos do jogo; veja Lang.luau.
-local T: { [string]: string } = {
 	["Trem Blindado · "] = "Armored Train · ",
 	["Trem Blindado · {} de dano"] = "Armored Train · {} damage",
 	["Treze Dias"] = "Thirteen Days",
@@ -24478,6 +24658,7 @@ local T: { [string]: string } = {
 	["Trocar"] = "Change",
 	["Trocar nação"] = "Change nation",
 	["Tropa inválida"] = "Invalid troop",
+	["Tropas (2.000 de cada)"] = "Troops (2,000 each)",
 	["Tropas alemãs cruzam a fronteira polonesa. Dois dias depois, Reino Unido e França declaram guerra: começa a Segunda Guerra Mundial."] = "German troops cross the Polish border. Two days later, the United Kingdom and France declare war: World War II begins.",
 	["Tropas britânicas e francesas atacam as linhas alemãs no norte da França. O primeiro dia é o mais sangrento da história do exército britânico."] = "British and French troops attack the German lines in northern France. The first day is the bloodiest in the British Army's history.",
 	["Tropas britânicas, francesas, australianas e neozelandesas desembarcam na península de Galípoli, na Turquia. A campanha termina em retirada."] = "British, French, Australian and New Zealand troops land on the Gallipoli peninsula in Turkey. The campaign ends in retreat.",
@@ -25330,6 +25511,7 @@ local T: { [string]: string } = {
 	["🛠️ Melhorado: "] = "🛠️ Upgraded: ",
 	["🛠️ Montado: "] = "🛠️ Assembled: ",
 	["🛠️ Montar"] = "🛠️ Build",
+	["🛠️ Painel do Dono (testes)"] = "🛠️ Owner Panel (testing)",
 	["🛡 Escudo ativo por "] = "🛡 Shield active for ",
 	["🛡 Escudo ativo por {}"] = "🛡 Shield active for {}",
 	["🛡 Protegido (iniciante, QG abaixo de "] = "🛡 Protected (beginner, HQ below ",
@@ -25376,7 +25558,7 @@ return T
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="80">
+          <Item class="ModuleScript" referent="81">
             <Properties>
               <string name="Name">ES1</string>
               <string name="Source"><![CDATA[--!strict
@@ -26418,7 +26600,7 @@ return T
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="81">
+          <Item class="ModuleScript" referent="82">
             <Properties>
               <string name="Name">ES2</string>
               <string name="Source"><![CDATA[--!strict
@@ -27066,6 +27248,7 @@ local T: { [string]: string } = {
 	["Item: "] = "Objeto: ",
 	["Item: {}"] = "Objeto: {}",
 	["Itens"] = "Objetos",
+	["Itens de teste"] = "Objetos de prueba",
 	["Itália"] = "Italia",
 	["Itália e Áustria-Hungria"] = "Italia y Austria-Hungría",
 	["Ivan Konev"] = "Ivan Konev",
@@ -27222,7 +27405,7 @@ return T
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="82">
+          <Item class="ModuleScript" referent="83">
             <Properties>
               <string name="Name">ES3</string>
               <string name="Source"><![CDATA[--!strict
@@ -27747,6 +27930,7 @@ local T: { [string]: string } = {
 	["Prospecção"] = "Prospección",
 	["Protege <b>{}</b> de cada recurso contra saques."] = "Protege <b>{}</b> de cada recurso contra saqueos.",
 	["Protege recursos contra saques de nações inimigas."] = "Protege los recursos contra saqueos de naciones enemigas.",
+	["Prédios no nível do QG"] = "Edificios al nivel del CG",
 	["Prêmio da temporada da Arena: Liga "] = "Premio de temporada de la Arena: Liga ",
 	["Prêmio da temporada da Arena: Liga {}"] = "Premio de temporada de la Arena: Liga {}",
 	["Prêmio para todos se a meta for batida:"] = "Premio para todos si se alcanza la meta:",
@@ -27845,6 +28029,7 @@ local T: { [string]: string } = {
 	["Recrute grátis"] = "Recluta gratis",
 	["Recrute no Gabinete de Guerra."] = "Recluta en el Gabinete de Guerra.",
 	["Recrute um comandante no Gabinete de Guerra"] = "Recluta un comandante en el Gabinete de Guerra",
+	["Recursos e Diamantes"] = "Recursos y Diamantes",
 	["Recursos guardados no Depósito ficam protegidos de saques."] = "Los recursos guardados en el Depósito quedan protegidos de saqueos.",
 	["Recursos insuficientes (ver itens)"] = "Recursos insuficientes (ver objetos)",
 	["Recursos à vista: "] = "Recursos a la vista: ",
@@ -27973,6 +28158,7 @@ local T: { [string]: string } = {
 	["Seus {} batedores já estão em missão"] = "Tus {} exploradores ya están en misión",
 	["Sexta-feira"] = "Viernes",
 	["Sigla (ex.: BRA)"] = "Sigla (ej.: BRA)",
+	["Simular ataque à base"] = "Simular ataque a la base",
 	["Sinais demais no fim da mensagem"] = "Demasiadas señales al final del mensaje",
 	["Sinal japonês de que o ataque a Pearl Harbor pegou os americanos de surpresa"] = "Señal japonesa de que el ataque a Pearl Harbor tomó por sorpresa a los estadounidenses",
 	["Singapura"] = "Singapur",
@@ -28012,7 +28198,9 @@ local T: { [string]: string } = {
 	["Suas tropas participaram da tomada de Berlim e chegaram a Praga em maio de 1945."] = "Sus tropas participaron en la toma de Berlín y llegaron a Praga en mayo de 1945.",
 	["Suba o QG ao nível 2"] = "Sube el CG al nivel 2",
 	["Suba o nível, as estrelas, os talentos e o equipamento do comandante, ou libere tropas de nível maior."] = "Sube el nivel, las estrellas, los talentos y el equipo del comandante, o desbloquea tropas de nivel más alto.",
+	["Subir 1 nível VIP"] = "Subir 1 nivel VIP",
 	["Subir estrela"] = "Subir estrella",
+	["Subir o QG 1 nível"] = "Subir el CG 1 nivel",
 	["Sucata: {} · peças sobrando: {}"] = "Chatarra: {} · piezas de sobra: {}",
 	["Sucedeu MacArthur no comando das forças da ONU na Coreia, em 1951."] = "Sucedió a MacArthur al mando de las fuerzas de la ONU en Corea, en 1951.",
 	["Sucedeu Stalin e, em 1956, denunciou os crimes dele num discurso secreto."] = "Sucedió a Stalin y, en 1956, denunció sus crímenes en un discurso secreto.",
@@ -28025,11 +28213,13 @@ local T: { [string]: string } = {
 	["Só dá para desmontar peças sobrando (que nenhum comandante está usando). Inimigos derrotados no mapa deixam Sucata ({}% de chance, {} a {})."] = "Solo puedes desmontar piezas sobrantes (que ningún comandante use). Los enemigos derrotados en el mapa dejan Chatarra ({}% de probabilidad, {} a {}).",
 	["Só dá para espionar bases, nações rivais e Fortes"] = "Solo puedes espiar bases, naciones rivales y Fuertes",
 	["Só o Marechal do Reino (líder da aliança que domina a Capital) nomeia ministros"] = "Solo el Mariscal del Reino (líder de la alianza que domina la Capital) nombra ministros",
+	["Só o dono do jogo pode usar isso"] = "Solo el dueño del juego puede usar esto",
 	["Só o líder e os oficiais mudam isso"] = "Solo el líder y los oficiales cambian esto",
 	["Só o líder e os oficiais podem expulsar"] = "Solo el líder y los oficiales pueden expulsar",
 	["Só o líder pode promover"] = "Solo el líder puede ascender",
 	["Só oficiais e o líder fincam bandeiras"] = "Solo los oficiales y el líder plantan banderas",
 	["Só para construções"] = "Solo para edificios",
+	["Só você vê isto. Serve para testar o jogo rápido; outros jogadores não têm acesso."] = "Solo tú ves esto. Sirve para probar el juego rápido; otros jugadores no tienen acceso.",
 	["Só {} peça(s) sobrando"] = "Solo {} pieza(s) de sobra",
 	["T. E. Lawrence"] = "T. E. Lawrence",
 	["T. E. Lawrence se juntou ao seu exército!"] = "¡T. E. Lawrence se unió a tu ejército!",
@@ -28057,6 +28247,7 @@ local T: { [string]: string } = {
 	["Terminar agora · 💎 "] = "Terminar ya · 💎 ",
 	["Terminar agora · 💎 {}"] = "Terminar ya · 💎 {}",
 	["Terminar grátis"] = "Terminar gratis",
+	["Terminar todos os tempos"] = "Terminar todos los tiempos",
 	["Termine %d construções"] = "Termina %d construcciones",
 	["Termine o campo que já está aberto"] = "Termina el campo que ya está abierto",
 	["Termine o esconderijo que já está marcado no mapa"] = "Termina el escondite que ya está marcado en el mapa",
@@ -28074,6 +28265,7 @@ local T: { [string]: string } = {
 	["Tesouro: +"] = "Tesoro: +",
 	["Tesouro: +{} Diamantes e {}"] = "Tesoro: +{} Diamantes y {}",
 	["Tirar"] = "Quitar",
+	["Tirar escudo / incêndio"] = "Quitar escudo / incendio",
 	["Tiro fora do tempo"] = "Disparo fuera de tiempo",
 	["Tiro inválido"] = "Disparo inválido",
 	["Tiro {}: {}° · carga {} → caiu a {} m (alvo {} m) · {} · <b>{}{}</b>"] = "Disparo {}: {}° · carga {} → cayó a {} m (objetivo {} m) · {} · <b>{}{}</b>",
@@ -28116,6 +28308,17 @@ local T: { [string]: string } = {
 	["Transmissão inválida"] = "Transmisión inválida",
 	["Transmita a palavra do dia em pontos e traços."] = "Transmite la palabra del día en puntos y rayas.",
 	["Tratado contra testes nucleares"] = "Tratado contra pruebas nucleares",
+}
+return T
+]]></string>
+            </Properties>
+          </Item>
+          <Item class="ModuleScript" referent="84">
+            <Properties>
+              <string name="Name">ES4</string>
+              <string name="Source"><![CDATA[--!strict
+-- Dicionário português → espanhol (parte 4). Gerado a partir dos textos do jogo; veja Lang.luau.
+local T: { [string]: string } = {
 	["Tratado de Paris de 1856"] = "Tratado de París de 1856",
 	["Tratado de Tordesilhas"] = "Tratado de Tordesillas",
 	["Tratado de Versalhes"] = "Tratado de Versalles",
@@ -28126,17 +28329,6 @@ local T: { [string]: string } = {
 	["Treinar "] = "Entrenar ",
 	["Treinar {}"] = "Entrenar {}",
 	["Treine %s soldados"] = "Entrena %s soldados",
-}
-return T
-]]></string>
-            </Properties>
-          </Item>
-          <Item class="ModuleScript" referent="83">
-            <Properties>
-              <string name="Name">ES4</string>
-              <string name="Source"><![CDATA[--!strict
--- Dicionário português → espanhol (parte 4). Gerado a partir dos textos do jogo; veja Lang.luau.
-local T: { [string]: string } = {
 	["Treine 30 tropas"] = "Entrena 30 tropas",
 	["Treine mais tropas para desfilar"] = "Entrena más tropas para desfilar",
 	["Treine tropas 2 vezes"] = "Entrena tropas 2 veces",
@@ -28914,6 +29106,7 @@ local T: { [string]: string } = {
 	["🚫 Tirar do desfile"] = "🚫 Quitar del desfile",
 	["🛒 Mercador"] = "🛒 Mercader",
 	["🛠️ Melhorado: "] = "🛠️ Mejorado: ",
+	["🛠️ Painel do Dono (testes)"] = "🛠️ Panel del Dueño (pruebas)",
 	["🛡 Escudo ativo por "] = "🛡 Escudo activo por ",
 	["🛡 Escudo ativo por {}"] = "🛡 Escudo activo por {}",
 	["🛡 Protegido (iniciante, QG abaixo de "] = "🛡 Protegido (novato, CG menor a ",
@@ -28961,7 +29154,7 @@ return T
             </Properties>
           </Item>
         </Item>
-        <Item class="LocalScript" referent="84">
+        <Item class="LocalScript" referent="85">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — cliente: liga câmera, base 3D, mapa, HUD, painéis, loja e tutorial.
@@ -30001,7 +30194,7 @@ end)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="85">
+        <Item class="ModuleScript" referent="86">
           <Properties>
             <string name="Name">Net</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — rede do cliente: recebe o estado do servidor e pede ações.
@@ -30142,7 +30335,7 @@ return Net
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="86">
+        <Item class="ModuleScript" referent="87">
           <Properties>
             <string name="Name">Pets</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Mascotes de Guerra em 3D: cão, gato, cavalo e urso montados com peças,
@@ -30448,7 +30641,7 @@ return Pets
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="87">
+        <Item class="ModuleScript" referent="88">
           <Properties>
             <string name="Name">Range</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Campo de Tiro de Artilharia em 3D (cenário próprio, longe da base)
@@ -30695,7 +30888,7 @@ return Range
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="88">
+        <Item class="ModuleScript" referent="89">
           <Properties>
             <string name="Name">Sea</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Caça aos Submarinos em 3D (cenário próprio, longe da base): mar aberto com o quadriculado
@@ -31177,7 +31370,7 @@ return Sea
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="89">
+        <Item class="ModuleScript" referent="90">
           <Properties>
             <string name="Name">Sfx</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — efeitos sonoros e música
@@ -31341,7 +31534,7 @@ return Sfx
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="90">
+        <Item class="ModuleScript" referent="91">
           <Properties>
             <string name="Name">Siren</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — alerta na base: quando o radar vê uma ofensiva a caminho (IA ou outro comandante),
@@ -31420,7 +31613,7 @@ return Siren
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="91">
+        <Item class="ModuleScript" referent="92">
           <Properties>
             <string name="Name">Sky</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — ciclo de dia e noite suave (só visual, no cliente)
@@ -31538,11 +31731,11 @@ return Sky
 ]]></string>
           </Properties>
         </Item>
-        <Item class="Folder" referent="92">
+        <Item class="Folder" referent="93">
           <Properties>
             <string name="Name">UI</string>
           </Properties>
-          <Item class="ModuleScript" referent="93">
+          <Item class="ModuleScript" referent="94">
             <Properties>
               <string name="Name">Air</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Apoio Aéreo: botão de bombardeio na janela do acampamento inimigo e o atalho da
@@ -31592,7 +31785,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="94">
+          <Item class="ModuleScript" referent="95">
             <Properties>
               <string name="Name">Ally</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — painel da aliança de jogadores: geral, membros, ajuda, chat e ataque em grupo
@@ -32271,7 +32464,7 @@ return A
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="95">
+          <Item class="ModuleScript" referent="96">
             <Properties>
               <string name="Name">Antiair</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Defesa Antiaérea na interface: o painel (ondas de hoje, recorde, regras e prêmios), a
@@ -32418,7 +32611,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="96">
+          <Item class="ModuleScript" referent="97">
             <Properties>
               <string name="Name">Atw</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Muralha do Atlântico: painel da torre de 40 casamatas (a luta é resolvida no servidor)
@@ -32626,7 +32819,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="97">
+          <Item class="ModuleScript" referent="98">
             <Properties>
               <string name="Name">Bonds</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Títulos de Guerra: cofre 3D do Banco Nacional, cartaz de época, os três títulos
@@ -32818,7 +33011,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="98">
+          <Item class="ModuleScript" referent="99">
             <Properties>
               <string name="Name">Chat</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Chat do Reino: mensagens de todos os servidores e avisos do Estado-Maior.
@@ -33004,7 +33197,7 @@ return C
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="99">
+          <Item class="ModuleScript" referent="100">
             <Properties>
               <string name="Name">Chron</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Crônica da Guerra: linha do tempo das 8 etapas, etapa atual com o progresso de todos
@@ -33115,7 +33308,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="100">
+          <Item class="ModuleScript" referent="101">
             <Properties>
               <string name="Name">Codes</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Códigos de Resgate: um bilhete de racionamento para digitar o código e a lista dos já
@@ -33224,7 +33417,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="101">
+          <Item class="ModuleScript" referent="102">
             <Properties>
               <string name="Name">Featured</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Convocação Especial: faixa no topo do recrutamento com o comandante lendário da semana
@@ -33358,7 +33551,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="102">
+          <Item class="ModuleScript" referent="103">
             <Properties>
               <string name="Name">Flags</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Território da Aliança na interface: o cartão "🚩 Território" no painel de cada lugar
@@ -33509,7 +33702,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="103">
+          <Item class="ModuleScript" referent="104">
             <Properties>
               <string name="Name">Forge</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Forja de Campanha na interface: a grade dos 4 conjuntos × 4 encaixes com quantas peças
@@ -33649,7 +33842,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="104">
+          <Item class="ModuleScript" referent="105">
             <Properties>
               <string name="Name">Forms</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Formações de combate: escolha na marcha de ataque, com o bônus e a história de cada uma.
@@ -33687,7 +33880,7 @@ return {}
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="105">
+          <Item class="ModuleScript" referent="106">
             <Properties>
               <string name="Name">Guard</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Comandante da Guarnição: cartão nas Fortificações, botão na tela do comandante e
@@ -33793,7 +33986,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="106">
+          <Item class="ModuleScript" referent="107">
             <Properties>
               <string name="Name">Guide</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — tutorial: seta que mostra onde tocar para cumprir cada missão inicial
@@ -34013,7 +34206,7 @@ return Guide
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="107">
+          <Item class="ModuleScript" referent="108">
             <Properties>
               <string name="Name">Hud</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — HUD: perfil, recursos, filas, missão, atalhos (Loja, Ofertas, VIP, Campanha, Login), menu e avisos
@@ -35116,7 +35309,7 @@ return H
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="108">
+          <Item class="ModuleScript" referent="109">
             <Properties>
               <string name="Name">Kit</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — kit de interface (cores, fontes e componentes reutilizáveis)
@@ -35497,7 +35690,7 @@ return K
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="109">
+          <Item class="ModuleScript" referent="110">
             <Properties>
               <string name="Name">Missions</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — missões (principal, diárias, conquistas), correio e ranking
@@ -36594,7 +36787,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="110">
+          <Item class="ModuleScript" referent="111">
             <Properties>
               <string name="Name">Monument</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Monumento da Vitória na interface: o desenho do monumento subindo etapa por etapa
@@ -36845,7 +37038,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="111">
+          <Item class="ModuleScript" referent="112">
             <Properties>
               <string name="Name">NationWar</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Guerra das Nações na interface: o placar global da semana (barras nas cores de cada
@@ -37026,7 +37219,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="112">
+          <Item class="ModuleScript" referent="113">
             <Properties>
               <string name="Name">Overview</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Visão do Reino: mapa de pergaminho com a sua base, a Capital, os quatro Fortes,
@@ -37290,7 +37483,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="113">
+          <Item class="ModuleScript" referent="114">
             <Properties>
               <string name="Name">Panels</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — painéis (janela central com rolagem) de todas as telas do jogo
@@ -37315,6 +37508,27 @@ local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 
 local P = {}
+
+-- dono do jogo (só para mostrar o Painel do Dono; quem decide de verdade é o servidor)
+local ownerCache: boolean? = nil
+function P.isOwner(): boolean
+	if ownerCache ~= nil then
+		return ownerCache
+	end
+	local ok, res = pcall(function()
+		if RunService:IsStudio() then
+			return true
+		end
+		local lp = game:GetService("Players").LocalPlayer
+		if game.CreatorType == Enum.CreatorType.User then
+			return lp.UserId == game.CreatorId
+		end
+		local info = game:GetService("GroupService"):GetGroupInfoAsync(game.CreatorId)
+		return info ~= nil and info.Owner ~= nil and info.Owner.Id == lp.UserId
+	end)
+	ownerCache = ok and res == true
+	return ownerCache :: boolean
+end
 P.hooks = {} :: { [string]: any } -- setView, focusObj, openShop
 P.cur = nil :: any
 
@@ -41362,6 +41576,21 @@ function P.profilePanel(c, s)
 		end
 	end)
 	K.tag("btn:photoMode", pb)
+	-- Painel do Dono: só aparece para o criador do jogo (ou no Studio); o servidor confere de novo
+	if P.isOwner() then
+		K.h(c, "🛠️ Painel do Dono (testes)", 18)
+		K.label(c, "Só você vê isto. Serve para testar o jogo rápido; outros jogadores não têm acesso.", 13, { TextColor3 = K.C.dim })
+		local dg = gridOf(c, 3, 44, 8)
+		for i, op in G.DEV_OPS do
+			local b = K.button(dg, op.ic .. " " .. op.text, op.id == "raid" and "red" or "ghost", function()
+				local ok = act("dev", { op = op.id })
+				if ok and op.id == "raid" then
+					P.close()
+				end
+			end, { LayoutOrder = i, AutomaticSize = Enum.AutomaticSize.None, TextSize = 14, TextTruncate = Enum.TextTruncate.AtEnd })
+			K.tag("btn:dev-" .. op.id, b)
+		end
+	end
 	if not s.saving then
 		K.label(c, "⚠ Progresso não está sendo salvo (DataStore desligado neste servidor de teste).", 13, { TextColor3 = Color3.fromHex("#ff8a7a") })
 	end
@@ -41371,7 +41600,7 @@ return P
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="114">
+          <Item class="ModuleScript" referent="115">
             <Properties>
               <string name="Name">Portrait</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — retratos estilizados dos comandantes, feitos só com Frames
@@ -41523,7 +41752,7 @@ return P
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="115">
+          <Item class="ModuleScript" referent="116">
             <Properties>
               <string name="Name">Reinf</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Reforços da Aliança: o quadro de guarnição (quem defende sua base e onde estão as
@@ -41671,7 +41900,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="116">
+          <Item class="ModuleScript" referent="117">
             <Properties>
               <string name="Name">SeaHunt</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Caça aos Submarinos na interface: o painel (caçadas de hoje, recorde, regras e prêmios),
@@ -41886,7 +42115,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="117">
+          <Item class="ModuleScript" referent="118">
             <Properties>
               <string name="Name">Shop</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Loja (Robux): Diamantes, Ofertas do QG, VIP 0–15 e Campanha do Deserto (Lawrence)
@@ -42448,7 +42677,7 @@ return S
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="118">
+          <Item class="ModuleScript" referent="119">
             <Properties>
               <string name="Name">Social</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Roblox social: os Emblemas no Perfil e o convite para amigos jogarem junto
@@ -42511,7 +42740,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="119">
+          <Item class="ModuleScript" referent="120">
             <Properties>
               <string name="Name">Titles</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Títulos do Reino: o Gabinete do Marechal. Mostra quem domina a Capital, os quatro
@@ -42775,7 +43004,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="120">
+          <Item class="ModuleScript" referent="121">
             <Properties>
               <string name="Name">Treasure</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Caça ao Tesouro na interface: o mapa velho com o X, o andamento da expedição dos
@@ -43001,7 +43230,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="121">
+          <Item class="ModuleScript" referent="122">
             <Properties>
               <string name="Name">Workshop</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Oficina de Blindados na interface: a linha de montagem (Peças prontas, coletar,
@@ -43254,7 +43483,7 @@ return M
             </Properties>
           </Item>
         </Item>
-        <Item class="ModuleScript" referent="122">
+        <Item class="ModuleScript" referent="123">
           <Properties>
             <string name="Name">Units</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — modelos 3D das tropas por tipo e nível (frente para +X, apoiados em y = 0)
@@ -43378,7 +43607,7 @@ return Units
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="123">
+        <Item class="ModuleScript" referent="124">
           <Properties>
             <string name="Name">Vehicles</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — blindados da Oficina em 3D (Jipe Willys MB, Mark V, T-34, M48 Patton).
@@ -43635,7 +43864,7 @@ return V
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="124">
+        <Item class="ModuleScript" referent="125">
           <Properties>
             <string name="Name">Weather</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — clima (só visual, no cliente): céu limpo, nublado, chuva com relâmpagos ou neve.
@@ -43893,7 +44122,7 @@ return Weather
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="125">
+        <Item class="ModuleScript" referent="126">
           <Properties>
             <string name="Name">World</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — mapa-múndi 3D (Capital Central, 4 Fortes, nações rivais, recursos, inimigos e marchas)
@@ -45587,7 +45816,7 @@ return World
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="126">
+        <Item class="ModuleScript" referent="127">
           <Properties>
             <string name="Name">WorldDecor</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — cenário vivo do mapa-múndi: bosques, plantações com fardos de feno, cercas vivas,
@@ -45990,7 +46219,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="127">
+        <Item class="ModuleScript" referent="128">
           <Properties>
             <string name="Name">WorldDig</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Caça ao Tesouro no mapa-múndi: o X vermelho do esconderijo com o facho de luz na cor
@@ -46258,7 +46487,7 @@ end
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="128">
+  <Item class="Workspace" referent="129">
     <Properties>
       <string name="Name">Workspace</string>
       <float name="Gravity">196.2</float>

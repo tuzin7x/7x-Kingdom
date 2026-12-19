@@ -191,6 +191,21 @@ game:BindToClose(function()
 	task.wait(if RunService:IsStudio() then 1 else 5)
 end)
 
+-- dono do jogo: no Studio, o criador (conta) ou o dono do grupo (cargo 255)
+local function isOwner(player: Player): boolean
+	if RunService:IsStudio() then
+		return true
+	end
+	if game.CreatorType == Enum.CreatorType.User then
+		return player.UserId == game.CreatorId
+	end
+	local ok, rank = pcall(function()
+		local info = game:GetService("GroupService"):GetGroupInfoAsync(game.CreatorId)
+		return info and info.Owner and info.Owner.Id == player.UserId
+	end)
+	return ok and rank == true
+end
+
 -- ---------- Ações do cliente ----------
 ActionRF.OnServerInvoke = function(player: Player, name: any, args: any)
 	local sess = sessions[player]
@@ -208,6 +223,17 @@ ActionRF.OnServerInvoke = function(player: Player, name: any, args: any)
 	end
 	if type(name) ~= "string" then
 		return "Inválido", nil
+	end
+	-- Painel do Dono: só no Studio ou para o criador do jogo (conferido aqui, nunca no cliente)
+	if name == "dev" then
+		if not isOwner(player) then
+			return "Só o dono do jogo pode usar isso", nil
+		end
+		G.tick(sess.s)
+		local err = G.devApply(sess.s, type(args) == "table" and args.op or nil)
+		sess.dirty = true
+		push(player, true)
+		return err, nil
 	end
 	sess.s._arenaPool = Kingdom.arenaPool(sess.uid)
 	sess.s._bossTotal = Kingdom.bsTotal(G.dayNum())

@@ -643,6 +643,7 @@ local T: { [string]: string } = {
 	["Item: "] = "Objeto: ",
 	["Item: {}"] = "Objeto: {}",
 	["Itens"] = "Objetos",
+	["Itens de teste"] = "Objetos de prueba",
 	["Itália"] = "Italia",
 	["Itália e Áustria-Hungria"] = "Italia y Austria-Hungría",
 	["Ivan Konev"] = "Ivan Konev",

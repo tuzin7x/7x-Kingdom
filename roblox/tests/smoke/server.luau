@@ -85,6 +85,15 @@ local function push()
 end
 
 rawset(remotes:WaitForChild("Action"), "_invoke", function(name, args)
+	-- Painel do Dono: o servidor de verdade confere o dono e chama G.devApply (aqui é sempre "Studio")
+	if name == "dev" then
+		local okd, errd = pcall(G.devApply, s, type(args) == "table" and args.op or nil)
+		if not okd then
+			report("AÇÃO dev: " .. tostring(errd))
+		end
+		push()
+		return okd and errd or "Erro", nil
+	end
 	local ok, err, res = pcall(G.act, s, name, netcopy(args or {}, "args"))
 	if not ok then
 		report("AÇÃO " .. name .. ": " .. tostring(err))

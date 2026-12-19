@@ -82,6 +82,12 @@ As faixas de preço seguem as dos jogos do gênero: US$ 0,99 ≈ 80 Robux, 4,99 
 - Se uma oferta não puder mais ser entregue (por exemplo, o tempo acabou enquanto o pagamento era processado), o jogador recebe o valor em Diamantes e não perde a compra.
 - As **chances do recrutamento** (Lendário 2%, Épico 10%, Raro 28%, Comum 60%) aparecem antes de o jogador gastar Diamantes, como pedem as regras do Roblox para itens aleatórios pagos.
 
+## Painel do Dono (para testar rápido)
+
+No **Perfil**, lá embaixo, aparece o **🛠️ Painel do Dono** só para você: no Studio ou, no jogo publicado, para o criador (conta ou dono do grupo). Ele tem botões para dar recursos e Diamantes, terminar todos os tempos, subir o QG, deixar os prédios no nível do QG, subir o VIP, dar tropas e itens, tirar escudo/incêndio e **simular um ataque à base** (o inimigo chega em 6 s e roda a batalha na muralha).
+
+O servidor confere quem pediu antes de aplicar qualquer atalho. Outros jogadores não veem o painel e, se tentarem chamar a ação, recebem "Só o dono do jogo pode usar isso". Atenção: no jogo publicado os atalhos mexem no **seu save de verdade**.
+
 ## Antes de publicar
 
 - **Confira as regras do Roblox sobre figuras históricas reais.** Leia os Community Standards e responda ao **questionário de maturidade** (Experience Guidelines) no Creator Hub. A experiência usa líderes políticos e militares reais e temas da 2ª Guerra e da Guerra Fria. As descrições são neutras e factuais e não há símbolos de regimes. Mesmo assim, verifique se a classificação e o conteúdo estão de acordo antes de lançar.

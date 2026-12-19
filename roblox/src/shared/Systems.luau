@@ -28,4 +28,6 @@ return function(G: any)
 	Workshop(G)
 	local Sea = if script then require(script.Parent.Sea) else require("./Sea")
 	Sea(G)
+	local Dev = if script then require(script.Parent.Dev) else require("./Dev")
+	Dev(G)
 end

@@ -332,6 +332,14 @@ local screens = {
 		require(scripts["Client/Lang"]).set("en")
 		H.heroes()
 	end },
+	{ "dono", function()
+		H.profile()
+		for _, d in Hud.root:GetDescendants() do
+			if rawget(d, "_c") == "ScrollingFrame" and d.Parent and d.Parent.Name == "Sheet" then
+				d.CanvasPosition = Vector2.new(0, 1300)
+			end
+		end
+	end },
 	{ "en_perfil", function()
 		require(scripts["Client/Lang"]).set("en")
 		H.profile()
