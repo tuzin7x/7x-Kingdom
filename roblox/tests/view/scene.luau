@@ -98,6 +98,7 @@ for _, v in { { "noite", 0.86 }, { "entardecer", 0.72 } } do
 	local h, st = Sky.at(v[2])
 	local L = game:GetService("Lighting")
 	L.ClockTime, L.Ambient, L.OutdoorAmbient, L.Brightness = h, st.amb, st.out, st.bright
+	require(scripts["Client/Build3D"]).setNight(h >= 18.6 or h < 5.6)
 	dump(v[1])
 end
 Sky.setEnabled(false)

@@ -5944,11 +5944,39 @@ function B.flag(m: Instance, x: number, y: number, z: number, h: number, color: 
 	Anim.sway(f2, CFrame.new(x, top, z), 0.45, 2.4, ph - 0.7)
 	return f
 end
+-- janelas que acendem de noite (o ciclo de dia e noite chama B.setNight)
+B.night = false
+local lit: { [BasePart]: Color3 } = setmetatable({}, { __mode = "k" }) :: any
+local WARM = Color3.fromHex("#ffcf7a")
+local function paint(p: BasePart, on: boolean, day: Color3)
+	p.Material = on and Enum.Material.Neon or Enum.Material.Glass
+	p.Color = on and WARM or day
+end
+function B.lit(p: BasePart)
+	lit[p] = p.Color
+	if B.night then
+		paint(p, true, p.Color)
+	end
+end
+function B.setNight(on: boolean)
+	if on == B.night then
+		return
+	end
+	B.night = on
+	for p, day in lit do
+		if p.Parent then
+			paint(p, on, day)
+		end
+	end
+end
 function B.windows(m: Instance, n: number, w: number, y: number, x: number, z: number, faceZ: number, rotY: number?)
 	for i = 1, n do
 		local ox = -w / 2 + (i - 0.5) * w / n
 		local cf = CFrame.new(x, 0, z) * CFrame.Angles(0, rotY or 0, 0) * CFrame.new(ox, y, faceZ)
-		B.part(m, Vector3.new(1.4, 1.8, 0.2), cf, "#20262e", Enum.Material.Glass)
+		local g = B.part(m, Vector3.new(1.4, 1.8, 0.2), cf, "#20262e", Enum.Material.Glass)
+		if math.random() < 0.7 then
+			B.lit(g)
+		end
 	end
 end
 function B.sandbags(m: Instance, len: number, x: number, y: number, z: number, rotY: number)
@@ -6704,6 +6732,9 @@ local function win(m, cf: CFrame, w: number, h: number, frame: string?)
 	f.CastShadow = false
 	local g = B.part(m, Vector3.new(w, h, 0.2), cf * CFrame.new(0, 0, 0.04), "#2b3440", M.Glass)
 	g.CastShadow = false
+	if math.random() < 0.7 then
+		B.lit(g)
+	end
 end
 -- fileira de janelas na face +Z (rot = 0) ou +X (rot = math.pi/2) de um bloco centrado em (x, z)
 local function windowRow(m, x, z, face: number, span: number, y: number, n: number, rot: number, w: number?, h: number?, frame: string?)
@@ -8466,6 +8497,7 @@ return Sfx
 -- Dia longo, pôr do sol dourado, noite curta e azulada (ainda legível) com os postes acesos, amanhecer.
 local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
+local B = require(script.Parent:WaitForChild("Build3D"))
 
 local Sky = {}
 Sky.PERIOD = 16 * 60 -- segundos por dia completo
@@ -8522,6 +8554,7 @@ local function apply(h: number, st)
 	Lighting.OutdoorAmbient = st.out
 	Lighting.Brightness = st.bright
 	Lighting.ExposureCompensation = st.exp
+	B.setNight(h >= 18.6 or h < 5.6)
 end
 
 function Sky.setEnabled(on: boolean)

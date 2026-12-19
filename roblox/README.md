@@ -73,7 +73,7 @@ As faixas de preço seguem as dos jogos do gênero: US$ 0,99 ≈ 80 R$, 4,99 ≈
 | Sistema | Detalhes |
 |---|---|
 | Base 3D | Muralha de concreto com torres e portão, avenidas, praça do QG com a estátua do seu melhor comandante, depósito de combustível, heliporto, campo de treino, lago e campos. 14 tipos de edifício com 5 estágios visuais. Peças animadas: relógio e holofotes do QG, moinho, cavalos de petróleo, radar, canhões, guindaste nas obras, soldados marchando, jipe e caminhão circulando |
-| Dia e noite | Ciclo de 16 min no relógio do servidor (todos veem a mesma hora): dia longo, pôr do sol dourado, noite curta e azulada com os postes acesos, amanhecer. Pode ser desligado no perfil |
+| Dia e noite | Ciclo de 16 min no relógio do servidor (todos veem a mesma hora): dia longo, pôr do sol dourado, noite curta e azulada com os postes e as janelas acesos, amanhecer. Pode ser desligado no perfil |
 | Efeitos | Anel de luz e faíscas ao subir de nível, texto "+quantidade" ao coletar, ícones que voam até o contador de recursos, explosão quando uma marcha chega à batalha |
 | Interface animada | Tela de carregamento com dicas, janelas com degradê que abrem com salto, botões afundam ao toque, números dos recursos contam e piscam, avisos deslizam, faixas grandes de Vitória, Derrota, QG, VIP e Forte |
 | Recrutamento | Revelação animada do comandante (raios na cor da raridade, estrelas, "NOVO!"), com as chances de cada raridade visíveis na tela |

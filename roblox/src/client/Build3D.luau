@@ -63,11 +63,39 @@ function B.flag(m: Instance, x: number, y: number, z: number, h: number, color: 
 	Anim.sway(f2, CFrame.new(x, top, z), 0.45, 2.4, ph - 0.7)
 	return f
 end
+-- janelas que acendem de noite (o ciclo de dia e noite chama B.setNight)
+B.night = false
+local lit: { [BasePart]: Color3 } = setmetatable({}, { __mode = "k" }) :: any
+local WARM = Color3.fromHex("#ffcf7a")
+local function paint(p: BasePart, on: boolean, day: Color3)
+	p.Material = on and Enum.Material.Neon or Enum.Material.Glass
+	p.Color = on and WARM or day
+end
+function B.lit(p: BasePart)
+	lit[p] = p.Color
+	if B.night then
+		paint(p, true, p.Color)
+	end
+end
+function B.setNight(on: boolean)
+	if on == B.night then
+		return
+	end
+	B.night = on
+	for p, day in lit do
+		if p.Parent then
+			paint(p, on, day)
+		end
+	end
+end
 function B.windows(m: Instance, n: number, w: number, y: number, x: number, z: number, faceZ: number, rotY: number?)
 	for i = 1, n do
 		local ox = -w / 2 + (i - 0.5) * w / n
 		local cf = CFrame.new(x, 0, z) * CFrame.Angles(0, rotY or 0, 0) * CFrame.new(ox, y, faceZ)
-		B.part(m, Vector3.new(1.4, 1.8, 0.2), cf, "#20262e", Enum.Material.Glass)
+		local g = B.part(m, Vector3.new(1.4, 1.8, 0.2), cf, "#20262e", Enum.Material.Glass)
+		if math.random() < 0.7 then
+			B.lit(g)
+		end
 	end
 end
 function B.sandbags(m: Instance, len: number, x: number, y: number, z: number, rotY: number)

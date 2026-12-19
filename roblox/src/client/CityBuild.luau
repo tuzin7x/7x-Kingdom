@@ -26,6 +26,9 @@ local function win(m, cf: CFrame, w: number, h: number, frame: string?)
 	f.CastShadow = false
 	local g = B.part(m, Vector3.new(w, h, 0.2), cf * CFrame.new(0, 0, 0.04), "#2b3440", M.Glass)
 	g.CastShadow = false
+	if math.random() < 0.7 then
+		B.lit(g)
+	end
 end
 -- fileira de janelas na face +Z (rot = 0) ou +X (rot = math.pi/2) de um bloco centrado em (x, z)
 local function windowRow(m, x, z, face: number, span: number, y: number, n: number, rot: number, w: number?, h: number?, frame: string?)

@@ -2,6 +2,7 @@
 -- Dia longo, pôr do sol dourado, noite curta e azulada (ainda legível) com os postes acesos, amanhecer.
 local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
+local B = require(script.Parent:WaitForChild("Build3D"))
 
 local Sky = {}
 Sky.PERIOD = 16 * 60 -- segundos por dia completo
@@ -58,6 +59,7 @@ local function apply(h: number, st)
 	Lighting.OutdoorAmbient = st.out
 	Lighting.Brightness = st.bright
 	Lighting.ExposureCompensation = st.exp
+	B.setNight(h >= 18.6 or h < 5.6)
 end
 
 function Sky.setEnabled(on: boolean)
