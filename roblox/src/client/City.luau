@@ -10,6 +10,7 @@ local B = require(script.Parent:WaitForChild("Build3D"))
 local Scene = require(script.Parent:WaitForChild("CityScene"))
 local Anim = require(script.Parent:WaitForChild("Anim"))
 local Figure = require(script.Parent:WaitForChild("Figure"))
+local Units = require(script.Parent:WaitForChild("Units"))
 
 local City = {}
 local C = 8 -- studs por célula da grade
@@ -366,6 +367,36 @@ function City.setVisible(on: boolean)
 			end
 		end
 	end
+end
+
+-- tropas recém-treinadas saem do prédio, seguem pelas avenidas e entram na pista de treino
+local OUT_ROUTE = {
+	inf = { Vector3.new(110, 0, 110), Vector3.new(101, 0, 110), Vector3.new(101, 0, Scene.AVE_Z + 1.5), Vector3.new(24, 0, Scene.AVE_Z + 1.5), Vector3.new(24, 0, 50) },
+	art = { Vector3.new(48, 0, 48), Vector3.new(48, 0, Scene.AVE_Z - 1.5), Vector3.new(24, 0, Scene.AVE_Z - 1.5), Vector3.new(24, 0, 50) },
+	tnk = { Vector3.new(136, 0, 113.6), Vector3.new(136, 0, Scene.AVE_Z + 1.5), Vector3.new(24, 0, Scene.AVE_Z + 1.5), Vector3.new(24, 0, 50) },
+}
+local outFolder = Instance.new("Folder")
+outFolder.Name = "TropasSaindo"
+outFolder.Parent = root
+function City.troopsOut(ty: string, tier: number, n: number?)
+	local route = OUT_ROUTE[ty]
+	if not route or #outFolder:GetChildren() > 40 then
+		return
+	end
+	local count = math.clamp(math.ceil((n or 10) / 25), 2, 5)
+	local gap = ty == "tnk" and 8.5 or (ty == "art" and 7 or 3.6)
+	local speed = ty == "tnk" and 9 or (ty == "art" and 7 or 6)
+	for k = 1, count do
+		local holder = Instance.new("Model")
+		holder.Name = "Coluna"
+		local u = Units.build(holder, ty, tier)
+		-- as unidades olham para +X; o Anim usa -Z como frente
+		u:PivotTo(CFrame.Angles(0, math.pi / 2, 0))
+		holder.WorldPivot = CFrame.new()
+		holder.Parent = outFolder
+		Anim.once(holder, route, speed, 0.1, (k - 1) * gap / speed)
+	end
+	City.levelFx(route[1], false)
 end
 
 -- posição de um terreno (tutorial)

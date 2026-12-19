@@ -106,6 +106,16 @@ do
 		dump("avioes")
 	end
 end
+-- tropas recém-treinadas saindo dos prédios pelas avenidas
+do
+	local City = require(scripts["Client/City"])
+	City.troopsOut("inf", 2, 120)
+	City.troopsOut("tnk", 3, 120)
+	City.troopsOut("art", 1, 120)
+	frames(32)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(146, 30, 40), Vector3.new(112, 0, 84))
+	dump("saida")
+end
 workspace.CurrentCamera.CFrame = camSave
 -- a base de noite e no pôr do sol (ciclo de dia e noite)
 local Sky = require(scripts["Client/Sky"])

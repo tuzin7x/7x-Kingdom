@@ -801,9 +801,10 @@ local function pick(arr)
 	return arr[math.random(1, #arr)]
 end
 -- big: faixa grande na tela ("win", "lose", "level", "vip", "capture")
-local function emit(s, msg: string, kind: string?, big: string?)
+-- fx: efeito 3D opcional no cliente (ex.: { t = "trained", ty = "inf", tier = 2, n = 50 })
+local function emit(s, msg: string, kind: string?, big: string?, fx: any?)
 	s._ev = s._ev or {}
-	table.insert(s._ev, { msg = msg, kind = kind or "info", big = big })
+	table.insert(s._ev, { msg = msg, kind = kind or "info", big = big, fx = fx })
 end
 G.emit = emit
 
@@ -3122,7 +3123,7 @@ function G.tick(s)
 			s.troops[q.key] = (s.troops[q.key] or 0) + q.n
 			s.stats.trained += q.n
 			s.training[ty] = nil
-			emit(s, q.n .. " " .. Data.troopName(q.key) .. " prontos!", "good")
+			emit(s, q.n .. " " .. Data.troopName(q.key) .. " prontos!", "good", nil, { t = "trained", ty = ty, tier = Data.troopTier(q.key), n = q.n })
 		end
 	end
 	if s.researchQ and s.researchQ["end"] <= t then
@@ -6029,14 +6030,39 @@ function Anim.path(m: Model, pts: { Vector3 }, speed: number, y: number?, start:
 	table.insert(movers, mv)
 end
 
+-- percorre os pontos uma única vez (depois de esperar "delay" segundos) e some no fim
+function Anim.once(m: Model, pts: { Vector3 }, speed: number, y: number?, delay: number?)
+	local mv = { m = m, pts = pts, speed = speed, i = 1, f = 0, y = y or 0, vis = true, once = true, wait = delay or 0 }
+	local p, q = pts[1], pts[2] or pts[1]
+	local dir = Vector3.new(q.X - p.X, 0, q.Z - p.Z)
+	local pos = Vector3.new(p.X, mv.y, p.Z)
+	m:PivotTo(dir.Magnitude > 0.01 and CFrame.lookAt(pos, pos + dir) or CFrame.new(pos))
+	if mv.wait > 0 then
+		for _, d in m:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.LocalTransparencyModifier = 1
+			end
+		end
+	end
+	table.insert(movers, mv)
+end
+
+local function reveal(m: Model)
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.LocalTransparencyModifier = 0
+		end
+	end
+end
+
 local frame = 0
 local last = os.clock()
-RunService.Heartbeat:Connect(function()
+RunService.Heartbeat:Connect(function(step: number?)
 	if not Anim.enabled then
 		return
 	end
 	local now = os.clock()
-	local dt = math.min(now - last, 0.1)
+	local dt = math.min(step or (now - last), 0.1)
 	last = now
 	frame += 1
 	local check = frame % 30 == 0
@@ -6061,6 +6087,18 @@ RunService.Heartbeat:Connect(function()
 			if check then
 				mv.vis = mv.m:IsDescendantOf(workspace)
 			end
+			if mv.wait and mv.wait > 0 then
+				mv.wait -= dt
+				if mv.wait <= 0 then
+					reveal(mv.m)
+				end
+				continue
+			end
+			if mv.once and mv.i >= #mv.pts then
+				mv.m:Destroy()
+				table.remove(movers, i)
+				continue
+			end
 			if mv.vis then
 				local a = mv.pts[mv.i]
 				local b = mv.pts[mv.i % #mv.pts + 1]
@@ -6069,6 +6107,9 @@ RunService.Heartbeat:Connect(function()
 				if mv.f >= 1 then
 					mv.f = 0
 					mv.i = mv.i % #mv.pts + 1
+					if mv.once and mv.i >= #mv.pts then
+						continue
+					end
 					a, b = mv.pts[mv.i], mv.pts[mv.i % #mv.pts + 1]
 				end
 				local p = a:Lerp(b, mv.f)
@@ -6564,6 +6605,7 @@ local B = require(script.Parent:WaitForChild("Build3D"))
 local Scene = require(script.Parent:WaitForChild("CityScene"))
 local Anim = require(script.Parent:WaitForChild("Anim"))
 local Figure = require(script.Parent:WaitForChild("Figure"))
+local Units = require(script.Parent:WaitForChild("Units"))
 
 local City = {}
 local C = 8 -- studs por célula da grade
@@ -6920,6 +6962,36 @@ function City.setVisible(on: boolean)
 			end
 		end
 	end
+end
+
+-- tropas recém-treinadas saem do prédio, seguem pelas avenidas e entram na pista de treino
+local OUT_ROUTE = {
+	inf = { Vector3.new(110, 0, 110), Vector3.new(101, 0, 110), Vector3.new(101, 0, Scene.AVE_Z + 1.5), Vector3.new(24, 0, Scene.AVE_Z + 1.5), Vector3.new(24, 0, 50) },
+	art = { Vector3.new(48, 0, 48), Vector3.new(48, 0, Scene.AVE_Z - 1.5), Vector3.new(24, 0, Scene.AVE_Z - 1.5), Vector3.new(24, 0, 50) },
+	tnk = { Vector3.new(136, 0, 113.6), Vector3.new(136, 0, Scene.AVE_Z + 1.5), Vector3.new(24, 0, Scene.AVE_Z + 1.5), Vector3.new(24, 0, 50) },
+}
+local outFolder = Instance.new("Folder")
+outFolder.Name = "TropasSaindo"
+outFolder.Parent = root
+function City.troopsOut(ty: string, tier: number, n: number?)
+	local route = OUT_ROUTE[ty]
+	if not route or #outFolder:GetChildren() > 40 then
+		return
+	end
+	local count = math.clamp(math.ceil((n or 10) / 25), 2, 5)
+	local gap = ty == "tnk" and 8.5 or (ty == "art" and 7 or 3.6)
+	local speed = ty == "tnk" and 9 or (ty == "art" and 7 or 6)
+	for k = 1, count do
+		local holder = Instance.new("Model")
+		holder.Name = "Coluna"
+		local u = Units.build(holder, ty, tier)
+		-- as unidades olham para +X; o Anim usa -Z como frente
+		u:PivotTo(CFrame.Angles(0, math.pi / 2, 0))
+		holder.WorldPivot = CFrame.new()
+		holder.Parent = outFolder
+		Anim.once(holder, route, speed, 0.1, (k - 1) * gap / speed)
+	end
+	City.levelFx(route[1], false)
 end
 
 -- posição de um terreno (tutorial)
@@ -8389,6 +8461,9 @@ Net.on(function(s, events)
 	if events then
 		local hadBig = false
 		for _, e in events do
+			if e.fx and e.fx.t == "trained" then
+				City.troopsOut(e.fx.ty, e.fx.tier, e.fx.n)
+			end
 			if e.big then
 				hadBig = true
 				Hud.banner(e.big, e.msg)

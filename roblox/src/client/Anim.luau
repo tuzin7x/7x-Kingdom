@@ -68,14 +68,39 @@ function Anim.path(m: Model, pts: { Vector3 }, speed: number, y: number?, start:
 	table.insert(movers, mv)
 end
 
+-- percorre os pontos uma única vez (depois de esperar "delay" segundos) e some no fim
+function Anim.once(m: Model, pts: { Vector3 }, speed: number, y: number?, delay: number?)
+	local mv = { m = m, pts = pts, speed = speed, i = 1, f = 0, y = y or 0, vis = true, once = true, wait = delay or 0 }
+	local p, q = pts[1], pts[2] or pts[1]
+	local dir = Vector3.new(q.X - p.X, 0, q.Z - p.Z)
+	local pos = Vector3.new(p.X, mv.y, p.Z)
+	m:PivotTo(dir.Magnitude > 0.01 and CFrame.lookAt(pos, pos + dir) or CFrame.new(pos))
+	if mv.wait > 0 then
+		for _, d in m:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.LocalTransparencyModifier = 1
+			end
+		end
+	end
+	table.insert(movers, mv)
+end
+
+local function reveal(m: Model)
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.LocalTransparencyModifier = 0
+		end
+	end
+end
+
 local frame = 0
 local last = os.clock()
-RunService.Heartbeat:Connect(function()
+RunService.Heartbeat:Connect(function(step: number?)
 	if not Anim.enabled then
 		return
 	end
 	local now = os.clock()
-	local dt = math.min(now - last, 0.1)
+	local dt = math.min(step or (now - last), 0.1)
 	last = now
 	frame += 1
 	local check = frame % 30 == 0
@@ -100,6 +125,18 @@ RunService.Heartbeat:Connect(function()
 			if check then
 				mv.vis = mv.m:IsDescendantOf(workspace)
 			end
+			if mv.wait and mv.wait > 0 then
+				mv.wait -= dt
+				if mv.wait <= 0 then
+					reveal(mv.m)
+				end
+				continue
+			end
+			if mv.once and mv.i >= #mv.pts then
+				mv.m:Destroy()
+				table.remove(movers, i)
+				continue
+			end
 			if mv.vis then
 				local a = mv.pts[mv.i]
 				local b = mv.pts[mv.i % #mv.pts + 1]
@@ -108,6 +145,9 @@ RunService.Heartbeat:Connect(function()
 				if mv.f >= 1 then
 					mv.f = 0
 					mv.i = mv.i % #mv.pts + 1
+					if mv.once and mv.i >= #mv.pts then
+						continue
+					end
 					a, b = mv.pts[mv.i], mv.pts[mv.i % #mv.pts + 1]
 				end
 				local p = a:Lerp(b, mv.f)

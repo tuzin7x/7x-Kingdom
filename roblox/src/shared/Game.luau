@@ -22,9 +22,10 @@ local function pick(arr)
 	return arr[math.random(1, #arr)]
 end
 -- big: faixa grande na tela ("win", "lose", "level", "vip", "capture")
-local function emit(s, msg: string, kind: string?, big: string?)
+-- fx: efeito 3D opcional no cliente (ex.: { t = "trained", ty = "inf", tier = 2, n = 50 })
+local function emit(s, msg: string, kind: string?, big: string?, fx: any?)
 	s._ev = s._ev or {}
-	table.insert(s._ev, { msg = msg, kind = kind or "info", big = big })
+	table.insert(s._ev, { msg = msg, kind = kind or "info", big = big, fx = fx })
 end
 G.emit = emit
 
@@ -2343,7 +2344,7 @@ function G.tick(s)
 			s.troops[q.key] = (s.troops[q.key] or 0) + q.n
 			s.stats.trained += q.n
 			s.training[ty] = nil
-			emit(s, q.n .. " " .. Data.troopName(q.key) .. " prontos!", "good")
+			emit(s, q.n .. " " .. Data.troopName(q.key) .. " prontos!", "good", nil, { t = "trained", ty = ty, tier = Data.troopTier(q.key), n = q.n })
 		end
 	end
 	if s.researchQ and s.researchQ["end"] <= t then
