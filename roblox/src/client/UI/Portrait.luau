@@ -23,9 +23,9 @@ local function f(parent: Instance, x: number, y: number, w: number, h: number, c
 end
 
 -- cria um retrato quadrado dentro de parent (tamanho pelo pai)
-function P.make(parent: Instance, heroId: string): Frame
+function P.make(parent: Instance, heroId: string, skinId: string?): Frame
 	local h = Data.heroById(heroId)
-	local L = h.look
+	local L = Data.lookFor(heroId, skinId)
 	local box = Instance.new("Frame")
 	box.Name = "Retrato"
 	box.Size = UDim2.fromScale(1, 1)

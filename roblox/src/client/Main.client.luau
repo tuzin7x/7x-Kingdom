@@ -343,6 +343,13 @@ Net.on(function(s, events)
 	end
 	lastIncoming = #s.incoming
 	World.state = s
+	-- uniformes vestidos (retratos e estátuas leem daqui)
+	table.clear(Data.equippedSkins)
+	for _, hd in s.heroes do
+		if type(hd.skin) == "string" then
+			Data.equippedSkins[hd.id] = hd.skin
+		end
+	end
 	City.update(s)
 	World.update(s)
 	Hud.update(s)

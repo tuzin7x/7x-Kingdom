@@ -18,9 +18,9 @@ local function cylC(m: Instance, d: number, h: number, x: number, y: number, z: 
 	return B.part(m, Vector3.new(h, d, d), CFrame.new(x, y, z) * CFrame.Angles(0, 0, math.pi / 2), color, mat, Enum.PartType.Cylinder)
 end
 
-function Figure.build(parent: Instance, heroId: string): Model
+function Figure.build(parent: Instance, heroId: string, skinId: string?): Model
 	local h = Data.heroById(heroId)
-	local L = h.look
+	local L = Data.lookFor(heroId, skinId)
 	local m = Instance.new("Model")
 	m.Name = "Comandante"
 	local era = Data.ERA_COLOR[h.era] or "#56603e"

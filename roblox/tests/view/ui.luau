@@ -221,6 +221,20 @@ local screens = {
 		push()
 		Panels.open("profile", "Perfil", Panels.profilePanel)
 	end },
+	{ "uniformes", function()
+		local hd = s.heroes[1]
+		hd.skins = { selva = true, gala = true }
+		hd.skin = "gala"
+		s.gems = 2480
+		push()
+		local h = Data.heroById(hd.id)
+		Panels.open("hero", h.name, Panels.heroPanel, h.id)
+		for _, d in Hud.root:GetDescendants() do
+			if rawget(d, "_c") == "ScrollingFrame" and d.Parent and d.Parent.Name == "Sheet" then
+				d.CanvasPosition = Vector2.new(0, 560)
+			end
+		end
+	end },
 	{ "equipamento", function()
 		local hd = s.heroes[1]
 		s.gear["trench:head"], s.gear["trench:body"], s.gear["armor:feet"] = 1, 1, 1

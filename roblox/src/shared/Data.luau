@@ -424,6 +424,38 @@ function D.gearName(setId: string, slotId: string)
 	return setId
 end
 
+-- ---------- Uniformes dos comandantes (visual + bônus pequeno quando o comandante lidera) ----------
+D.SKINS = {
+	{ id = "selva", name = "Camuflado de Selva", look = { uniform = "#3f5a2a", hatColor = "#34491f", band = "#2a3a1a" }, bonus = 0.015, gems = 500, bg = "#2e4a22" },
+	{ id = "deserto", name = "Uniforme do Deserto", look = { uniform = "#c9a86a", hatColor = "#b89656", band = "#7a5a2a" }, bonus = 0.015, gems = 500, bg = "#8a6a3a" },
+	{ id = "inverno", name = "Uniforme de Inverno", look = { uniform = "#dfe3e6", hatColor = "#dfe3e6", band = "#8a9aa8" }, bonus = 0.015, gems = 500, bg = "#5a7a9a" },
+	{ id = "gala", name = "Uniforme de Gala", look = { uniform = "#1f2a4a", hatColor = "#1f2a4a", band = "#e9b949", medals = true }, bonus = 0.02, gems = 800, bg = "#26305a" },
+	{ id = "desfile", name = "Desfile Dourado", look = { uniform = "#7a1f1f", hatColor = "#7a1f1f", band = "#e9b949", medals = true }, bonus = 0.03, gems = 1500, bg = "#7a5a14" },
+}
+D.SKIN_BY_ID = {}
+for _, k in D.SKINS do
+	D.SKIN_BY_ID[k.id] = k
+end
+-- uniforme vestido por comandante (só no cliente: preenchido pelo Main a cada estado)
+D.equippedSkins = {} :: { [string]: string }
+-- aparência do comandante com o uniforme (skinId nil = o que estiver vestido)
+function D.lookFor(heroId: string, skinId: string?)
+	local h = D.HERO_BY_ID[heroId]
+	local base = h and h.look or {}
+	local sk = D.SKIN_BY_ID[skinId or D.equippedSkins[heroId] or ""]
+	if not sk or base.suit then
+		return base
+	end
+	local out = {}
+	for k, v in base do
+		out[k] = v
+	end
+	for k, v in sk.look do
+		out[k] = v
+	end
+	return out
+end
+
 -- ---------- Nações (escolha do jogador, como as civilizações do gênero) ----------
 -- c1/c2: cores das bandeiras da base; hero: comandante de presente (ou insígnias, se já tiver)
 D.NATIONS = {

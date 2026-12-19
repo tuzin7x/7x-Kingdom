@@ -105,9 +105,10 @@ local function gridOf(c, cols: number, h: number, gap: number?)
 	return g
 end
 -- estátua 3D do comandante
-local function heroPreview(parent: Instance, heroId: string): ViewportFrame?
-	return viewport3D(parent, "hero:" .. heroId, function(m)
-		Figure.build(m, heroId)
+local function heroPreview(parent: Instance, heroId: string, skinId: string?): ViewportFrame?
+	local sk = skinId or Data.equippedSkins[heroId] or ""
+	return viewport3D(parent, "hero:" .. heroId .. ":" .. sk, function(m)
+		Figure.build(m, heroId, sk ~= "" and sk or nil)
 	end, Vector3.new(0, 3.9, 0), 11.5, true, { "#3b4a5e", "#14181f" })
 end
 RunService.RenderStepped:Connect(function()
@@ -833,6 +834,44 @@ function P.heroPanel(c, s, st, id: string)
 	K.button(tc, "Redefinir (grátis)", "ghost", function()
 		act("talentReset", { hero = id })
 	end)
+	-- uniformes
+	if not (h.look and h.look.suit) then
+		local uc = K.card(c)
+		K.h(uc, "Uniformes", 17)
+		K.label(uc, "Muda o retrato e a estátua do comandante. Vestido, dá bônus de ataque e defesa a todas as tropas que ele lidera.", 13, { TextColor3 = K.C.khaki })
+		local ug = gridOf(uc, 6, 150, 8)
+		local function tile(order: number, skinId: string?, name: string, sub: string, bg: string)
+			local wearing = (hd.skin or false) == (skinId or false)
+			local owned = skinId == nil or (hd.skins and hd.skins[skinId])
+			local t = K.new("Frame", { LayoutOrder = order, BackgroundColor3 = Color3.fromHex(bg) }, ug)
+			K.corner(t, 10)
+			K.stroke(t, wearing and K.C.gold or Color3.new(0, 0, 0), wearing and 3 or 1, wearing and 0 or 0.5)
+			local pic = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6), Size = UDim2.fromOffset(60, 60), BackgroundTransparency = 1 }, t)
+			Portrait.make(pic, id, skinId or "")
+			K.new("TextLabel", { Position = UDim2.fromOffset(4, 68), Size = UDim2.new(1, -8, 0, 32), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 12, TextColor3 = K.C.paper, TextWrapped = true, Text = name }, t)
+			K.new("TextLabel", { Position = UDim2.fromOffset(4, 98), Size = UDim2.new(1, -8, 0, 14), BackgroundTransparency = 1, Font = K.BODY, TextSize = 11, TextColor3 = Color3.fromHex("#9be07a"), TextScaled = true, Text = sub }, t)
+			local label = wearing and "✔ Vestido" or (owned and "Vestir" or ("💎 " .. U.fmt(Data.SKIN_BY_ID[skinId :: string].gems)))
+			local b = K.new("TextButton", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -6), Size = UDim2.new(1, -10, 0, 26), BackgroundColor3 = wearing and Color3.fromHex("#3a3a32") or (owned and K.C.green or K.C.gold),
+				Font = K.BOLD, TextSize = 13, TextColor3 = wearing and K.C.dim or (owned and K.C.paper or K.C.ink), Text = label, AutoButtonColor = not wearing }, t)
+			K.corner(b, 6)
+			K.tag("btn:skin-" .. (skinId or "none"), b)
+			K.squish(b)
+			b.Activated:Connect(function()
+				if wearing then
+					return
+				end
+				if owned then
+					act("skinWear", { hero = id, skin = skinId or false })
+				else
+					act("skinBuy", { hero = id, skin = skinId })
+				end
+			end)
+		end
+		tile(0, nil, "Padrão", "sem bônus", "#3d4630")
+		for i, sk in Data.SKINS do
+			tile(i, sk.id, sk.name, string.format("+%s%% atq e def", (string.gsub(string.format("%g", sk.bonus * 100), "%.", ","))), sk.bg)
+		end
+	end
 	-- equipamento
 	local gc = K.card(c)
 	K.h(gc, "Equipamento", 17)
@@ -913,7 +952,7 @@ function P.reveal(heroId: string, dup: boolean?, medals: number?)
 	local spin: RBXScriptConnection? = nil
 	local vpf = K.new("ViewportFrame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(160, 190), BackgroundTransparency = 1, Ambient = Color3.fromHex("#a8a8a8"), LightColor = Color3.fromHex("#fff4dc"), LightDirection = Vector3.new(-1, -1.5, -1), ZIndex = 73 }, center) :: ViewportFrame
 	local wm = K.new("WorldModel", {}, vpf)
-	local okFig = pcall(Figure.build, wm, h.id)
+	local okFig = pcall(Figure.build, wm, h.id, nil)
 	if okFig then
 		local cam = Instance.new("Camera")
 		cam.FieldOfView = 40
@@ -1259,7 +1298,7 @@ local function battlefield(parent: Instance, meId: string?, foeId: string?, mixe
 		local hx = -8 * dir
 		sd.base = CFrame.new(hx, 0, 3) * CFrame.Angles(0, dir * math.pi / 2, 0)
 		if id and Data.heroById(id) then
-			local okF, fig = pcall(Figure.build, wm, id)
+			local okF, fig = pcall(Figure.build, wm, id, si == 1 and Data.equippedSkins[id] or nil)
 			if okF and fig then
 				fig:PivotTo(sd.base)
 				sd.hero = fig

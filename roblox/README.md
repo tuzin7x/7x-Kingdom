@@ -101,6 +101,7 @@ As faixas de preço seguem as dos jogos do gênero: US$ 0,99 ≈ 80 R$, 4,99 ≈
 | Promoção de tropas | Na tela de treino: tropas T1/T2 sobem para T2/T3 pagando só a diferença de custo e de tempo (usa a fila do prédio; as tropas saem do exército enquanto são promovidas) |
 | Janela de recompensas | Todo resgate (baús, passe, correio, login, VIP, conquistas, cartão) abre uma janela com raios girando e os prêmios entrando um a um; ao fechar, os recursos voam para o topo |
 | Nações | Brasil, Estados Unidos, União Soviética, Reino Unido ou França (como as civilizações do gênero): bônus permanente, bandeiras da base (torres, portão e QG) nas cores da nação, bandeirinha no perfil e um comandante de presente na primeira escolha (Mascarenhas, Patton, Konev, Montgomery ou Foch; insígnias se já tiver). A tela abre sozinha depois do QG 2; trocar custa 1.000 💎 |
+| Uniformes | Cada comandante pode vestir Camuflado de Selva, Deserto, Inverno, Gala ou Desfile Dourado (500 a 1.500 💎): muda o retrato, a figura 3D e a estátua na base, e dá +1,5% a +3% de ataque e defesa às tropas que ele lidera. Quem usa terno não troca de roupa |
 | Aprimorar equipamento | Na tela do comandante, cada encaixe (Capacete, Uniforme, Botas, Insígnia) sobe de +1 a +5 com Aço e Ouro; cada nível aumenta em 20% o bônus da peça que estiver nele, mesmo trocando de peça. Vale também na defesa da Arena e nas bases vistas por outros jogadores |
 | Arena de Guerra | Botão 🏟️ no HUD (QG 3+): 3 adversários por rodada (Fácil, Médio, Difícil) com comandante, nível e tropas parecidos com os seus; 5 lutas grátis por dia (+5 compráveis por 50 💎), trocar adversários por 20 💎; pontos sobem e descem pela dificuldade, 6 ligas (Bronze → Lendária) e prêmio da melhor liga toda segunda-feira, com os pontos voltando pela metade. Os adversários incluem **jogadores reais** de todos os servidores (selo 👤, a defesa é o comandante de maior liderança dele, que recebe um relatório), e há um **ranking semanal** global da Arena. A luta mostra o replay 3D |
 | Estádio da Arena | Fora da muralha, a leste: arquibancadas ovais com torcida colorida, pista e gramado com dois blindados em exibição, portal de entrada iluminado, placar, tribuna de honra e 4 torres de holofote (fachos à noite). Tocar no estádio ou na placa 🏟️ abre a Arena |
@@ -166,7 +167,7 @@ Com o [Luau](https://github.com/luau-lang/luau/releases) instalado:
 
 ```bash
 cd roblox
-luau tests/run.luau          # 499 testes da lógica do jogo
+luau tests/run.luau          # 576 testes da lógica do jogo
 tests/smoke/run.sh           # interface: abre todos os painéis e clica em todos os botões num Roblox simulado
 ```
 

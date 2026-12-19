@@ -311,7 +311,7 @@ local function bestHero(s): string?
 end
 local function updateStatue(s)
 	local id = bestHero(s)
-	local key = id or ""
+	local key = id and (id .. ":" .. (Data.equippedSkins[id] or "")) or ""
 	if key == statue.key then
 		return
 	end
@@ -328,7 +328,7 @@ local function updateStatue(s)
 	local x, z = 69.8, 69.8
 	B.box(m, 4.4, 0.5, 4.4, x, 0.7, z, "#8f8a7c", Enum.Material.Concrete)
 	B.box(m, 3.8, 1.1, 3.8, x, 1.2, z, "#b9b2a2", Enum.Material.Marble)
-	local ok, fig = pcall(Figure.build, m, id)
+	local ok, fig = pcall(Figure.build, m, id, Data.equippedSkins[id])
 	if ok and fig then
 		-- de frente para a avenida e a câmera
 		fig:PivotTo(CFrame.new(x, 2.3, z) * CFrame.Angles(0, math.rad(-135), 0))

@@ -1078,6 +1078,35 @@ do
 	ok(r3.hero == "konev" and G.heroData(st2, "konev") ~= nil, "ganha o comandante da nação")
 end
 
+-- uniformes dos comandantes
+do
+	local st = G.newState("Alfaiate", 1945)
+	local hd = st.heroes[1]
+	local a0 = G.heroBonus(hd, "atk_all")
+	st.gems = 600
+	ok(G.act(st, "skinBuy", { hero = hd.id, skin = "gala" }) ~= nil, "uniforme caro demais: recusado")
+	ok(G.act(st, "skinBuy", { hero = hd.id, skin = "selva" }) == nil and st.gems == 100 and hd.skin == "selva", "compra e veste o uniforme")
+	ok(math.abs(G.heroBonus(hd, "atk_all") - a0 - Data.SKIN_BY_ID.selva.bonus) < 1e-9, "uniforme dá bônus de ataque")
+	ok(G.act(st, "skinBuy", { hero = hd.id, skin = "selva" }) ~= nil, "não compra duas vezes")
+	ok(G.act(st, "skinWear", { hero = hd.id, skin = false }) == nil and hd.skin == false and G.heroBonus(hd, "atk_all") == a0, "tirar o uniforme tira o bônus")
+	ok(G.act(st, "skinWear", { hero = hd.id, skin = "gala" }) ~= nil, "não veste uniforme que não tem")
+	ok(G.act(st, "skinWear", { hero = hd.id, skin = "selva" }) == nil and hd.skin == "selva", "veste de novo")
+	ok(Data.lookFor(hd.id, "gala").uniform == Data.SKIN_BY_ID.gala.look.uniform and Data.lookFor(hd.id, "").uniform == Data.heroById(hd.id).look.uniform, "aparência com e sem uniforme")
+	local suited
+	for _, h in Data.HEROES do
+		if h.look.suit then
+			suited = h
+			break
+		end
+	end
+	if suited then
+		table.insert(st.heroes, G.newHero(suited.id))
+		st.gems = 5000
+		ok(G.act(st, "skinBuy", { hero = suited.id, skin = "selva" }) ~= nil, "quem usa terno não tem uniforme")
+	end
+	ok(G.card(st).hero.skin ~= nil, "cartão público leva o uniforme")
+end
+
 -- configurações (abertura e clima)
 do
 	local st = G.newState("Config")
