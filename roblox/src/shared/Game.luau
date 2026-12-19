@@ -169,6 +169,7 @@ function G.migrate(s)
 	s.event = s.event or { wk = -1, pts = 0, got = {}, pw = 0 }
 	s.scouts = s.scouts or {}
 	s.quiz = s.quiz or { day = -1, i = 0, right = 0 }
+	s.news = s.news or { day = -1, streak = 0 }
 	s.wheel = s.wheel or { day = -1, free = false, paid = 0 }
 	s.pass = s.pass or { season = -1, xp = 0, prem = false, free = {}, paid = {} }
 	s.card = s.card or { last = -1, got = -1 }
@@ -3614,6 +3615,88 @@ A.quiz = function(s, a)
 		end
 	end
 	return nil
+end
+
+-- ======================================================================
+-- Jornal do Front: "neste dia na história"
+-- ======================================================================
+-- dia do ano (1–366) de um mês/dia, num ano bissexto fixo (fevereiro com 29)
+local MONTH_START = { 0, 31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335 }
+local function yday(m: number, d: number): number
+	return MONTH_START[m] + d
+end
+-- data (UTC) do dia de jogo
+function G.dateOf(day: number?): (number, number, number)
+	local t = os.date("!*t", (day or G.dayNum()) * 86400) :: any
+	return t.month, t.day, t.year
+end
+-- fatos da edição: os do mesmo dia; se não houver, o mais próximo no calendário
+-- devolve a lista de índices em Data.HISTORY e se a data é exata
+function G.newsFor(day: number?): ({ number }, boolean)
+	local m, d = G.dateOf(day)
+	local today = yday(m, d)
+	local exact = {}
+	local best, bestGap = 1, math.huge
+	for i, h in Data.HISTORY do
+		local yd = yday(h.m, h.d)
+		if yd == today then
+			table.insert(exact, i)
+		end
+		local gap = math.abs(yd - today)
+		gap = math.min(gap, 366 - gap)
+		-- empate: prefere o que já passou (a "semana" da edição)
+		if gap < bestGap or (gap == bestGap and yd <= today) then
+			best, bestGap = i, gap
+		end
+	end
+	if #exact > 0 then
+		return exact, true
+	end
+	return { best }, false
+end
+-- próximas datas marcantes depois de hoje
+function G.newsNext(n: number, day: number?): { number }
+	local m, d = G.dateOf(day)
+	local today = yday(m, d)
+	local list = {}
+	for i, h in Data.HISTORY do
+		local ahead = (yday(h.m, h.d) - today) % 366
+		if ahead > 0 then
+			table.insert(list, { i = i, a = ahead })
+		end
+	end
+	table.sort(list, function(a, b)
+		return a.a < b.a or (a.a == b.a and a.i < b.i)
+	end)
+	local out = {}
+	for k = 1, math.min(n, #list) do
+		out[k] = list[k].i
+	end
+	return out
+end
+function G.newsReady(s): number
+	return s.news.day == G.dayNum() and 0 or 1
+end
+A.newsRead = function(s)
+	local d = G.dayNum()
+	local n = s.news
+	if n.day == d then
+		return "Você já leu a edição de hoje"
+	end
+	n.streak = (n.day == d - 1) and math.min((n.streak or 0) + 1, Data.NEWS_STREAK) or 1
+	n.day = d
+	local rew: any = U.copy(Data.NEWS_BONUS)
+	rew.gold = Data.NEWS_GOLD * G.castle(s)
+	G.give(s, rew)
+	local res: any = { rew = rew }
+	if n.streak >= Data.NEWS_STREAK then
+		G.give(s, Data.NEWS_STREAK_REW)
+		res.streak = true
+		G.addRew(rew, Data.NEWS_STREAK_REW)
+		n.streak = 0
+		emit(s, "Jornal do Front: 7 edições seguidas! Bônus de leitor fiel.", "good")
+	end
+	return nil, res
 end
 
 -- ---------- Roleta de Suprimentos ----------

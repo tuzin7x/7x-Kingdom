@@ -24,6 +24,9 @@ const FONTS = {
   BuilderSans: '"Nunito Sans", "DejaVu Sans", "Noto Color Emoji", sans-serif',
   BuilderSansBold: '"Nunito Sans", "DejaVu Sans", "Noto Color Emoji", sans-serif',
   GothamBold: '"DejaVu Sans", sans-serif',
+  Merriweather: '"Liberation Serif", "DejaVu Serif", "Noto Color Emoji", serif',
+  GrenzeGotisch: '"DejaVu Serif", serif',
+  SpecialElite: '"Liberation Mono", "DejaVu Sans Mono", monospace',
 };
 function rgba(hex, tr) {
   if (!hex) return null;
@@ -179,7 +182,7 @@ function build(node, parentEl, parentLayout) {
     t.style.fontSize = fs + 'px';
     const font = p.Font || 'BuilderSans';
     t.style.fontFamily = FONTS[font] || FONTS.BuilderSans;
-    t.style.fontWeight = /Bold|Oswald/.test(font) ? '700' : '400';
+    t.style.fontWeight = /Bold|Oswald|Grenze/.test(font) ? '700' : '400';
     if (font === 'Oswald') t.style.fontWeight = '600';
     t.style.color = rgba(p.TextColor3 || '#1b2a35', p.TextTransparency || 0);
     if (el.dataset.tstroke) {

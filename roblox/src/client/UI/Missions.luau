@@ -247,15 +247,92 @@ local function quizTab(c, s)
 	end
 end
 
+-- Jornal do Front: "neste dia na história"
+local MONTHS = { "janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro" }
+local WEEKDAYS = { "Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado" }
+local INK = Color3.fromHex("#2a2418")
+local INK2 = Color3.fromHex("#5a4e38")
+local PAPER = Color3.fromHex("#efe5c8")
+local SERIF = Enum.Font.Merriweather
+local function rule(parent, thick: number?)
+	K.frame(parent, { Size = UDim2.new(1, 0, 0, thick or 1), BackgroundColor3 = INK, BackgroundTransparency = 0.15 })
+end
+local function newsTab(c, s)
+	local day = G.dayNum()
+	local m, d, y = G.dateOf(day)
+	local wday = (day + 4) % 7 + 1 -- 1/1/1970 foi quinta-feira
+	local ids, exact = G.newsFor(day)
+	local paper = K.card(c, PAPER)
+	K.stroke(paper, INK2, 2, 0.2)
+	-- cabeçalho do jornal
+	K.label(paper, "O FRONT", 46, { Font = Enum.Font.GrenzeGotisch, TextColor3 = INK, TextXAlignment = Enum.TextXAlignment.Center })
+	rule(paper, 3)
+	K.label(paper, string.format("GAZETA DO COMANDANTE  ·  Edição nº %s  ·  %s, %d de %s de %d  ·  Preço: grátis", U.fmt(day - 20000), WEEKDAYS[wday], d, MONTHS[m], y), 12, { Font = SERIF, TextColor3 = INK2, TextXAlignment = Enum.TextXAlignment.Center })
+	rule(paper, 1)
+	for k, idx in ids do
+		if k > 2 then
+			break
+		end
+		local h = Data.HISTORY[idx]
+		local kick = (exact and "HOJE NA HISTÓRIA" or "NESTA ÉPOCA DO ANO") .. string.format("  ·  %d de %s de %d  ·  %s", h.d, MONTHS[h.m], h.y, string.upper(Data.NEWS_ERA[h.era]))
+		K.label(paper, kick, 12, { Font = Enum.Font.SpecialElite, TextColor3 = Color3.fromHex("#8a2a1c") })
+		local body = K.frame(paper, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
+		K.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder }, body)
+		-- "foto" da matéria
+		local photo = K.frame(body, { Size = UDim2.fromOffset(118, 108), BackgroundColor3 = Color3.fromHex("#c9b98f") })
+		K.stroke(photo, INK, 2, 0.1)
+		K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#ffffff"), Color3.fromHex("#a89a74")) }, photo)
+		K.label(photo, h.ic, 54, { Size = UDim2.fromScale(1, 1), AutomaticSize = Enum.AutomaticSize.None, TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Center })
+		local col = K.frame(body, { BackgroundTransparency = 1, Size = UDim2.new(1, -130, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
+		K.list(col, 4)
+		K.label(col, h.t, k == 1 and 27 or 21, { Font = SERIF, TextColor3 = INK, RichText = false })
+		K.label(col, h.x, 15, { Font = SERIF, TextColor3 = INK2, RichText = false })
+		rule(paper, 1)
+	end
+	-- próximas datas, em três colunas
+	K.label(paper, "PRÓXIMAS EDIÇÕES", 12, { Font = Enum.Font.SpecialElite, TextColor3 = INK2 })
+	local nx = K.frame(paper, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
+	K.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }, nx)
+	for _, idx in G.newsNext(3, day) do
+		local h = Data.HISTORY[idx]
+		local cell = K.frame(nx, { BackgroundTransparency = 1, Size = UDim2.new(1 / 3, -7, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
+		K.list(cell, 2)
+		K.label(cell, string.format("%s %d de %s · %d", h.ic, h.d, MONTHS[h.m], h.y), 12, { Font = SERIF, TextColor3 = Color3.fromHex("#8a2a1c") })
+		K.label(cell, h.t, 14, { Font = SERIF, TextColor3 = INK, RichText = false })
+	end
+	-- leitura do dia
+	local n = s.news
+	local claim = K.card(c, K.C.olive3)
+	local dots = {}
+	local streak = n.streak or 0
+	for k = 1, Data.NEWS_STREAK do
+		dots[k] = k <= streak and "●" or "○"
+	end
+	K.label(claim, string.format('<b>📰 Leitor fiel</b>  <font color="#e9b949">%s</font>  ·  %d edições seguidas ganham %s', table.concat(dots, " "), Data.NEWS_STREAK, K.rewardText(Data.NEWS_STREAK_REW)), 14)
+	if G.newsReady(s) > 0 then
+		local rew = U.copy(Data.NEWS_BONUS)
+		rew.gold = Data.NEWS_GOLD * G.castle(s)
+		local b = K.button(claim, "📰 Ler a edição de hoje  ·  " .. K.rewardText(rew), "green", function()
+			act("newsRead")
+		end)
+		K.glow(b)
+		K.tag("btn:newsRead", b)
+	else
+		K.label(claim, "✔ Edição de hoje lida. A próxima sai em " .. U.fmtTime((day + 1) * 86400 - G.now()), 14, { TextColor3 = K.C.khaki })
+	end
+end
+
 function M.questsPanel(c, s, st, tab: string?)
 	st.tab = st.tab or tab or "main"
-	tabs(c, st, { { "main", "Principal" }, { "daily", "Diárias", G.dailyReady(s) }, { "ach", "Conquistas", G.achReady(s) }, { "quiz", "🎓 Academia", G.quizReady(s) } })
+	tabs(c, st, { { "main", "Principal" }, { "daily", "Diárias", G.dailyReady(s) }, { "ach", "Conquistas", G.achReady(s) }, { "quiz", "🎓 Academia", G.quizReady(s) }, { "news", "📰 Jornal", G.newsReady(s) } })
 	if st.tab == "daily" then
 		dailyTab(c, s, st)
 	elseif st.tab == "ach" then
 		achTab(c, s)
 	elseif st.tab == "quiz" then
 		quizTab(c, s)
+	elseif st.tab == "news" then
+		newsTab(c, s)
 	else
 		Panels.questsPanel(c, s)
 	end

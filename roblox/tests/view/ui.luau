@@ -221,6 +221,11 @@ local screens = {
 		push()
 		Panels.open("profile", "Perfil", Panels.profilePanel)
 	end },
+	{ "jornal", function()
+		s.news = { day = -1, streak = 4 }
+		push()
+		Panels.open("quests", "Missões", require(scripts["Client/UI/Missions"]).questsPanel, "news")
+	end },
 	{ "uniformes", function()
 		local hd = s.heroes[1]
 		hd.skins = { selva = true, gala = true }

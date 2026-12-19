@@ -831,6 +831,78 @@ D.PVP_LOOT_SHARE = 0.25 -- parte dos recursos desprotegidos que pode ser saquead
 D.RIVAL_DAYS = 7 -- bases de quem não entra há mais tempo somem do mapa
 D.MAX_RIVALS = 30
 -- Alianças reais (de jogadores)
+-- ---------- Jornal do Front: "neste dia na história" (1914–1991) ----------
+-- m/d/y = data do fato; ic = ilustração; era = 1 (1ª Guerra), 2 (2ª Guerra), 3 (Guerra Fria)
+D.NEWS_GOLD = 60 -- ouro por nível do QG ao ler a edição do dia
+D.NEWS_BONUS = { gems = 5 }
+D.NEWS_STREAK = 7 -- 7 dias seguidos lendo: baú de bônus
+D.NEWS_STREAK_REW = { gems = 50, items = { sp60 = 2 } }
+D.HISTORY = {
+	{ m = 1, d = 27, y = 1945, era = 2, ic = "🕯️", t = "Libertado o campo de Auschwitz", x = "Tropas soviéticas chegam ao maior campo de concentração e extermínio nazista, na Polônia ocupada. Hoje a data é o Dia Internacional em Memória das Vítimas do Holocausto." },
+	{ m = 2, d = 2, y = 1943, era = 2, ic = "❄️", t = "Fim da Batalha de Stalingrado", x = "Os últimos soldados alemães cercados na cidade se rendem ao Exército Vermelho. A derrota marca a virada da guerra na Frente Oriental." },
+	{ m = 2, d = 4, y = 1945, era = 2, ic = "🤝", t = "Começa a Conferência de Ialta", x = "Roosevelt, Churchill e Stalin se reúnem na Crimeia para decidir o futuro da Europa e a criação das Nações Unidas." },
+	{ m = 2, d = 21, y = 1916, era = 1, ic = "💥", t = "Começa a Batalha de Verdun", x = "A Alemanha ataca a fortaleza francesa de Verdun. A batalha dura cerca de dez meses e se torna símbolo da resistência da França." },
+	{ m = 2, d = 21, y = 1945, era = 2, ic = "🇧🇷", t = "A FEB conquista Monte Castelo", x = "Depois de várias tentativas, a Força Expedicionária Brasileira toma o morro de Monte Castelo, no norte da Itália." },
+	{ m = 3, d = 3, y = 1918, era = 1, ic = "📜", t = "Assinado o Tratado de Brest-Litovsk", x = "A Rússia revolucionária sai da Primeira Guerra Mundial e cede grandes territórios às Potências Centrais." },
+	{ m = 3, d = 5, y = 1946, era = 3, ic = "🎙️", t = "O discurso da \"Cortina de Ferro\"", x = "Em Fulton, nos Estados Unidos, Churchill diz que uma \"cortina de ferro\" desceu sobre a Europa. A frase vira símbolo da divisão entre Leste e Oeste." },
+	{ m = 3, d = 12, y = 1947, era = 3, ic = "🏛️", t = "Anunciada a Doutrina Truman", x = "O presidente Truman promete apoio a países ameaçados pelo comunismo, começando pela Grécia e pela Turquia." },
+	{ m = 3, d = 15, y = 1917, era = 1, ic = "👑", t = "O czar Nicolau II abdica", x = "Depois de protestos e motins em Petrogrado, o último czar da Rússia deixa o trono. Termina a dinastia Romanov." },
+	{ m = 4, d = 4, y = 1949, era = 3, ic = "🛡️", t = "Fundada a OTAN", x = "Doze países da América do Norte e da Europa assinam em Washington o tratado de defesa mútua que cria a Organização do Tratado do Atlântico Norte." },
+	{ m = 4, d = 6, y = 1917, era = 1, ic = "🦅", t = "Os Estados Unidos entram na guerra", x = "O Congresso americano declara guerra à Alemanha, depois da campanha alemã de submarinos e do telegrama Zimmermann." },
+	{ m = 4, d = 12, y = 1961, era = 3, ic = "🚀", t = "Gagarin, o primeiro homem no espaço", x = "O soviético Iuri Gagarin dá uma volta completa ao redor da Terra a bordo da Vostok 1, em 108 minutos." },
+	{ m = 4, d = 17, y = 1961, era = 3, ic = "🌴", t = "Invasão da Baía dos Porcos", x = "Exilados cubanos treinados pela CIA desembarcam em Cuba para derrubar Fidel Castro. A operação fracassa em três dias." },
+	{ m = 4, d = 22, y = 1915, era = 1, ic = "☁️", t = "Gás cloro em Ypres", x = "Na Segunda Batalha de Ypres, na Bélgica, o exército alemão usa gás cloro em grande escala pela primeira vez na guerra." },
+	{ m = 4, d = 25, y = 1915, era = 1, ic = "⚓", t = "Desembarque em Galípoli", x = "Tropas britânicas, francesas, australianas e neozelandesas desembarcam na península de Galípoli, na Turquia. A campanha termina em retirada." },
+	{ m = 4, d = 30, y = 1975, era = 3, ic = "🚁", t = "Queda de Saigon", x = "Tropas do Vietnã do Norte entram em Saigon. O Vietnã do Sul se rende e a Guerra do Vietnã chega ao fim." },
+	{ m = 5, d = 7, y = 1915, era = 1, ic = "🚢", t = "Afundado o Lusitânia", x = "Um submarino alemão torpedeia o transatlântico britânico Lusitânia perto da Irlanda. Morrem quase 1.200 pessoas, entre elas 128 americanos." },
+	{ m = 5, d = 8, y = 1945, era = 2, ic = "🎉", t = "Dia da Vitória na Europa", x = "A rendição incondicional da Alemanha entra em vigor. Multidões comemoram nas ruas de Londres, Paris, Nova York e Rio de Janeiro." },
+	{ m = 5, d = 10, y = 1940, era = 2, ic = "⚡", t = "A Alemanha ataca o Ocidente", x = "Começa a ofensiva alemã contra Holanda, Bélgica, Luxemburgo e França. No mesmo dia, Churchill se torna primeiro-ministro britânico." },
+	{ m = 5, d = 14, y = 1955, era = 3, ic = "⭐", t = "Criado o Pacto de Varsóvia", x = "A União Soviética e sete países do Leste Europeu assinam uma aliança militar em resposta à entrada da Alemanha Ocidental na OTAN." },
+	{ m = 5, d = 26, y = 1940, era = 2, ic = "⛵", t = "Começa a retirada de Dunquerque", x = "Na Operação Dínamo, navios de guerra e centenas de barcos civis resgatam mais de 330 mil soldados aliados cercados na praia francesa." },
+	{ m = 5, d = 26, y = 1972, era = 3, ic = "✍️", t = "Assinado o acordo SALT I", x = "Nixon e Brejnev assinam em Moscou o primeiro acordo para limitar os arsenais de mísseis nucleares das duas superpotências." },
+	{ m = 5, d = 31, y = 1916, era = 1, ic = "⚓", t = "Batalha da Jutlândia", x = "As frotas britânica e alemã se enfrentam no Mar do Norte, na maior batalha naval da Primeira Guerra." },
+	{ m = 6, d = 4, y = 1942, era = 2, ic = "✈️", t = "Começa a Batalha de Midway", x = "Aviões americanos afundam quatro porta-aviões japoneses no Pacífico. A batalha muda o rumo da guerra contra o Japão." },
+	{ m = 6, d = 5, y = 1947, era = 3, ic = "🏗️", t = "Anunciado o Plano Marshall", x = "Em discurso em Harvard, o secretário de Estado George Marshall propõe um grande programa de ajuda para reconstruir a Europa." },
+	{ m = 6, d = 6, y = 1944, era = 2, ic = "🏖️", t = "Dia D na Normandia", x = "Mais de 150 mil soldados aliados desembarcam em cinco praias do norte da França, na maior operação anfíbia da história." },
+	{ m = 6, d = 22, y = 1941, era = 2, ic = "🪖", t = "Começa a Operação Barbarossa", x = "A Alemanha invade a União Soviética com cerca de 3 milhões de soldados, numa frente que vai do Báltico ao Mar Negro." },
+	{ m = 6, d = 24, y = 1948, era = 3, ic = "✈️", t = "Começa o Bloqueio de Berlim", x = "A União Soviética fecha os acessos por terra a Berlim Ocidental. Os aliados respondem com uma ponte aérea que dura quase um ano." },
+	{ m = 6, d = 25, y = 1950, era = 3, ic = "⛰️", t = "Começa a Guerra da Coreia", x = "Tropas da Coreia do Norte cruzam o paralelo 38 e invadem a Coreia do Sul." },
+	{ m = 6, d = 26, y = 1963, era = 3, ic = "🎙️", t = "\"Ich bin ein Berliner\"", x = "Em visita a Berlim Ocidental, o presidente Kennedy faz um discurso de apoio à cidade dividida pelo Muro." },
+	{ m = 6, d = 28, y = 1914, era = 1, ic = "🔫", t = "Atentado em Sarajevo", x = "O arquiduque Francisco Ferdinando, herdeiro do Império Austro-Húngaro, é morto em Sarajevo. A crise leva à Primeira Guerra Mundial." },
+	{ m = 6, d = 28, y = 1919, era = 1, ic = "📜", t = "Assinado o Tratado de Versalhes", x = "Cinco anos depois do atentado de Sarajevo, a Alemanha assina o tratado de paz no Palácio de Versalhes, na França." },
+	{ m = 7, d = 1, y = 1916, era = 1, ic = "💥", t = "Começa a Batalha do Somme", x = "Tropas britânicas e francesas atacam as linhas alemãs no norte da França. O primeiro dia é o mais sangrento da história do exército britânico." },
+	{ m = 7, d = 5, y = 1943, era = 2, ic = "🛡️", t = "Começa a Batalha de Kursk", x = "Alemães e soviéticos se enfrentam no maior combate de tanques da história, na Rússia." },
+	{ m = 7, d = 10, y = 1940, era = 2, ic = "✈️", t = "Começa a Batalha da Grã-Bretanha", x = "A força aérea alemã ataca o Reino Unido. Os pilotos da RAF resistem, e a invasão planejada por Hitler é adiada." },
+	{ m = 7, d = 17, y = 1945, era = 2, ic = "🤝", t = "Começa a Conferência de Potsdam", x = "Truman, Stalin e Churchill (depois substituído por Attlee) se reúnem perto de Berlim para decidir o destino da Alemanha derrotada." },
+	{ m = 7, d = 20, y = 1969, era = 3, ic = "🌕", t = "O homem pisa na Lua", x = "Neil Armstrong e Buzz Aldrin, da missão americana Apollo 11, pousam na Lua. Bilhões de pessoas acompanham pela TV." },
+	{ m = 7, d = 27, y = 1953, era = 3, ic = "🕊️", t = "Armistício na Coreia", x = "É assinado o cessar-fogo que encerra os combates na Coreia. A península continua dividida perto do paralelo 38." },
+	{ m = 7, d = 28, y = 1914, era = 1, ic = "⚔️", t = "Áustria-Hungria declara guerra à Sérvia", x = "Um mês depois do atentado de Sarajevo, começa a Primeira Guerra Mundial. Em poucos dias, as alianças arrastam a Europa ao conflito." },
+	{ m = 8, d = 3, y = 1914, era = 1, ic = "⚔️", t = "Alemanha declara guerra à França", x = "No dia seguinte, tropas alemãs entram na Bélgica neutra, e o Reino Unido entra na guerra." },
+	{ m = 8, d = 5, y = 1963, era = 3, ic = "☢️", t = "Tratado contra testes nucleares", x = "EUA, URSS e Reino Unido proíbem testes de bombas atômicas na atmosfera, no espaço e debaixo d'água." },
+	{ m = 8, d = 6, y = 1945, era = 2, ic = "☢️", t = "Bomba atômica sobre Hiroshima", x = "Os Estados Unidos lançam a primeira bomba atômica usada numa guerra, sobre a cidade japonesa de Hiroshima. Três dias depois, Nagasaki é atingida." },
+	{ m = 8, d = 8, y = 1918, era = 1, ic = "🛡️", t = "Começa a Batalha de Amiens", x = "Os aliados lançam uma ofensiva com centenas de tanques. O general alemão Ludendorff chama a data de \"dia negro do exército alemão\"." },
+	{ m = 8, d = 13, y = 1961, era = 3, ic = "🧱", t = "Começa o Muro de Berlim", x = "Durante a madrugada, a Alemanha Oriental fecha a fronteira com Berlim Ocidental com arame farpado. Logo o arame vira um muro de concreto." },
+	{ m = 8, d = 15, y = 1945, era = 2, ic = "📻", t = "O Japão anuncia a rendição", x = "Pelo rádio, o imperador Hirohito anuncia ao povo japonês que o país aceita os termos de rendição dos aliados." },
+	{ m = 8, d = 22, y = 1942, era = 2, ic = "🇧🇷", t = "O Brasil declara guerra ao Eixo", x = "Depois do afundamento de navios brasileiros por submarinos, o governo Vargas declara guerra à Alemanha e à Itália." },
+	{ m = 9, d = 1, y = 1939, era = 2, ic = "⚡", t = "A Alemanha invade a Polônia", x = "Tropas alemãs cruzam a fronteira polonesa. Dois dias depois, Reino Unido e França declaram guerra: começa a Segunda Guerra Mundial." },
+	{ m = 9, d = 2, y = 1945, era = 2, ic = "⚓", t = "Fim da Segunda Guerra Mundial", x = "O Japão assina a rendição a bordo do encouraçado USS Missouri, na baía de Tóquio." },
+	{ m = 10, d = 1, y = 1949, era = 3, ic = "🏮", t = "Proclamada a República Popular da China", x = "Em Pequim, Mao Tsé-tung anuncia a vitória comunista na guerra civil chinesa." },
+	{ m = 10, d = 3, y = 1990, era = 3, ic = "🇩🇪", t = "A Alemanha se reunifica", x = "Menos de um ano depois da queda do Muro, Alemanha Oriental e Ocidental voltam a ser um só país." },
+	{ m = 10, d = 4, y = 1957, era = 3, ic = "🛰️", t = "Lançado o Sputnik 1", x = "A União Soviética coloca em órbita o primeiro satélite artificial. Começa a corrida espacial." },
+	{ m = 10, d = 16, y = 1962, era = 3, ic = "🚀", t = "Começa a Crise dos Mísseis", x = "Kennedy vê fotos de mísseis soviéticos em Cuba. Por 13 dias o mundo fica à beira de uma guerra nuclear, até um acordo em 28 de outubro." },
+	{ m = 10, d = 23, y = 1942, era = 2, ic = "🏜️", t = "Segunda Batalha de El Alamein", x = "O Oitavo Exército britânico de Montgomery ataca as forças de Rommel no Egito. A vitória aliada afasta o Eixo do Canal de Suez." },
+	{ m = 10, d = 24, y = 1945, era = 2, ic = "🌐", t = "Nascem as Nações Unidas", x = "Entra em vigor a Carta da ONU, assinada por 51 países, entre eles o Brasil, para manter a paz depois da guerra." },
+	{ m = 10, d = 26, y = 1917, era = 1, ic = "🇧🇷", t = "O Brasil entra na Primeira Guerra", x = "Depois de navios brasileiros serem afundados por submarinos alemães, o Brasil declara guerra à Alemanha." },
+	{ m = 11, d = 7, y = 1917, era = 1, ic = "🚩", t = "Revolução de Outubro na Rússia", x = "Os bolcheviques de Lênin tomam o poder em Petrogrado. Pelo calendário russo da época, a data era 25 de outubro." },
+	{ m = 11, d = 9, y = 1989, era = 3, ic = "🔨", t = "Cai o Muro de Berlim", x = "A Alemanha Oriental abre as passagens da fronteira. Multidões atravessam e começam a derrubar o Muro a marteladas." },
+	{ m = 11, d = 11, y = 1918, era = 1, ic = "🕊️", t = "O Armistício encerra a Grande Guerra", x = "Às 11 horas do dia 11 do mês 11, param os combates da Primeira Guerra Mundial, depois do acordo assinado num vagão de trem em Compiègne." },
+	{ m = 12, d = 7, y = 1941, era = 2, ic = "🔥", t = "Ataque a Pearl Harbor", x = "Aviões japoneses atacam a base naval americana no Havaí. No dia seguinte, os Estados Unidos entram na Segunda Guerra Mundial." },
+	{ m = 12, d = 8, y = 1987, era = 3, ic = "✍️", t = "Assinado o Tratado INF", x = "Reagan e Gorbachev concordam em eliminar todos os mísseis nucleares de alcance intermediário dos dois países." },
+	{ m = 12, d = 16, y = 1944, era = 2, ic = "🌲", t = "Começa a Batalha das Ardenas", x = "A Alemanha lança sua última grande ofensiva no Ocidente, nas florestas geladas da Bélgica." },
+	{ m = 12, d = 25, y = 1991, era = 3, ic = "🏁", t = "Gorbachev renuncia", x = "O último líder soviético deixa o cargo. No dia seguinte, a União Soviética deixa de existir oficialmente, e a Guerra Fria chega ao fim." },
+}
+D.NEWS_ERA = { "1ª Guerra Mundial", "2ª Guerra Mundial", "Guerra Fria" }
+
 -- ---------- Academia Militar: quiz histórico diário (5 perguntas por dia, as mesmas para todos) ----------
 -- ok = índice da resposta certa; note = explicação curta mostrada depois
 D.QUIZ_PER_DAY = 5

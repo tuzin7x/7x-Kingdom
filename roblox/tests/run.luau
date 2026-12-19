@@ -1078,6 +1078,43 @@ do
 	ok(r3.hero == "konev" and G.heroData(st2, "konev") ~= nil, "ganha o comandante da nação")
 end
 
+-- Jornal do Front
+do
+	local st = G.newState("Leitor", 1946)
+	-- 6 de junho (Dia D): dia exato
+	local dDay = math.floor(os.time({ year = 2026, month = 6, day = 6, hour = 12 }) / 86400)
+	local m, d = G.dateOf(dDay)
+	ok(m == 6 and d == 6, "data do dia de jogo")
+	local ids, exact = G.newsFor(dDay)
+	ok(exact and Data.HISTORY[ids[1]].y == 1944, "6 de junho: Dia D")
+	local ids2, exact2 = G.newsFor(math.floor(os.time({ year = 2026, month = 1, day = 15, hour = 12 }) / 86400))
+	ok(not exact2 and #ids2 == 1, "dia sem fato: o mais próximo")
+	local _, ex28 = G.newsFor(math.floor(os.time({ year = 2026, month = 6, day = 28, hour = 12 }) / 86400))
+	ok(ex28 and #G.newsFor(math.floor(os.time({ year = 2026, month = 6, day = 28, hour = 12 }) / 86400)) == 2, "28 de junho: dois fatos (1914 e 1919)")
+	local nx = G.newsNext(3, dDay)
+	ok(#nx == 3 and Data.HISTORY[nx[1]].m == 6 and Data.HISTORY[nx[1]].d == 22, "próximas edições em ordem")
+	local nxEnd = G.newsNext(3, math.floor(os.time({ year = 2026, month = 12, day = 30, hour = 12 }) / 86400))
+	ok(Data.HISTORY[nxEnd[1]].m == 1, "virada do ano nas próximas edições")
+	for i, h in Data.HISTORY do
+		if not (h.y >= 1914 and h.y <= 1991 and h.d >= 1 and h.d <= 31 and Data.NEWS_ERA[h.era]) then
+			ok(false, "fato histórico inválido " .. i)
+		end
+	end
+	local g0, gem0 = st.res.gold, st.gems
+	ok(G.newsReady(st) == 1 and G.act(st, "newsRead", {}) == nil, "lê a edição do dia")
+	ok(st.res.gold - g0 == Data.NEWS_GOLD * G.castle(st) and st.gems - gem0 == Data.NEWS_BONUS.gems, "recompensa da leitura")
+	ok(G.act(st, "newsRead", {}) ~= nil and G.newsReady(st) == 0, "uma leitura por dia")
+	st.news.day = G.dayNum() - 1
+	st.news.streak = Data.NEWS_STREAK - 1
+	local gem1 = st.gems
+	local err, res = G.act(st, "newsRead", {})
+	ok(err == nil and res.streak and st.gems - gem1 == Data.NEWS_BONUS.gems + Data.NEWS_STREAK_REW.gems and st.news.streak == 0, "7 dias seguidos: bônus de leitor fiel")
+	st.news.day = G.dayNum() - 3
+	st.news.streak = 4
+	G.act(st, "newsRead", {})
+	ok(st.news.streak == 1, "pulou dias: sequência recomeça")
+end
+
 -- uniformes dos comandantes
 do
 	local st = G.newState("Alfaiate", 1945)
