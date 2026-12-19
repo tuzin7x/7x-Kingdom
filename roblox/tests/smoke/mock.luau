@@ -346,7 +346,13 @@ Inst.__newindex = function(o, k, v)
 		while anc do
 			local sg = rawget(rawget(anc, "_p"), "DescendantAdded")
 			if sg then
-				list = list or { o, table.unpack(o:GetDescendants()) }
+				if not list then
+					-- laço em vez de table.unpack: o mapa passa de 8000 peças e o unpack estoura
+					list = { o }
+					for _, d in o:GetDescendants() do
+						table.insert(list, d)
+					end
+				end
 				for _, d in list do
 					sg:Fire(d)
 				end
