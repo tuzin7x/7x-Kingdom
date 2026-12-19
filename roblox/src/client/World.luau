@@ -7,6 +7,7 @@ local Data = require(Shared:WaitForChild("Data"))
 local U = require(Shared:WaitForChild("Util"))
 local G = require(Shared:WaitForChild("Game"))
 local B = require(script.Parent:WaitForChild("Build3D"))
+local Units = require(script.Parent:WaitForChild("Units"))
 local Anim = require(script.Parent:WaitForChild("Anim"))
 local TweenService = game:GetService("TweenService")
 
@@ -579,15 +580,6 @@ end
 -- ---------- marchas (posição calculada a cada quadro) ----------
 type MView = { model: Model, line: Part, kind: string, phase: string? }
 local mviews: { [number]: MView } = {}
--- canhão rebocado (frente para +X)
-local function cannon(m: Instance, cf: CFrame, color: string)
-	B.part(m, Vector3.new(2.4, 0.35, 0.5), cf * CFrame.new(-0.9, 0.55, 0) * CFrame.Angles(0, 0, -0.18), "#3a3326", Enum.Material.Wood)
-	B.part(m, Vector3.new(1.1, 0.7, 1.3), cf * CFrame.new(0.3, 1, 0), color, Enum.Material.Metal)
-	B.cylH(m, 0.32, 2.6, cf * CFrame.new(1.5, 1.35, 0) * CFrame.Angles(0, 0, 0.25), "#2e3236", Enum.Material.Metal)
-	for _, z in { -0.85, 0.85 } do
-		B.cylH(m, 1.1, 0.25, cf * CFrame.new(0.2, 0.55, z) * CFrame.Angles(0, math.pi / 2, 0), "#2a2116", Enum.Material.Wood)
-	end
-end
 -- coluna em marcha: mostra a mistura real de tropas (infantaria, artilharia, tanques)
 local function marchModel(enemy: boolean, troops: { [string]: number }?): Model
 	local m = Instance.new("Model")
@@ -618,24 +610,23 @@ local function marchModel(enemy: boolean, troops: { [string]: number }?): Model
 	if #list == 0 then
 		table.insert(list, "inf")
 	end
-	local body = enemy and "#8a2a24" or "#3d5a80"
-	local uni = enemy and "#6b2a24" or "#3d5a80"
-	local x = 0
-	for i, ty in list do
-		local z = (i % 2 == 0) and 1.3 or -1.3
-		if ty == "tnk" then
-			B.tank(m, CFrame.new(x, 0, 0), body, 0.8)
-			x -= 4.6
-		elseif ty == "art" then
-			cannon(m, CFrame.new(x, 0, z * 0.5), body)
-			x -= 3.6
-		else
-			for j = 0, 1 do
-				B.soldier(m, CFrame.new(x - j * 1.2, 0, -0.8 + j * 1.6), uni)
-			end
-			x -= 2.6
+	-- modelos reais das tropas (do maior nível presente); a cor do time vai na faixa do chão e na bandeira
+	local tier = 1
+	for k, v in troops or {} do
+		if v > 0 then
+			tier = math.max(tier, math.clamp(tonumber(string.sub(k, 4, 4)) or 1, 1, 3))
 		end
 	end
+	local team = enemy and "#c8322b" or "#3d7ad0"
+	local x = 0
+	for _, ty in list do
+		local u = Units.build(m, ty, tier)
+		u:PivotTo(CFrame.new(x, 0, 0))
+		x -= ty == "tnk" and 5.4 or (ty == "art" and 4.6 or 3.4)
+	end
+	local strip = B.part(m, Vector3.new(-x + 2, 0.12, 4.4), CFrame.new(x / 2 + 1, 0.06, 0), team, Enum.Material.SmoothPlastic)
+	strip.Transparency = 0.55
+	strip.CastShadow = false
 	local flag = B.part(m, Vector3.new(0.15, 1.6, 2.4), CFrame.new(1, 4.5, 0), enemy and "#c8322b" or "#e9b949", Enum.Material.Fabric)
 	flag.Name = "Flag"
 	B.part(m, Vector3.new(0.12, 4.6, 0.12), CFrame.new(1, 2.6, 1.2), "#3a3326", Enum.Material.Wood).CastShadow = false
