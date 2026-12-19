@@ -34392,6 +34392,116 @@ local function wreck(m: Instance, x: number, z: number, rot: number, smoke: bool
 	end
 end
 
+-- navios da patrulha costeira (proa para -Z, pivô na linha d'água): contratorpedeiro cinza com
+-- canhões e duas chaminés fumegando, ou cargueiro de comboio com a carga no convés. A esteira de
+-- espuma vai junto, atrás da popa
+local function ship(parent: Instance, kind: string, k: number): Model
+	local m = Instance.new("Model")
+	m.Name = kind == "war" and "Contratorpedeiro" or "Cargueiro"
+	B.root(m)
+	local war = kind == "war"
+	local hull = war and "#7d858c" or "#4a4e52"
+	local L, W = war and 22 or 18, war and 3.2 or 3.8
+	B.part(m, Vector3.new(W, 2.2, L), CFrame.new(0, 0.5, 0), hull, M.Metal)
+	B.part(m, Vector3.new(W + 0.06, 0.45, L + 0.02), CFrame.new(0, -0.4, 0), "#8a2b22", M.SmoothPlastic)
+	for _, sx in { -1, 1 } do
+		B.part(m, Vector3.new(0.4, 2.2, 3.6), CFrame.new(sx * W * 0.26, 0.5, -L / 2 - 1.4) * CFrame.Angles(0, sx * 0.48, 0), hull, M.Metal)
+	end
+	B.part(m, Vector3.new(0.6, 2.4, 1.2), CFrame.new(0, 0.6, -L / 2 - 2.6), hull, M.Metal)
+	B.cyl(m, W, 2.2, 0, -0.6, L / 2, hull, M.Metal)
+	B.box(m, W - 0.3, 0.15, L, 0, 1.6, 0, war and "#5f666c" or "#8a7a5a", war and M.Metal or M.WoodPlanks)
+	if war then
+		-- ponte, mastro, chaminés e torres de canhão
+		B.box(m, W - 0.6, 1.6, 3.4, 0, 1.6, -3.2, "#8e969c", M.Metal)
+		B.box(m, W - 1, 1.1, 2.2, 0, 3.2, -3.4, "#8e969c", M.Metal)
+		B.box(m, W - 0.95, 0.35, 0.1, 0, 3.8, -4.52, "#20262e", M.Glass)
+		B.cyl(m, 0.22, 5, 0, 4.3, -2.8, "#5a5f64", M.Metal)
+		B.box(m, 1.8, 0.12, 0.12, 0, 8, -2.8, "#5a5f64", M.Metal)
+		for i, z in { 0.2, 2.8 } do
+			local fu = B.cyl(m, 1.1, 2.4, 0, 1.6, z, "#6a7076", M.Metal)
+			B.cyl(m, 1.14, 0.3, 0, 3.7, z, "#2a2a2a", M.Metal)
+			if i == 1 then
+				local sm = Instance.new("Smoke")
+				sm.Color = Color3.fromHex("#5a5652")
+				sm.Opacity = 0.14
+				sm.RiseVelocity = 4
+				sm.Size = 1.6
+				sm.Parent = fu
+			end
+		end
+		for _, z in { -7.4, -5.6, 7.6 } do
+			B.cyl(m, 1.5, 0.8, 0, 1.7, z, "#6a7076", M.Metal)
+			local dir = z < 0 and -1 or 1
+			B.cylH(m, 0.22, 2.2, CFrame.new(0, 2.1, z + dir * 1.4) * CFrame.Angles(0, math.pi / 2, 0), "#4a4f54", M.Metal)
+		end
+		-- bandeira da marinha na popa
+		local fl = B.part(m, Vector3.new(0.08, 0.7, 1.1), CFrame.new(0, 3, L / 2 + 0.4), (k % 2 == 0) and "#2f4f7a" or "#c8322b", M.Fabric)
+		fl.CastShadow = false
+		B.cyl(m, 0.1, 2, 0, 1.6, L / 2 - 0.1, "#3a3a36", M.Metal)
+	else
+		-- superestrutura branca, chaminé com faixa e caixotes de carga
+		B.box(m, W - 0.4, 1.7, 3.8, 0, 1.6, 2.6, "#e8e4d8", M.SmoothPlastic)
+		B.box(m, W - 0.8, 1.2, 2.6, 0, 3.3, 2.3, "#e8e4d8", M.SmoothPlastic)
+		B.box(m, W - 0.75, 0.35, 0.1, 0, 3.9, 0.98, "#20262e", M.Glass)
+		local fu = B.cyl(m, 1.1, 2, 0, 3.3, 3.8, "#2a2a2a", M.Metal)
+		B.cyl(m, 1.14, 0.35, 0, 4.6, 3.8, "#c8322b", M.Metal)
+		local sm = Instance.new("Smoke")
+		sm.Color = Color3.fromHex("#3a3836")
+		sm.Opacity = 0.12
+		sm.RiseVelocity = 3
+		sm.Size = 1.8
+		sm.Parent = fu
+		local cols = { "#8a6a3a", "#6b7a52", "#7a5a3a", "#4a5a7a" }
+		for i, z in { -6.4, -3.4, -0.6 } do
+			for j = -1, 1, 2 do
+				B.box(m, 1.2, 1, 2, j * 0.7, 1.7, z, cols[(i + j + k + 4) % #cols + 1], M.WoodPlanks)
+			end
+		end
+		B.cyl(m, 0.25, 5, 0, 1.6, -4.9, "#6a5a3a", M.Wood)
+	end
+	-- esteira de espuma atrás da popa e onda na proa
+	local wake = B.part(m, Vector3.new(W * 1.5, 0.08, 9), CFrame.new(0, -0.05, L / 2 + 4.5), "#f4f8fa", M.SmoothPlastic)
+	wake.Transparency = 0.55
+	wake.CastShadow = false
+	local bow = B.part(m, Vector3.new(W * 1.3, 0.08, 2), CFrame.new(0, -0.05, -L / 2 - 2.2), "#f4f8fa", M.SmoothPlastic)
+	bow.Transparency = 0.45
+	bow.CastShadow = false
+	for _, p in m:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.CanCollide = false
+			p.CanQuery = false
+		end
+	end
+	m.Parent = parent
+	return m
+end
+
+-- farol na ponta da costa: torre listrada, lanterna e o facho girando (aceso à noite)
+local function lighthouse(m: Instance, x: number, z: number)
+	B.cyl(m, 5, 1.2, x, 0, z, "#9a9284", M.Rock)
+	for i = 0, 5 do
+		B.cyl(m, 3.2 - i * 0.18, 2.2, x, 1.2 + i * 2.2, z, i % 2 == 0 and "#f3ecd6" or "#b52a2a", M.SmoothPlastic)
+	end
+	local top = 1.2 + 6 * 2.2
+	B.cyl(m, 3.4, 0.4, x, top, z, "#2a2a2a", M.Metal)
+	local lamp = B.part(m, Vector3.new(1.6, 1.6, 1.6), CFrame.new(x, top + 1.2, z), "#fff3c4", M.Neon, Enum.PartType.Ball)
+	lamp.CastShadow = false
+	B.cyl(m, 2.2, 0.6, x, top + 2.2, z, "#b52a2a", M.Metal)
+	local base = CFrame.new(x, top + 1.2, z)
+	local beam = B.part(m, Vector3.new(60, 1.4, 1.4), base * CFrame.new(30, 0, 0), "#fff3c4", M.Neon, Enum.PartType.Cylinder)
+	beam.CastShadow = false
+	B.nightOnly(beam, 0.8)
+	local off = base:ToObjectSpace(beam.CFrame)
+	Anim.add(beam, function(t: number)
+		return base * CFrame.Angles(0, t * 0.8, 0) * off
+	end)
+	local l = Instance.new("PointLight")
+	l.Color = Color3.fromHex("#ffe9a8")
+	l.Range = 26
+	l.Brightness = 1.5
+	l.Parent = lamp
+end
+
 -- casa em ruínas: paredes quebradas, entulho e uma viga caída
 local function ruin(m: Instance, x: number, z: number, rot: number)
 	local cf = CFrame.new(x, 0, z) * CFrame.Angles(0, rot, 0)
@@ -34574,6 +34684,30 @@ return function(m: Instance, c: Ctx)
 		end
 		Anim.path(B.plane(m, COLORS[i]), ring, 30 + i * 4, 58 + i * 7, i * 400)
 	end
+	-- ---------- patrulha costeira: contratorpedeiros escoltando um comboio em volta do continente ----------
+	local mar = 46
+	local x0, z0 = O.X - mar, O.Z - mar
+	local x1, z1 = O.X + c.size + mar, O.Z + c.size + mar
+	local loop = {}
+	local function corner(cx: number, cz: number, a0: number)
+		for k = 0, 4 do
+			local a = a0 + k / 4 * math.pi / 2
+			table.insert(loop, Vector3.new(cx + math.cos(a) * 24, 0, cz + math.sin(a) * 24))
+		end
+	end
+	-- sentido horário visto de cima, com cantos arredondados
+	corner(x0 + 24, z0 + 24, math.pi)
+	corner(x1 - 24, z0 + 24, -math.pi / 2)
+	corner(x1 - 24, z1 - 24, 0)
+	corner(x0 + 24, z1 - 24, math.pi / 2)
+	local per = 2 * (x1 - x0 + z1 - z0)
+	local fleet = { { "war", 0 }, { "cargo", 40 }, { "cargo", 76 }, { "war", 116 }, { "war", per * 0.5 }, { "cargo", per * 0.5 + 40 } }
+	for i, f in fleet do
+		Anim.path(ship(m, f[1], i), loop, 7, 0.2, f[2])
+	end
+	-- faróis nas pontas da costa mais perto da Capital
+	lighthouse(m, x0 + 34, z1 - 34)
+	lighthouse(m, x1 - 34, z0 + 34)
 	return { trees = trees, fields = fields, farms = farms, wrecks = wrecks, ruins = ruins }
 end
 ]]></string>

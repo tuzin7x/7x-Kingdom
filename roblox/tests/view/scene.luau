@@ -416,6 +416,13 @@ local World = require(scripts["Client/World"])
 local mc = World.O + Vector3.new(360, 0, 360)
 workspace.CurrentCamera.CFrame = CFrame.lookAt(mc + Vector3.new(0, 430, 330), mc)
 dump("overview")
+-- patrulha costeira e farol, na borda do continente
+do
+	local W0 = World.O
+	local sz = Data.MAP * 10
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(W0 + Vector3.new(sz * 0.28, 45, -120), W0 + Vector3.new(sz * 0.12, 0, -40))
+	dump("costa")
+end
 local fp = World.tilePos(36, 23)
 workspace.CurrentCamera.CFrame = CFrame.lookAt(fp + Vector3.new(30, 80, 95), fp + Vector3.new(0, 0, 20))
 dump("fort")
