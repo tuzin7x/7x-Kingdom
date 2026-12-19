@@ -112,6 +112,15 @@ Blender, no tamanho do terreno. Também dá para enviar uma versão por faixa de
 As regras de modelagem estão no topo de `tools/blender/base.py`: frente virada para -Y, uma peça por cor
 e 1 unidade = 1 stud.
 
+**Mapa-múndi.** Os modelos `mapa_*` ficam em `tools/blender/mapa/`: os 5 pontos de coleta (`mapa_node_food`,
+`_steel`, `_oil`, `_gold`, `_gems`), o Forte (`mapa_fort`), a Capital (`mapa_capital`), a base das nações rivais
+(`mapa_ai`), os acampamentos inimigos (`mapa_mon_militia`, `_convoy`, `_bunker`, `_colossus`), o Trem Blindado
+(`mapa_boss`) e o vilarejo (`mapa_village`). O mapa troca as peças por código pelo modelo assim que ele chega,
+pinta os telhados dos fortes na cor do dono e põe as bandeiras por cima. Peças de material que brilha no
+Blender (lanternas, cristais, fogo) viram Neon no jogo. Para ver tudo junto:
+`python tools/blender/mapa_previa.py <pasta_dos_fbx> mapa.png` (`--cam X Y ZOOM` aproxima a câmera).
+Ao tocar num objeto do mapa, o painel mostra o modelo dele girando em 3D.
+
 Também há uma vitrine animada: `python tools/blender/vila.py pasta br` monta o **Centro da Vila** de uma
 nação (`br`, `us`, `su`, `uk` ou `fr`), com bandeiras ao vento, moinho, relógio, soldados de patrulha, tanque e
 fumaça, e renderiza um vídeo MP4 (precisa do ffmpeg). Com `--quadro`, sai só uma imagem. O arquivo `.blend`

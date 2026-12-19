@@ -29,7 +29,7 @@ CENA = [
     ("mapa_node_gems", 55, 115, 15),
     ("mapa_mon_militia", -35, -42, 15),
     ("mapa_mon_convoy", 38, -45, 15),
-    ("mapa_mon_bunker", -150, 20, 15),
+    ("mapa_mon_bunker", 150, -40, 15),
     ("mapa_mon_colossus", 150, 25, 18),
     ("mapa_village", -55, 110, 24),
     ("mapa_boss", 0, -78, 72),
@@ -74,6 +74,12 @@ def main():
         i = args.index("--amostras")
         amostras = int(args[i + 1])
         del args[i:i + 2]
+    cam_alvo, cam_dist = (0.0, 22.0), 1.0
+    if "--cam" in args:
+        # --cam X Y ZOOM: centro da vista e distância (1 = mapa inteiro, 0.3 = bem de perto)
+        i = args.index("--cam")
+        cam_alvo, cam_dist = (float(args[i + 1]), float(args[i + 2])), float(args[i + 3])
+        del args[i:i + 4]
     pasta, saida = os.path.abspath(args[0]), os.path.abspath(args[1])
     bpy.ops.wm.read_factory_settings(use_empty=True)
     random.seed(11)
@@ -116,11 +122,11 @@ def main():
     # montanhas no fundo
     for i in range(16):
         x = -260 + i * 34 + random.uniform(-10, 10)
-        y = 250 + random.uniform(-15, 30)
-        h = random.uniform(30, 60)
+        y = 215 + random.uniform(-10, 20)
+        h = random.uniform(18, 34)
         r = h * random.uniform(0.7, 0.95)
         coluna("montanha", x, y, 0, r, h, rocha, 7, bevel=0, raio2=r * 0.12)
-        if h > 45:
+        if h > 27:
             coluna("neve", x, y, h * 0.7, r * 0.3 + 0.6, h * 0.3, neve, 7, bevel=0, raio2=r * 0.12)
 
     # florestas fora dos objetos
@@ -155,8 +161,8 @@ def main():
     bpy.ops.object.light_add(type="SUN", rotation=(math.radians(45), math.radians(10), math.radians(25)))
     bpy.context.object.data.energy = 4.0
     bpy.context.object.data.angle = math.radians(5)
-    alvo = Vector((0, 22, 0))
-    bpy.ops.object.camera_add(location=alvo + Vector((0, -230, 210)))
+    alvo = Vector((cam_alvo[0], cam_alvo[1], 0))
+    bpy.ops.object.camera_add(location=alvo + Vector((0, -230, 210)) * cam_dist)
     cam = bpy.context.object
     cam.rotation_euler = (alvo - cam.location).to_track_quat("-Z", "Y").to_euler()
     cam.data.lens = 30
