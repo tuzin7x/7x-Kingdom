@@ -113,6 +113,12 @@ Panels.init(Hud.root)
 Guide.init()
 Net.onToast = Hud.toast
 Net.onAct = Sfx.onAct
+City.onCollected = function(res: string, _amt: number, pos: Vector3)
+	local sp, on = Cam.toScreen(pos)
+	if on then
+		Hud.flyRes(res, sp)
+	end
+end
 Hud.onBanner = function(big: string)
 	Sfx.play(big == "lose" and "boom" or "fanfare")
 end

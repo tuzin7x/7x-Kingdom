@@ -25,6 +25,7 @@ slotsFolder.Parent = root
 
 City.onSlot = nil :: ((string) -> ())?
 City.onCollect = nil :: ((string) -> ())?
+City.onCollected = nil :: ((string, number, Vector3) -> ())? -- recurso, quantidade, posição (ícones voando para o topo)
 
 function City.slotCenter(sl): Vector3
 	return Vector3.new((sl.gx + sl.w / 2) * C, 0, (sl.gy + sl.d / 2) * C)
@@ -279,6 +280,9 @@ local function updateBubble(s, sl, v: SlotView)
 		local amt = (v :: any).lastAmt
 		if amt and amt >= 1 and v.anchor and res then
 			City.floatText(v.anchor, "+" .. U.fmt(amt) .. " " .. Data.RES_ICON[res], "#f3ecd6")
+			if City.onCollected then
+				City.onCollected(res, amt, v.anchor.Position)
+			end
 		end
 	end
 	;(v :: any).lastAmt = b and b.acc or 0

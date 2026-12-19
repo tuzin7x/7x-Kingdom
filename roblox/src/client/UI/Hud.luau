@@ -302,6 +302,31 @@ function H.toast(msg: string, kind: string?)
 	end)
 end
 
+-- ícones do recurso coletado voam da construção até o contador do topo
+function H.flyRes(res: string, from: Vector2)
+	local c = chips[res]
+	if not c or not screen then
+		return
+	end
+	local k = scale and scale.Scale or 1
+	local target = c.AbsolutePosition + Vector2.new(16 * k, c.AbsoluteSize.Y / 2)
+	local icon = Data.RES_ICON[res] or "💰"
+	for i = 1, 6 do
+		local start = from + Vector2.new(math.random(-26, 26), math.random(-18, 18))
+		local l = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(start.X, start.Y), Size = UDim2.fromOffset(30 * k, 30 * k), BackgroundTransparency = 1, Text = icon, TextScaled = true, ZIndex = 80 }, screen)
+		K.pop(l, 0.3, 0.2)
+		task.delay(0.12 + i * 0.05, function()
+			local tw = K.tween(l, 0.5, { Position = UDim2.fromOffset(target.X, target.Y), Size = UDim2.fromOffset(18 * k, 18 * k) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			tw.Completed:Connect(function()
+				l:Destroy()
+				if i == 6 then
+					K.pop(c, 1.18, 0.3)
+				end
+			end)
+		end)
+	end
+end
+
 -- faixa grande no centro da tela para momentos importantes (vitória, derrota, nível, VIP, captura)
 local BANNER = {
 	win = { title = "VITÓRIA", col = "#e9b949", bg = "#3b3212", icon = "🏆" },

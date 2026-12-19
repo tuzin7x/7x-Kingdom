@@ -260,6 +260,9 @@ for _, b in { "win", "lose", "level", "vip", "capture" } do
 	Hud.banner(b, "teste de faixa " .. b)
 end
 assert(Hud.root:FindFirstChild("Banner"), "faixa não apareceu")
+for _, r in Data.RES do
+	Hud.flyRes(r, Vector2.new(400, 300))
+end
 
 local uniq = {}
 for _, e in errors do
