@@ -205,7 +205,7 @@ Com o [Luau](https://github.com/luau-lang/luau/releases) instalado:
 
 ```bash
 cd roblox
-luau tests/run.luau          # 971 testes da lógica do jogo
+luau tests/run.luau          # 974 testes da lógica do jogo
 tests/smoke/run.sh           # interface: abre todos os painéis e clica em todos os botões num Roblox simulado
 ```
 

@@ -1894,6 +1894,17 @@ do
 	ok(st._out and st._out[1].kind == "announce", "romper a muralha vira aviso do reino")
 	ok(G.act(st, "atwFight", { hero = hid }) ~= nil and G.atwReady(st) == 0, "nada depois da 40")
 end
+-- Missão diária dos minijogos e da Muralha
+do
+	local st = G.newState("Diaria", 94)
+	G.tick(st)
+	st.b.hq.lvl = 6
+	G.act(st, "minesNew")
+	ok(st.daily.prog.mini == 1, "abrir campo minado conta como minijogo")
+	G.act(st, "atwFight", { hero = st.heroes[1].id })
+	ok(st.daily.prog.camp == 1, "luta na Muralha conta como luta do dia")
+	ok(Data.DAILY_BY_ID.mini ~= nil, "missão diária de minijogo existe")
+end
 -- Telégrafo Morse
 do
 	local realNow = G.now

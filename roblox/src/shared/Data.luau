@@ -749,11 +749,12 @@ D.DAILY = {
 	{ id = "recruit", text = "Recrute 1 comandante", n = 1, pts = 10 },
 	{ id = "kill", text = "Derrote 3 inimigos no mapa", n = 3, pts = 20 },
 	{ id = "gather", text = "Envie 2 marchas de coleta", n = 2, pts = 15 },
-	{ id = "camp", text = "Lute 3 vezes na Campanha", n = 3, pts = 15 },
+	{ id = "camp", text = "Lute 3 vezes na Campanha, Arena ou Muralha", n = 3, pts = 15 },
 	{ id = "speed", text = "Use 3 acelerações", n = 3, pts = 10 },
 	{ id = "help", text = "Peça ou dê ajuda na aliança", n = 1, pts = 5 },
 	{ id = "scout", text = "Espione 1 alvo no mapa", n = 1, pts = 5 },
 	{ id = "quiz", text = "Responda o quiz da Academia Militar", n = 1, pts = 5 },
+	{ id = "mini", text = "Jogue 1 minijogo (Tiro, Morse, Código ou Sapadores)", n = 1, pts = 10 },
 }
 -- ---------- Mercador Itinerante (6 ofertas por dia, com desconto, em Ouro ou Diamantes) ----------
 -- n = {mín, máx}; w = peso no sorteio; gems = só em Diamantes

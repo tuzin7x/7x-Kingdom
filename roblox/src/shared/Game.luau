@@ -5219,7 +5219,7 @@ A.readReports = function(s)
 end
 
 -- Executa uma ação. Retorna (erro, resultado).
-local TRACK = { collect = "collect", collectAll = "collect", build = "build", train = "train", promote = "train", research = "research", recruit = "recruit", speedItem = "speed", speedGems = "speed", askHelp = "help", campaign = "camp", arenaFight = "camp", heal = "heal" }
+local TRACK = { collect = "collect", collectAll = "collect", build = "build", train = "train", promote = "train", research = "research", recruit = "recruit", speedItem = "speed", speedGems = "speed", askHelp = "help", campaign = "camp", arenaFight = "camp", atwFight = "camp", heal = "heal", rangeFire = "mini", morseSend = "mini", cipherSolve = "mini", minesNew = "mini" }
 function G.act(s, name: string, args)
 	local f = type(name) == "string" and A[name]
 	if not f then

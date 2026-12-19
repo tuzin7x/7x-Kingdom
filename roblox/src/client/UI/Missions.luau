@@ -137,7 +137,7 @@ local function taskCard(grid, k: number, iconText: string, title: string, sub: s
 	return card
 end
 
-local DAILY_ICON = { collect = "🧺", build = "🏗️", train = "🪖", research = "🔬", recruit = "🎖️", kill = "⚔️", gather = "⛏️", camp = "🗺️", speed = "⏱️", help = "🤝", scout = "🔍", quiz = "🎓" }
+local DAILY_ICON = { collect = "🧺", build = "🏗️", train = "🪖", research = "🔬", recruit = "🎖️", kill = "⚔️", gather = "⛏️", camp = "🗺️", speed = "⏱️", help = "🤝", scout = "🔍", quiz = "🎓", mini = "🎯" }
 local function dailyTab(c, s, st)
 	local pts = G.dailyPts(s)
 	local head = K.card(c, K.C.olive3)

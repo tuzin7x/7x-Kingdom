@@ -1036,11 +1036,12 @@ D.DAILY = {
 	{ id = "recruit", text = "Recrute 1 comandante", n = 1, pts = 10 },
 	{ id = "kill", text = "Derrote 3 inimigos no mapa", n = 3, pts = 20 },
 	{ id = "gather", text = "Envie 2 marchas de coleta", n = 2, pts = 15 },
-	{ id = "camp", text = "Lute 3 vezes na Campanha", n = 3, pts = 15 },
+	{ id = "camp", text = "Lute 3 vezes na Campanha, Arena ou Muralha", n = 3, pts = 15 },
 	{ id = "speed", text = "Use 3 acelerações", n = 3, pts = 10 },
 	{ id = "help", text = "Peça ou dê ajuda na aliança", n = 1, pts = 5 },
 	{ id = "scout", text = "Espione 1 alvo no mapa", n = 1, pts = 5 },
 	{ id = "quiz", text = "Responda o quiz da Academia Militar", n = 1, pts = 5 },
+	{ id = "mini", text = "Jogue 1 minijogo (Tiro, Morse, Código ou Sapadores)", n = 1, pts = 10 },
 }
 -- ---------- Mercador Itinerante (6 ofertas por dia, com desconto, em Ouro ou Diamantes) ----------
 -- n = {mín, máx}; w = peso no sorteio; gems = só em Diamantes
@@ -7004,7 +7005,7 @@ A.readReports = function(s)
 end
 
 -- Executa uma ação. Retorna (erro, resultado).
-local TRACK = { collect = "collect", collectAll = "collect", build = "build", train = "train", promote = "train", research = "research", recruit = "recruit", speedItem = "speed", speedGems = "speed", askHelp = "help", campaign = "camp", arenaFight = "camp", heal = "heal" }
+local TRACK = { collect = "collect", collectAll = "collect", build = "build", train = "train", promote = "train", research = "research", recruit = "recruit", speedItem = "speed", speedGems = "speed", askHelp = "help", campaign = "camp", arenaFight = "camp", atwFight = "camp", heal = "heal", rangeFire = "mini", morseSend = "mini", cipherSolve = "mini", minesNew = "mini" }
 function G.act(s, name: string, args)
 	local f = type(name) == "string" and A[name]
 	if not f then
@@ -19652,7 +19653,7 @@ local function taskCard(grid, k: number, iconText: string, title: string, sub: s
 	return card
 end
 
-local DAILY_ICON = { collect = "🧺", build = "🏗️", train = "🪖", research = "🔬", recruit = "🎖️", kill = "⚔️", gather = "⛏️", camp = "🗺️", speed = "⏱️", help = "🤝", scout = "🔍", quiz = "🎓" }
+local DAILY_ICON = { collect = "🧺", build = "🏗️", train = "🪖", research = "🔬", recruit = "🎖️", kill = "⚔️", gather = "⛏️", camp = "🗺️", speed = "⏱️", help = "🤝", scout = "🔍", quiz = "🎓", mini = "🎯" }
 local function dailyTab(c, s, st)
 	local pts = G.dailyPts(s)
 	local head = K.card(c, K.C.olive3)
