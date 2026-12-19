@@ -45,6 +45,9 @@ return function(World: any, folder: Instance)
 		cr.CornerRadius = UDim.new(0, 6)
 		cr.Parent = l
 		b.Parent = gui
+		if World.trackLabel then
+			World.trackLabel(b)
+		end
 		return b
 	end
 

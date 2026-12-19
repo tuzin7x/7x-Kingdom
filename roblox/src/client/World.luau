@@ -286,8 +286,17 @@ local function buildTerrain(seed: number, objs: { any }?, home: any?)
 end
 
 -- ---------- modelos dos objetos ----------
+-- todos os rótulos do mapa (somem junto quando você volta para a base)
+local allLabels: { [BillboardGui]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local mapVisible = true
+function World.trackLabel(b: BillboardGui)
+	allLabels[b] = true
+	b.Enabled = mapVisible
+end
 local function label(adornee: BasePart, text: string, color: string, offY: number, w: number?)
 	local b = Instance.new("BillboardGui")
+	allLabels[b] = true
+	b.Enabled = mapVisible
 	b.Adornee = adornee
 	b.Size = UDim2.fromOffset(w or 130, 24)
 	b.StudsOffsetWorldSpace = Vector3.new(0, offY, 0)
@@ -1501,6 +1510,12 @@ end)
 
 function World.setVisible(on: boolean)
 	root.Parent = on and workspace or nil
+	mapVisible = on
+	for b in allLabels do
+		if b.Parent then
+			b.Enabled = on
+		end
+	end
 	for _, v in views do
 		if v.label then
 			v.label.Enabled = on
