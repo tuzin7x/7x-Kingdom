@@ -7673,6 +7673,9 @@ City.onCollected = function(res: string, _amt: number, pos: Vector3)
 		Hud.flyRes(res, sp)
 	end
 end
+Panels.hooks.onReveal = function(rarity: number)
+	Sfx.play(rarity >= 2 and "fanfare" or "reward")
+end
 Hud.onBanner = function(big: string)
 	Sfx.play(big == "lose" and "boom" or "fanfare")
 end
@@ -9906,7 +9909,9 @@ P.cur = nil :: any
 
 local modal: Frame, titleL: TextLabel, body: ScrollingFrame, sheet: Frame
 
+local rootRef: Frame? = nil
 function P.init(root: Frame)
+	rootRef = root
 	modal = K.new("Frame", { Name = "Modal", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.45, Visible = false, ZIndex = 20, Active = true }, root) :: Frame
 	sheet = K.new("Frame", { Name = "Sheet", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0.9, 0, 0.94, 0), BackgroundColor3 = K.C.olive, ZIndex = 21 }, modal)
 	K.new("UISizeConstraint", { MaxSize = Vector2.new(860, 2000) }, sheet)
@@ -10491,6 +10496,70 @@ function P.heroPanel(c, s, st, id: string)
 	end
 end
 
+-- revelação do comandante recrutado: raios na cor da raridade, retrato saltando e nome
+function P.reveal(heroId: string, dup: boolean?, medals: number?)
+	local root = rootRef
+	if not root then
+		return
+	end
+	local h = Data.heroById(heroId)
+	if not h then
+		return
+	end
+	local rar = Data.RARITY[h.rarity]
+	local col = Color3.fromHex(rar.color)
+	local ov = K.new("TextButton", { Name = "Revelacao", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, ZIndex = 70 }, root)
+	K.tween(ov, 0.25, { BackgroundTransparency = 0.12 })
+	local center = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromOffset(10, 10), BackgroundTransparency = 1, ZIndex = 71 }, ov)
+	-- raios girando
+	local rays = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(10, 10), BackgroundTransparency = 1, ZIndex = 71 }, center)
+	local n = 6 + h.rarity * 2
+	for i = 1, n do
+		local r = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(16, 0), Rotation = i / n * 180, BackgroundColor3 = col, BackgroundTransparency = 0.55, BorderSizePixel = 0, ZIndex = 71 }, rays)
+		K.new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1) }), Rotation = 90 }, r)
+		K.tween(r, 0.5, { Size = UDim2.fromOffset(16, 560) }, Enum.EasingStyle.Quart)
+	end
+	K.tween(rays, 14, { Rotation = 360 }, Enum.EasingStyle.Linear)
+	-- brilho atrás do retrato
+	local glow = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(0, 0), BackgroundColor3 = col, BackgroundTransparency = 0.35, ZIndex = 72 }, center)
+	K.round(glow)
+	K.tween(glow, 0.45, { Size = UDim2.fromOffset(190, 190) }, Enum.EasingStyle.Back)
+	local pic = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(150, 150), BackgroundTransparency = 1, ZIndex = 73 }, center)
+	Portrait.make(pic, h.id)
+	for _, d in pic:GetDescendants() do
+		if d:IsA("GuiObject") then
+			d.ZIndex = 73 + (d.ZIndex or 1)
+		end
+	end
+	K.stroke(pic:FindFirstChild("Retrato") or pic, col, 4, 0)
+	K.pop(pic, 0.1, 0.55)
+	local name = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.45, 92), Size = UDim2.new(1, 0, 0, 40), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 34, TextColor3 = K.C.paper, Text = h.name, TextTransparency = 1, ZIndex = 74 }, ov)
+	K.new("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 2, Transparency = 0.3 }, name)
+	local sub = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.45, 132), Size = UDim2.new(1, 0, 0, 24), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 18, TextColor3 = col, RichText = true,
+		Text = string.rep("★", h.rarity + 1) .. "  " .. rar.name .. "  ·  " .. h.role .. (dup and ("  ·  repetido: +" .. tostring(medals or 0) .. " insígnias") or "  ·  NOVO!"), TextTransparency = 1, ZIndex = 74 }, ov)
+	local hint = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16), Size = UDim2.new(1, 0, 0, 20), BackgroundTransparency = 1, Font = K.BODY, TextSize = 14, TextColor3 = K.C.khaki, Text = "Toque para continuar", TextTransparency = 1, ZIndex = 74 }, ov)
+	task.delay(0.35, function()
+		K.tween(name, 0.3, { TextTransparency = 0 })
+		K.tween(sub, 0.4, { TextTransparency = 0 })
+		K.tween(hint, 0.6, { TextTransparency = 0.2 })
+	end)
+	if P.hooks.onReveal then
+		P.hooks.onReveal(h.rarity)
+	end
+	local closing = false
+	ov.Activated:Connect(function()
+		if closing then
+			return
+		end
+		closing = true
+		K.tween(ov, 0.2, { BackgroundTransparency = 1 })
+		K.tween(K.scale(center), 0.2, { Scale = 0 })
+		task.delay(0.22, function()
+			ov:Destroy()
+		end)
+	end)
+end
+
 function P.recruitPanel(c, s, st)
 	local odds = {}
 	for _, o in Data.RECRUIT_ODDS do
@@ -10510,6 +10579,7 @@ function P.recruitPanel(c, s, st)
 		local ok, res = Net.act("recruit", { how = how })
 		if ok and res then
 			st.last = res
+			P.reveal(res.hero, res.dup, res.medals)
 		end
 		P.refresh()
 	end

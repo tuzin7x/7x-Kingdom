@@ -87,6 +87,7 @@ function build(node, parentEl, parentLayout) {
   const tf = [];
   if (!inLayout && !inGrid && (ap[0] || ap[1])) tf.push(`translate(${-ap[0] * 100}%, ${-ap[1] * 100}%)`);
   if (sc && sc.p.Scale !== undefined && sc.p.Scale !== 1) tf.push(`scale(${sc.p.Scale})`);
+  if (p.Rotation) tf.push(`rotate(${p.Rotation}deg)`);
   if (tf.length) el.style.transform = tf.join(' ');
   el.style.zIndex = p.ZIndex === undefined ? 1 : p.ZIndex;
   const bgT = p.BackgroundTransparency === undefined ? 0 : p.BackgroundTransparency;

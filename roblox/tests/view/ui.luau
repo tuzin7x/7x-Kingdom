@@ -172,6 +172,19 @@ local screens = {
 	{ "missoes", function() H.missions() end },
 	{ "perfil", function() H.profile() end },
 	{ "pesquisa", function() H.research() end },
+	{ "revelacao", function()
+		for _, h in Data.HEROES do
+			if h.rarity == 3 and not h.vipOnly then
+				local d = task.delay
+				task.delay = function(_, f, ...)
+					return task.spawn(f, ...)
+				end
+				Panels.reveal(h.id, false)
+				task.delay = d
+				break
+			end
+		end
+	end },
 }
 local only = SCREENS and string.split(SCREENS, ",") or nil
 local function want(n)
@@ -183,6 +196,10 @@ end
 for _, sc in screens do
 	if want(sc[1]) then
 		clean(true)
+		local old = Hud.root:FindFirstChild("Revelacao")
+		if old then
+			old:Destroy()
+		end
 		local okk, err = pcall(sc[2])
 		if not okk then
 			report(sc[1] .. ": " .. tostring(err))

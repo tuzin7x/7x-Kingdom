@@ -119,6 +119,9 @@ City.onCollected = function(res: string, _amt: number, pos: Vector3)
 		Hud.flyRes(res, sp)
 	end
 end
+Panels.hooks.onReveal = function(rarity: number)
+	Sfx.play(rarity >= 2 and "fanfare" or "reward")
+end
 Hud.onBanner = function(big: string)
 	Sfx.play(big == "lose" and "boom" or "fanfare")
 end
