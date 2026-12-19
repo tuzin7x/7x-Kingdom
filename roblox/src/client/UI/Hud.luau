@@ -1017,8 +1017,8 @@ function H.setView(v: string)
 		miniScroll.Visible = v == "world"
 	end
 end
--- minimapa: terreno em blocos de 4×4 casas e pontos para base, Fortes, vilarejos, chefão e outras nações
-local TERR_COL = { [0] = "#8fae5a", [1] = "#4a7a3a", [2] = "#a8956a", [3] = "#3f6f8f", [4] = "#8a877c" }
+-- minimapa: terreno em blocos de casas e pontos para base, Fortes, vilarejos, chefão e outras nações
+local TERR_COL = { [0] = "#8fae5a", [1] = "#4a7a3a", [2] = "#7f9a4e", [3] = "#3f6f8f", [4] = "#a29e92" }
 function H.minimap(s)
 	if not miniFrame or not s.world or not s.world.objs then
 		return
@@ -1032,28 +1032,40 @@ function H.minimap(s)
 			end
 		end
 		local grid = G.terrain(s.world.seed)
-		local B = 4
-		local cell = MINI / (n / B)
-		for by = 0, n / B - 1 do
-			for bx = 0, n / B - 1 do
-				local cnt = {}
-				for y = by * B, by * B + B - 1 do
-					for x = bx * B, bx * B + B - 1 do
-						local t = grid[y] and grid[y][x] and grid[y][x].t or 3
-						cnt[t] = (cnt[t] or 0) + 1
-					end
+		local B = math.max(1, math.floor(n / 54)) -- blocos de B×B casas
+		local nb = math.ceil(n / B)
+		local cell = MINI / nb
+		local function blockT(bx: number, by: number): number
+			local cnt = {}
+			for y = by * B, by * B + B - 1 do
+				for x = bx * B, bx * B + B - 1 do
+					local t = grid[y] and grid[y][x] and grid[y][x].t or 3
+					cnt[t] = (cnt[t] or 0) + 1
 				end
-				local best, bn = 0, -1
-				for t, c in cnt do
-					if c > bn then
-						best, bn = t, c
-					end
+			end
+			local best, bn = 0, -1
+			for t, c in cnt do
+				if c > bn then
+					best, bn = t, c
 				end
-				K.new("Frame", { Position = UDim2.fromOffset(bx * cell, by * cell), Size = UDim2.fromOffset(math.ceil(cell), math.ceil(cell)), BorderSizePixel = 0, BackgroundColor3 = Color3.fromHex(TERR_COL[best]) }, miniFrame)
+			end
+			return best
+		end
+		-- blocos iguais lado a lado viram uma faixa só (bem menos Frames no celular)
+		for by = 0, nb - 1 do
+			local bx = 0
+			while bx < nb do
+				local t = blockT(bx, by)
+				local b2 = bx
+				while b2 + 1 < nb and blockT(b2 + 1, by) == t do
+					b2 += 1
+				end
+				K.new("Frame", { Position = UDim2.fromOffset(math.floor(bx * cell), math.floor(by * cell)), Size = UDim2.fromOffset(math.ceil((b2 - bx + 1) * cell) + 1, math.ceil(cell) + 1), BorderSizePixel = 0, BackgroundColor3 = Color3.fromHex(TERR_COL[t]) }, miniFrame)
+				bx = b2 + 1
 			end
 		end
 		miniDots = K.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 2 }, miniFrame)
-		miniView = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(22, 14), BackgroundTransparency = 1, ZIndex = 4 }, miniFrame)
+		miniView = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(16, 10), BackgroundTransparency = 1, ZIndex = 4 }, miniFrame)
 		K.stroke(miniView, Color3.new(1, 1, 1), 1.5, 0)
 		miniKey = ""
 	end
