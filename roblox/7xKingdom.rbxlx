@@ -10137,6 +10137,10 @@ local function shortItem(it): string
 	end
 	return it.name
 end
+K.shortItem = shortItem
+function K.itemIcon(it): string
+	return it.kind == "res" and Data.RES_ICON[it.res] or ITEM_ICON[it.kind] or "📦"
+end
 function K.rewardTiles(parent: Instance?, rew, size: number?)
 	local w = size or 64
 	local box = K.frame(parent, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
@@ -11499,36 +11503,58 @@ function P.itemsPanel(c, s, st)
 		P.refresh()
 	end)
 	K.label(c, "Você tem 💎 <b>" .. U.fmt(s.gems) .. "</b> Diamantes", 15)
-	for _, k in sortedItems() do
+	local grid = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
+	K.new("UIGridLayout", { CellSize = UDim2.new(0.25, -7, 0, 168), CellPadding = UDim2.fromOffset(9, 9), SortOrder = Enum.SortOrder.LayoutOrder }, grid)
+	local shown = 0
+	for i, k in sortedItems() do
 		local it = Data.ITEMS[k]
 		local n = s.items[k] or 0
 		if st.tab == "shop" or n > 0 then
-			local r = K.card(c)
-			K.label(r, "<b>" .. it.name .. "</b>" .. (st.tab == "inv" and (" × " .. n) or ("  ·  💎 " .. it.price)), 15)
-			local row = K.row(r, 8)
+			shown += 1
+			local card = K.new("Frame", { LayoutOrder = i, BackgroundColor3 = K.C.olive2 }, grid)
+			K.corner(card, 10)
+			K.stroke(card, Color3.fromHex("#4a5238"), 1, 0)
+			local icon = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8), Size = UDim2.fromOffset(58, 58), BackgroundColor3 = Color3.fromHex("#20261a"), Text = K.itemIcon(it), TextSize = 32, ZIndex = 2 }, card)
+			K.corner(icon, 12)
+			K.stroke(icon, K.C.gold, 1, 0.5)
+			local cap = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 2), Size = UDim2.new(1, -4, 0, 16), BackgroundColor3 = Color3.fromHex("#14180f"), BackgroundTransparency = 0.2, Font = K.BOLD, TextSize = 11, TextColor3 = K.C.gold, Text = K.shortItem(it), ZIndex = 3 }, icon)
+			K.corner(cap, 6)
+			if st.tab == "inv" then
+				local badge = K.new("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 6), Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = K.C.red, Font = K.BOLD, TextSize = 13, TextColor3 = K.C.paper, Text = "×" .. U.fmt(n), ZIndex = 4 }, card)
+				K.corner(badge, 8)
+				K.pad(badge, 6, 0)
+			end
+			K.new("TextLabel", { Position = UDim2.fromOffset(6, 70), Size = UDim2.new(1, -12, 0, 34), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 13, TextColor3 = K.C.paper, TextWrapped = true, Text = it.name, ZIndex = 2 }, card)
+			local function btn(text: string, style: string, y: number, w: number, x: number, f: () -> ()): GuiButton
+				return K.button(card, text, style, f, { Position = UDim2.new(x, x > 0 and 3 or 6, 1, y), Size = UDim2.new(w, -9, 0, 28), AutomaticSize = Enum.AutomaticSize.None, TextSize = 13 })
+			end
 			if st.tab == "shop" then
-				K.button(row, "Comprar 1", "gem", function()
+				btn("💎 " .. it.price, "gem", -62, 1, 0, function()
 					act("buyItem", { item = k, n = 1 })
 				end)
-				K.button(row, "Comprar 10 · 💎 " .. it.price * 10, "gem", function()
+				local b10 = btn("×10 · 💎 " .. it.price * 10, "gem", -32, 1, 0, function()
 					act("buyItem", { item = k, n = 10 })
 				end)
+				if s.gems < it.price * 10 then
+					K.disable(b10)
+				end
 			elseif it.kind == "res" or it.kind == "shield" then
-				K.button(row, "Usar", "gold", function()
+				btn("Usar", "gold", -34, it.kind == "res" and n >= 10 and 0.5 or 1, 0, function()
 					act("useItem", { item = k, n = 1 })
 				end)
 				if it.kind == "res" and n >= 10 then
-					K.button(row, "Usar 10", "gold", function()
+					btn("Usar 10", "gold", -34, 0.5, 0.5, function()
 						act("useItem", { item = k, n = 10 })
 					end)
 				end
 			else
-				K.label(row, it.kind == "speed" and "Use nas filas (botão Acelerar)." or (it.kind == "xp" and "Use na tela do comandante." or "Use no recrutamento."), 13, { TextColor3 = K.C.khaki })
+				K.new("TextLabel", { Position = UDim2.new(0, 6, 1, -50), Size = UDim2.new(1, -12, 0, 44), BackgroundTransparency = 1, Font = K.BODY, TextSize = 11, TextColor3 = K.C.khaki, TextWrapped = true, ZIndex = 2,
+					Text = it.kind == "speed" and "Use nas filas (botão Acelerar)" or (it.kind == "xp" and "Use na ficha do comandante" or "Use no recrutamento") }, card)
 			end
 		end
 	end
-	if st.tab == "inv" and next(s.items) == nil then
-		K.label(c, "Inventário vazio.", 15)
+	if shown == 0 then
+		K.label(c, "Inventário vazio. Itens vêm de missões, baús, eventos e da loja.", 15)
 	end
 end
 

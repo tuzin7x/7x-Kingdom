@@ -264,6 +264,10 @@ local function shortItem(it): string
 	end
 	return it.name
 end
+K.shortItem = shortItem
+function K.itemIcon(it): string
+	return it.kind == "res" and Data.RES_ICON[it.res] or ITEM_ICON[it.kind] or "📦"
+end
 function K.rewardTiles(parent: Instance?, rew, size: number?)
 	local w = size or 64
 	local box = K.frame(parent, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
