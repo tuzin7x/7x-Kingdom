@@ -334,6 +334,113 @@ function H.toast(msg: string, kind: string?)
 	end)
 end
 
+-- janela de recompensas: raios girando, faixa com o título e os prêmios entrando um a um.
+-- Ao tocar, os recursos voam para os contadores do topo.
+local rewardView: GuiObject? = nil
+function H.rewards(rew, title: string?)
+	if not root or type(rew) ~= "table" or next(rew) == nil then
+		return
+	end
+	if rewardView then
+		rewardView:Destroy()
+	end
+	local ov = K.new("TextButton", { Name = "Recompensas", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, ZIndex = 60 }, root)
+	rewardView = ov
+	K.tween(ov, 0.2, { BackgroundTransparency = 0.3 })
+	local center = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(560, 300), BackgroundTransparency = 1, ZIndex = 61 }, ov)
+	-- raios de luz atrás dos prêmios
+	local burst = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 10), Size = UDim2.fromOffset(420, 420), BackgroundTransparency = 1, ZIndex = 61 }, center)
+	for k = 0, 5 do
+		local ray = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0, 46, 1, 0), Rotation = k * 30, BackgroundColor3 = Color3.fromHex("#ffd76a"), BorderSizePixel = 0, ZIndex = 61 }, burst)
+		K.new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.55), NumberSequenceKeypoint.new(1, 1) }) }, ray)
+	end
+	local glow = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(220, 220), BackgroundColor3 = Color3.fromHex("#fff0b0"), BackgroundTransparency = 0.82, ZIndex = 61 }, burst)
+	K.round(glow)
+	TweenService:Create(burst, TweenInfo.new(9, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1), { Rotation = 360 }):Play()
+	-- faixa do título
+	local ribbon = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.fromOffset(380, 56), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 63 }, center)
+	K.corner(ribbon, 8)
+	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#d8443a"), Color3.fromHex("#7a1c16")) }, ribbon)
+	K.stroke(ribbon, Color3.fromHex("#ffd76a"), 2.5, 0)
+	for _, side in { -1, 1 } do
+		local tail = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, side * 196, 0.5, 8), Size = UDim2.fromOffset(44, 40), BackgroundColor3 = Color3.fromHex("#8a2a24"), Rotation = side * 8, ZIndex = 62 }, ribbon)
+		K.corner(tail, 4)
+	end
+	K.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = title or "RECOMPENSAS", Font = K.HEAD, TextSize = 32, TextColor3 = Color3.fromHex("#ffe9a8"), TextStrokeTransparency = 0.4, ZIndex = 64 }, ribbon)
+	K.pop(ribbon, 0.4, 0.4)
+	-- prêmios
+	local n = 0
+	for r, v in rew do
+		if r == "items" then
+			for _ in v do
+				n += 1
+			end
+		elseif type(v) == "number" and v > 0 then
+			n += 1
+		end
+	end
+	local per = math.min(n, 5)
+	local tilesW = per * 84 - 8
+	local holder = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 74), Size = UDim2.fromOffset(tilesW, 170), BackgroundTransparency = 1, ZIndex = 63 }, center)
+	local tiles = K.rewardTiles(holder, rew, 76)
+	local grid = tiles:FindFirstChildOfClass("UIGridLayout")
+	if grid then
+		grid.CellPadding = UDim2.fromOffset(8, 8)
+		grid.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	end
+	local i = 0
+	for _, t in tiles:GetChildren() do
+		if t:IsA("Frame") then
+			i += 1
+			t.BackgroundColor3 = Color3.fromHex("#2a3122")
+			t.BackgroundTransparency = 0
+			local st = t:FindFirstChildOfClass("UIStroke")
+			if st then
+				st.Color = Color3.fromHex("#ffd76a")
+				st.Transparency = 0.2
+				st.Thickness = 2
+			end
+			for _, d in t:GetDescendants() do
+				if d:IsA("GuiObject") then
+					d.ZIndex = math.max(d.ZIndex, 64)
+				end
+			end
+			t.ZIndex = 64
+			local sc = K.scale(t)
+			sc.Scale = 0
+			TweenService:Create(sc, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, 0.15 + i * 0.09), { Scale = 1 }):Play()
+		end
+	end
+	local hint = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 74 + math.ceil(n / 5) * 84 + 6), Size = UDim2.fromOffset(300, 24), BackgroundTransparency = 1, Text = "Toque para continuar", Font = K.BOLD, TextSize = 17, TextColor3 = K.C.paper, TextStrokeTransparency = 0.5, ZIndex = 63 }, center)
+	TweenService:Create(hint, TweenInfo.new(0.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { TextTransparency = 0.45 }):Play()
+	if H.onRewards then
+		H.onRewards()
+	end
+	local opened = os.clock()
+	ov.Activated:Connect(function()
+		if os.clock() - opened < 0.5 or ov:GetAttribute("closing") then
+			return
+		end
+		ov:SetAttribute("closing", true)
+		local from = holder.AbsolutePosition + holder.AbsoluteSize / 2
+		for _, r in { "food", "steel", "oil", "gold", "gems" } do
+			if (rew[r] or 0) > 0 then
+				H.flyRes(r, from)
+			end
+		end
+		K.tween(ov, 0.2, { BackgroundTransparency = 1 })
+		K.tween(K.scale(center), 0.2, { Scale = 0.6 })
+		task.delay(0.22, function()
+			ov:Destroy()
+			if rewardView == ov then
+				rewardView = nil
+			end
+		end)
+	end)
+	K.tag("rewards", ov)
+end
+H.onRewards = nil :: (() -> ())?
+
 -- ícones do recurso coletado voam da construção até o contador do topo
 function H.flyRes(res: string, from: Vector2)
 	local c = chips[res]

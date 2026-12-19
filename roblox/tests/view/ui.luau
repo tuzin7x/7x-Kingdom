@@ -256,6 +256,9 @@ local screens = {
 		Panels.open("rank", "Ranking", require(scripts["Client/UI/Missions"]).rankPanel)
 	end },
 	{ "roleta", function() H.wheel() end },
+	{ "recompensas", function()
+		Hud.rewards({ gems = 300, food = 20000, steel = 20000, items = { token = 2, sp480 = 1, xp5 = 3 } })
+	end },
 	{ "passe", function()
 		G.passReset(s)
 		s.pass.xp = Data.PASS_XP * 7 + 40

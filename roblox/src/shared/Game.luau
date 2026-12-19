@@ -586,6 +586,20 @@ function G.give(s, rew)
 		end
 	end
 end
+-- soma uma recompensa em outra (para mostrar o total de vários resgates)
+function G.addRew(into, rew)
+	for r, v in rew do
+		if r == "items" then
+			into.items = into.items or {}
+			for it, n in v do
+				into.items[it] = (into.items[it] or 0) + n
+			end
+		elseif type(v) == "number" then
+			into[r] = (into[r] or 0) + v
+		end
+	end
+	return into
+end
 function G.shielded(s): boolean
 	return s.shieldUntil > G.now()
 end
@@ -2793,7 +2807,7 @@ A.claimQuest = function(s)
 	end
 	G.give(s, q.reward)
 	s.quest += 1
-	return nil
+	return nil, { rew = q.reward }
 end
 A.joinAlliance = function(s, a)
 	if not isStr(a.tag) or not U.find(Data.ALLIANCES, function(x)
@@ -2823,18 +2837,20 @@ A.claimGift = function(s)
 		return "Ainda não chegou"
 	end
 	local k = math.max(1, G.castle(s))
-	G.give(s, { food = 800 * k, steel = 800 * k, oil = 300 * k, gems = 10 })
+	local rew = { food = 800 * k, steel = 800 * k, oil = 300 * k, gems = 10 }
+	G.give(s, rew)
 	s.giftReady = false
 	s.nextGift = G.now() + 30 * 60
-	return nil
+	return nil, { rew = rew }
 end
 A.claimLogin = function(s)
 	if not s.login.gift then
 		return "Já resgatado hoje"
 	end
-	G.give(s, G.loginGift(s.login.streak))
+	local rew = G.loginGift(s.login.streak)
+	G.give(s, rew)
 	s.login.gift = false
-	return nil
+	return nil, { rew = rew }
 end
 A.claimVipChest = function(s)
 	local v = G.vipLevel(s)
@@ -2844,9 +2860,10 @@ A.claimVipChest = function(s)
 	if s.vip.chestDay == G.dayNum() then
 		return "Volte amanhã"
 	end
-	G.give(s, Data.vipChest(v))
+	local rew = Data.vipChest(v)
+	G.give(s, rew)
 	s.vip.chestDay = G.dayNum()
-	return nil
+	return nil, { rew = rew }
 end
 A.campaign = function(s, a)
 	if not isInt(a.path, 1, 10) or not isInt(a.stage, 1, 20) or not isStr(a.hero) then
@@ -2930,7 +2947,7 @@ A.claimAch = function(s, a)
 	s.ach[ac.id] = i
 	s.gems += ac.gems[i]
 	emit(s, "Conquista " .. ac.name .. " " .. i .. ": +" .. ac.gems[i] .. " Diamantes", "good")
-	return nil
+	return nil, { rew = { gems = ac.gems[i] } }
 end
 local function mailById(s, id)
 	for i, m in s.mail do
@@ -2964,20 +2981,23 @@ A.claimMail = function(s, a)
 	m.claimed, m.read = true, true
 	G.give(s, m.rew)
 	emit(s, "Recompensa do correio resgatada", "good")
-	return nil
+	return nil, { rew = m.rew }
 end
 A.claimAllMail = function(s)
 	local n = 0
+	local all = {}
 	for _, m in s.mail do
 		m.read = true
 		if m.rew and not m.claimed then
 			m.claimed = true
 			G.give(s, m.rew)
+			G.addRew(all, m.rew)
 			n += 1
 		end
 	end
 	if n > 0 then
 		emit(s, n .. " recompensa(s) do correio resgatada(s)", "good")
+		return nil, { rew = all }
 	end
 	return nil
 end
@@ -3148,16 +3168,7 @@ local function passGrab(s, lv: number, paid: boolean, out)
 	box[key] = true
 	local rew = Data.passReward(lv, paid)
 	G.give(s, rew)
-	for r, v in rew do
-		if r == "items" then
-			out.items = out.items or {}
-			for it, n in v do
-				out.items[it] = (out.items[it] or 0) + n
-			end
-		else
-			out[r] = (out[r] or 0) + v
-		end
-	end
+	G.addRew(out, rew)
 	return nil
 end
 A.passClaim = function(s, a)

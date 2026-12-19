@@ -777,6 +777,20 @@ do
 	ok(G.cardDaysLeft(s) == 0 and act(s, "claimCard", {}) ~= nil, "cartão expira")
 end
 
+-- resgates devolvem a recompensa (para a janela de recompensas)
+do
+	local s = G.newState("Premios", 93)
+	s.login.gift = true
+	local e, r = act(s, "claimLogin", {})
+	ok(e == nil and r and r.rew and r.rew.food > 0, "login devolve a recompensa")
+	G.mail(s, "Teste", "corpo", { gems = 5 })
+	G.mail(s, "Teste 2", "corpo", { gems = 7, items = { sp5 = 1 } })
+	local e2, r2 = act(s, "claimAllMail", {})
+	ok(e2 == nil and r2 and r2.rew.gems == 12 and r2.rew.items.sp5 == 1, "correio soma tudo que foi resgatado")
+	local sum = G.addRew({ gems = 1 }, { gems = 2, items = { token = 1 } })
+	ok(sum.gems == 3 and sum.items.token == 1, "soma de recompensas")
+end
+
 -- todos os produtos válidos
 for _, p in P.list do
 	ok(p.robux > 0 and p.name ~= nil, "produto " .. p.key)

@@ -1406,6 +1406,20 @@ function G.give(s, rew)
 		end
 	end
 end
+-- soma uma recompensa em outra (para mostrar o total de vários resgates)
+function G.addRew(into, rew)
+	for r, v in rew do
+		if r == "items" then
+			into.items = into.items or {}
+			for it, n in v do
+				into.items[it] = (into.items[it] or 0) + n
+			end
+		elseif type(v) == "number" then
+			into[r] = (into[r] or 0) + v
+		end
+	end
+	return into
+end
 function G.shielded(s): boolean
 	return s.shieldUntil > G.now()
 end
@@ -3613,7 +3627,7 @@ A.claimQuest = function(s)
 	end
 	G.give(s, q.reward)
 	s.quest += 1
-	return nil
+	return nil, { rew = q.reward }
 end
 A.joinAlliance = function(s, a)
 	if not isStr(a.tag) or not U.find(Data.ALLIANCES, function(x)
@@ -3643,18 +3657,20 @@ A.claimGift = function(s)
 		return "Ainda não chegou"
 	end
 	local k = math.max(1, G.castle(s))
-	G.give(s, { food = 800 * k, steel = 800 * k, oil = 300 * k, gems = 10 })
+	local rew = { food = 800 * k, steel = 800 * k, oil = 300 * k, gems = 10 }
+	G.give(s, rew)
 	s.giftReady = false
 	s.nextGift = G.now() + 30 * 60
-	return nil
+	return nil, { rew = rew }
 end
 A.claimLogin = function(s)
 	if not s.login.gift then
 		return "Já resgatado hoje"
 	end
-	G.give(s, G.loginGift(s.login.streak))
+	local rew = G.loginGift(s.login.streak)
+	G.give(s, rew)
 	s.login.gift = false
-	return nil
+	return nil, { rew = rew }
 end
 A.claimVipChest = function(s)
 	local v = G.vipLevel(s)
@@ -3664,9 +3680,10 @@ A.claimVipChest = function(s)
 	if s.vip.chestDay == G.dayNum() then
 		return "Volte amanhã"
 	end
-	G.give(s, Data.vipChest(v))
+	local rew = Data.vipChest(v)
+	G.give(s, rew)
 	s.vip.chestDay = G.dayNum()
-	return nil
+	return nil, { rew = rew }
 end
 A.campaign = function(s, a)
 	if not isInt(a.path, 1, 10) or not isInt(a.stage, 1, 20) or not isStr(a.hero) then
@@ -3750,7 +3767,7 @@ A.claimAch = function(s, a)
 	s.ach[ac.id] = i
 	s.gems += ac.gems[i]
 	emit(s, "Conquista " .. ac.name .. " " .. i .. ": +" .. ac.gems[i] .. " Diamantes", "good")
-	return nil
+	return nil, { rew = { gems = ac.gems[i] } }
 end
 local function mailById(s, id)
 	for i, m in s.mail do
@@ -3784,20 +3801,23 @@ A.claimMail = function(s, a)
 	m.claimed, m.read = true, true
 	G.give(s, m.rew)
 	emit(s, "Recompensa do correio resgatada", "good")
-	return nil
+	return nil, { rew = m.rew }
 end
 A.claimAllMail = function(s)
 	local n = 0
+	local all = {}
 	for _, m in s.mail do
 		m.read = true
 		if m.rew and not m.claimed then
 			m.claimed = true
 			G.give(s, m.rew)
+			G.addRew(all, m.rew)
 			n += 1
 		end
 	end
 	if n > 0 then
 		emit(s, n .. " recompensa(s) do correio resgatada(s)", "good")
+		return nil, { rew = all }
 	end
 	return nil
 end
@@ -3968,16 +3988,7 @@ local function passGrab(s, lv: number, paid: boolean, out)
 	box[key] = true
 	local rew = Data.passReward(lv, paid)
 	G.give(s, rew)
-	for r, v in rew do
-		if r == "items" then
-			out.items = out.items or {}
-			for it, n in v do
-				out.items[it] = (out.items[it] or 0) + n
-			end
-		else
-			out[r] = (out[r] or 0) + v
-		end
-	end
+	G.addRew(out, rew)
 	return nil
 end
 A.passClaim = function(s, a)
@@ -8505,6 +8516,12 @@ local function openShop(tab: string?)
 	Panels.open("shop", "Loja", Shop.shopPanel, tab or "gems")
 end
 Panels.hooks.openShop = openShop
+Panels.hooks.rewards = function(rew)
+	Hud.rewards(rew)
+end
+Hud.onRewards = function()
+	Sfx.play("fanfare")
+end
 Panels.hooks.setView = setView
 Panels.hooks.focusObj = function(o)
 	if view ~= "world" then
@@ -10162,6 +10179,113 @@ function H.toast(msg: string, kind: string?)
 	end)
 end
 
+-- janela de recompensas: raios girando, faixa com o título e os prêmios entrando um a um.
+-- Ao tocar, os recursos voam para os contadores do topo.
+local rewardView: GuiObject? = nil
+function H.rewards(rew, title: string?)
+	if not root or type(rew) ~= "table" or next(rew) == nil then
+		return
+	end
+	if rewardView then
+		rewardView:Destroy()
+	end
+	local ov = K.new("TextButton", { Name = "Recompensas", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, ZIndex = 60 }, root)
+	rewardView = ov
+	K.tween(ov, 0.2, { BackgroundTransparency = 0.3 })
+	local center = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(560, 300), BackgroundTransparency = 1, ZIndex = 61 }, ov)
+	-- raios de luz atrás dos prêmios
+	local burst = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 10), Size = UDim2.fromOffset(420, 420), BackgroundTransparency = 1, ZIndex = 61 }, center)
+	for k = 0, 5 do
+		local ray = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0, 46, 1, 0), Rotation = k * 30, BackgroundColor3 = Color3.fromHex("#ffd76a"), BorderSizePixel = 0, ZIndex = 61 }, burst)
+		K.new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.55), NumberSequenceKeypoint.new(1, 1) }) }, ray)
+	end
+	local glow = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(220, 220), BackgroundColor3 = Color3.fromHex("#fff0b0"), BackgroundTransparency = 0.82, ZIndex = 61 }, burst)
+	K.round(glow)
+	TweenService:Create(burst, TweenInfo.new(9, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1), { Rotation = 360 }):Play()
+	-- faixa do título
+	local ribbon = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.fromOffset(380, 56), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 63 }, center)
+	K.corner(ribbon, 8)
+	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#d8443a"), Color3.fromHex("#7a1c16")) }, ribbon)
+	K.stroke(ribbon, Color3.fromHex("#ffd76a"), 2.5, 0)
+	for _, side in { -1, 1 } do
+		local tail = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, side * 196, 0.5, 8), Size = UDim2.fromOffset(44, 40), BackgroundColor3 = Color3.fromHex("#8a2a24"), Rotation = side * 8, ZIndex = 62 }, ribbon)
+		K.corner(tail, 4)
+	end
+	K.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = title or "RECOMPENSAS", Font = K.HEAD, TextSize = 32, TextColor3 = Color3.fromHex("#ffe9a8"), TextStrokeTransparency = 0.4, ZIndex = 64 }, ribbon)
+	K.pop(ribbon, 0.4, 0.4)
+	-- prêmios
+	local n = 0
+	for r, v in rew do
+		if r == "items" then
+			for _ in v do
+				n += 1
+			end
+		elseif type(v) == "number" and v > 0 then
+			n += 1
+		end
+	end
+	local per = math.min(n, 5)
+	local tilesW = per * 84 - 8
+	local holder = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 74), Size = UDim2.fromOffset(tilesW, 170), BackgroundTransparency = 1, ZIndex = 63 }, center)
+	local tiles = K.rewardTiles(holder, rew, 76)
+	local grid = tiles:FindFirstChildOfClass("UIGridLayout")
+	if grid then
+		grid.CellPadding = UDim2.fromOffset(8, 8)
+		grid.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	end
+	local i = 0
+	for _, t in tiles:GetChildren() do
+		if t:IsA("Frame") then
+			i += 1
+			t.BackgroundColor3 = Color3.fromHex("#2a3122")
+			t.BackgroundTransparency = 0
+			local st = t:FindFirstChildOfClass("UIStroke")
+			if st then
+				st.Color = Color3.fromHex("#ffd76a")
+				st.Transparency = 0.2
+				st.Thickness = 2
+			end
+			for _, d in t:GetDescendants() do
+				if d:IsA("GuiObject") then
+					d.ZIndex = math.max(d.ZIndex, 64)
+				end
+			end
+			t.ZIndex = 64
+			local sc = K.scale(t)
+			sc.Scale = 0
+			TweenService:Create(sc, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, 0.15 + i * 0.09), { Scale = 1 }):Play()
+		end
+	end
+	local hint = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 74 + math.ceil(n / 5) * 84 + 6), Size = UDim2.fromOffset(300, 24), BackgroundTransparency = 1, Text = "Toque para continuar", Font = K.BOLD, TextSize = 17, TextColor3 = K.C.paper, TextStrokeTransparency = 0.5, ZIndex = 63 }, center)
+	TweenService:Create(hint, TweenInfo.new(0.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { TextTransparency = 0.45 }):Play()
+	if H.onRewards then
+		H.onRewards()
+	end
+	local opened = os.clock()
+	ov.Activated:Connect(function()
+		if os.clock() - opened < 0.5 or ov:GetAttribute("closing") then
+			return
+		end
+		ov:SetAttribute("closing", true)
+		local from = holder.AbsolutePosition + holder.AbsoluteSize / 2
+		for _, r in { "food", "steel", "oil", "gold", "gems" } do
+			if (rew[r] or 0) > 0 then
+				H.flyRes(r, from)
+			end
+		end
+		K.tween(ov, 0.2, { BackgroundTransparency = 1 })
+		K.tween(K.scale(center), 0.2, { Scale = 0.6 })
+		task.delay(0.22, function()
+			ov:Destroy()
+			if rewardView == ov then
+				rewardView = nil
+			end
+		end)
+	end)
+	K.tag("rewards", ov)
+end
+H.onRewards = nil :: (() -> ())?
+
 -- ícones do recurso coletado voam da construção até o contador do topo
 function H.flyRes(res: string, from: Vector2)
 	local c = chips[res]
@@ -10661,7 +10785,8 @@ function K.rewardTiles(parent: Instance?, rew, size: number?)
 		K.corner(t, 8)
 		K.stroke(t, K.C.khaki, 1, 0.75)
 		K.new("TextLabel", { Size = UDim2.new(1, 0, 0.6, 0), BackgroundTransparency = 1, Text = icon, TextSize = math.floor(w * 0.4) }, t)
-		K.new("TextLabel", { Position = UDim2.fromScale(0, 0.58), Size = UDim2.new(1, -4, 0.4, 0), BackgroundTransparency = 1, Text = cap, Font = K.BOLD, TextSize = 11, TextColor3 = K.C.paper, TextWrapped = w >= 56, TextScaled = w < 56 }, t)
+		local capL = K.new("TextLabel", { Position = UDim2.fromScale(0, 0.58), Size = UDim2.new(1, -4, 0.4, 0), BackgroundTransparency = 1, Text = cap, Font = K.BOLD, TextSize = 11, TextColor3 = K.C.paper, TextWrapped = w >= 56 and (utf8.len(cap) or 0) <= 9, TextScaled = w < 56 or (utf8.len(cap) or 0) > 9 }, t)
+		K.new("UITextSizeConstraint", { MaxTextSize = math.max(11, math.floor(w * 0.18)) }, capL)
 		if count then
 			local c = K.new("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -2, 0, 2), Size = UDim2.fromOffset(0, 16), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = K.C.red, Text = count, Font = K.BOLD, TextSize = 11, TextColor3 = K.C.paper, ZIndex = 3 }, t)
 			K.corner(c, 6)
@@ -11553,9 +11678,15 @@ P.retitle = function(t: string)
 end
 
 -- executa ação e redesenha
+-- ações cujo resgate abre a janela de recompensas
+local SHOW_REWARDS = { claimLogin = true, claimVipChest = true, claimGift = true, claimAch = true, claimMail = true, claimAllMail = true,
+	claimDailyChest = true, claimEvent = true, claimCard = true, passClaim = true }
 local function act(name: string, args: any?): (boolean, any)
 	local ok, res = Net.act(name, args)
 	P.refresh()
+	if ok and SHOW_REWARDS[name] and type(res) == "table" and type(res.rew) == "table" and P.hooks.rewards then
+		P.hooks.rewards(res.rew)
+	end
 	return ok, res
 end
 P.act = act

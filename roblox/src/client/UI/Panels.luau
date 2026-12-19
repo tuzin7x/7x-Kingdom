@@ -211,9 +211,15 @@ P.retitle = function(t: string)
 end
 
 -- executa ação e redesenha
+-- ações cujo resgate abre a janela de recompensas
+local SHOW_REWARDS = { claimLogin = true, claimVipChest = true, claimGift = true, claimAch = true, claimMail = true, claimAllMail = true,
+	claimDailyChest = true, claimEvent = true, claimCard = true, passClaim = true }
 local function act(name: string, args: any?): (boolean, any)
 	local ok, res = Net.act(name, args)
 	P.refresh()
+	if ok and SHOW_REWARDS[name] and type(res) == "table" and type(res.rew) == "table" and P.hooks.rewards then
+		P.hooks.rewards(res.rew)
+	end
 	return ok, res
 end
 P.act = act

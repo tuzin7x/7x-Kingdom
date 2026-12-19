@@ -157,6 +157,12 @@ local function openShop(tab: string?)
 	Panels.open("shop", "Loja", Shop.shopPanel, tab or "gems")
 end
 Panels.hooks.openShop = openShop
+Panels.hooks.rewards = function(rew)
+	Hud.rewards(rew)
+end
+Hud.onRewards = function()
+	Sfx.play("fanfare")
+end
 Panels.hooks.setView = setView
 Panels.hooks.focusObj = function(o)
 	if view ~= "world" then
