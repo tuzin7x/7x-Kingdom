@@ -48,7 +48,7 @@ return function(G: any)
 				end
 			end
 		end
-		local text = my and ("Você é " .. Data.TITLE_BY_ID[my].name)
+		local text = my and ("Você comanda o " .. Data.TITLE_BY_ID[my].name)
 			or (vacant and "Há ministérios vagos: nomeie comandantes")
 			or (mar and ("Marechal do Reino: " .. (mar.name or "?")) or "A Capital Central ainda não tem dono")
 		table.insert(out, { id = "titles", ic = "👑", name = "Títulos do Reino", hq = 1, open = true, ready = vacant, text = text })

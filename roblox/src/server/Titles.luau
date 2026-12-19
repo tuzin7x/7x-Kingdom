@@ -58,8 +58,17 @@ function T.apply()
 		return
 	end
 	local v = T.view()
+	local by = v.marshal and v.marshal.name or nil
 	for _, sess in ctx.allSessions() do
+		local before = G.myTitle(sess.s)
 		pcall(G.setTitles, sess.s, v)
+		local now = G.myTitle(sess.s)
+		-- nomeação nova (aqui ou em outro servidor): cerimônia com medalha no cliente
+		if now and now ~= before then
+			local t = Data.TITLE_BY_ID[now]
+			G.emit(sess.s, t.ic .. " Você assume o " .. t.name .. ": " .. t.text .. " por " .. Data.TITLE_HOURS .. " h!", "good", nil, { t = "title", id = now, by = by })
+			sess.dirty = true
+		end
 	end
 end
 
@@ -138,9 +147,9 @@ function T.set(sess, args): (string?, any)
 	end
 	local t = Data.TITLE_BY_ID[title]
 	if uid ~= 0 then
-		G.emit(sess.s, t.ic .. " " .. name .. " foi nomeado " .. t.name .. " por " .. Data.TITLE_HOURS .. " h!", "good")
+		G.emit(sess.s, t.ic .. " " .. name .. " assume o " .. t.name .. " por " .. Data.TITLE_HOURS .. " h!", "good")
 		if ctx and ctx.Alliance and ctx.Alliance.announce then
-			task.spawn(ctx.Alliance.announce, "🎖️ O Marechal do Reino nomeou " .. name .. " como " .. t.name .. " (" .. t.text .. ")!")
+			task.spawn(ctx.Alliance.announce, "🎖️ O Marechal do Reino entregou o " .. t.name .. " a " .. name .. " (" .. t.text .. ")!")
 		end
 	end
 	return nil, { title = title, uid = uid }

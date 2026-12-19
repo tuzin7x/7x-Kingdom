@@ -673,6 +673,10 @@ Net.on(function(s, events)
 				local h = s.world.home
 				World.airStrike(e.fx.x, e.fx.y, h and World.tilePos(h.x, h.y) or nil)
 			end
+			if e.fx and e.fx.t == "title" then
+				Sfx.play("fanfare")
+				TitlesUI.ceremony(Hud.root, e.fx.id, e.fx.by)
+			end
 			if e.fx and e.fx.t == "relic" then
 				Panels.relicReveal(e.fx.id)
 			end

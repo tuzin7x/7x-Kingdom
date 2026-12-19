@@ -532,6 +532,89 @@ KIND.ai = function(m, p, o)
 	B.flag(m, p.X + 6, 2.4, p.Z + 6, 9, col)
 	B.box(m, 3, 3, 3, p.X + 4.5, 0, p.Z + 4.5, "#a09888", M.Brick)
 end
+-- Marechal do Reino na Capital: estandartes da aliança no pórtico, tapete vermelho com guarda de
+-- honra, coroa dourada girando no alto da cúpula e holofotes varrendo o céu à noite
+local function marshalOf(): any
+	local st = World.state
+	local v = st and st._titles
+	return type(v) == "table" and v.marshal or nil
+end
+local function capitalRegalia(m, p, size: number)
+	local mar = marshalOf()
+	if not mar then
+		return
+	end
+	local st = World.state
+	local mine = st and mar.uid == st.uid
+	local ally = st and mar.tag and mar.tag ~= "" and mar.tag == (st.alliance or "")
+	local col = mine and "#b8860b" or (ally and "#2f5fa8" or "#8a1f1f")
+	-- estandartes pendurados no pórtico, com franja e emblema dourados
+	for _, bx in { -6, 0, 6 } do
+		local tall = bx == 0 and 10 or 8.4
+		local top = 12.2
+		B.box(m, 2.6, tall, 0.2, p.X + bx, top - tall, p.Z + 10.1, col, M.Fabric)
+		B.box(m, 2.8, 0.5, 0.26, p.X + bx, top - tall - 0.3, p.Z + 10.1, "#e9b949", M.Foil)
+		for _, sx in { -1, 1 } do
+			B.box(m, 0.22, tall, 0.26, p.X + bx + sx * 1.3, top - tall, p.Z + 10.1, "#e9b949", M.Foil)
+		end
+		local em = B.part(m, Vector3.new(0.3, 1.5, 1.5), CFrame.new(p.X + bx, top - 2.6, p.Z + 10.3) * CFrame.Angles(0, math.pi / 2, 0), "#e9b949", M.Foil, Enum.PartType.Cylinder)
+		em.CastShadow = false
+		if bx == 0 then
+			B.ball(m, 0.7, p.X, top - 2.6, p.Z + 10.5, "#c0392b", M.Neon)
+		end
+	end
+	-- tapete vermelho do portão ao palácio, com guarda de honra dos dois lados
+	local z0, z1 = p.Z + 12, p.Z + size / 2 - 1
+	local len = z1 - z0
+	B.box(m, 4, 0.5, len, p.X, 0, (z0 + z1) / 2, "#9b1c1c", M.Fabric)
+	for _, sx in { -1, 1 } do
+		B.box(m, 0.3, 0.54, len, p.X + sx * 2.1, 0, (z0 + z1) / 2, "#e9b949", M.Foil)
+		local n = math.floor(len / 5)
+		for i = 1, n do
+			local z = z0 + i * (len / (n + 1))
+			B.soldier(m, CFrame.new(p.X + sx * 3.4, 0, z) * CFrame.Angles(0, sx * math.pi / 2, 0), mine and "#6b5a2a" or "#3d4a2c")
+		end
+	end
+	-- a coroa: aro, cinco pontas com pérolas e rubis, girando devagar acima da bandeira
+	local center = CFrame.new(p.X, 39, p.Z - 1)
+	local function add(part: BasePart)
+		part.CastShadow = false
+		local off = center:ToObjectSpace(part.CFrame)
+		Anim.add(part, function(t: number)
+			return center * CFrame.new(0, math.sin(t * 1.3) * 0.6, 0) * CFrame.Angles(0, t * 0.7, 0) * off
+		end)
+	end
+	add(B.part(m, Vector3.new(1.4, 6.4, 6.4), center * CFrame.Angles(0, 0, math.pi / 2), "#e9b949", M.Foil, Enum.PartType.Cylinder))
+	add(B.part(m, Vector3.new(1.5, 5.4, 5.4), center * CFrame.Angles(0, 0, math.pi / 2), "#7a1020", M.Fabric, Enum.PartType.Cylinder))
+	for i = 0, 4 do
+		local a = i / 5 * math.pi * 2
+		local ox, oz = math.cos(a) * 2.9, math.sin(a) * 2.9
+		add(B.part(m, Vector3.new(0.9, 2.6, 0.9), center * CFrame.new(ox, 1.8, oz) * CFrame.Angles(0, -a, 0) * CFrame.Angles(0, math.pi / 4, 0), "#e9b949", M.Foil))
+		add(B.part(m, Vector3.new(0.9, 0.9, 0.9), center * CFrame.new(ox, 3.3, oz), "#fff7e0", M.SmoothPlastic, Enum.PartType.Ball))
+		local ga = a + math.pi / 5
+		add(B.part(m, Vector3.new(0.8, 0.8, 0.8), center * CFrame.new(math.cos(ga) * 3.25, 0, math.sin(ga) * 3.25), i % 2 == 0 and "#e0303a" or "#2f8fe0", M.Neon, Enum.PartType.Ball))
+	end
+	local topo = B.part(m, Vector3.new(1.1, 1.1, 1.1), center * CFrame.new(0, 2.4, 0), "#e9b949", M.Foil, Enum.PartType.Ball)
+	topo.Name = "CoroaTopo"
+	add(topo)
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromHex("#ffd86b")
+	light.Range = 22
+	light.Brightness = 2
+	light.Parent = m:FindFirstChild("CoroaTopo") or m
+	-- holofotes nas torres laterais, varrendo o céu (só à noite)
+	for i, sx in { -1, 1 } do
+		local base = CFrame.new(p.X + sx * 13, 23.9, p.Z - 7)
+		B.part(m, Vector3.new(1.6, 1.2, 1.6), base, "#3a3d40", M.Metal)
+		local beam = B.part(m, Vector3.new(70, 2.2, 2.2), base * CFrame.Angles(0, 0, math.rad(62)) * CFrame.new(35, 0, 0), "#fff3c4", M.Neon, Enum.PartType.Cylinder)
+		beam.CastShadow = false
+		B.nightOnly(beam, 0.78)
+		local off = base:ToObjectSpace(beam.CFrame)
+		Anim.add(beam, function(t: number)
+			return base * CFrame.Angles(0, t * 0.45 + i * math.pi, 0) * off
+		end)
+	end
+end
 KIND.fort = function(m, p, o)
 	local size = o.capital and WT * 7 or WT * 4.4
 	local col = o.owner == "you" and "#e9b949" or "#c0392b"
@@ -559,6 +642,7 @@ KIND.fort = function(m, p, o)
 			B.cyl(m, 5, 20, p.X + sx * 13, 1.2, p.Z - 7, "#e6dfcc", M.Marble)
 			B.part(m, Vector3.new(5.6, 5.6, 5.6), CFrame.new(p.X + sx * 13, 21.2, p.Z - 7), "#5f8f7a", M.Metal, Enum.PartType.Ball)
 		end
+		capitalRegalia(m, p, size)
 	else
 		-- torre de menagem
 		B.box(m, 11, 7, 11, p.X, 0, p.Z, "#8a8274", M.Concrete)
@@ -672,7 +756,8 @@ end
 
 local function objKey(o): string
 	if o.k == "fort" then
-		return "fort|" .. tostring(o.owner) .. "|" .. o.lvl
+		local mar = o.capital and marshalOf()
+		return "fort|" .. tostring(o.owner) .. "|" .. o.lvl .. (mar and ("|m" .. tostring(mar.uid) .. tostring(mar.tag)) or "")
 	end
 	if o.k == "boss" then
 		return "boss|" .. tostring(o.day)
@@ -702,6 +787,10 @@ local function objText(s, o): (string, string)
 		if o.owner == "you" then
 			local left = (s.territory[o.fid] or 0) - G.now()
 			return "★ " .. fo.name .. " · SEU (" .. U.fmtTime(left) .. ")", "#e9b949"
+		end
+		local mar = o.capital and marshalOf()
+		if mar then
+			return "👑 " .. fo.name .. " · Marechal " .. tostring(mar.name) .. ((mar.tag and mar.tag ~= "") and (" [" .. mar.tag .. "]") or ""), "#ffd98a"
 		end
 		return "⚔ " .. fo.name .. " · " .. o.owner, "#ffb3a7"
 	end

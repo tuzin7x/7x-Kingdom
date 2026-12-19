@@ -2353,7 +2353,7 @@ do
 	local st = G.newState("Ministro", 77)
 	local t0 = G.terr(st, "prod")
 	G.setTitles(st, { list = { industria = { uid = 77, name = "Ministro", exp = G.now() + 100, at = 0 } } })
-	ok(G.myTitle(st) == "industria" and math.abs(G.terr(st, "prod") - t0 - 0.10) < 1e-9, "Ministro da Indústria: +10% produção")
+	ok(G.myTitle(st) == "industria" and math.abs(G.terr(st, "prod") - t0 - 0.10) < 1e-9, "Ministério da Indústria: +10% produção")
 	st._titles.list.industria.exp = G.now() - 1
 	ok(G.myTitle(st) == nil and G.terr(st, "prod") == t0, "nomeação vencida não vale mais")
 	ok(G.saveCopy(st)._titles == nil, "títulos não são salvos")

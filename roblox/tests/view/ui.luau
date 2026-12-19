@@ -974,6 +974,9 @@ local screens = {
 		push()
 		Panels.open("titles", "Gabinete do Marechal", require(scripts["Client/UI/Titles"]).panel)
 	end },
+	{ "nomeacao", function()
+		require(scripts["Client/UI/Titles"]).ceremony(Hud.root, "guerra", "Marechal_BR")
+	end },
 	{ "codigos", function()
 		local G = require(scripts["Shared/Game"])
 		local bk = G.codeBook(s)

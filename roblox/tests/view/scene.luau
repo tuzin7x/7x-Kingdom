@@ -365,6 +365,34 @@ dump("overview")
 local fp = World.tilePos(36, 23)
 workspace.CurrentCamera.CFrame = CFrame.lookAt(fp + Vector3.new(30, 80, 95), fp + Vector3.new(0, 0, 20))
 dump("fort")
+-- a Capital com Marechal do Reino: estandartes, tapete com guarda de honra, coroa e holofotes
+do
+	local cap
+	for _, o in s.world.objs do
+		if o.k == "fort" and o.capital then
+			cap = o
+		end
+	end
+	s._titles = { marshal = { uid = 1001, name = "Kowalski", tag = "FRN" }, list = {} }
+	push()
+	frames(6)
+	local cp = World.tilePos(cap.x, cap.y)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(cp + Vector3.new(34, 34, 78), cp + Vector3.new(0, 14, 4))
+	dump("capital_marechal")
+	local L = game:GetService("Lighting")
+	local h, st = Sky.at(0.86)
+	local keep = { L.ClockTime, L.Ambient, L.OutdoorAmbient, L.Brightness }
+	L.ClockTime, L.Ambient, L.OutdoorAmbient, L.Brightness = h, st.amb, st.out, st.bright
+	require(scripts["Client/Build3D"]).setNight(true)
+	frames(4)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(cp + Vector3.new(60, 40, 120), cp + Vector3.new(0, 26, 0))
+	dump("capital_noite")
+	L.ClockTime, L.Ambient, L.OutdoorAmbient, L.Brightness = keep[1], keep[2], keep[3], keep[4]
+	require(scripts["Client/Build3D"]).setNight(false)
+	s._titles = nil
+	push()
+	frames(2)
+end
 -- Trem Blindado (chefão do dia) de perto
 do
 	s.b.hq.lvl = math.max(s.b.hq.lvl, G.Data.BOSS_HQ)

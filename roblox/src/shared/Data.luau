@@ -1653,10 +1653,10 @@ end
 
 -- ---------- Títulos do Reino: o líder da aliança que domina a Capital nomeia ministros ----------
 D.TITLES = {
-	{ id = "guerra", ic = "⚔️", name = "Ministro da Guerra", buff = { atk = 0.05 }, text = "+5% ataque" },
-	{ id = "defesa", ic = "🛡️", name = "Ministro da Defesa", buff = { def = 0.05 }, text = "+5% defesa" },
-	{ id = "industria", ic = "🏭", name = "Ministro da Indústria", buff = { prod = 0.10 }, text = "+10% produção" },
-	{ id = "transportes", ic = "🚚", name = "Ministro dos Transportes", buff = { gather = 0.10, march = 0.05 }, text = "+10% coleta · +5% marcha" },
+	{ id = "guerra", ic = "⚔️", name = "Ministério da Guerra", buff = { atk = 0.05 }, text = "+5% ataque" },
+	{ id = "defesa", ic = "🛡️", name = "Ministério da Defesa", buff = { def = 0.05 }, text = "+5% defesa" },
+	{ id = "industria", ic = "🏭", name = "Ministério da Indústria", buff = { prod = 0.10 }, text = "+10% produção" },
+	{ id = "transportes", ic = "🚚", name = "Ministério dos Transportes", buff = { gather = 0.10, march = 0.05 }, text = "+10% coleta · +5% marcha" },
 }
 D.TITLE_BY_ID = {}
 for _, t in D.TITLES do

@@ -280,6 +280,13 @@ ok(Titles.set(a, { title = "guerra", uid = 1 }) ~= nil, "Marechal não nomeia a 
 local et = Titles.set(a, { title = "guerra", uid = 2 })
 ok(et == nil and store.cur and store.cur.list.guerra.uid == 2, "nomeação gravada para todos os servidores (" .. tostring(et) .. ")")
 ok(G.myTitle(b.s) == "guerra" and G.titleBonus(b.s, "atk") == 0.05, "ministro recebe o bônus")
+local cer = false
+for _, e in b.s._ev or {} do
+	if e.fx and e.fx.t == "title" and e.fx.id == "guerra" and e.fx.by == "Ana" then
+		cer = true
+	end
+end
+ok(cer, "o nomeado recebe a cerimônia com a medalha")
 ok(G.myTitle(a.s) == nil and G.titleBonus(c.s, "atk") == 0, "os outros não")
 ok(Titles.set(a, { title = "defesa", uid = 2 }) ~= nil, "um cargo por jogador")
 ok(Titles.set(a, { title = "guerra", uid = 3 }) ~= nil, "troca do mesmo cargo espera 1 h")
