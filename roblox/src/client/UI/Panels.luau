@@ -8,6 +8,8 @@ local G = require(Shared:WaitForChild("Game"))
 local K = require(script.Parent:WaitForChild("Kit"))
 local Portrait = require(script.Parent:WaitForChild("Portrait"))
 local Net = require(script.Parent.Parent:WaitForChild("Net"))
+local CityBuild = require(script.Parent.Parent:WaitForChild("CityBuild"))
+local RunService = game:GetService("RunService")
 
 local P = {}
 P.hooks = {} :: { [string]: any } -- setView, focusObj, openShop
@@ -43,7 +45,61 @@ function P.init(root: Frame)
 	}, sheet) :: ScrollingFrame
 end
 
+-- prévia 3D do edifício (guardada entre redesenhos para não remontar a cada segundo)
+local preview: { key: string?, vpf: ViewportFrame?, cam: Camera?, center: Vector3, dist: number } = { center = Vector3.zero, dist = 40 }
+local function buildingPreview(parent: Instance, btype: string, w: number, d: number, lvl: number): ViewportFrame?
+	local fn = (CityBuild :: any)[btype]
+	if not fn then
+		return nil
+	end
+	local key = btype .. ":" .. lvl
+	if preview.key ~= key or not preview.vpf then
+		if preview.vpf then
+			preview.vpf:Destroy()
+		end
+		local vpf = K.new("ViewportFrame", { Name = "Previa3D", BackgroundColor3 = Color3.fromHex("#8fb3cf"), Ambient = Color3.fromHex("#9a9a9a"), LightColor = Color3.fromHex("#fff4dc"), LightDirection = Vector3.new(-1, -2, -0.6) }) :: ViewportFrame
+		K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#cfe3f2"), Color3.fromHex("#6f8f5a")) }, vpf)
+		K.corner(vpf, 10)
+		local world = K.new("WorldModel", {}, vpf)
+		local m = Instance.new("Model")
+		local ok = pcall(fn, m, 0, 0, w, d, lvl)
+		if not ok then
+			vpf:Destroy()
+			return nil
+		end
+		local ground = Instance.new("Part")
+		ground.Anchored = true
+		ground.Size = Vector3.new(w + 14, 0.4, d + 14)
+		ground.CFrame = CFrame.new(0, 0.1, 0)
+		ground.Color = Color3.fromHex("#6f8f45")
+		ground.Material = Enum.Material.Grass
+		ground.Parent = m
+		m.Parent = world
+		local cam = Instance.new("Camera")
+		cam.FieldOfView = 40
+		cam.Parent = vpf
+		vpf.CurrentCamera = cam
+		preview.key, preview.vpf, preview.cam = key, vpf, cam
+		preview.center = Vector3.new(0, math.max(w, d) * 0.28, 0)
+		preview.dist = math.max(w, d) * 1.9 + 8
+	end
+	local vpf = preview.vpf :: ViewportFrame
+	vpf.Parent = parent
+	return vpf
+end
+RunService.RenderStepped:Connect(function()
+	local vpf, cam = preview.vpf, preview.cam
+	if vpf and cam and vpf.Parent and modal and modal.Visible then
+		local a = os.clock() * 0.35
+		local eye = preview.center + Vector3.new(math.sin(a) * preview.dist, preview.dist * 0.55, math.cos(a) * preview.dist)
+		cam.CFrame = CFrame.lookAt(eye, preview.center)
+	end
+end)
+
 local function clearBody()
+	if preview.vpf then
+		preview.vpf.Parent = nil -- reaproveitada no próximo desenho
+	end
 	for _, c in body:GetChildren() do
 		c:Destroy()
 	end
@@ -159,7 +215,24 @@ function P.slotPanel(c, s, st, id: string)
 	local lvl = G.lvl(s, id)
 	local q, qi = G.buildingInQueue(s, id)
 	P.retitle(bd.name .. (lvl > 0 and (" · Nv " .. lvl) or ""))
-	K.label(c, bd.desc, 15, { TextColor3 = K.C.khaki })
+	-- topo: prévia 3D girando (nível atual, ou o próximo para terreno vazio) + descrição
+	local top = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 132) })
+	local slot = K.new("Frame", { Size = UDim2.fromOffset(176, 132), BackgroundTransparency = 1 }, top)
+	local vpf = buildingPreview(slot, sl.type, sl.w * 8, sl.d * 8, math.max(1, lvl))
+	if vpf then
+		vpf.Size = UDim2.fromScale(1, 1)
+		K.stroke(vpf, K.C.khaki, 1.5, 0.4)
+	end
+	local side = K.new("Frame", { Position = UDim2.fromOffset(188, 0), Size = UDim2.new(1, -188, 1, 0), BackgroundTransparency = 1 }, top)
+	K.list(side, 4)
+	K.label(side, bd.desc, 15, { TextColor3 = K.C.khaki })
+	if lvl > 0 then
+		local stars = math.min(5, math.floor(lvl / 5) + 1)
+		K.label(side, string.rep("★", stars) .. string.rep("☆", 5 - stars) .. "  Estágio " .. stars .. " de 5", 14, { TextColor3 = K.C.gold })
+		K.label(side, "Nível máximo: " .. bd.max, 13, { TextColor3 = K.C.dim })
+	else
+		K.label(side, "Terreno livre: construa para começar.", 14, { TextColor3 = K.C.gold })
+	end
 	if lvl > 0 then
 		local info = K.card(c)
 		if bd.prod then

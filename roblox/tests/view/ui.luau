@@ -182,6 +182,8 @@ local screens = {
 	{ "missoes", function() H.missions() end },
 	{ "perfil", function() H.profile() end },
 	{ "pesquisa", function() H.research() end },
+	{ "predio_qg", function() Panels.open("slot", "QG", Panels.slotPanel, "hq") end },
+	{ "predio_fazenda", function() Panels.open("slot", "Fazenda", Panels.slotPanel, "farm1") end },
 	{ "revelacao", function()
 		for _, h in Data.HEROES do
 			if h.rarity == 3 and not h.vipOnly then
