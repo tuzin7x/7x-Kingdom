@@ -24,6 +24,7 @@ local eventIcon, eventTime, eventDot
 local wheelDot
 local passDot
 local arenaDot
+local natFlag, natFlagB
 local toastsFrame, alertFrame, alertText, worldHud, coordsLabel
 local avatarId = ""
 
@@ -142,6 +143,10 @@ function H.init()
 	K.stroke(prof, K.C.gold, 1.5, 0.3)
 	avatarBox = K.new("Frame", { Position = UDim2.fromOffset(3, 3), Size = UDim2.fromOffset(46, 46), BackgroundTransparency = 1 }, prof)
 	profileName = K.new("TextLabel", { Position = UDim2.fromOffset(56, 4), Size = UDim2.new(1, -110, 0, 22), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 18, TextColor3 = K.C.paper, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd }, prof)
+	natFlag = K.new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 30), Size = UDim2.fromOffset(26, 17), BackgroundColor3 = K.C.olive3, Visible = false, ClipsDescendants = true }, prof)
+	K.corner(natFlag, 3)
+	K.stroke(natFlag, Color3.new(0, 0, 0), 1, 0.4)
+	natFlagB = K.new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromScale(0.5, 1), BorderSizePixel = 0 }, natFlag)
 	profilePower = K.new("TextLabel", { Position = UDim2.fromOffset(56, 26), Size = UDim2.new(1, -60, 0, 20), BackgroundTransparency = 1, Font = K.BODY, TextSize = 14, TextColor3 = K.C.khaki, TextXAlignment = Enum.TextXAlignment.Left }, prof)
 	vipBadge = K.new("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 6), Size = UDim2.fromOffset(52, 20), BackgroundColor3 = K.C.gold, Font = K.BOLD, TextSize = 13, TextColor3 = K.C.ink, Text = "VIP 0" }, prof)
 	K.corner(vipBadge, 6)
@@ -660,6 +665,12 @@ function H.update(s)
 	lastS = s
 	profileName.Text = s.name
 	profilePower.Text = "Poder " .. U.fmt(G.power(s))
+	local na = s.nation and Data.NATION_BY_ID[s.nation]
+	natFlag.Visible = na ~= nil
+	if na then
+		natFlag.BackgroundColor3 = Color3.fromHex(na.c1)
+		natFlagB.BackgroundColor3 = Color3.fromHex(na.c2)
+	end
 	local v = G.vipLevel(s)
 	vipBadge.Text = "VIP " .. v
 	vipBtn.Text = "VIP " .. v

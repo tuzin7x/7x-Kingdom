@@ -211,6 +211,16 @@ local screens = {
 		local h = Data.heroById(s.heroes[1].id)
 		Panels.open("hero", h.name, Panels.heroPanel, h.id)
 	end },
+	{ "nacao", function()
+		s.nation = false
+		push()
+		Panels.open("nation", "Escolha sua nação", Panels.nationPanel)
+	end },
+	{ "perfil_nacao", function()
+		s.nation = "br"
+		push()
+		Panels.open("profile", "Perfil", Panels.profilePanel)
+	end },
 	{ "equipamento", function()
 		local hd = s.heroes[1]
 		s.gear["trench:head"], s.gear["trench:body"], s.gear["armor:feet"] = 1, 1, 1

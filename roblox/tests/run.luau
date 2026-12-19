@@ -1053,6 +1053,31 @@ do
 	ok(G.heroBonus(hd, "atk_inf") < 1, "nível adulterado é limitado")
 end
 
+-- Nações
+do
+	local st = G.newState("Patriota", 1822)
+	ok(st.nation == false and G.nationBonus(st, "gather") == 0, "começa sem nação")
+	local g0 = st.gems
+	local med0 = st.heroes[1].medals
+	local err, res = G.act(st, "nationSet", { id = "br" })
+	ok(err == nil and res.first and st.nation == "br" and st.gems == g0, "primeira escolha é grátis")
+	ok(res.medals == Data.NATION_GIFT_MEDALS and st.heroes[1].medals == med0 + Data.NATION_GIFT_MEDALS, "já tinha o comandante: ganha insígnias")
+	ok(G.nationBonus(st, "gather") == Data.NATION_BY_ID.br.bonus.gather, "bônus de coleta do Brasil")
+	ok(G.act(st, "nationSet", { id = "br" }) ~= nil, "mesma nação: recusado")
+	st.gems = 0
+	ok(G.act(st, "nationSet", { id = "us" }) ~= nil and st.nation == "br", "trocar sem Diamantes: recusado")
+	st.gems = Data.NATION_CHANGE_GEMS
+	local n0 = #st.heroes
+	local e2, r2 = G.act(st, "nationSet", { id = "us" })
+	ok(e2 == nil and not r2.first and st.gems == 0 and #st.heroes == n0, "troca custa Diamantes e não dá presente")
+	local sp0 = G.buildSpeed(st)
+	ok(G.nationBonus(st, "build") == 0.05 and sp0 >= 1.05, "bônus de construção dos EUA")
+	ok(G.act(st, "nationSet", { id = "xx" }) ~= nil, "nação inválida")
+	local st2 = G.newState("Novo", 1917)
+	local _, r3 = G.act(st2, "nationSet", { id = "su" })
+	ok(r3.hero == "konev" and G.heroData(st2, "konev") ~= nil, "ganha o comandante da nação")
+end
+
 -- configurações (abertura e clima)
 do
 	local st = G.newState("Config")

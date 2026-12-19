@@ -103,7 +103,7 @@ local function tower(m, x, z)
 		local a = i / 4 * math.pi * 2 + math.pi / 4
 		B.box(m, 0.4, 0.5, 1.8, x + math.cos(a) * 5.05, 7, z + math.sin(a) * 5.05, "#1b1d1f", M.SmoothPlastic, -a)
 	end
-	B.flag(m, x, 12.2, z, 7, "#8b3a2b")
+	B.natFlag(m, x, 12.2, z, 7, "#8b3a2b")
 end
 local function walls(m)
 	local g0, g1 = GATE_Z - 8, GATE_Z + 8
@@ -124,7 +124,7 @@ local function walls(m)
 	for _, z in { g0 - 1.5, g1 + 1.5 } do
 		B.box(m, 7, 12, 5, HI, 0, z, "#8a857a", M.Concrete)
 		B.box(m, 7.8, 0.8, 5.8, HI, 12, z, "#6f6b62", M.Concrete)
-		B.flag(m, HI, 12.8, z, 6, "#56603e")
+		B.natFlag(m, HI, 12.8, z, 6, "#56603e")
 	end
 	B.box(m, 4, 2.2, g1 - g0 + 6, HI, 9.5, GATE_Z, "#77736a", M.Concrete)
 	B.box(m, 0.3, 1.6, 4, HI + 2.05, 9.8, GATE_Z, "#e9b949", M.Metal)

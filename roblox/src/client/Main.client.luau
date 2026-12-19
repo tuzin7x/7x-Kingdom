@@ -331,6 +331,7 @@ end
 
 -- ---------- estado vindo do servidor ----------
 local first = true
+local nationAsked = false
 local storyShownFor = 0
 local lastIncoming = 0
 Net.on(function(s, events)
@@ -388,6 +389,11 @@ Net.on(function(s, events)
 		if s.studio and not s.saving then
 			Hud.toast("Studio: ative 'Enable Studio Access to API Services' para salvar o progresso.", "bad")
 		end
+	end
+	-- escolha da nação: abre sozinha uma vez, depois do primeiro capítulo da história e do QG 2
+	if not s.nation and not nationAsked and (s.storySeen or 0) >= 1 and G.castle(s) >= 2 and not Panels.isOpen() then
+		nationAsked = true
+		Panels.open("nation", "Escolha sua nação", Panels.nationPanel)
 	end
 	-- capítulo novo da história: abre sozinho quando nenhuma janela está aberta
 	local n = G.storyUnlocked(s)

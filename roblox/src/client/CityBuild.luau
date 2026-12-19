@@ -103,7 +103,7 @@ BUILD.hq = function(m, x, z, w, d, lvl)
 	local domeCol = t >= 5 and "#e9b949" or "#5f8f7a"
 	B.cyl(m, 5.4, 1, x, domeY, z - 2, "#a8987a", M.Concrete)
 	B.part(m, Vector3.new(5.2, 5.2, 5.2), CFrame.new(x, domeY + 1, z - 2), domeCol, t >= 5 and M.Foil or M.Metal, Enum.PartType.Ball)
-	B.flag(m, x, domeY + 3.4, z - 2, 6, "#8b3a2b")
+	B.natFlag(m, x, domeY + 3.4, z - 2, 6, "#8b3a2b")
 	-- alas laterais (estágio 2+)
 	if t >= 2 then
 		for _, sx in { -1, 1 } do

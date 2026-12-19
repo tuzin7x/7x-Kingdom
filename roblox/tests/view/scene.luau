@@ -140,6 +140,12 @@ do
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(cs[1][1] - 14, 10, cs[1][2] - 14), Vector3.new(cs[1][1], 3, cs[1][2]))
 	dump("decor_c")
 end
+-- bandeiras nas cores da nação (portão e torres)
+s.nation = "br"
+push()
+frames(2)
+workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(215, 26, 40), Vector3.new(180, 10, 64))
+dump("bandeiras")
 -- estádio da Arena (fora da muralha, a leste)
 workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(246, 70, 40), Vector3.new(246, 0, 128))
 dump("estadio")

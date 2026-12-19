@@ -367,9 +367,18 @@ function City.decorPos(i: number): Vector3?
 	return p and Vector3.new(p[1], 0, p[2]) or nil
 end
 
+local natShown: any = nil
 function City.update(s)
 	updateStatue(s)
 	updateDecor(s)
+	-- bandeiras da base nas cores da nação escolhida
+	if s.nation ~= natShown then
+		natShown = s.nation
+		local na = s.nation and Data.NATION_BY_ID[s.nation]
+		if na then
+			B.setNation(Color3.fromHex(na.c1), Color3.fromHex(na.c2))
+		end
+	end
 	local castle = G.castle(s)
 	for _, sl in Data.SLOTS do
 		local v = views[sl.id]

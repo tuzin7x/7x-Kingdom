@@ -424,6 +424,27 @@ function D.gearName(setId: string, slotId: string)
 	return setId
 end
 
+-- ---------- Nações (escolha do jogador, como as civilizações do gênero) ----------
+-- c1/c2: cores das bandeiras da base; hero: comandante de presente (ou insígnias, se já tiver)
+D.NATIONS = {
+	{ id = "br", name = "Brasil", c1 = "#1f8f3a", c2 = "#f2c418", hero = "mascarenhas", bonus = { gather = 0.10, prod = 0.03 }, text = "+10% coleta e +3% produção",
+		lore = "A Força Expedicionária Brasileira lutou na Itália em 1944–45, com destaque em Monte Castello." },
+	{ id = "us", name = "Estados Unidos", c1 = "#2a4a8a", c2 = "#c8322b", hero = "patton", bonus = { prod = 0.05, build = 0.05 }, text = "+5% produção e +5% construção",
+		lore = "A indústria americana virou o \"arsenal da democracia\" na Segunda Guerra." },
+	{ id = "su", name = "União Soviética", c1 = "#b3261e", c2 = "#e9b949", hero = "konev", bonus = { train = 0.10, def = 0.02 }, text = "+10% treino e +2% defesa",
+		lore = "O Exército Vermelho mobilizou milhões de soldados na frente oriental." },
+	{ id = "uk", name = "Reino Unido", c1 = "#1f3a7a", c2 = "#e8e4d4", hero = "montgomery", bonus = { def = 0.04, march = 0.05 }, text = "+4% defesa e +5% marcha",
+		lore = "A Marinha Real e a RAF defenderam as ilhas britânicas em 1940." },
+	{ id = "fr", name = "França", c1 = "#2a4a9a", c2 = "#d9342b", hero = "foch", bonus = { atk = 0.03, build = 0.05 }, text = "+3% ataque e +5% construção",
+		lore = "A França resistiu em Verdun (1916) e teve a Resistência na Segunda Guerra." },
+}
+D.NATION_BY_ID = {}
+for _, n in D.NATIONS do
+	D.NATION_BY_ID[n.id] = n
+end
+D.NATION_CHANGE_GEMS = 1000
+D.NATION_GIFT_MEDALS = 10
+
 -- ---------- Tecnologia da Aliança (membros doam recursos; os níveis valem para todos) ----------
 D.ALLY_TECH = {
 	{ id = "prod", name = "Esforço Conjunto", icon = "🏭", key = "prod", per = 0.02, max = 10, desc = "produção dos edifícios" },

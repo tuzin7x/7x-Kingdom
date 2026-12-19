@@ -50,6 +50,34 @@ function B.gable(m: Instance, sx: number, sz: number, x: number, y: number, z: n
 	return rise
 end
 -- bandeira que tremula (dois panos que balançam em tempos diferentes)
+-- bandeiras da nação do jogador (recoloridas quando ele escolhe ou troca de nação)
+local natFlags: { { a: BasePart, b: BasePart } } = {}
+B.natColors = nil :: { Color3 }?
+function B.setNation(c1: Color3, c2: Color3)
+	B.natColors = { c1, c2 }
+	for i = #natFlags, 1, -1 do
+		local e = natFlags[i]
+		if not e.a.Parent then
+			table.remove(natFlags, i)
+		else
+			e.a.Color = c1
+			e.b.Color = c2
+		end
+	end
+end
+function B.natFlag(m: Instance, x: number, y: number, z: number, h: number, fallback: Color3 | string): Part
+	local f = B.flag(m, x, y, z, h, fallback)
+	local f2 = f:GetAttribute("Pair") and m:FindFirstChild(f:GetAttribute("Pair")) or nil
+	if f2 and f2:IsA("BasePart") then
+		table.insert(natFlags, { a = f, b = f2 })
+		if B.natColors then
+			f.Color = B.natColors[1]
+			f2.Color = B.natColors[2]
+		end
+	end
+	return f
+end
+local flagN = 0
 function B.flag(m: Instance, x: number, y: number, z: number, h: number, color: Color3 | string): Part
 	B.cyl(m, 0.35, h, x, y, z, "#d0d0d0", Enum.Material.Metal)
 	B.ball(m, 0.6, x, y + h + 0.1, z, "#e9b949", Enum.Material.Metal)
@@ -58,6 +86,9 @@ function B.flag(m: Instance, x: number, y: number, z: number, h: number, color: 
 	f.CastShadow = false
 	local f2 = B.part(m, Vector3.new(0.12, 2.1, 1.7), CFrame.new(x, top, z + 2.7), color, Enum.Material.Fabric)
 	f2.CastShadow = false
+	flagN += 1
+	f2.Name = "FlagB" .. flagN
+	f:SetAttribute("Pair", f2.Name)
 	local ph = math.random() * 6
 	Anim.sway(f, CFrame.new(x, top, z), 0.25, 2.4, ph)
 	Anim.sway(f2, CFrame.new(x, top, z), 0.45, 2.4, ph - 0.7)
