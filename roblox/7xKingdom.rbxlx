@@ -1520,15 +1520,15 @@ end
 -- c1/c2: cores das bandeiras da base; hero: comandante de presente (ou insígnias, se já tiver)
 -- bonus: vantagem permanente; malus: desvantagem permanente (subtrai do mesmo atributo); why: motivo histórico da desvantagem
 D.NATIONS = ({
-	{ id = "br", name = "Brasil", c1 = "#1f8f3a", c2 = "#f2c418", hero = "mascarenhas", bonus = { gather = 0.10, prod = 0.03 }, text = "+10% coleta e +3% produção", malus = { atk = 0.03 }, bad = "−3% ataque",
+	{ id = "br", name = "Brasil", c1 = "#009b3a", c2 = "#fedf00", hero = "mascarenhas", bonus = { gather = 0.10, prod = 0.03 }, text = "+10% coleta e +3% produção", malus = { atk = 0.03 }, bad = "−3% ataque",
 		lore = "A Força Expedicionária Brasileira lutou na Itália em 1944–45, com destaque em Monte Castello.", why = "Por ser um exército pequeno e recém-mobilizado em 1944." },
-	{ id = "us", name = "Estados Unidos", c1 = "#2a4a8a", c2 = "#c8322b", hero = "patton", bonus = { prod = 0.05, build = 0.05 }, text = "+5% produção e +5% construção", malus = { march = 0.05 }, bad = "−5% marcha",
+	{ id = "us", name = "Estados Unidos", c1 = "#3c3b6e", c2 = "#b22234", hero = "patton", bonus = { prod = 0.05, build = 0.05 }, text = "+5% produção e +5% construção", malus = { march = 0.05 }, bad = "−5% marcha",
 		lore = "A indústria americana virou o \"arsenal da democracia\" na Segunda Guerra.", why = "Por lutar do outro lado do oceano, longe das próprias fábricas." },
-	{ id = "su", name = "União Soviética", c1 = "#b3261e", c2 = "#e9b949", hero = "konev", bonus = { train = 0.10, def = 0.02 }, text = "+10% treino e +2% defesa", malus = { hp = 0.03 }, bad = "−3% vida",
+	{ id = "su", name = "União Soviética", c1 = "#cc0000", c2 = "#ffd700", hero = "konev", bonus = { train = 0.10, def = 0.02 }, text = "+10% treino e +2% defesa", malus = { hp = 0.03 }, bad = "−3% vida",
 		lore = "O Exército Vermelho mobilizou milhões de soldados na frente oriental.", why = "Pelas perdas enormes das primeiras batalhas de 1941." },
-	{ id = "uk", name = "Reino Unido", c1 = "#1f3a7a", c2 = "#e8e4d4", hero = "montgomery", bonus = { def = 0.04, march = 0.05 }, text = "+4% defesa e +5% marcha", malus = { gather = 0.05 }, bad = "−5% coleta",
+	{ id = "uk", name = "Reino Unido", c1 = "#012169", c2 = "#c8102e", hero = "montgomery", bonus = { def = 0.04, march = 0.05 }, text = "+4% defesa e +5% marcha", malus = { gather = 0.05 }, bad = "−5% coleta",
 		lore = "A Marinha Real e a RAF defenderam as ilhas britânicas em 1940.", why = "Por ser uma ilha que dependia de comboios." },
-	{ id = "fr", name = "França", c1 = "#2a4a9a", c2 = "#d9342b", hero = "foch", bonus = { atk = 0.03, build = 0.05 }, text = "+3% ataque e +5% construção", malus = { def = 0.02 }, bad = "−2% defesa",
+	{ id = "fr", name = "França", c1 = "#002395", c2 = "#ed2939", hero = "foch", bonus = { atk = 0.03, build = 0.05 }, text = "+3% ataque e +5% construção", malus = { def = 0.02 }, bad = "−2% defesa",
 		lore = "A França resistiu em Verdun (1916) e teve a Resistência na Segunda Guerra.", why = "Pela queda rápida da Linha Maginot em 1940." },
 } :: any)
 D.NATION_BY_ID = {}
