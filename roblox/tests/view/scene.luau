@@ -301,6 +301,20 @@ do
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(146, 30, 40), Vector3.new(112, 0, 84))
 	dump("saida")
 end
+-- blindado da Oficina desfilando pela avenida da base
+do
+	local City = require(scripts["Client/City"])
+	s.b.hq.lvl = math.max(s.b.hq.lvl, 12)
+	s.ws = { t = G.now(), parts = 0, lv = { t34 = 10 }, show = "t34", day = G.dayNum(), bought = 0 }
+	push()
+	frames(3)
+	local m = City.showcase()
+	if m then
+		local p = m:GetPivot().Position
+		workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(-14, 16, 4), p + Vector3.new(0, 1, 0))
+		dump("oficina_desfile")
+	end
+end
 -- Desfile Militar passando diante da tribuna, com público e esquadrilha
 do
 	local City = require(scripts["Client/City"])

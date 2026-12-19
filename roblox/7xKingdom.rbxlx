@@ -16329,7 +16329,9 @@ local function updateShowcase(s)
 	end
 	local m = Vehicles.build(root, id, 0.62, lv)
 	if lv >= AR.WS_MAX then
-		B.flag(m, -0.6, 2.2, 1.2, 2.2, "#e9b949")
+		-- flâmula de honra fixa (sem balanço: o modelo inteiro se move pela avenida)
+		B.part(m, Vector3.new(0.08, 2.2, 0.08), CFrame.new(-0.6, 2.9, 1.2), "#3a3a36", Enum.Material.Metal)
+		B.part(m, Vector3.new(0.05, 0.6, 1.0), CFrame.new(-0.6, 3.7, 1.72), "#e9b949", Enum.Material.Fabric)
 	end
 	local az, ax = Scene.AVE_Z, Scene.AVE_X
 	local pts = { Vector3.new(8, 0, az + 1.5), Vector3.new(ax - 1.5, 0, az + 1.5), Vector3.new(ax - 1.5, 0, 172), Vector3.new(ax + 1.5, 0, 172), Vector3.new(ax + 1.5, 0, az - 1.5), Vector3.new(172, 0, az - 1.5), Vector3.new(172, 0, az + 1.5), Vector3.new(ax + 1.5, 0, az + 1.5), Vector3.new(ax + 1.5, 0, 6), Vector3.new(ax - 1.5, 0, 6), Vector3.new(ax - 1.5, 0, az - 1.5), Vector3.new(8, 0, az - 1.5) }

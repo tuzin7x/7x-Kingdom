@@ -146,6 +146,7 @@ As faixas de preço seguem as dos jogos do gênero: US$ 0,99 ≈ 80 R$, 4,99 ≈
 | Operações Especiais | Na Central de Atividades (QG 4+): três missões históricas por dia, uma de cada dificuldade (★ 1 h, ★★ 3 h, ★★★ 8 h), sorteadas de 13 operações reais — Dínamo, Mincemeat, patrulhas da FEB, Batalhão Suez, Ponte Pegasus, Jaywick, Cabanatuan, Túnel de Berlim, Ivy Bells, Gunnerside, Frankton, Pointe du Hoc e Chariot. Mande um comandante parado (ele fica ocupado e não marcha); a chance de sucesso aparece antes de enviar (dificuldade + raridade + estrelas + nível, de 30% a 95%) e é a mesma usada no sorteio da volta. Sucesso dá ouro e Diamantes (e 25% de chance de relíquia nas ★★★); na falha, a equipe volta com um quarto do ouro. Um helicóptero 3D fica no heliponto da base: quando a equipe parte, o rotor acelera, ele decola com a câmera acompanhando e some no horizonte; quando a missão termina, volta e pousa |
 | Mascotes de Guerra | Na Central de Atividades (QG 3+): 7 animais de verdade das guerras, montados em 3D com pernas que andam, rabo que abana e cabeça que olha em volta — Sargento Stubby (cão da 1ª Guerra, com a capinha de medalhas), Chips, a yorkshire Smoky, o gato Simon do HMS Amethyst, a égua Sargento Reckless da Coreia com as caixas de munição, o urso Wojtek de Monte Cassino e Laika, da Sputnik 2. Cada um dá um bônus (vida, defesa, construção, produção, coleta, ataque, treino) de +0,5% por nível até o 10, subindo com ração (comida). Stubby, Chips e Reckless saem pelo nível do QG, Smoky, Simon e Wojtek por Diamantes e Laika depois do primeiro lançamento da Corrida Espacial. O mascote em campanha vai trotando ao lado das suas colunas no mapa-múndi, passeia pela praça do QG, para nos cantos e pula com corações quando é adotado, alimentado ou tocado; brincar com ele uma vez por dia dá ouro e Diamantes |
 | Vilarejos do mapa-múndi | 12 vilarejos reais das duas guerras (Sainte-Mère-Église, Bastogne, Passchendaele, Vimy, Prokhorovka, Montese da FEB e outros) em lugares fixos do mapa, calculados igual no cliente e no servidor. Cada um tem casinhas, igreja com torre, poço e plantação. A partir do QG 4, um avião de reconhecimento (pago em petróleo) voa até o vilarejo, dá uma volta por cima e o liberta: a bandeira sobe com fogos, a patrulha traz suprimentos (chances mostradas, sorteio no servidor) e o vilarejo passa a mandar tributo diário de ouro e comida. Um fato histórico de cada vilarejo no painel |
+| Oficina de Blindados | Na Central de Atividades (QG 7+): quatro veículos históricos em 3D — Jipe Willys MB (QG 7, +1% de marcha por nível), Tanque Mark V (QG 9, +0,6% de defesa), T-34 (QG 12, +0,6% de ataque) e M48 Patton (QG 15, +0,6% de vida), até o nível 10. A linha de montagem fabrica 1 Peça por hora (guarda até 12), inimigos derrotados deixam Peças (25% de chance, 1 a 2) e dá para comprar até 10 por dia (20 💎 cada). A vitrine gira o veículo, a melhoria mostra o blindado entrando em cena e o escolhido desfila pelas avenidas da base (com flâmula dourada no nível 10). Tudo conferido no servidor |
 | Defesa Antiaérea | Na Central de Atividades (QG 4+): 3 ondas por dia de 10 bombardeiros bimotores cruzando o céu de uma cidade com balões de barragem. Você toca no céu para atirar com um canhão antiaéreo de dois canos que gira e mira; o traçador sobe, a granada explode com clarão e fumaça preta 0,4 s depois (é preciso mirar à frente), e o avião atingido cai em parafuso soltando fumaça. O servidor sorteia os aviões e confere cada tiro (tempo, recarga de 0,35 s, 30 tiros, raio de 6 m): ouro por avião e 💎 se derrubar todos |
 | Campo de Tiro de Artilharia | Minijogo diário (aba 🎯 Tiro das Missões, a partir do QG 2): 3 tiros por dia contra alvos a 60–200 m, com vento a favor ou contra. O jogador acerta o ângulo e a carga do obuseiro; o servidor calcula o arco (física de projétil com vento), a distância do erro e os pontos (até 3 m: 3 pts, até 8 m: 2, até 16 m: 1). Corte de câmera para uma pista 3D própria: clarão no cano, projétil com rastro de fumaça, explosão, cratera e o relatório do observador ("curto 4,6 m"). Ouro por ponto e diamantes por um dia perfeito; todo alvo tem um tiro na mosca possível (testado) |
 | Telégrafo Morse | Minijogo diário (aba 📡 Morse das Missões, a partir do QG 2): uma palavra histórica por dia (SOS, RADAR, ENIGMA, FEB, OVERLORD, SPUTNIK, NAVAJO...) para transmitir tocando ponto e traço, letra por letra, com a tabela do código na tela. O servidor confere a transmissão e diz qual letra chegou errada; ao acertar, diamantes, ouro e o porquê da palavra |
@@ -220,6 +221,9 @@ src/shared/Monument.luau      Monumento da Vitória: doações, etapas da semana
 src/shared/Fund.luau          Bônus de Guerra: marcos do QG e resgate dos Diamantes do fundo
 src/shared/Ranks.luau         Ranking de Alianças: poder somado dos membros no ranking de comandantes
 src/shared/Flak.luau          Defesa Antiaérea: ondas de bombardeiros sorteadas e tiros conferidos no servidor
+src/shared/Workshop.luau      Oficina de Blindados: linha de montagem, Peças, níveis e bônus somados ao exército
+src/shared/Armory.luau        dados da Oficina (veículos, custos, ritmo da linha)
+src/shared/Systems.luau       carregador dos sistemas mais novos (fora do Game.luau pelo limite do verificador)
 src/shared/AllyGift.luau      Presentes da Aliança (compra de um membro → caixa para todos)
 src/shared/Herald.luau        avisos do Estado-Maior para o Chat do Reino (lendário, QG 10/15/20/25, Corrida Espacial, Forte tomado)
 src/shared/Mines.luau         Sapadores: campo minado conferido no servidor (as minas ficam em s._mines, fora do que vai ao cliente)
@@ -253,6 +257,7 @@ src/client/Activity.luau      a base trabalhando: ambulância, bobina de Tesla, 
 src/client/Pets.luau          mascotes 3D (cão, gato, cavalo, urso) com pernas, rabo e cabeça animados
 src/client/Range.luau         Campo de Tiro de Artilharia (pista, obuseiro, alvo e trajetória)
 src/client/Flak.luau          Defesa Antiaérea em 3D (canhão, bombardeiros, explosões no céu e aviões caindo)
+src/client/Vehicles.luau      blindados da Oficina em 3D (Willys MB, Mark V, T-34, M48 Patton)
 src/client/Sfx.luau           sons e música
 src/client/UI/*.luau          HUD, janelas, loja/VIP, aliança, missões/evento, retratos e tutorial
 tests/run.luau                testes da lógica (rode: luau tests/run.luau)
@@ -268,7 +273,7 @@ Com o [Luau](https://github.com/luau-lang/luau/releases) instalado:
 
 ```bash
 cd roblox
-luau tests/run.luau          # 1327 testes da lógica do jogo
+luau tests/run.luau          # 1353 testes da lógica do jogo
 tests/smoke/run.sh           # interface: abre todos os painéis e clica em todos os botões num Roblox simulado
 ```
 
