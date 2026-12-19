@@ -39,7 +39,7 @@ local ON_ACT = {
 	claimQuest = "reward", claimDaily = "reward", claimDailyChest = "reward", claimAch = "fanfare", claimEvent = "fanfare",
 	claimMail = "reward", claimAllMail = "reward", claimGift = "reward", claimLogin = "reward", claimVipChest = "reward",
 	speedItem = "good", speedGems = "good", freeFinish = "good", heroXp = "good", starUp = "fanfare", talent = "good", equip = "build", recall = "march",
-	askHelp = "tab", joinAlliance = "fanfare", quiz = "tab", newsRead = "coin", wheel = "coin", passClaim = "coin", promote = "good", decorBuy = "fanfare", merchantBuy = "coin", merchantRefresh = "tab", arenaBuy = "coin", nationSet = "fanfare", skinBuy = "fanfare", skinWear = "tab", gearUp = "build", honorBuy = "coin", arenaRefresh = "tab", arenaClaim = "fanfare", decorPlace = "build", passBuyLevel = "good", claimCard = "coin",
+	askHelp = "tab", joinAlliance = "fanfare", quiz = "tab", newsRead = "coin", bossClaim = "coin", bossGlobal = "fanfare", wheel = "coin", passClaim = "coin", promote = "good", decorBuy = "fanfare", merchantBuy = "coin", merchantRefresh = "tab", arenaBuy = "coin", nationSet = "fanfare", skinBuy = "fanfare", skinWear = "tab", gearUp = "build", honorBuy = "coin", arenaRefresh = "tab", arenaClaim = "fanfare", decorPlace = "build", passBuyLevel = "good", claimCard = "coin",
 }
 
 local folder = Instance.new("SoundGroup")

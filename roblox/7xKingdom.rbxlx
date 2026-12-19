@@ -912,6 +912,24 @@ D.MAIL_MAX = 60
 -- ======================================================================
 D.KINGDOM_SEED = 19141991 -- todos os jogadores no mesmo continente
 D.PVP_MIN_HQ = 6
+-- Trem Blindado: chefão diário do reino (todos atacam o mesmo; o dano de todos soma)
+D.BOSS_NAME = "Trem Blindado"
+D.BOSS_HQ = 3 -- libera no QG 3
+D.BOSS_HITS = 8 -- ataques por dia
+D.BOSS_ROUNDS = 6 -- cada assalto dura no máximo 6 rodadas
+D.BOSS_DEAD = 0.1 -- 10% das baixas morrem; o resto vai para o hospital
+D.BOSS_TROOPS = { inf1 = 60000, art1 = 40000, tnk1 = 40000 } -- muitas tropas que batem fraco: todo nível consegue causar dano
+D.BOSS_MODS = { atk = -0.95, hp = 2 }
+D.BOSS_PTS = 10 -- pontos de dano por soldado do trem abatido
+D.BOSS_GLOBAL_HP = 1500000 -- dano somado do reino para derrubar o trem do dia
+D.BOSS_TIERS = { -- metas de dano pessoal do dia
+	{ pts = 3000, rew = { gold = 3000, items = { sp15 = 1 } } },
+	{ pts = 10000, rew = { gems = 20, items = { xp1 = 2 } } },
+	{ pts = 30000, rew = { gems = 40, items = { sp60 = 1 } } },
+	{ pts = 80000, rew = { gems = 80, items = { xp5 = 1, sp60 = 1 } } },
+	{ pts = 200000, rew = { gems = 150, items = { sp60 = 3 } } },
+}
+D.BOSS_GLOBAL_REW = { gems = 100, items = { sp60 = 2 } } -- quem atacou quando o reino derruba o trem
 -- vice-comandante nas marchas: metade dos bônus de combate e de coleta, habilidade própria e metade do XP
 D.VICE_HQ = 5
 D.VICE_SHARE = 0.5
@@ -1202,7 +1220,7 @@ function G.migrate(s)
 	s.settings = s.settings or { sound = true, music = true, tutorial = true, daynight = true }
 	s.storySeen = s.storySeen or 0
 	local st = s.stats or {}
-	for _, k in { "collected", "trained", "kills", "gathers", "pvpWins", "bossKills", "built", "gathered", "forts", "camp", "arena", "arenaWins" } do
+	for _, k in { "collected", "trained", "kills", "gathers", "pvpWins", "bossKills", "built", "gathered", "forts", "camp", "arena", "arenaWins", "bossDmg" } do
 		st[k] = st[k] or 0
 	end
 	s.stats = st
@@ -1234,6 +1252,7 @@ function G.migrate(s)
 	s.scouts = s.scouts or {}
 	s.quiz = s.quiz or { day = -1, i = 0, right = 0 }
 	s.news = s.news or { day = -1, streak = 0 }
+	s.boss = s.boss or { day = -1, dmg = 0, hits = 0, got = {}, gk = false }
 	s.wheel = s.wheel or { day = -1, free = false, paid = 0 }
 	s.pass = s.pass or { season = -1, xp = 0, prem = false, free = {}, paid = {} }
 	s.card = s.card or { last = -1, got = -1 }
@@ -2207,7 +2226,7 @@ function G.battle(A, D)
 	local K = 0.11
 	-- linha do tempo para o replay: { vivos do atacante, vivos do defensor, habilidade (1 você, 2 inimigo, 3 ambos) }
 	local tl = { { math.floor(alive(sides[1]) + 0.5), math.floor(alive(sides[2]) + 0.5), 0 } }
-	while round < 40 do
+	while round < (A.maxRounds or 40) do
 		round += 1
 		local kills = { {}, {} }
 		local skillFlag = 0
@@ -2321,7 +2340,7 @@ local function occupied(s, x: number, y: number): boolean
 		return true
 	end
 	for _, o in s.world.objs do
-		local r = (o.k == "ai" and 2) or (o.k == "fort" and (o.capital and 4 or 3)) or 1
+		local r = (o.k == "ai" and 2) or (o.k == "fort" and (o.capital and 4 or 3)) or (o.k == "boss" and 3) or 1
 		if math.abs(o.x - x) < r and math.abs(o.y - y) < r then
 			return true
 		end
@@ -2456,6 +2475,92 @@ local function removeObj(s, o, respawn: boolean)
 end
 
 -- ======================================================================
+-- Trem Blindado: chefão diário do reino
+-- ======================================================================
+function G.bossReset(s)
+	local d = G.dayNum()
+	if s.boss.day ~= d then
+		s.boss = { day = d, dmg = 0, hits = 0, got = {}, gk = false }
+	end
+	return s.boss
+end
+-- ataques ainda disponíveis hoje (conta as marchas já a caminho)
+function G.bossHitsLeft(s): number
+	local b = G.bossReset(s)
+	local going = 0
+	for _, m in s.marches do
+		local o = G.objAt(s, m.target)
+		if m.phase == "out" and o and o.k == "boss" then
+			going += 1
+		end
+	end
+	return math.max(0, Data.BOSS_HITS - b.hits - going)
+end
+-- posição do trem no dia: gira em volta da Capital, entre os Fortes (a mesma para todos)
+function G.bossSpot(s, day: number)
+	local c = Data.MAP / 2
+	local a = (day * 2.39996) % (math.pi * 2)
+	-- cabe o trem com os trilhos (11 x 3 quadrados) sem encostar em Fortes, bases ou montanhas
+	local function fits(px: number, py: number): boolean
+		for dx = -5, 5 do
+			for dy = -1, 1 do
+				if not G.walkable(s.world.seed, px + dx, py + dy) then
+					return false
+				end
+			end
+		end
+		local h = s.world.home
+		if math.abs(h.x - px) < 8 and math.abs(h.y - py) < 4 then
+			return false
+		end
+		for _, o in s.world.objs do
+			if o.k ~= "boss" then
+				local rx = (o.k == "fort" and (o.capital and 10 or 8)) or ((o.k == "ai" or o.k == "pl") and 7) or 6
+				local ry = (o.k == "fort" and (o.capital and 6 or 4)) or ((o.k == "ai" or o.k == "pl") and 4) or 2
+				if math.abs(o.x - px) < rx and math.abs(o.y - py) < ry then
+					return false
+				end
+			end
+		end
+		return true
+	end
+	for d = 9, 30 do
+		for k = 0, 15 do
+			local aa = a + k * 0.39
+			local x, y = math.floor(c + math.cos(aa) * d + 0.5), math.floor(c + math.sin(aa) * d + 0.5)
+			if fits(x, y) then
+				return x, y
+			end
+		end
+	end
+	return math.floor(c + math.cos(a) * 9 + 0.5), math.floor(c + math.sin(a) * 9 + 0.5)
+end
+-- o trem do dia no mapa (troca à meia-noite UTC)
+function G.bossEnsure(s)
+	if not s.world or not s.world.objs or G.castle(s) < Data.BOSS_HQ then
+		return
+	end
+	local d = G.dayNum()
+	for i = #s.world.objs, 1, -1 do
+		local o = s.world.objs[i]
+		if o.k == "boss" then
+			if o.day == d then
+				return
+			end
+			table.remove(s.world.objs, i)
+		end
+	end
+	local x, y = G.bossSpot(s, d)
+	table.insert(s.world.objs, { id = s.seq, k = "boss", day = d, x = x, y = y, lvl = 10 })
+	s.seq += 1
+	s.worldVer = (s.worldVer or 0) + 1
+end
+-- dano do reino (o servidor preenche s._bossTotal com a soma do ranking)
+function G.bossTotal(s): number
+	local b = G.bossReset(s)
+	return math.max(b.dmg, tonumber(s._bossTotal) or 0)
+end
+-- ======================================================================
 -- Marchas (tempo de viagem curto: 5 a 30 segundos)
 -- ======================================================================
 function G.marchSpeed(s, troops, hd): number
@@ -2484,6 +2589,14 @@ function G.sendMarch(s, targetId: number, heroId: string, troops, mtype: string,
 	end
 	if mtype == "attack" and target.k == "node" then
 		return "Use coleta em pontos de recurso"
+	end
+	if target.k == "boss" then
+		if target.day ~= G.dayNum() then
+			return "Este trem já partiu"
+		end
+		if G.bossHitsLeft(s) <= 0 then
+			return "Você já usou os " .. Data.BOSS_HITS .. " ataques de hoje"
+		end
 	end
 	if target.k == "fort" and (s.territory[target.fid] or 0) > G.now() then
 		return "Esta posição já é sua"
@@ -2678,7 +2791,32 @@ local function arrive(s, m)
 		return
 	end
 	local mods = battleMods(s)
-	if o.k == "mon" then
+	if o.k == "boss" then
+		local b = G.bossReset(s)
+		if o.day ~= b.day or b.hits >= Data.BOSS_HITS then
+			emit(s, "O Trem Blindado já partiu. Marcha retornando.")
+			goBack()
+			return
+		end
+		local r = G.battle({ troops = m.troops, hero = hd, hero2 = hd2, mods = mods, maxRounds = Data.BOSS_ROUNDS }, { troops = U.copy(Data.BOSS_TROOPS), hero = nil, mods = U.copy(Data.BOSS_MODS) })
+		local dead, wounded = splitCasualties(r.att.lost, Data.BOSS_DEAD)
+		m.troops, m.wounded = r.att.left, wounded
+		local dmg = G.sumTroops(r.def.lost) * Data.BOSS_PTS
+		b.dmg += dmg
+		b.hits += 1
+		s.stats.bossDmg += dmg
+		local lines = { "Comandante: " .. heroName, "Dano no trem: " .. U.fmt(dmg) .. " (hoje: " .. U.fmt(b.dmg) .. ")", "Suas perdas: " .. fmtT(dead) .. " mortos, " .. fmtT(wounded) .. " feridos", "Ataques restantes hoje: " .. (Data.BOSS_HITS - b.hits) }
+		for _, l in r.log do
+			table.insert(lines, l)
+		end
+		local xp = 200 + math.floor(dmg / 40)
+		local up = xpBoth(s, hd, xp)
+		table.insert(lines, "XP do comandante: +" .. xp .. (up > 0 and (" (subiu " .. up .. " nível!)") or ""))
+		m.load = { steel = 4 * dmg, oil = 2 * dmg }
+		G.track(s, "kill")
+		emit(s, "Trem Blindado atingido: " .. U.fmt(dmg) .. " de dano!", "good", "win")
+		report(s, { title = "Trem Blindado · " .. U.fmt(dmg) .. " de dano", win = true, lines = lines, loot = m.load, tl = r.tl, mix = r.mix, me = m.hero, me2 = m.hero2, foe = Data.BOSS_NAME })
+	elseif o.k == "mon" then
 		local lvl = o.lvl
 		local kind = Data.monsterKind(lvl)
 		local r = G.battle({ troops = m.troops, hero = hd, hero2 = hd2, mods = mods }, { troops = G.monsterTroops(lvl), hero = nil, mods = { atk = lvl * 0.03, def = lvl * 0.03, hp = kind.kind == "colossus" and 0.5 or 0 } })
@@ -2965,6 +3103,7 @@ function G.card(s)
 		mods = mods, stash = G.lootable(s), shield = G.pvpShield(s), seen = G.now(),
 		ev = s.event and { wk = s.event.wk, pts = s.event.pts } or false,
 		ar = G.arenaCard(s),
+		bs = (s.boss and s.boss.day == G.dayNum() and s.boss.dmg > 0) and { d = s.boss.day, v = s.boss.dmg } or false,
 	}
 end
 -- coloca no seu mapa as bases de outros jogadores (lista de cartões)
@@ -3667,6 +3806,7 @@ function G.tick(s)
 	s.last = t
 	dailyLogin(s, t)
 	dailyReset(s)
+	G.bossEnsure(s)
 	G.rallyExpire(s)
 	eventPower(s)
 	-- produção (guarda até 30 min no edifício)
@@ -4777,6 +4917,38 @@ end
 function G.newsReady(s): number
 	return s.news.day == G.dayNum() and 0 or 1
 end
+A.bossClaim = function(s, a)
+	if not isInt(a.i, 1, #Data.BOSS_TIERS) then
+		return "Inválido"
+	end
+	local b = G.bossReset(s)
+	local tier = Data.BOSS_TIERS[a.i]
+	if b.got[tostring(a.i)] then
+		return "Já resgatado"
+	end
+	if b.dmg < tier.pts then
+		return "Dano insuficiente"
+	end
+	b.got[tostring(a.i)] = true
+	G.give(s, tier.rew)
+	return nil, { rew = tier.rew }
+end
+A.bossGlobal = function(s)
+	local b = G.bossReset(s)
+	if b.gk then
+		return "Já resgatado"
+	end
+	if b.hits <= 0 then
+		return "Ataque o Trem Blindado hoje para participar"
+	end
+	if G.bossTotal(s) < Data.BOSS_GLOBAL_HP then
+		return "O reino ainda não derrubou o trem"
+	end
+	b.gk = true
+	G.give(s, Data.BOSS_GLOBAL_REW)
+	return nil, { rew = Data.BOSS_GLOBAL_REW }
+end
+
 A.newsRead = function(s)
 	local d = G.dayNum()
 	local n = s.news
@@ -6423,6 +6595,7 @@ local cardCache: { [number]: { card: any, at: number } } = {}
 local rank = { list = {}, at = -999 }
 local evRank = { wk = -1, list = {}, at = -999 }
 local arRank = { wk = -1, list = {}, at = -999 } -- ranking semanal da Arena
+local bsRank = { d = -1, list = {}, total = 0, at = -999 } -- dano no Trem Blindado do dia
 local evPos: { [number]: { [number]: number } } = {} -- semana -> uid -> posição final (para o prêmio)
 local active = { uids = {} :: { number }, at = -999 }
 local names: { [number]: string } = {}
@@ -6455,6 +6628,9 @@ function Kingdom.publish(uid: number, card)
 		activeODS:SetAsync(tostring(uid), math.floor(os.time() / 60))
 		if type(card.ev) == "table" and card.ev.pts > 0 then
 			DataStoreService:GetOrderedDataStore("7x_ev_" .. card.ev.wk):SetAsync(tostring(uid), math.floor(card.ev.pts))
+		end
+		if type(card.bs) == "table" and type(card.bs.d) == "number" and type(card.bs.v) == "number" and card.bs.v > 0 then
+			DataStoreService:GetOrderedDataStore("7x_bs_" .. card.bs.d):SetAsync(tostring(uid), math.floor(card.bs.v))
 		end
 		if type(card.ar) == "table" and type(card.ar.wk) == "number" and card.ar.wk >= 0 then
 			DataStoreService:GetOrderedDataStore("7x_ar_" .. card.ar.wk):SetAsync(tostring(uid), math.floor(card.ar.pts))
@@ -6705,6 +6881,61 @@ function Kingdom.arenaPool(uid: number)
 	return out
 end
 
+-- ---------- Trem Blindado: ranking do dia e dano somado do reino ----------
+local function refreshBsRank(d: number)
+	if not Kingdom.available or (bsRank.d == d and os.clock() - bsRank.at < RANK_EVERY) then
+		return
+	end
+	bsRank.at = os.clock()
+	local okb, err = pcall(function()
+		local list = topOfWeek(d, "7x_bs_")
+		fillNames(list)
+		local total = 0
+		for _, e in list do
+			total += e.pts
+		end
+		bsRank.d, bsRank.list, bsRank.total = d, list, total
+	end)
+	if not okb then
+		warnOnce(tostring(err))
+	end
+end
+-- ranking do dia; sem DataStore, usa os jogadores deste servidor
+local function bsList(d: number): ({ any }, number)
+	if bsRank.d == d and #bsRank.list > 0 then
+		return bsRank.list, bsRank.total
+	end
+	local list, total = {}, 0
+	for u, c in localCards do
+		if type(c.bs) == "table" and c.bs.d == d and type(c.bs.v) == "number" and c.bs.v > 0 then
+			table.insert(list, { uid = u, name = c.name, pts = c.bs.v })
+			total += c.bs.v
+		end
+	end
+	table.sort(list, function(a, b)
+		return a.pts > b.pts
+	end)
+	return list, total
+end
+function Kingdom.bsRankFor(uid: number, d: number)
+	local list, total = bsList(d)
+	local me = false
+	for i, e in list do
+		if e.uid == uid then
+			me = i
+		end
+	end
+	local top = {}
+	for i = 1, math.min(#list, 20) do
+		top[i] = list[i]
+	end
+	return { d = d, list = top, me = me, total = total }
+end
+function Kingdom.bsTotal(d: number): number
+	local _, total = bsList(d)
+	return total
+end
+
 -- ---------- bases rivais ----------
 local function refreshActive()
 	if not Kingdom.available or os.clock() - active.at < ACTIVE_EVERY then
@@ -6819,13 +7050,16 @@ Kingdom.subscribe("inbox", function(data)
 end)
 
 -- manutenção periódica (chamada pelo laço do servidor)
-function Kingdom.step(wk: number?, arWk: number?)
+function Kingdom.step(wk: number?, arWk: number?, bsDay: number?)
 	task.spawn(refreshRank)
 	if wk then
 		task.spawn(refreshEvRank, wk)
 	end
 	if arWk then
 		task.spawn(refreshArRank, arWk)
+	end
+	if bsDay then
+		task.spawn(refreshBsRank, bsDay)
 	end
 	task.spawn(refreshActive)
 end
@@ -6916,6 +7150,7 @@ local function snapshot(sess: Session, withWorld: boolean)
 		out.rank = Kingdom.rankFor(sess.uid)
 		out.evRank = Kingdom.evRankFor(sess.uid, G.weekNum())
 		out.arRank = Kingdom.arRankFor(sess.uid, G.arenaWeek())
+		out.bsRank = Kingdom.bsRankFor(sess.uid, G.dayNum())
 	end
 	out.serverTime = workspace:GetServerTimeNow()
 	out.studio = RunService:IsStudio()
@@ -7028,8 +7263,10 @@ ActionRF.OnServerInvoke = function(player: Player, name: any, args: any)
 		return "Inválido", nil
 	end
 	sess.s._arenaPool = Kingdom.arenaPool(sess.uid)
+	sess.s._bossTotal = Kingdom.bsTotal(G.dayNum())
 	local ok, err, res = pcall(G.act, sess.s, name, args)
 	sess.s._arenaPool = nil
+	sess.s._bossTotal = nil
 	if not ok then
 		warn("[7x] erro na ação " .. name .. ": " .. tostring(err))
 		return "Erro inesperado", nil
@@ -7219,7 +7456,7 @@ Alliance.init({
 task.spawn(function()
 	while true do
 		task.wait(1)
-		Kingdom.step(G.weekNum(), G.arenaWeek())
+		Kingdom.step(G.weekNum(), G.arenaWeek(), G.dayNum())
 		for player, sess in sessions do
 			if sess.ready then
 				local ok, err = pcall(G.tick, sess.s)
@@ -10390,6 +10627,25 @@ end
 Hud.handlers.speed = function(kind, i)
 	Panels.open("speed", "Acelerar", Panels.speedPanel, kind, i)
 end
+-- Trem Blindado: vai ao mapa, centraliza no trem e abre a janela dele
+Hud.handlers.boss = function()
+	local st = Net.s
+	if not st then
+		return
+	end
+	if G.castle(st) < Data.BOSS_HQ then
+		Hud.toast("O Trem Blindado aparece no mapa a partir do QG " .. Data.BOSS_HQ .. ".", "info")
+		return
+	end
+	for _, o in st.world.objs or {} do
+		if o.k == "boss" then
+			Panels.hooks.focusObj(o)
+			openObj(o.id)
+			return
+		end
+	end
+	Hud.toast("O trem do dia ainda está chegando…", "info")
+end
 Hud.handlers.focusHome = function()
 	if Net.s then
 		local h = Net.s.world.home
@@ -10747,7 +11003,7 @@ local ON_ACT = {
 	claimQuest = "reward", claimDaily = "reward", claimDailyChest = "reward", claimAch = "fanfare", claimEvent = "fanfare",
 	claimMail = "reward", claimAllMail = "reward", claimGift = "reward", claimLogin = "reward", claimVipChest = "reward",
 	speedItem = "good", speedGems = "good", freeFinish = "good", heroXp = "good", starUp = "fanfare", talent = "good", equip = "build", recall = "march",
-	askHelp = "tab", joinAlliance = "fanfare", quiz = "tab", newsRead = "coin", wheel = "coin", passClaim = "coin", promote = "good", decorBuy = "fanfare", merchantBuy = "coin", merchantRefresh = "tab", arenaBuy = "coin", nationSet = "fanfare", skinBuy = "fanfare", skinWear = "tab", gearUp = "build", honorBuy = "coin", arenaRefresh = "tab", arenaClaim = "fanfare", decorPlace = "build", passBuyLevel = "good", claimCard = "coin",
+	askHelp = "tab", joinAlliance = "fanfare", quiz = "tab", newsRead = "coin", bossClaim = "coin", bossGlobal = "fanfare", wheel = "coin", passClaim = "coin", promote = "good", decorBuy = "fanfare", merchantBuy = "coin", merchantRefresh = "tab", arenaBuy = "coin", nationSet = "fanfare", skinBuy = "fanfare", skinWear = "tab", gearUp = "build", honorBuy = "coin", arenaRefresh = "tab", arenaClaim = "fanfare", decorPlace = "build", passBuyLevel = "good", claimCard = "coin",
 }
 
 local folder = Instance.new("SoundGroup")
@@ -11805,6 +12061,7 @@ local eventIcon, eventTime, eventDot
 local wheelDot
 local passDot
 local arenaDot
+local bossDot
 local natFlag, natFlagB
 local toastsFrame, alertFrame, alertText, worldHud, coordsLabel
 local avatarId = ""
@@ -12031,6 +12288,11 @@ function H.init()
 	end)
 	eventIcon, eventTime, eventDot = eic, etl, ed
 	K.tag("side:event", eb)
+	local bb, _, _, bd = sideButton(side, "🚂", "Trem", "#7a3a22", function()
+		fire("boss")
+	end)
+	bossDot = bd
+	K.tag("side:boss", bb)
 
 	-- menu inferior
 	local nav = K.new("Frame", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -4, 1, -4), Size = UDim2.fromOffset(0, 64), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = K.C.ink, BackgroundTransparency = 0.35 }, root)
@@ -12503,6 +12765,7 @@ function H.update(s)
 		arenaDot.Visible = G.castle(s) >= 3 and (ar.pending ~= nil or today or ar.tickets > 0 or ar.week ~= G.arenaWeek())
 	end
 	mailDot.Visible = G.mailUnread(s) > 0
+	bossDot.Visible = s.boss ~= nil and G.castle(s) >= Data.BOSS_HQ and G.bossHitsLeft(s) > 0
 	if s.event then
 		eventIcon.Text = G.event(s).icon
 		eventDot.Visible = G.eventReady(s) > 0
@@ -13790,7 +14053,7 @@ end
 
 -- executa ação e redesenha
 -- ações cujo resgate abre a janela de recompensas
-local SHOW_REWARDS = { merchantBuy = true, newsRead = true, claimLogin = true, claimVipChest = true, claimGift = true, claimAch = true, claimMail = true, claimAllMail = true,
+local SHOW_REWARDS = { merchantBuy = true, newsRead = true, bossClaim = true, bossGlobal = true, claimLogin = true, claimVipChest = true, claimGift = true, claimAch = true, claimMail = true, claimAllMail = true,
 	claimDailyChest = true, claimEvent = true, claimCard = true, passClaim = true, arenaClaim = true, honorBuy = true }
 local function act(name: string, args: any?): (boolean, any)
 	local ok, res = Net.act(name, args)
@@ -15277,6 +15540,91 @@ local function scoutBlock(c, s, id: number, o, showStash: boolean)
 	end
 end
 
+-- Trem Blindado: o chefão do dia (dano do reino, metas pessoais e ranking)
+function P.bossBlock(c, s, id: number)
+	local b = G.bossReset(s)
+	local total = G.bossTotal(s)
+	local rk = s.bsRank
+	if rk and rk.d == b.day then
+		total = math.max(total, rk.total or 0)
+	end
+	local hpMax = Data.BOSS_GLOBAL_HP
+	local down = total >= hpMax
+	-- cabeçalho com a barra de vida do trem
+	local head = K.card(c, Color3.fromHex("#3a2a20"))
+	K.stroke(head, Color3.fromHex("#c0602a"), 2, 0.2)
+	K.label(head, down and "<b>💥 O reino derrubou o Trem Blindado de hoje!</b>" or "<b>Chefão do dia</b> · todos os comandantes do reino atacam o mesmo trem e o dano soma", 15, { TextColor3 = Color3.fromHex("#ffd2a8") })
+	K.bar(head, 1 - math.min(1, total / hpMax), Color3.fromHex("#d8452c"), 18)
+	K.label(head, string.format("Blindagem: <b>%s</b> / %s  ·  dano do reino hoje: %s", U.fmt(math.max(0, hpMax - total)), U.fmt(hpMax), U.fmt(total)), 13, { TextColor3 = K.C.khaki })
+	K.label(head, "Um trem novo chega todo dia às 00:00 UTC · próximo em " .. U.fmtTime((b.day + 1) * 86400 - G.now()), 12, { TextColor3 = K.C.dim })
+	if down then
+		local gb = K.button(head, b.gk and "✔ Prêmio do reino resgatado" or ("🎖️ Prêmio do reino · " .. K.rewardText(Data.BOSS_GLOBAL_REW)), "gold", function()
+			act("bossGlobal")
+		end)
+		K.tag("btn:bossGlobal", gb)
+		if b.gk then
+			K.disable(gb, "Resgatado")
+		elseif b.hits <= 0 then
+			K.disable(gb, "Ataque o trem hoje para participar")
+		else
+			K.glow(gb)
+		end
+	end
+	-- seus ataques
+	local left = G.bossHitsLeft(s)
+	local me = K.card(c, K.C.olive3)
+	K.label(me, string.format("<b>Seu dano hoje: %s</b>  ·  ataques: %d de %d%s", U.fmt(b.dmg), Data.BOSS_HITS - left, Data.BOSS_HITS, (rk and rk.me) and ("  ·  posição #" .. rk.me) or ""), 15)
+	K.label(me, "Assaltos curtos de " .. Data.BOSS_ROUNDS .. " rodadas: o trem não morre num ataque só. " .. math.floor((1 - Data.BOSS_DEAD) * 100) .. "% das suas baixas vão para o hospital. Vice-comandante e tropas de nível alto causam mais dano.", 13, { TextColor3 = K.C.khaki })
+	local ab = K.button(me, "⚔️ Atacar o trem", "red", function()
+		P.open("march", "Ataque ao Trem Blindado", P.marchPanel, id, "attack")
+	end)
+	K.tag("btn:attack-boss", ab)
+	if G.castle(s) < Data.BOSS_HQ then
+		K.disable(ab, "Libera no QG " .. Data.BOSS_HQ)
+	elseif left <= 0 then
+		K.disable(ab, "Volte amanhã")
+	end
+	-- metas de dano pessoal
+	K.h(c, "Metas de dano do dia", 17)
+	local grid = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
+	K.new("UIGridLayout", { CellSize = UDim2.new(0.2, -7, 0, 150), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }, grid)
+	for i, tier in Data.BOSS_TIERS do
+		local got = b.got[tostring(i)] == true
+		local ready = not got and b.dmg >= tier.pts
+		local cell = K.frame(grid, { BackgroundColor3 = ready and Color3.fromHex("#4a3a14") or Color3.fromHex("#2a3122"), LayoutOrder = i })
+		K.corner(cell, 10)
+		K.stroke(cell, ready and K.C.gold or Color3.new(0, 0, 0), ready and 2 or 1, ready and 0 or 0.6)
+		K.pad(cell, 6, 6)
+		K.list(cell, 4)
+		K.label(cell, (got and "📭" or "🎁") .. " " .. U.fmt(tier.pts), 16, { Font = K.HEAD, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = ready and K.C.gold or K.C.paper })
+		K.bar(cell, b.dmg / tier.pts, got and K.C.green or (ready and K.C.gold or Color3.fromHex("#d8452c")), 6)
+		K.label(cell, K.rewardText(tier.rew), 12, { TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = K.C.khaki })
+		local cb = K.button(cell, got and "✔" or "Resgatar", ready and "green" or "ghost", function()
+			act("bossClaim", { i = i })
+		end, { Size = UDim2.new(1, 0, 0, 30), AutomaticSize = Enum.AutomaticSize.None, TextSize = 13 })
+		K.tag("btn:bossClaim" .. i, cb)
+		if not ready then
+			K.disable(cb, got and "Resgatado" or "Falta dano")
+		end
+	end
+	-- ranking do dia (todos os servidores)
+	if rk and rk.d == b.day and #rk.list > 0 then
+		K.h(c, "Ranking de dano de hoje", 17)
+		for i, e in rk.list do
+			if i > 10 then
+				break
+			end
+			local mine = e.uid == s.uid
+			local row = K.frame(c, { BackgroundColor3 = mine and Color3.fromHex("#4a3a14") or (i % 2 == 0 and Color3.fromHex("#2a3122") or Color3.fromHex("#313a27")), Size = UDim2.new(1, 0, 0, 30) })
+			K.corner(row, 6)
+			local medal = ({ "🥇", "🥈", "🥉" })[i] or ("#" .. i)
+			K.new("TextLabel", { Position = UDim2.fromOffset(8, 0), Size = UDim2.fromOffset(44, 30), BackgroundTransparency = 1, Font = K.BOLD, TextSize = i <= 3 and 20 or 15, TextColor3 = K.C.khaki, Text = medal }, row)
+			K.new("TextLabel", { Position = UDim2.fromOffset(56, 0), Size = UDim2.new(1, -200, 1, 0), BackgroundTransparency = 1, Font = mine and K.BOLD or K.BODY, TextSize = 15, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = K.C.paper, Text = tostring(e.name) }, row)
+			K.new("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 0), Size = UDim2.fromOffset(140, 30), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 15, TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = Color3.fromHex("#ffb08a"), Text = "💥 " .. U.fmt(e.pts) }, row)
+		end
+	end
+end
+
 function P.objPanel(c, s, st, id: number)
 	local o = G.objAt(s, id)
 	if not o then
@@ -15329,6 +15677,9 @@ function P.objPanel(c, s, st, id: number)
 				P.open("march", "Marcha de ataque", P.marchPanel, id, "attack")
 			end))
 		end
+	elseif o.k == "boss" then
+		P.retitle("🚂 " .. Data.BOSS_NAME)
+		P.bossBlock(c, s, id)
 	elseif o.k == "fort" then
 		local fo = U.find(Data.FORTS, function(f)
 			return f.id == o.fid
@@ -17433,6 +17784,103 @@ KIND.mon = function(m, p, o)
 		B.campfire(m, p.X + 4.5, p.Z + 4)
 	end
 end
+-- Trem Blindado (chefão do dia): locomotiva blindada, vagão de artilharia e vagão antiaéreo sobre os trilhos
+KIND.boss = function(m, p, _o)
+	local base = CFrame.new(p)
+	local function bx(sx: number, sy: number, sz: number, lx: number, ly: number, lz: number, col: string, mat: Enum.Material?): Part
+		return B.part(m, Vector3.new(sx, sy, sz), base * CFrame.new(lx, ly + sy / 2, lz), col, mat or M.Metal)
+	end
+	-- peças animadas: o movimento começa depois de aumentar o modelo
+	local sways: { { any } } = {}
+	local ARMOR, DARK, CAMO = "#56604c", "#2e3228", "#7d6a44"
+	-- leito, dormentes e trilhos (passam do trem para os dois lados)
+	bx(64, 0.4, 6.4, 0, 0, 0, "#6f6a5e", M.Slate)
+	for i = -15, 15 do
+		bx(0.9, 0.3, 5, i * 2.1, 0.4, 0, "#4a3a2a", M.Wood).CastShadow = false
+	end
+	for _, z in { -1.6, 1.6 } do
+		bx(64, 0.32, 0.32, 0, 0.7, z, "#8a8a86", M.Metal).CastShadow = false
+	end
+	-- rodas: quatro de cada lado por vagão
+	local function bogie(cx: number, len: number)
+		bx(len, 0.9, 4.2, cx, 1, 0, DARK)
+		for k = 0, 3 do
+			local wx = cx - len / 2 + 1.4 + k * (len - 2.8) / 3
+			for _, z in { -1.9, 1.9 } do
+				B.cylH(m, 1.6, 0.4, base * CFrame.new(wx, 1.6, z) * CFrame.Angles(0, math.pi / 2, 0), "#1b1b1b", M.Metal)
+			end
+		end
+	end
+	-- locomotiva (frente para +X)
+	bogie(15, 14)
+	bx(14, 0.8, 4.8, 15, 1.9, 0, DARK)
+	B.cylH(m, 3.6, 9, base * CFrame.new(18, 4.5, 0), ARMOR, M.Metal)
+	bx(9, 1.6, 4.4, 18, 2.7, 0, ARMOR)
+	bx(5, 5, 4.8, 10.5, 2.7, 0, ARMOR)
+	bx(5.4, 0.5, 5.2, 10.5, 7.7, 0, DARK)
+	bx(3, 0.6, 0.1, 10.5, 5.6, 2.45, "#111111", M.SmoothPlastic)
+	bx(3, 0.6, 0.1, 10.5, 5.6, -2.45, "#111111", M.SmoothPlastic)
+	bx(4, 0.5, 4.9, 17, 3.2, 0, CAMO)
+	-- limpa-trilhos em cunha
+	B.part(m, Vector3.new(4.6, 1.6, 2.2), base * CFrame.new(23.2, 1.6, 0) * CFrame.Angles(0, -math.pi / 2, 0), DARK, M.Metal, Enum.PartType.Wedge)
+	local stack = B.cyl(m, 1.3, 2.6, 0, 0, 0, DARK, M.Metal)
+	stack.CFrame = base * CFrame.new(20.6, 7.4, 0) * CFrame.Angles(0, 0, math.pi / 2)
+	local smoke = Instance.new("Smoke")
+	smoke.Color = Color3.fromRGB(60, 58, 55)
+	smoke.Opacity = 0.35
+	smoke.RiseVelocity = 6
+	smoke.Size = 3
+	smoke.Parent = stack
+	local lamp = B.part(m, Vector3.new(0.9, 0.9, 0.9), base * CFrame.new(22.7, 4.5, 0), "#ffe3a0", M.Neon, Enum.PartType.Ball)
+	lamp.CastShadow = false
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromHex("#ffd27a")
+	light.Range = 18
+	light.Brightness = 2
+	light.Parent = lamp
+	-- vagão de artilharia com canhão girando
+	bogie(0, 13)
+	bx(13, 0.8, 4.8, 0, 1.9, 0, DARK)
+	bx(12, 2.6, 4.6, 0, 2.7, 0, ARMOR)
+	bx(3.2, 0.5, 4.7, -3.5, 4.4, 0, CAMO)
+	local tur = B.cyl(m, 4, 1.8, 0, 0, 0, ARMOR, M.Metal)
+	tur.CFrame = base * CFrame.new(1, 6.2, 0) * CFrame.Angles(0, 0, math.pi / 2)
+	local barrel = B.cylH(m, 0.8, 8, base * CFrame.new(5.2, 6.4, 0), DARK, M.Metal)
+	table.insert(sways, { barrel, Vector3.new(1, 6.4, 0), 0.55, 0.25, 0 })
+	table.insert(sways, { tur, Vector3.new(1, 6.2, 0), 0.55, 0.25, 0 })
+	-- vagão antiaéreo: sacos de areia e canhões duplos apontados para o céu
+	bogie(-15, 13)
+	bx(13, 0.8, 4.8, -15, 1.9, 0, DARK)
+	bx(12, 1.8, 4.6, -15, 2.7, 0, ARMOR)
+	for k = 0, 5 do
+		local a = k / 6 * math.pi * 2
+		bx(1.6, 0.8, 1, -15 + math.cos(a) * 2.2, 4.5, math.sin(a) * 1.6, "#9c8a62", M.Fabric)
+	end
+	for _, z in { -0.5, 0.5 } do
+		local aa = B.cylH(m, 0.4, 4.2, base * CFrame.new(-14, 6.4, z) * CFrame.Angles(0, 0, math.rad(40)), DARK, M.Metal)
+		table.insert(sways, { aa, Vector3.new(-15, 5.2, z), 0.8, 0.35, z })
+	end
+	-- fumaça de batalha no último vagão e bandeira na cabine
+	local burn = bx(1, 0.4, 1, -20, 4.5, 1.4, "#2a2a2a", M.Slate)
+	local fire = Instance.new("Fire")
+	fire.Size = 3
+	fire.Heat = 6
+	fire.Parent = burn
+	local fp = (base * CFrame.new(9.2, 8.2, -1.6)).Position
+	B.flag(m, fp.X, fp.Y, fp.Z, 4, "#8a2a24")
+	-- tamanho de chefão: tudo 1,5x maior em volta do centro
+	local K = 1.5
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") and d.Transparency < 1 then
+			local rel = base:ToObjectSpace(d.CFrame)
+			d.Size *= K
+			d.CFrame = base * CFrame.new(rel.Position * K) * rel.Rotation
+		end
+	end
+	for _, sw in sways do
+		Anim.sway(sw[1], base * CFrame.new(sw[2] * K), sw[3], sw[4], sw[5])
+	end
+end
 KIND.ai = function(m, p, o)
 	local col = o.color or "#c0392b"
 	walls(m, p, WT * 2.4, "#9a9284", 2.4, "#8a8274")
@@ -17522,6 +17970,9 @@ local function objKey(o): string
 	if o.k == "fort" then
 		return "fort|" .. tostring(o.owner) .. "|" .. o.lvl
 	end
+	if o.k == "boss" then
+		return "boss|" .. tostring(o.day)
+	end
 	if o.k == "pl" then
 		return "pl|" .. o.lvl .. "|" .. tostring((o.shield or 0) > G.now()) .. "|" .. tostring(o.tag)
 	end
@@ -17537,6 +17988,8 @@ local function objText(s, o): (string, string)
 	elseif o.k == "pl" then
 		local ally = o.tag ~= "" and o.tag == (s.alliance or "")
 		return ((o.shield or 0) > G.now() and "🛡 " or "🏰 ") .. (o.tag ~= "" and ("[" .. o.tag .. "] ") or "") .. o.name .. " · QG " .. o.lvl, ally and "#9cc8ff" or "#ffd0a0"
+	elseif o.k == "boss" then
+		return "🚂 " .. Data.BOSS_NAME .. " · chefão do dia", "#ff9a6a"
 	elseif o.k == "fort" then
 		local fo = U.find(Data.FORTS, function(f)
 			return f.id == o.fid
@@ -17556,7 +18009,7 @@ local function makeObj(s, o): View
 	m:SetAttribute("Tap", "obj:" .. o.id)
 	local p = World.tilePos(o.x, o.y)
 	-- base invisível para facilitar o toque
-	local hs = o.k == "fort" and (o.capital and 7 or 4) or ((o.k == "ai" or o.k == "pl") and 2.6 or 1.4)
+	local hs = o.k == "fort" and (o.capital and 7 or 4) or (o.k == "boss" and 5) or ((o.k == "ai" or o.k == "pl") and 2.6 or 1.4)
 	local hit = B.part(m, Vector3.new(WT * hs, 6, WT * hs), CFrame.new(p + Vector3.new(0, 3, 0)), "#ffffff")
 	hit.Transparency = 1
 	hit.CastShadow = false
@@ -17566,8 +18019,8 @@ local function makeObj(s, o): View
 	end
 	m.Parent = objFolder
 	local txt, col = objText(s, o)
-	local offY = o.k == "fort" and (o.capital and 24 or 14) or ((o.k == "ai" or o.k == "pl") and 14 or 8)
-	local b, l = label(hit, txt, col, offY, o.k == "fort" and 210 or ((o.k == "ai" or o.k == "pl") and 190 or 150))
+	local offY = o.k == "fort" and (o.capital and 24 or 14) or (o.k == "boss" and 14) or ((o.k == "ai" or o.k == "pl") and 14 or 8)
+	local b, l = label(hit, txt, col, offY, (o.k == "fort" or o.k == "boss") and 210 or ((o.k == "ai" or o.k == "pl") and 190 or 150))
 	return { model = m, label = b, text = l, key = objKey(o) }
 end
 

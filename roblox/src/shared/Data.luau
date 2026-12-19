@@ -823,6 +823,24 @@ D.MAIL_MAX = 60
 -- ======================================================================
 D.KINGDOM_SEED = 19141991 -- todos os jogadores no mesmo continente
 D.PVP_MIN_HQ = 6
+-- Trem Blindado: chefão diário do reino (todos atacam o mesmo; o dano de todos soma)
+D.BOSS_NAME = "Trem Blindado"
+D.BOSS_HQ = 3 -- libera no QG 3
+D.BOSS_HITS = 8 -- ataques por dia
+D.BOSS_ROUNDS = 6 -- cada assalto dura no máximo 6 rodadas
+D.BOSS_DEAD = 0.1 -- 10% das baixas morrem; o resto vai para o hospital
+D.BOSS_TROOPS = { inf1 = 60000, art1 = 40000, tnk1 = 40000 } -- muitas tropas que batem fraco: todo nível consegue causar dano
+D.BOSS_MODS = { atk = -0.95, hp = 2 }
+D.BOSS_PTS = 10 -- pontos de dano por soldado do trem abatido
+D.BOSS_GLOBAL_HP = 1500000 -- dano somado do reino para derrubar o trem do dia
+D.BOSS_TIERS = { -- metas de dano pessoal do dia
+	{ pts = 3000, rew = { gold = 3000, items = { sp15 = 1 } } },
+	{ pts = 10000, rew = { gems = 20, items = { xp1 = 2 } } },
+	{ pts = 30000, rew = { gems = 40, items = { sp60 = 1 } } },
+	{ pts = 80000, rew = { gems = 80, items = { xp5 = 1, sp60 = 1 } } },
+	{ pts = 200000, rew = { gems = 150, items = { sp60 = 3 } } },
+}
+D.BOSS_GLOBAL_REW = { gems = 100, items = { sp60 = 2 } } -- quem atacou quando o reino derruba o trem
 -- vice-comandante nas marchas: metade dos bônus de combate e de coleta, habilidade própria e metade do XP
 D.VICE_HQ = 5
 D.VICE_SHARE = 0.5

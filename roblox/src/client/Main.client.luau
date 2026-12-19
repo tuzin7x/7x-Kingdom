@@ -256,6 +256,25 @@ end
 Hud.handlers.speed = function(kind, i)
 	Panels.open("speed", "Acelerar", Panels.speedPanel, kind, i)
 end
+-- Trem Blindado: vai ao mapa, centraliza no trem e abre a janela dele
+Hud.handlers.boss = function()
+	local st = Net.s
+	if not st then
+		return
+	end
+	if G.castle(st) < Data.BOSS_HQ then
+		Hud.toast("O Trem Blindado aparece no mapa a partir do QG " .. Data.BOSS_HQ .. ".", "info")
+		return
+	end
+	for _, o in st.world.objs or {} do
+		if o.k == "boss" then
+			Panels.hooks.focusObj(o)
+			openObj(o.id)
+			return
+		end
+	end
+	Hud.toast("O trem do dia ainda está chegando…", "info")
+end
 Hud.handlers.focusHome = function()
 	if Net.s then
 		local h = Net.s.world.home

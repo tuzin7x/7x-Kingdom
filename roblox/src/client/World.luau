@@ -363,6 +363,103 @@ KIND.mon = function(m, p, o)
 		B.campfire(m, p.X + 4.5, p.Z + 4)
 	end
 end
+-- Trem Blindado (chefão do dia): locomotiva blindada, vagão de artilharia e vagão antiaéreo sobre os trilhos
+KIND.boss = function(m, p, _o)
+	local base = CFrame.new(p)
+	local function bx(sx: number, sy: number, sz: number, lx: number, ly: number, lz: number, col: string, mat: Enum.Material?): Part
+		return B.part(m, Vector3.new(sx, sy, sz), base * CFrame.new(lx, ly + sy / 2, lz), col, mat or M.Metal)
+	end
+	-- peças animadas: o movimento começa depois de aumentar o modelo
+	local sways: { { any } } = {}
+	local ARMOR, DARK, CAMO = "#56604c", "#2e3228", "#7d6a44"
+	-- leito, dormentes e trilhos (passam do trem para os dois lados)
+	bx(64, 0.4, 6.4, 0, 0, 0, "#6f6a5e", M.Slate)
+	for i = -15, 15 do
+		bx(0.9, 0.3, 5, i * 2.1, 0.4, 0, "#4a3a2a", M.Wood).CastShadow = false
+	end
+	for _, z in { -1.6, 1.6 } do
+		bx(64, 0.32, 0.32, 0, 0.7, z, "#8a8a86", M.Metal).CastShadow = false
+	end
+	-- rodas: quatro de cada lado por vagão
+	local function bogie(cx: number, len: number)
+		bx(len, 0.9, 4.2, cx, 1, 0, DARK)
+		for k = 0, 3 do
+			local wx = cx - len / 2 + 1.4 + k * (len - 2.8) / 3
+			for _, z in { -1.9, 1.9 } do
+				B.cylH(m, 1.6, 0.4, base * CFrame.new(wx, 1.6, z) * CFrame.Angles(0, math.pi / 2, 0), "#1b1b1b", M.Metal)
+			end
+		end
+	end
+	-- locomotiva (frente para +X)
+	bogie(15, 14)
+	bx(14, 0.8, 4.8, 15, 1.9, 0, DARK)
+	B.cylH(m, 3.6, 9, base * CFrame.new(18, 4.5, 0), ARMOR, M.Metal)
+	bx(9, 1.6, 4.4, 18, 2.7, 0, ARMOR)
+	bx(5, 5, 4.8, 10.5, 2.7, 0, ARMOR)
+	bx(5.4, 0.5, 5.2, 10.5, 7.7, 0, DARK)
+	bx(3, 0.6, 0.1, 10.5, 5.6, 2.45, "#111111", M.SmoothPlastic)
+	bx(3, 0.6, 0.1, 10.5, 5.6, -2.45, "#111111", M.SmoothPlastic)
+	bx(4, 0.5, 4.9, 17, 3.2, 0, CAMO)
+	-- limpa-trilhos em cunha
+	B.part(m, Vector3.new(4.6, 1.6, 2.2), base * CFrame.new(23.2, 1.6, 0) * CFrame.Angles(0, -math.pi / 2, 0), DARK, M.Metal, Enum.PartType.Wedge)
+	local stack = B.cyl(m, 1.3, 2.6, 0, 0, 0, DARK, M.Metal)
+	stack.CFrame = base * CFrame.new(20.6, 7.4, 0) * CFrame.Angles(0, 0, math.pi / 2)
+	local smoke = Instance.new("Smoke")
+	smoke.Color = Color3.fromRGB(60, 58, 55)
+	smoke.Opacity = 0.35
+	smoke.RiseVelocity = 6
+	smoke.Size = 3
+	smoke.Parent = stack
+	local lamp = B.part(m, Vector3.new(0.9, 0.9, 0.9), base * CFrame.new(22.7, 4.5, 0), "#ffe3a0", M.Neon, Enum.PartType.Ball)
+	lamp.CastShadow = false
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromHex("#ffd27a")
+	light.Range = 18
+	light.Brightness = 2
+	light.Parent = lamp
+	-- vagão de artilharia com canhão girando
+	bogie(0, 13)
+	bx(13, 0.8, 4.8, 0, 1.9, 0, DARK)
+	bx(12, 2.6, 4.6, 0, 2.7, 0, ARMOR)
+	bx(3.2, 0.5, 4.7, -3.5, 4.4, 0, CAMO)
+	local tur = B.cyl(m, 4, 1.8, 0, 0, 0, ARMOR, M.Metal)
+	tur.CFrame = base * CFrame.new(1, 6.2, 0) * CFrame.Angles(0, 0, math.pi / 2)
+	local barrel = B.cylH(m, 0.8, 8, base * CFrame.new(5.2, 6.4, 0), DARK, M.Metal)
+	table.insert(sways, { barrel, Vector3.new(1, 6.4, 0), 0.55, 0.25, 0 })
+	table.insert(sways, { tur, Vector3.new(1, 6.2, 0), 0.55, 0.25, 0 })
+	-- vagão antiaéreo: sacos de areia e canhões duplos apontados para o céu
+	bogie(-15, 13)
+	bx(13, 0.8, 4.8, -15, 1.9, 0, DARK)
+	bx(12, 1.8, 4.6, -15, 2.7, 0, ARMOR)
+	for k = 0, 5 do
+		local a = k / 6 * math.pi * 2
+		bx(1.6, 0.8, 1, -15 + math.cos(a) * 2.2, 4.5, math.sin(a) * 1.6, "#9c8a62", M.Fabric)
+	end
+	for _, z in { -0.5, 0.5 } do
+		local aa = B.cylH(m, 0.4, 4.2, base * CFrame.new(-14, 6.4, z) * CFrame.Angles(0, 0, math.rad(40)), DARK, M.Metal)
+		table.insert(sways, { aa, Vector3.new(-15, 5.2, z), 0.8, 0.35, z })
+	end
+	-- fumaça de batalha no último vagão e bandeira na cabine
+	local burn = bx(1, 0.4, 1, -20, 4.5, 1.4, "#2a2a2a", M.Slate)
+	local fire = Instance.new("Fire")
+	fire.Size = 3
+	fire.Heat = 6
+	fire.Parent = burn
+	local fp = (base * CFrame.new(9.2, 8.2, -1.6)).Position
+	B.flag(m, fp.X, fp.Y, fp.Z, 4, "#8a2a24")
+	-- tamanho de chefão: tudo 1,5x maior em volta do centro
+	local K = 1.5
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") and d.Transparency < 1 then
+			local rel = base:ToObjectSpace(d.CFrame)
+			d.Size *= K
+			d.CFrame = base * CFrame.new(rel.Position * K) * rel.Rotation
+		end
+	end
+	for _, sw in sways do
+		Anim.sway(sw[1], base * CFrame.new(sw[2] * K), sw[3], sw[4], sw[5])
+	end
+end
 KIND.ai = function(m, p, o)
 	local col = o.color or "#c0392b"
 	walls(m, p, WT * 2.4, "#9a9284", 2.4, "#8a8274")
@@ -452,6 +549,9 @@ local function objKey(o): string
 	if o.k == "fort" then
 		return "fort|" .. tostring(o.owner) .. "|" .. o.lvl
 	end
+	if o.k == "boss" then
+		return "boss|" .. tostring(o.day)
+	end
 	if o.k == "pl" then
 		return "pl|" .. o.lvl .. "|" .. tostring((o.shield or 0) > G.now()) .. "|" .. tostring(o.tag)
 	end
@@ -467,6 +567,8 @@ local function objText(s, o): (string, string)
 	elseif o.k == "pl" then
 		local ally = o.tag ~= "" and o.tag == (s.alliance or "")
 		return ((o.shield or 0) > G.now() and "🛡 " or "🏰 ") .. (o.tag ~= "" and ("[" .. o.tag .. "] ") or "") .. o.name .. " · QG " .. o.lvl, ally and "#9cc8ff" or "#ffd0a0"
+	elseif o.k == "boss" then
+		return "🚂 " .. Data.BOSS_NAME .. " · chefão do dia", "#ff9a6a"
 	elseif o.k == "fort" then
 		local fo = U.find(Data.FORTS, function(f)
 			return f.id == o.fid
@@ -486,7 +588,7 @@ local function makeObj(s, o): View
 	m:SetAttribute("Tap", "obj:" .. o.id)
 	local p = World.tilePos(o.x, o.y)
 	-- base invisível para facilitar o toque
-	local hs = o.k == "fort" and (o.capital and 7 or 4) or ((o.k == "ai" or o.k == "pl") and 2.6 or 1.4)
+	local hs = o.k == "fort" and (o.capital and 7 or 4) or (o.k == "boss" and 5) or ((o.k == "ai" or o.k == "pl") and 2.6 or 1.4)
 	local hit = B.part(m, Vector3.new(WT * hs, 6, WT * hs), CFrame.new(p + Vector3.new(0, 3, 0)), "#ffffff")
 	hit.Transparency = 1
 	hit.CastShadow = false
@@ -496,8 +598,8 @@ local function makeObj(s, o): View
 	end
 	m.Parent = objFolder
 	local txt, col = objText(s, o)
-	local offY = o.k == "fort" and (o.capital and 24 or 14) or ((o.k == "ai" or o.k == "pl") and 14 or 8)
-	local b, l = label(hit, txt, col, offY, o.k == "fort" and 210 or ((o.k == "ai" or o.k == "pl") and 190 or 150))
+	local offY = o.k == "fort" and (o.capital and 24 or 14) or (o.k == "boss" and 14) or ((o.k == "ai" or o.k == "pl") and 14 or 8)
+	local b, l = label(hit, txt, col, offY, (o.k == "fort" or o.k == "boss") and 210 or ((o.k == "ai" or o.k == "pl") and 190 or 150))
 	return { model = m, label = b, text = l, key = objKey(o) }
 end
 

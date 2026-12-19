@@ -188,6 +188,20 @@ dump("overview")
 local fp = World.tilePos(36, 23)
 workspace.CurrentCamera.CFrame = CFrame.lookAt(fp + Vector3.new(30, 80, 95), fp + Vector3.new(0, 0, 20))
 dump("fort")
+-- Trem Blindado (chefão do dia) de perto
+do
+	s.b.hq.lvl = math.max(s.b.hq.lvl, G.Data.BOSS_HQ)
+	G.bossEnsure(s)
+	push()
+	frames(3)
+	for _, o in s.world.objs do
+		if o.k == "boss" then
+			local bp = World.tilePos(o.x, o.y)
+			workspace.CurrentCamera.CFrame = CFrame.lookAt(bp + Vector3.new(-30, 44, 70), bp + Vector3.new(3, 3, 0))
+			dump("trem_blindado")
+		end
+	end
+end
 -- colunas em marcha (composição das tropas) e uma ofensiva inimiga
 local hx, hy = s.world.home.x, s.world.home.y
 local t0 = G.now()

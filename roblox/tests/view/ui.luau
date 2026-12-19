@@ -226,6 +226,38 @@ local screens = {
 		push()
 		Panels.open("quests", "Missões", require(scripts["Client/UI/Missions"]).questsPanel, "news")
 	end },
+	{ "trem_painel", function()
+		s.b.hq.lvl = math.max(s.b.hq.lvl, Data.BOSS_HQ)
+		G.bossEnsure(s)
+		s.boss = { day = G.dayNum(), dmg = 42350, hits = 5, got = { ["1"] = true, ["2"] = true }, gk = false }
+		s.bsRank = { d = G.dayNum(), me = 4, total = 1183400, list = {
+			{ uid = 11, name = "Marechal Ferraz", pts = 214900 }, { uid = 12, name = "Tenente Rocha", pts = 188200 },
+			{ uid = 13, name = "Coronel Lima", pts = 97300 }, { uid = s.uid or 1, name = s.name, pts = 42350 },
+			{ uid = 15, name = "Capitã Duarte", pts = 31800 },
+		} }
+		push()
+		local bid
+		for _, o in s.world.objs do
+			if o.k == "boss" then
+				bid = o.id
+			end
+		end
+		Panels.open("obj", "Trem", Panels.objPanel, bid)
+	end },
+	{ "trem_ranking", function()
+		local bid
+		for _, o in s.world.objs do
+			if o.k == "boss" then
+				bid = o.id
+			end
+		end
+		Panels.open("obj", "Trem", Panels.objPanel, bid)
+		for _, d in game:GetService("Players").LocalPlayer.PlayerGui:GetDescendants() do
+			if d:IsA("ScrollingFrame") and d.Parent and d.Parent.Name == "Sheet" then
+				d.CanvasPosition = Vector2.new(0, 330)
+			end
+		end
+	end },
 	{ "marcha_vice", function()
 		s.b.hq.lvl = math.max(s.b.hq.lvl, Data.VICE_HQ)
 		for _, id in { "patton", "konev" } do

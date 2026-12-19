@@ -24,6 +24,7 @@ local eventIcon, eventTime, eventDot
 local wheelDot
 local passDot
 local arenaDot
+local bossDot
 local natFlag, natFlagB
 local toastsFrame, alertFrame, alertText, worldHud, coordsLabel
 local avatarId = ""
@@ -250,6 +251,11 @@ function H.init()
 	end)
 	eventIcon, eventTime, eventDot = eic, etl, ed
 	K.tag("side:event", eb)
+	local bb, _, _, bd = sideButton(side, "🚂", "Trem", "#7a3a22", function()
+		fire("boss")
+	end)
+	bossDot = bd
+	K.tag("side:boss", bb)
 
 	-- menu inferior
 	local nav = K.new("Frame", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -4, 1, -4), Size = UDim2.fromOffset(0, 64), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = K.C.ink, BackgroundTransparency = 0.35 }, root)
@@ -722,6 +728,7 @@ function H.update(s)
 		arenaDot.Visible = G.castle(s) >= 3 and (ar.pending ~= nil or today or ar.tickets > 0 or ar.week ~= G.arenaWeek())
 	end
 	mailDot.Visible = G.mailUnread(s) > 0
+	bossDot.Visible = s.boss ~= nil and G.castle(s) >= Data.BOSS_HQ and G.bossHitsLeft(s) > 0
 	if s.event then
 		eventIcon.Text = G.event(s).icon
 		eventDot.Visible = G.eventReady(s) > 0

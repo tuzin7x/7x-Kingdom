@@ -138,7 +138,7 @@ function G.migrate(s)
 	s.settings = s.settings or { sound = true, music = true, tutorial = true, daynight = true }
 	s.storySeen = s.storySeen or 0
 	local st = s.stats or {}
-	for _, k in { "collected", "trained", "kills", "gathers", "pvpWins", "bossKills", "built", "gathered", "forts", "camp", "arena", "arenaWins" } do
+	for _, k in { "collected", "trained", "kills", "gathers", "pvpWins", "bossKills", "built", "gathered", "forts", "camp", "arena", "arenaWins", "bossDmg" } do
 		st[k] = st[k] or 0
 	end
 	s.stats = st
@@ -170,6 +170,7 @@ function G.migrate(s)
 	s.scouts = s.scouts or {}
 	s.quiz = s.quiz or { day = -1, i = 0, right = 0 }
 	s.news = s.news or { day = -1, streak = 0 }
+	s.boss = s.boss or { day = -1, dmg = 0, hits = 0, got = {}, gk = false }
 	s.wheel = s.wheel or { day = -1, free = false, paid = 0 }
 	s.pass = s.pass or { season = -1, xp = 0, prem = false, free = {}, paid = {} }
 	s.card = s.card or { last = -1, got = -1 }
@@ -1143,7 +1144,7 @@ function G.battle(A, D)
 	local K = 0.11
 	-- linha do tempo para o replay: { vivos do atacante, vivos do defensor, habilidade (1 você, 2 inimigo, 3 ambos) }
 	local tl = { { math.floor(alive(sides[1]) + 0.5), math.floor(alive(sides[2]) + 0.5), 0 } }
-	while round < 40 do
+	while round < (A.maxRounds or 40) do
 		round += 1
 		local kills = { {}, {} }
 		local skillFlag = 0
@@ -1257,7 +1258,7 @@ local function occupied(s, x: number, y: number): boolean
 		return true
 	end
 	for _, o in s.world.objs do
-		local r = (o.k == "ai" and 2) or (o.k == "fort" and (o.capital and 4 or 3)) or 1
+		local r = (o.k == "ai" and 2) or (o.k == "fort" and (o.capital and 4 or 3)) or (o.k == "boss" and 3) or 1
 		if math.abs(o.x - x) < r and math.abs(o.y - y) < r then
 			return true
 		end
@@ -1392,6 +1393,92 @@ local function removeObj(s, o, respawn: boolean)
 end
 
 -- ======================================================================
+-- Trem Blindado: chefão diário do reino
+-- ======================================================================
+function G.bossReset(s)
+	local d = G.dayNum()
+	if s.boss.day ~= d then
+		s.boss = { day = d, dmg = 0, hits = 0, got = {}, gk = false }
+	end
+	return s.boss
+end
+-- ataques ainda disponíveis hoje (conta as marchas já a caminho)
+function G.bossHitsLeft(s): number
+	local b = G.bossReset(s)
+	local going = 0
+	for _, m in s.marches do
+		local o = G.objAt(s, m.target)
+		if m.phase == "out" and o and o.k == "boss" then
+			going += 1
+		end
+	end
+	return math.max(0, Data.BOSS_HITS - b.hits - going)
+end
+-- posição do trem no dia: gira em volta da Capital, entre os Fortes (a mesma para todos)
+function G.bossSpot(s, day: number)
+	local c = Data.MAP / 2
+	local a = (day * 2.39996) % (math.pi * 2)
+	-- cabe o trem com os trilhos (11 x 3 quadrados) sem encostar em Fortes, bases ou montanhas
+	local function fits(px: number, py: number): boolean
+		for dx = -5, 5 do
+			for dy = -1, 1 do
+				if not G.walkable(s.world.seed, px + dx, py + dy) then
+					return false
+				end
+			end
+		end
+		local h = s.world.home
+		if math.abs(h.x - px) < 8 and math.abs(h.y - py) < 4 then
+			return false
+		end
+		for _, o in s.world.objs do
+			if o.k ~= "boss" then
+				local rx = (o.k == "fort" and (o.capital and 10 or 8)) or ((o.k == "ai" or o.k == "pl") and 7) or 6
+				local ry = (o.k == "fort" and (o.capital and 6 or 4)) or ((o.k == "ai" or o.k == "pl") and 4) or 2
+				if math.abs(o.x - px) < rx and math.abs(o.y - py) < ry then
+					return false
+				end
+			end
+		end
+		return true
+	end
+	for d = 9, 30 do
+		for k = 0, 15 do
+			local aa = a + k * 0.39
+			local x, y = math.floor(c + math.cos(aa) * d + 0.5), math.floor(c + math.sin(aa) * d + 0.5)
+			if fits(x, y) then
+				return x, y
+			end
+		end
+	end
+	return math.floor(c + math.cos(a) * 9 + 0.5), math.floor(c + math.sin(a) * 9 + 0.5)
+end
+-- o trem do dia no mapa (troca à meia-noite UTC)
+function G.bossEnsure(s)
+	if not s.world or not s.world.objs or G.castle(s) < Data.BOSS_HQ then
+		return
+	end
+	local d = G.dayNum()
+	for i = #s.world.objs, 1, -1 do
+		local o = s.world.objs[i]
+		if o.k == "boss" then
+			if o.day == d then
+				return
+			end
+			table.remove(s.world.objs, i)
+		end
+	end
+	local x, y = G.bossSpot(s, d)
+	table.insert(s.world.objs, { id = s.seq, k = "boss", day = d, x = x, y = y, lvl = 10 })
+	s.seq += 1
+	s.worldVer = (s.worldVer or 0) + 1
+end
+-- dano do reino (o servidor preenche s._bossTotal com a soma do ranking)
+function G.bossTotal(s): number
+	local b = G.bossReset(s)
+	return math.max(b.dmg, tonumber(s._bossTotal) or 0)
+end
+-- ======================================================================
 -- Marchas (tempo de viagem curto: 5 a 30 segundos)
 -- ======================================================================
 function G.marchSpeed(s, troops, hd): number
@@ -1420,6 +1507,14 @@ function G.sendMarch(s, targetId: number, heroId: string, troops, mtype: string,
 	end
 	if mtype == "attack" and target.k == "node" then
 		return "Use coleta em pontos de recurso"
+	end
+	if target.k == "boss" then
+		if target.day ~= G.dayNum() then
+			return "Este trem já partiu"
+		end
+		if G.bossHitsLeft(s) <= 0 then
+			return "Você já usou os " .. Data.BOSS_HITS .. " ataques de hoje"
+		end
 	end
 	if target.k == "fort" and (s.territory[target.fid] or 0) > G.now() then
 		return "Esta posição já é sua"
@@ -1614,7 +1709,32 @@ local function arrive(s, m)
 		return
 	end
 	local mods = battleMods(s)
-	if o.k == "mon" then
+	if o.k == "boss" then
+		local b = G.bossReset(s)
+		if o.day ~= b.day or b.hits >= Data.BOSS_HITS then
+			emit(s, "O Trem Blindado já partiu. Marcha retornando.")
+			goBack()
+			return
+		end
+		local r = G.battle({ troops = m.troops, hero = hd, hero2 = hd2, mods = mods, maxRounds = Data.BOSS_ROUNDS }, { troops = U.copy(Data.BOSS_TROOPS), hero = nil, mods = U.copy(Data.BOSS_MODS) })
+		local dead, wounded = splitCasualties(r.att.lost, Data.BOSS_DEAD)
+		m.troops, m.wounded = r.att.left, wounded
+		local dmg = G.sumTroops(r.def.lost) * Data.BOSS_PTS
+		b.dmg += dmg
+		b.hits += 1
+		s.stats.bossDmg += dmg
+		local lines = { "Comandante: " .. heroName, "Dano no trem: " .. U.fmt(dmg) .. " (hoje: " .. U.fmt(b.dmg) .. ")", "Suas perdas: " .. fmtT(dead) .. " mortos, " .. fmtT(wounded) .. " feridos", "Ataques restantes hoje: " .. (Data.BOSS_HITS - b.hits) }
+		for _, l in r.log do
+			table.insert(lines, l)
+		end
+		local xp = 200 + math.floor(dmg / 40)
+		local up = xpBoth(s, hd, xp)
+		table.insert(lines, "XP do comandante: +" .. xp .. (up > 0 and (" (subiu " .. up .. " nível!)") or ""))
+		m.load = { steel = 4 * dmg, oil = 2 * dmg }
+		G.track(s, "kill")
+		emit(s, "Trem Blindado atingido: " .. U.fmt(dmg) .. " de dano!", "good", "win")
+		report(s, { title = "Trem Blindado · " .. U.fmt(dmg) .. " de dano", win = true, lines = lines, loot = m.load, tl = r.tl, mix = r.mix, me = m.hero, me2 = m.hero2, foe = Data.BOSS_NAME })
+	elseif o.k == "mon" then
 		local lvl = o.lvl
 		local kind = Data.monsterKind(lvl)
 		local r = G.battle({ troops = m.troops, hero = hd, hero2 = hd2, mods = mods }, { troops = G.monsterTroops(lvl), hero = nil, mods = { atk = lvl * 0.03, def = lvl * 0.03, hp = kind.kind == "colossus" and 0.5 or 0 } })
@@ -1901,6 +2021,7 @@ function G.card(s)
 		mods = mods, stash = G.lootable(s), shield = G.pvpShield(s), seen = G.now(),
 		ev = s.event and { wk = s.event.wk, pts = s.event.pts } or false,
 		ar = G.arenaCard(s),
+		bs = (s.boss and s.boss.day == G.dayNum() and s.boss.dmg > 0) and { d = s.boss.day, v = s.boss.dmg } or false,
 	}
 end
 -- coloca no seu mapa as bases de outros jogadores (lista de cartões)
@@ -2603,6 +2724,7 @@ function G.tick(s)
 	s.last = t
 	dailyLogin(s, t)
 	dailyReset(s)
+	G.bossEnsure(s)
 	G.rallyExpire(s)
 	eventPower(s)
 	-- produção (guarda até 30 min no edifício)
@@ -3713,6 +3835,38 @@ end
 function G.newsReady(s): number
 	return s.news.day == G.dayNum() and 0 or 1
 end
+A.bossClaim = function(s, a)
+	if not isInt(a.i, 1, #Data.BOSS_TIERS) then
+		return "Inválido"
+	end
+	local b = G.bossReset(s)
+	local tier = Data.BOSS_TIERS[a.i]
+	if b.got[tostring(a.i)] then
+		return "Já resgatado"
+	end
+	if b.dmg < tier.pts then
+		return "Dano insuficiente"
+	end
+	b.got[tostring(a.i)] = true
+	G.give(s, tier.rew)
+	return nil, { rew = tier.rew }
+end
+A.bossGlobal = function(s)
+	local b = G.bossReset(s)
+	if b.gk then
+		return "Já resgatado"
+	end
+	if b.hits <= 0 then
+		return "Ataque o Trem Blindado hoje para participar"
+	end
+	if G.bossTotal(s) < Data.BOSS_GLOBAL_HP then
+		return "O reino ainda não derrubou o trem"
+	end
+	b.gk = true
+	G.give(s, Data.BOSS_GLOBAL_REW)
+	return nil, { rew = Data.BOSS_GLOBAL_REW }
+end
+
 A.newsRead = function(s)
 	local d = G.dayNum()
 	local n = s.news

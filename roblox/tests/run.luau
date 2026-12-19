@@ -1078,6 +1078,79 @@ do
 	ok(r3.hero == "konev" and G.heroData(st2, "konev") ~= nil, "ganha o comandante da nação")
 end
 
+-- Trem Blindado (chefão diário)
+do
+	local st = G.newState("Ferroviário", 1943)
+	local function bossObj()
+		local found, n = nil, 0
+		for _, o in st.world.objs do
+			if o.k == "boss" then
+				found, n = o, n + 1
+			end
+		end
+		return found, n
+	end
+	st.b.hq.lvl = Data.BOSS_HQ - 1
+	G.tick(st)
+	ok(bossObj() == nil, "trem só aparece a partir do QG " .. Data.BOSS_HQ)
+	st.b.hq.lvl = Data.BOSS_HQ
+	G.tick(st)
+	G.tick(st)
+	local bo, n = bossObj()
+	ok(bo ~= nil and n == 1 and bo.day == G.dayNum(), "um trem por dia no mapa")
+	local clear = true
+	for dx = -5, 5 do
+		for dy = -1, 1 do
+			if not G.walkable(st.world.seed, bo.x + dx, bo.y + dy) then
+				clear = false
+			end
+		end
+	end
+	ok(clear, "trilhos em terreno livre")
+	st.troops.inf1, st.troops.tnk1 = 5000, 2000
+	local hero = st.heroes[1].id
+	local err = G.act(st, "march", { target = bo.id, hero = hero, troops = { inf1 = 400, tnk1 = 100 }, type = "attack" })
+	ok(err == nil and G.bossHitsLeft(st) == Data.BOSS_HITS - 1, "ataque ao trem conta ao sair: " .. tostring(err))
+	adv(st.marches[1].travel + 0.5)
+	G.tick(st)
+	ok(st.boss.hits == 1 and st.boss.dmg > 0 and st.stats.bossDmg == st.boss.dmg, "dano no trem (" .. st.boss.dmg .. ")")
+	ok(string.find(st.reports[1].title, "Trem Blindado", 1, true) ~= nil, "relatório do ataque ao trem")
+	ok(G.card(st).bs and G.card(st).bs.v == st.boss.dmg, "cartão público leva o dano do dia")
+	adv(st.marches[1].travel + 1)
+	G.tick(st)
+	st.boss.hits = Data.BOSS_HITS
+	ok(G.act(st, "march", { target = bo.id, hero = hero, troops = { inf1 = 100 }, type = "attack" }) ~= nil, "limite de ataques por dia")
+	-- metas
+	st.boss.dmg = Data.BOSS_TIERS[2].pts
+	local gem0 = st.gems
+	ok(G.act(st, "bossClaim", { i = 3 }) ~= nil, "meta sem dano suficiente")
+	ok(G.act(st, "bossClaim", { i = 2 }) == nil and st.gems - gem0 == Data.BOSS_TIERS[2].rew.gems, "resgata meta de dano")
+	ok(G.act(st, "bossClaim", { i = 2 }) ~= nil, "meta só uma vez")
+	-- prêmio do reino
+	ok(G.act(st, "bossGlobal", {}) ~= nil, "reino ainda não derrubou o trem")
+	st._bossTotal = Data.BOSS_GLOBAL_HP
+	local gem1 = st.gems
+	ok(G.act(st, "bossGlobal", {}) == nil and st.gems - gem1 == Data.BOSS_GLOBAL_REW.gems, "prêmio do reino para quem atacou")
+	ok(G.act(st, "bossGlobal", {}) ~= nil, "prêmio do reino só uma vez")
+	st._bossTotal = nil
+	-- dia seguinte: trem novo e contadores zerados
+	local oldId = bo.id
+	adv(86400)
+	G.tick(st)
+	local bo2, n2 = bossObj()
+	ok(n2 == 1 and bo2.id ~= oldId and bo2.day == G.dayNum(), "trem novo no dia seguinte")
+	ok(G.bossReset(st).hits == 0 and st.boss.dmg == 0 and G.bossHitsLeft(st) == Data.BOSS_HITS, "contadores do dia zerados")
+	local fresh = G.newState("Novato", 1950)
+	fresh.b.hq.lvl = Data.BOSS_HQ
+	fresh.boss.hits = 1
+	fresh._bossTotal = Data.BOSS_GLOBAL_HP
+	fresh.boss.day = G.dayNum()
+	ok(G.act(fresh, "bossGlobal", {}) == nil, "participou e o reino derrubou: prêmio")
+	local outsider = G.newState("Ausente", 1951)
+	outsider._bossTotal = Data.BOSS_GLOBAL_HP
+	ok(G.act(outsider, "bossGlobal", {}) ~= nil, "quem não atacou não ganha o prêmio do reino")
+end
+
 -- vice-comandante
 do
 	local st = G.newState("Dupla", 1944)

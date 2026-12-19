@@ -76,6 +76,7 @@ local function snapshot(sess: Session, withWorld: boolean)
 		out.rank = Kingdom.rankFor(sess.uid)
 		out.evRank = Kingdom.evRankFor(sess.uid, G.weekNum())
 		out.arRank = Kingdom.arRankFor(sess.uid, G.arenaWeek())
+		out.bsRank = Kingdom.bsRankFor(sess.uid, G.dayNum())
 	end
 	out.serverTime = workspace:GetServerTimeNow()
 	out.studio = RunService:IsStudio()
@@ -188,8 +189,10 @@ ActionRF.OnServerInvoke = function(player: Player, name: any, args: any)
 		return "Inválido", nil
 	end
 	sess.s._arenaPool = Kingdom.arenaPool(sess.uid)
+	sess.s._bossTotal = Kingdom.bsTotal(G.dayNum())
 	local ok, err, res = pcall(G.act, sess.s, name, args)
 	sess.s._arenaPool = nil
+	sess.s._bossTotal = nil
 	if not ok then
 		warn("[7x] erro na ação " .. name .. ": " .. tostring(err))
 		return "Erro inesperado", nil
@@ -379,7 +382,7 @@ Alliance.init({
 task.spawn(function()
 	while true do
 		task.wait(1)
-		Kingdom.step(G.weekNum(), G.arenaWeek())
+		Kingdom.step(G.weekNum(), G.arenaWeek(), G.dayNum())
 		for player, sess in sessions do
 			if sess.ready then
 				local ok, err = pcall(G.tick, sess.s)

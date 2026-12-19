@@ -32,6 +32,7 @@ local cardCache: { [number]: { card: any, at: number } } = {}
 local rank = { list = {}, at = -999 }
 local evRank = { wk = -1, list = {}, at = -999 }
 local arRank = { wk = -1, list = {}, at = -999 } -- ranking semanal da Arena
+local bsRank = { d = -1, list = {}, total = 0, at = -999 } -- dano no Trem Blindado do dia
 local evPos: { [number]: { [number]: number } } = {} -- semana -> uid -> posição final (para o prêmio)
 local active = { uids = {} :: { number }, at = -999 }
 local names: { [number]: string } = {}
@@ -64,6 +65,9 @@ function Kingdom.publish(uid: number, card)
 		activeODS:SetAsync(tostring(uid), math.floor(os.time() / 60))
 		if type(card.ev) == "table" and card.ev.pts > 0 then
 			DataStoreService:GetOrderedDataStore("7x_ev_" .. card.ev.wk):SetAsync(tostring(uid), math.floor(card.ev.pts))
+		end
+		if type(card.bs) == "table" and type(card.bs.d) == "number" and type(card.bs.v) == "number" and card.bs.v > 0 then
+			DataStoreService:GetOrderedDataStore("7x_bs_" .. card.bs.d):SetAsync(tostring(uid), math.floor(card.bs.v))
 		end
 		if type(card.ar) == "table" and type(card.ar.wk) == "number" and card.ar.wk >= 0 then
 			DataStoreService:GetOrderedDataStore("7x_ar_" .. card.ar.wk):SetAsync(tostring(uid), math.floor(card.ar.pts))
@@ -314,6 +318,61 @@ function Kingdom.arenaPool(uid: number)
 	return out
 end
 
+-- ---------- Trem Blindado: ranking do dia e dano somado do reino ----------
+local function refreshBsRank(d: number)
+	if not Kingdom.available or (bsRank.d == d and os.clock() - bsRank.at < RANK_EVERY) then
+		return
+	end
+	bsRank.at = os.clock()
+	local okb, err = pcall(function()
+		local list = topOfWeek(d, "7x_bs_")
+		fillNames(list)
+		local total = 0
+		for _, e in list do
+			total += e.pts
+		end
+		bsRank.d, bsRank.list, bsRank.total = d, list, total
+	end)
+	if not okb then
+		warnOnce(tostring(err))
+	end
+end
+-- ranking do dia; sem DataStore, usa os jogadores deste servidor
+local function bsList(d: number): ({ any }, number)
+	if bsRank.d == d and #bsRank.list > 0 then
+		return bsRank.list, bsRank.total
+	end
+	local list, total = {}, 0
+	for u, c in localCards do
+		if type(c.bs) == "table" and c.bs.d == d and type(c.bs.v) == "number" and c.bs.v > 0 then
+			table.insert(list, { uid = u, name = c.name, pts = c.bs.v })
+			total += c.bs.v
+		end
+	end
+	table.sort(list, function(a, b)
+		return a.pts > b.pts
+	end)
+	return list, total
+end
+function Kingdom.bsRankFor(uid: number, d: number)
+	local list, total = bsList(d)
+	local me = false
+	for i, e in list do
+		if e.uid == uid then
+			me = i
+		end
+	end
+	local top = {}
+	for i = 1, math.min(#list, 20) do
+		top[i] = list[i]
+	end
+	return { d = d, list = top, me = me, total = total }
+end
+function Kingdom.bsTotal(d: number): number
+	local _, total = bsList(d)
+	return total
+end
+
 -- ---------- bases rivais ----------
 local function refreshActive()
 	if not Kingdom.available or os.clock() - active.at < ACTIVE_EVERY then
@@ -428,13 +487,16 @@ Kingdom.subscribe("inbox", function(data)
 end)
 
 -- manutenção periódica (chamada pelo laço do servidor)
-function Kingdom.step(wk: number?, arWk: number?)
+function Kingdom.step(wk: number?, arWk: number?, bsDay: number?)
 	task.spawn(refreshRank)
 	if wk then
 		task.spawn(refreshEvRank, wk)
 	end
 	if arWk then
 		task.spawn(refreshArRank, arWk)
+	end
+	if bsDay then
+		task.spawn(refreshBsRank, bsDay)
 	end
 	task.spawn(refreshActive)
 end

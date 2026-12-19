@@ -221,7 +221,7 @@ end
 
 -- executa ação e redesenha
 -- ações cujo resgate abre a janela de recompensas
-local SHOW_REWARDS = { merchantBuy = true, newsRead = true, claimLogin = true, claimVipChest = true, claimGift = true, claimAch = true, claimMail = true, claimAllMail = true,
+local SHOW_REWARDS = { merchantBuy = true, newsRead = true, bossClaim = true, bossGlobal = true, claimLogin = true, claimVipChest = true, claimGift = true, claimAch = true, claimMail = true, claimAllMail = true,
 	claimDailyChest = true, claimEvent = true, claimCard = true, passClaim = true, arenaClaim = true, honorBuy = true }
 local function act(name: string, args: any?): (boolean, any)
 	local ok, res = Net.act(name, args)
@@ -1708,6 +1708,91 @@ local function scoutBlock(c, s, id: number, o, showStash: boolean)
 	end
 end
 
+-- Trem Blindado: o chefão do dia (dano do reino, metas pessoais e ranking)
+function P.bossBlock(c, s, id: number)
+	local b = G.bossReset(s)
+	local total = G.bossTotal(s)
+	local rk = s.bsRank
+	if rk and rk.d == b.day then
+		total = math.max(total, rk.total or 0)
+	end
+	local hpMax = Data.BOSS_GLOBAL_HP
+	local down = total >= hpMax
+	-- cabeçalho com a barra de vida do trem
+	local head = K.card(c, Color3.fromHex("#3a2a20"))
+	K.stroke(head, Color3.fromHex("#c0602a"), 2, 0.2)
+	K.label(head, down and "<b>💥 O reino derrubou o Trem Blindado de hoje!</b>" or "<b>Chefão do dia</b> · todos os comandantes do reino atacam o mesmo trem e o dano soma", 15, { TextColor3 = Color3.fromHex("#ffd2a8") })
+	K.bar(head, 1 - math.min(1, total / hpMax), Color3.fromHex("#d8452c"), 18)
+	K.label(head, string.format("Blindagem: <b>%s</b> / %s  ·  dano do reino hoje: %s", U.fmt(math.max(0, hpMax - total)), U.fmt(hpMax), U.fmt(total)), 13, { TextColor3 = K.C.khaki })
+	K.label(head, "Um trem novo chega todo dia às 00:00 UTC · próximo em " .. U.fmtTime((b.day + 1) * 86400 - G.now()), 12, { TextColor3 = K.C.dim })
+	if down then
+		local gb = K.button(head, b.gk and "✔ Prêmio do reino resgatado" or ("🎖️ Prêmio do reino · " .. K.rewardText(Data.BOSS_GLOBAL_REW)), "gold", function()
+			act("bossGlobal")
+		end)
+		K.tag("btn:bossGlobal", gb)
+		if b.gk then
+			K.disable(gb, "Resgatado")
+		elseif b.hits <= 0 then
+			K.disable(gb, "Ataque o trem hoje para participar")
+		else
+			K.glow(gb)
+		end
+	end
+	-- seus ataques
+	local left = G.bossHitsLeft(s)
+	local me = K.card(c, K.C.olive3)
+	K.label(me, string.format("<b>Seu dano hoje: %s</b>  ·  ataques: %d de %d%s", U.fmt(b.dmg), Data.BOSS_HITS - left, Data.BOSS_HITS, (rk and rk.me) and ("  ·  posição #" .. rk.me) or ""), 15)
+	K.label(me, "Assaltos curtos de " .. Data.BOSS_ROUNDS .. " rodadas: o trem não morre num ataque só. " .. math.floor((1 - Data.BOSS_DEAD) * 100) .. "% das suas baixas vão para o hospital. Vice-comandante e tropas de nível alto causam mais dano.", 13, { TextColor3 = K.C.khaki })
+	local ab = K.button(me, "⚔️ Atacar o trem", "red", function()
+		P.open("march", "Ataque ao Trem Blindado", P.marchPanel, id, "attack")
+	end)
+	K.tag("btn:attack-boss", ab)
+	if G.castle(s) < Data.BOSS_HQ then
+		K.disable(ab, "Libera no QG " .. Data.BOSS_HQ)
+	elseif left <= 0 then
+		K.disable(ab, "Volte amanhã")
+	end
+	-- metas de dano pessoal
+	K.h(c, "Metas de dano do dia", 17)
+	local grid = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
+	K.new("UIGridLayout", { CellSize = UDim2.new(0.2, -7, 0, 150), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }, grid)
+	for i, tier in Data.BOSS_TIERS do
+		local got = b.got[tostring(i)] == true
+		local ready = not got and b.dmg >= tier.pts
+		local cell = K.frame(grid, { BackgroundColor3 = ready and Color3.fromHex("#4a3a14") or Color3.fromHex("#2a3122"), LayoutOrder = i })
+		K.corner(cell, 10)
+		K.stroke(cell, ready and K.C.gold or Color3.new(0, 0, 0), ready and 2 or 1, ready and 0 or 0.6)
+		K.pad(cell, 6, 6)
+		K.list(cell, 4)
+		K.label(cell, (got and "📭" or "🎁") .. " " .. U.fmt(tier.pts), 16, { Font = K.HEAD, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = ready and K.C.gold or K.C.paper })
+		K.bar(cell, b.dmg / tier.pts, got and K.C.green or (ready and K.C.gold or Color3.fromHex("#d8452c")), 6)
+		K.label(cell, K.rewardText(tier.rew), 12, { TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = K.C.khaki })
+		local cb = K.button(cell, got and "✔" or "Resgatar", ready and "green" or "ghost", function()
+			act("bossClaim", { i = i })
+		end, { Size = UDim2.new(1, 0, 0, 30), AutomaticSize = Enum.AutomaticSize.None, TextSize = 13 })
+		K.tag("btn:bossClaim" .. i, cb)
+		if not ready then
+			K.disable(cb, got and "Resgatado" or "Falta dano")
+		end
+	end
+	-- ranking do dia (todos os servidores)
+	if rk and rk.d == b.day and #rk.list > 0 then
+		K.h(c, "Ranking de dano de hoje", 17)
+		for i, e in rk.list do
+			if i > 10 then
+				break
+			end
+			local mine = e.uid == s.uid
+			local row = K.frame(c, { BackgroundColor3 = mine and Color3.fromHex("#4a3a14") or (i % 2 == 0 and Color3.fromHex("#2a3122") or Color3.fromHex("#313a27")), Size = UDim2.new(1, 0, 0, 30) })
+			K.corner(row, 6)
+			local medal = ({ "🥇", "🥈", "🥉" })[i] or ("#" .. i)
+			K.new("TextLabel", { Position = UDim2.fromOffset(8, 0), Size = UDim2.fromOffset(44, 30), BackgroundTransparency = 1, Font = K.BOLD, TextSize = i <= 3 and 20 or 15, TextColor3 = K.C.khaki, Text = medal }, row)
+			K.new("TextLabel", { Position = UDim2.fromOffset(56, 0), Size = UDim2.new(1, -200, 1, 0), BackgroundTransparency = 1, Font = mine and K.BOLD or K.BODY, TextSize = 15, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = K.C.paper, Text = tostring(e.name) }, row)
+			K.new("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 0), Size = UDim2.fromOffset(140, 30), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 15, TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = Color3.fromHex("#ffb08a"), Text = "💥 " .. U.fmt(e.pts) }, row)
+		end
+	end
+end
+
 function P.objPanel(c, s, st, id: number)
 	local o = G.objAt(s, id)
 	if not o then
@@ -1760,6 +1845,9 @@ function P.objPanel(c, s, st, id: number)
 				P.open("march", "Marcha de ataque", P.marchPanel, id, "attack")
 			end))
 		end
+	elseif o.k == "boss" then
+		P.retitle("🚂 " .. Data.BOSS_NAME)
+		P.bossBlock(c, s, id)
 	elseif o.k == "fort" then
 		local fo = U.find(Data.FORTS, function(f)
 			return f.id == o.fid
