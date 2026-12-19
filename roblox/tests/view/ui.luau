@@ -592,6 +592,20 @@ local screens = {
 		push()
 		Panels.open("rank", "Ranking", require(scripts["Client/UI/Missions"]).rankPanel)
 	end },
+	{ "ranking_aliancas", function()
+		local names = { "Kowalski", "Marechal_BR", "Ivanova", "Teste", "Dubois", "Schmidt", "Tanaka", "Rossi", "Silva", "Novak" }
+		local tags = { "FRN", "BRA", "URS", "ACO", "FRN", "BRA", "PAC", "", "BRA", "URS" }
+		local list = {}
+		for i, n in names do
+			table.insert(list, { uid = i == 4 and s.uid or 1000 + i, name = n, tag = tags[i], power = math.floor(2.4e6 / i) })
+		end
+		s.rank = { list = list, me = 4 }
+		s.alliance = "ACO"
+		push()
+		Panels.open("rank", "Ranking", require(scripts["Client/UI/Missions"]).rankPanel)
+		Panels.cur.st.tab = "ally"
+		Panels.refresh()
+	end },
 	{ "roleta", function() H.wheel() end },
 	{ "recompensas", function()
 		Hud.rewards({ gems = 300, food = 20000, steel = 20000, items = { token = 2, sp480 = 1, xp5 = 3 } })

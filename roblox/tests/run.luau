@@ -2872,6 +2872,16 @@ do
 	ok(hub and hub.ready, "Bônus na Central de Atividades")
 end
 
+-- Ranking de Alianças
+do
+	local r = G.allyRank({ { name = "A", tag = "XX", power = 100 }, { name = "B", tag = "YY", power = 300 }, { name = "C", tag = "XX", power = 250 }, { name = "D", tag = "", power = 999 }, { name = "E", power = 50 } })
+	ok(#r == 2 and r[1].tag == "XX" and r[1].power == 350 and r[1].n == 2 and r[1].best == "C", "soma o poder dos membros da aliança")
+	ok(r[2].tag == "YY" and r[2].power == 300, "segunda aliança")
+	ok(#G.allyRank(nil) == 0 and #G.allyRank({}) == 0, "ranking vazio não quebra")
+	local t = G.allyRank({ { name = "A", tag = "BB", power = 10 }, { name = "B", tag = "AA", power = 5 }, { name = "C", tag = "AA", power = 5 } })
+	ok(t[1].tag == "AA" and t[2].tag == "BB", "desempate por mais membros")
+end
+
 -- Telégrafo Morse
 do
 	local realNow = G.now

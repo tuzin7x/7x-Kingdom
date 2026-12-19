@@ -116,7 +116,7 @@ As faixas de preço seguem as dos jogos do gênero: US$ 0,99 ≈ 80 R$, 4,99 ≈
 | Espionagem | Batedores (jipe com antena) revelam tropas, comandante e recursos de um alvo por 15 min. Custa ouro, no máximo 2 ao mesmo tempo; o jogador espionado recebe aviso. Sem espionar, o alvo mostra "?" |
 | Território | Capturar um Forte ou a Capital dá um bônus de território por 2 h, além de Diamantes e uma peça de equipamento |
 | Transferência de Base | Toque num lugar vazio do mapa-múndi: abre um radar 15 × 15 com o terreno e tudo o que há por perto (Fortes, nações rivais, jogadores, inimigos, recursos) e mostra o espaço que a base ocupa. Dá para levar a base inteira para lá: a primeira vez é grátis com QG abaixo de 6, depois usa o item Transferência de Base (loja) ou 1.000 diamantes. Precisa de terreno firme 5 × 5 livre e de todas as marchas em casa; o servidor confere tudo |
-| Multiplayer | Bases de jogadores reais no mapa (de todos os servidores), ataque PvP com escudo de proteção, ranking de poder do reino |
+| Multiplayer | Bases de jogadores reais no mapa (de todos os servidores), ataque PvP com escudo de proteção, ranking de poder do reino, com aba de **Ranking de Alianças** (poder somado dos membros no top 100, pódio com os brasões) |
 | Alianças reais | Criar (300 💎) ou entrar, cargos (líder, oficial, membro), chat filtrado pelo TextService, pedidos de ajuda nas filas, presentes, ataque em grupo contra Fortes e a Capital, bônus de Forte para todos os membros |
 | Tecnologia da Aliança | Aba 🔬 no painel da aliança: 7 tecnologias (produção, construção, treino, ataque, defesa, coleta, marcha) com 10 níveis que valem para todos os membros. Cada membro faz até 20 doações por dia (recursos conforme o QG), com crítico mostrado no painel (2% ×5, 10% ×2); ranking de doadores, aviso no chat quando uma tecnologia sobe e **Loja de Honra** (a Honra vem das doações) |
 | Eventos semanais | 5 eventos em rodízio (Esforço de Guerra, Mobilização Geral, Caçada no Front, Corrida Logística, Semana dos Comandantes). Troca toda segunda 00:00 UTC. Pontos por atividade, 5 baús por faixa e prêmios por posição no ranking do reino, entregues pelo correio |
@@ -216,6 +216,7 @@ src/shared/NationWar.luau     Guerra das Nações: pontos de guerra, baús da se
 src/shared/Forge.luau         Forja de Campanha: Sucata, desmontar peças sobrando e forjar a peça escolhida
 src/shared/Monument.luau      Monumento da Vitória: doações, etapas da semana e baús das etapas
 src/shared/Fund.luau          Bônus de Guerra: marcos do QG e resgate dos Diamantes do fundo
+src/shared/Ranks.luau         Ranking de Alianças: poder somado dos membros no ranking de comandantes
 src/shared/AllyGift.luau      Presentes da Aliança (compra de um membro → caixa para todos)
 src/shared/Herald.luau        avisos do Estado-Maior para o Chat do Reino (lendário, QG 10/15/20/25, Corrida Espacial, Forte tomado)
 src/shared/Mines.luau         Sapadores: campo minado conferido no servidor (as minas ficam em s._mines, fora do que vai ao cliente)
@@ -263,7 +264,7 @@ Com o [Luau](https://github.com/luau-lang/luau/releases) instalado:
 
 ```bash
 cd roblox
-luau tests/run.luau          # 1301 testes da lógica do jogo
+luau tests/run.luau          # 1305 testes da lógica do jogo
 tests/smoke/run.sh           # interface: abre todos os painéis e clica em todos os botões num Roblox simulado
 ```
 

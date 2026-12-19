@@ -5318,5 +5318,7 @@ local Monument = if script then require(script.Parent.Monument) else require("./
 Monument(G)
 local Fund = if script then require(script.Parent.Fund) else require("./Fund")
 Fund(G)
+local Ranks = if script then require(script.Parent.Ranks) else require("./Ranks")
+Ranks(G)
 
 return G

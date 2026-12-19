@@ -807,8 +807,59 @@ local function rankRow(c, i: number, e, value: string, mine: boolean)
 		Text = e.name .. ((e.tag and e.tag ~= "") and (' <font color="#d8c99b">[' .. e.tag .. "]</font>") or "") }, card)
 	K.new("TextLabel", { Position = UDim2.fromScale(0.62, 0), Size = UDim2.new(0.38, -12, 1, 0), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 15, TextColor3 = K.C.gold, TextXAlignment = Enum.TextXAlignment.Right, Text = value }, card)
 end
+-- alianças: o poder somado dos membros que estão no ranking de comandantes
+local ALLY_PODIUM = { { h = 150, col = "#8a6a22" }, { h = 124, col = "#6b6f72" }, { h = 108, col = "#7a4a2a" } }
+local function allyRankPanel(c, s, r)
+	K.label(c, "Poder somado dos membros de cada aliança que estão no ranking de comandantes (top 100 de todos os servidores).", 14, { TextColor3 = K.C.khaki })
+	local list = G.allyRank(r and r.list)
+	local mineTag = s.alliance or ""
+	if #list == 0 then
+		K.label(c, "Nenhuma aliança no ranking ainda. Entre numa aliança e fique forte para aparecer aqui!", 15)
+		return
+	end
+	-- pódio com os brasões
+	local box = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 200) })
+	for slot, i in { 2, 1, 3 } do
+		local a = list[i]
+		if a then
+			local pd = ALLY_PODIUM[i]
+			local col = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new((slot - 0.5) / 3, 0, 1, 0), Size = UDim2.new(1 / 3, -14, 0, pd.h), BackgroundColor3 = Color3.new(1, 1, 1) }, box)
+			K.corner(col, 12)
+			K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex(pd.col), Color3.fromHex("#1f2418")) }, col)
+			K.stroke(col, a.tag == mineTag and K.C.paper or Color3.fromHex(pd.col):Lerp(Color3.new(1, 1, 1), 0.3), a.tag == mineTag and 2.5 or 1.5, 0)
+			local em = K.emblem(col, a.tag, 46, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0) })
+			em.ZIndex = 3
+			K.new("TextLabel", { Position = UDim2.fromOffset(8, 34), Size = UDim2.new(1, -16, 0, 26), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 20, TextColor3 = K.C.paper, Text = MEDAL[i] .. " [" .. a.tag .. "]" }, col)
+			K.new("TextLabel", { Position = UDim2.fromOffset(8, 62), Size = UDim2.new(1, -16, 0, 20), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 15, TextColor3 = K.C.gold, Text = "⚔ " .. U.fmt(a.power) }, col)
+			K.new("TextLabel", { Position = UDim2.fromOffset(8, 84), Size = UDim2.new(1, -16, 0, 18), BackgroundTransparency = 1, Font = K.BODY, TextSize = 12, TextColor3 = K.C.khaki, TextTruncate = Enum.TextTruncate.AtEnd, Text = a.n .. " no ranking · " .. a.best }, col)
+		end
+	end
+	for i, a in list do
+		if i > 3 then
+			rankRow(c, i, { name = "[" .. a.tag .. "] · " .. a.n .. " no ranking", tag = "" }, "⚔ " .. U.fmt(a.power), a.tag == mineTag)
+		end
+	end
+	if mineTag ~= "" then
+		local found = false
+		for _, a in list do
+			if a.tag == mineTag then
+				found = true
+			end
+		end
+		if not found then
+			K.label(c, "Sua aliança [" .. mineTag .. "] ainda não tem membros no top 100.", 13, { TextColor3 = K.C.dim })
+		end
+	end
+end
+
 function M.rankPanel(c, s, st)
 	local r = s.rank
+	st.tab = st.tab or "cmd"
+	tabs(c, st, { { "cmd", "🎖️ Comandantes" }, { "ally", "🛡️ Alianças" } })
+	if st.tab == "ally" then
+		allyRankPanel(c, s, r)
+		return
+	end
 	K.label(c, "Os comandantes mais poderosos de todos os servidores. Atualiza a cada minuto.", 14, { TextColor3 = K.C.khaki })
 	local me = K.card(c, K.C.olive3)
 	K.label(me, string.format("<b>Você</b> · Poder %s · %s", U.fmt(G.power(s)), (r and r.me) and ("#" .. r.me) or "fora do top 100"), 16)
