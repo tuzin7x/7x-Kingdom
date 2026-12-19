@@ -1046,18 +1046,36 @@ function P.reportsPanel(c, s)
 		K.label(c, "Nenhum relatório ainda. Ataque inimigos no mapa!", 15)
 	end
 	for _, r in s.reports do
-		local card = K.card(c, r.win and Color3.fromHex("#33452a") or Color3.fromHex("#4a2a24"))
-		K.label(card, "<b>" .. r.title .. "</b> · há " .. U.fmtTime(G.now() - r.t), 16)
+		local col = r.win and Color3.fromHex("#4f8a3a") or Color3.fromHex("#b0392f")
+		local hasReplay = r.tl and #r.tl > 1
+		local card = K.frame(c, { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = Color3.new(1, 1, 1) })
+		K.corner(card, 10)
+		K.new("UIGradient", { Color = ColorSequence.new(r.win and Color3.fromHex("#2f4226") or Color3.fromHex("#45261f"), K.C.olive) }, card)
+		K.stroke(card, col, 1.5, 0.3)
+		K.new("UISizeConstraint", { MinSize = Vector2.new(0, 92) }, card)
+		K.new("UIPadding", { PaddingLeft = UDim.new(0, 94), PaddingRight = UDim.new(0, hasReplay and 172 or 12), PaddingTop = UDim.new(0, 10), PaddingBottom = UDim.new(0, 10) }, card)
+		K.list(card, 3)
+		-- camada de altura zero: selo à esquerda e botão à direita, fora do fluxo da lista
+		local overlay = K.frame(card, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), LayoutOrder = -1 })
+		local seal = K.new("Frame", { Position = UDim2.fromOffset(-84, 0), Size = UDim2.fromOffset(72, 72), BackgroundColor3 = col }, overlay)
+		K.corner(seal, 12)
+		K.stroke(seal, Color3.fromHex("#ffd76a"), 1.5, r.win and 0.2 or 0.7)
+		K.new("TextLabel", { Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromOffset(0, 4), BackgroundTransparency = 1, Text = r.win and "🏆" or "💥", TextSize = 30 }, seal)
+		K.new("TextLabel", { Size = UDim2.new(1, 0, 0, 22), Position = UDim2.fromOffset(0, 46), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 14, TextColor3 = K.C.paper, Text = r.win and "VITÓRIA" or "DERROTA" }, seal)
+		if hasReplay then
+			K.tag("btn:replay", K.button(overlay, "▶ Ver batalha", "blue", function()
+				P.replay(r)
+			end, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 160, 0, 4), Size = UDim2.fromOffset(150, 40), AutomaticSize = Enum.AutomaticSize.None }))
+		end
+		local title = string.gsub(string.gsub(r.title, "^Vitória · ", ""), "^Derrota · ", "")
+		K.label(card, title, 18, { Font = K.HEAD, TextColor3 = K.C.paper })
+		K.label(card, "🕑 há " .. U.fmtTime(G.now() - r.t), 12, { TextColor3 = K.C.dim })
 		for _, l in r.lines do
 			K.label(card, l, 13, { TextColor3 = K.C.khaki })
 		end
 		if r.loot and next(r.loot) then
-			K.label(card, "Saque: " .. K.rewardText(r.loot), 13)
-		end
-		if r.tl and #r.tl > 1 then
-			K.tag("btn:replay", K.button(card, "▶ Ver batalha", "blue", function()
-				P.replay(r)
-			end))
+			K.label(card, "<b>Saque</b>", 13, { TextColor3 = K.C.gold })
+			K.rewardTiles(card, r.loot, 46)
 		end
 	end
 end

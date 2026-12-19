@@ -279,7 +279,7 @@ function K.rewardTiles(parent: Instance?, rew, size: number?)
 		K.corner(t, 8)
 		K.stroke(t, K.C.khaki, 1, 0.75)
 		K.new("TextLabel", { Size = UDim2.new(1, 0, 0.6, 0), BackgroundTransparency = 1, Text = icon, TextSize = math.floor(w * 0.4) }, t)
-		K.new("TextLabel", { Position = UDim2.fromScale(0, 0.58), Size = UDim2.new(1, -4, 0.4, 0), BackgroundTransparency = 1, Text = cap, Font = K.BOLD, TextSize = 11, TextColor3 = K.C.paper, TextWrapped = true }, t)
+		K.new("TextLabel", { Position = UDim2.fromScale(0, 0.58), Size = UDim2.new(1, -4, 0.4, 0), BackgroundTransparency = 1, Text = cap, Font = K.BOLD, TextSize = 11, TextColor3 = K.C.paper, TextWrapped = w >= 56, TextScaled = w < 56 }, t)
 		if count then
 			local c = K.new("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -2, 0, 2), Size = UDim2.fromOffset(0, 16), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = K.C.red, Text = count, Font = K.BOLD, TextSize = 11, TextColor3 = K.C.paper, ZIndex = 3 }, t)
 			K.corner(c, 6)

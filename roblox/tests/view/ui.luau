@@ -226,6 +226,16 @@ local screens = {
 			end
 		end
 	end },
+	{ "relatorios", function()
+		local r1 = G.battle({ troops = { inf1 = 2000, tnk1 = 500 }, hero = s.heroes[1], mods = {} }, { troops = G.monsterTroops(6), mods = {} })
+		s.reports = {
+			{ title = "Vitória · Comboio de Suprimentos Nv 6", win = true, t = G.now() - 180, lines = { "Suas perdas: 120 feridos, 14 mortos", "Inimigo destruído: 1.850 tropas" }, loot = { food = 12000, steel = 9000, items = { sp15 = 1 } }, tl = r1.tl, me = s.heroes[1].id, foe = "Comboio Nv 6" },
+			{ title = "Derrota · Base de Kowalski", win = false, t = G.now() - 3900, lines = { "Suas perdas: 900 feridos, 210 mortos", "Defensor: Kowalski · muralha Nv 12" }, tl = r1.tl, me = s.heroes[1].id, foe = "Kowalski" },
+			{ title = "Vitória · Coleta de Petróleo Nv 4", win = true, t = G.now() - 7400, lines = { "Marcha voltou com a carga cheia" }, loot = { oil = 8000 } },
+		}
+		push()
+		Panels.open("reports", "Relatórios", Panels.reportsPanel)
+	end },
 	{ "evento", function() H.event() end },
 	{ "campanha", function() H.campaign() end },
 	{ "missoes", function() H.missions() end },
