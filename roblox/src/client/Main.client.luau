@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui") :: PlayerGui
@@ -360,6 +361,20 @@ Net.on(function(s, events)
 		Cam.fit(workspace.CurrentCamera.ViewportSize.X)
 		setView("city")
 		hideLoading()
+		if s.settings == nil or s.settings.intro ~= false then
+			Cam.intro(4.2)
+			local closeIntro = Hud.introTitle(s.name, 3.6)
+			Sfx.play("fanfare")
+			local conn: RBXScriptConnection? = nil
+			conn = UserInputService.InputBegan:Connect(function()
+				if closeIntro then
+					closeIntro()
+				end
+				if conn then
+					conn:Disconnect()
+				end
+			end)
+		end
 		if s.studio and not s.saving then
 			Hud.toast("Studio: ative 'Enable Studio Access to API Services' para salvar o progresso.", "bad")
 		end

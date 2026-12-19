@@ -290,6 +290,9 @@ local screens = {
 	{ "recompensas", function()
 		Hud.rewards({ gems = 300, food = 20000, steel = 20000, items = { token = 2, sp480 = 1, xp5 = 3 } })
 	end },
+	{ "abertura", function()
+		Hud.introTitle("Ferro", 3.6)
+	end },
 	{ "passe", function()
 		G.passReset(s)
 		s.pass.xp = Data.PASS_XP * 7 + 40
@@ -381,7 +384,7 @@ end
 for _, sc in screens do
 	if want(sc[1]) then
 		clean(true)
-		for _, nm in { "Revelacao", "Replay" } do
+		for _, nm in { "Revelacao", "Replay", "Intro" } do
 			local old = Hud.root:FindFirstChild(nm)
 			if old then
 				old:Destroy()

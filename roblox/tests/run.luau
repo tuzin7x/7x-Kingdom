@@ -895,6 +895,15 @@ do
 	ok(sum.gems == 3 and sum.items.token == 1, "soma de recompensas")
 end
 
+-- configurações (abertura e clima)
+do
+	local st = G.newState("Config")
+	ok(G.act(st, "setting", { key = "intro", value = false }) == nil and st.settings.intro == false, "desliga a abertura")
+	ok(G.act(st, "setting", { key = "weather", value = false }) == nil and st.settings.weather == false, "desliga o clima")
+	ok(G.act(st, "setting", { key = "hack", value = true }) ~= nil, "chave desconhecida recusada")
+	ok(G.act(st, "setting", { key = "intro", value = 1 }) ~= nil, "valor não booleano recusado")
+end
+
 -- todos os produtos válidos
 for _, p in P.list do
 	ok(p.robux > 0 and p.name ~= nil, "produto " .. p.key)

@@ -300,6 +300,68 @@ function H.init()
 	K.list(toastsFrame, 4, false, Enum.HorizontalAlignment.Center)
 end
 
+-- abertura: faixas de cinema + título que aparece e some
+function H.introTitle(cityName: string?, dur: number?)
+	if not root then
+		return
+	end
+	local hold = dur or 3.6
+	local ov = K.new("Frame", { Name = "Intro", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 90 }, root)
+	local function bar(top: boolean)
+		local b = K.new("Frame", {
+			AnchorPoint = Vector2.new(0, top and 0 or 1), Position = UDim2.fromScale(0, top and 0 or 1),
+			Size = UDim2.new(1, 0, 0, 0), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, ZIndex = 90,
+		}, ov)
+		K.tween(b, 0.6, { Size = UDim2.new(1, 0, 0.11, 0) })
+		return b
+	end
+	-- véu escuro com vinheta: o título fica legível por cima do HUD
+	local veil = K.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromHex("#0b0d08"), BackgroundTransparency = 0.12, BorderSizePixel = 0, ZIndex = 89 }, ov)
+	K.new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.5, 0.3), NumberSequenceKeypoint.new(1, 0) }) }, veil)
+	local b1, b2 = bar(true), bar(false)
+	local box = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromOffset(560, 170), BackgroundTransparency = 1, ZIndex = 91 }, ov)
+	local title = K.new("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 86), BackgroundTransparency = 1, Text = "7x KINGDOM", Font = K.HEAD, TextSize = 78,
+		TextColor3 = K.C.gold, TextStrokeTransparency = 0.35, TextStrokeColor3 = Color3.fromHex("#2a1a05"), TextTransparency = 1, ZIndex = 92,
+	}, box)
+	local line = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 92), Size = UDim2.fromOffset(0, 3), BackgroundColor3 = K.C.gold, BorderSizePixel = 0, ZIndex = 92 }, box)
+	local sub = K.new("TextLabel", {
+		Position = UDim2.fromOffset(0, 104), Size = UDim2.new(1, 0, 0, 26), BackgroundTransparency = 1,
+		Text = "1914 – 1991  ·  GUERRA · ESTRATÉGIA · IMPÉRIO", Font = K.BOLD, TextSize = 20,
+		TextColor3 = K.C.paper, TextStrokeTransparency = 0.5, TextTransparency = 1, ZIndex = 92,
+	}, box)
+	local city = K.new("TextLabel", {
+		Position = UDim2.fromOffset(0, 136), Size = UDim2.new(1, 0, 0, 24), BackgroundTransparency = 1,
+		Text = (cityName and cityName ~= "") and ("Bem-vindo, Comandante " .. cityName) or "Bem-vindo, Comandante", Font = K.BODY, TextSize = 17,
+		TextColor3 = K.C.khaki, TextStrokeTransparency = 0.6, TextTransparency = 1, ZIndex = 92,
+	}, box)
+	local sc = K.new("UIScale", { Scale = 1.25 }, box)
+	K.tween(sc, 1.4, { Scale = 1 })
+	K.tween(title, 0.9, { TextTransparency = 0 })
+	K.tween(line, 1.1, { Size = UDim2.fromOffset(420, 3) })
+	K.tween(sub, 1.3, { TextTransparency = 0 })
+	K.tween(city, 1.6, { TextTransparency = 0 })
+	local gone = false
+	local function close()
+		if gone then
+			return
+		end
+		gone = true
+		for _, l in { title, sub, city } do
+			TweenService:Create(l, TweenInfo.new(0.6), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+		end
+		TweenService:Create(line, TweenInfo.new(0.6), { BackgroundTransparency = 1 }):Play()
+		TweenService:Create(veil, TweenInfo.new(1.0), { BackgroundTransparency = 1 }):Play()
+		TweenService:Create(b1, TweenInfo.new(0.7), { Size = UDim2.new(1, 0, 0, 0) }):Play()
+		TweenService:Create(b2, TweenInfo.new(0.7), { Size = UDim2.new(1, 0, 0, 0) }):Play()
+		task.delay(1.05, function()
+			ov:Destroy()
+		end)
+	end
+	task.delay(hold, close)
+	return close
+end
+
 function H.toast(msg: string, kind: string?)
 	if not toastsFrame then
 		return

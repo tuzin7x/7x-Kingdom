@@ -83,9 +83,13 @@ local function count()
 	return n
 end
 
+local intro: { t0: number, dur: number, yaw0: number, dist0: number, pitch0: number, yaw1: number, dist1: number, pitch1: number }? = nil
 UserInputService.InputBegan:Connect(function(input, gp)
 	if gp then
 		return
+	end
+	if intro then
+		Cam.skipIntro()
 	end
 	local t = input.UserInputType
 	if t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch then
@@ -169,8 +173,33 @@ UserInputService.TouchPinch:Connect(function(_, scale, _, state, gp)
 	end
 end)
 
+-- abertura: a câmera desce girando sobre a base até a vista normal
+function Cam.intro(dur: number?)
+	local v = VIEWS.city
+	intro = { t0 = os.clock(), dur = dur or 4.2, yaw0 = v.yaw + math.rad(150), dist0 = v.dist * 1.8, pitch0 = math.rad(28), yaw1 = v.yaw, dist1 = v.dist, pitch1 = v.pitch }
+end
+function Cam.skipIntro()
+	local it = intro
+	if it then
+		local v = VIEWS.city
+		v.yaw, v.dist, v.pitch = it.yaw1, it.dist1, it.pitch1
+		intro = nil
+	end
+end
 RunService.RenderStepped:Connect(function(dt)
 	local v = V()
+	local it = intro
+	if it then
+		local k = math.clamp((os.clock() - it.t0) / it.dur, 0, 1)
+		local e = 1 - (1 - k) ^ 3
+		local cv = VIEWS.city
+		cv.yaw = it.yaw0 + (it.yaw1 - it.yaw0) * e
+		cv.dist = it.dist0 + (it.dist1 - it.dist0) * e
+		cv.pitch = it.pitch0 + (it.pitch1 - it.pitch0) * e
+		if k >= 1 then
+			intro = nil
+		end
+	end
 	if goal then
 		v.focus = v.focus:Lerp(goal, math.min(1, dt * 5))
 		if (v.focus - goal).Magnitude < 0.5 then

@@ -2144,7 +2144,7 @@ function P.profilePanel(c, s)
 	-- configurações com interruptores
 	K.h(c, "Configurações", 18)
 	local cg = gridOf(c, 2, 48, 8)
-	for i, opt in { { "sound", "🔊 Efeitos sonoros" }, { "music", "🎵 Música" }, { "tutorial", "👉 Seta do tutorial" }, { "daynight", "🌗 Ciclo de dia e noite" }, { "weather", "🌧️ Clima (chuva e neve)" } } do
+	for i, opt in { { "sound", "🔊 Efeitos sonoros" }, { "music", "🎵 Música" }, { "tutorial", "👉 Seta do tutorial" }, { "daynight", "🌗 Ciclo de dia e noite" }, { "weather", "🌧️ Clima (chuva e neve)" }, { "intro", "🎬 Abertura ao entrar" } } do
 		local on = s.settings[opt[1]] ~= false
 		local row = K.new("TextButton", { LayoutOrder = i, BackgroundColor3 = K.C.olive2, Text = "", AutoButtonColor = true }, cg)
 		K.corner(row, 10)
