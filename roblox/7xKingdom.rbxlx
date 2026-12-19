@@ -558,6 +558,41 @@ D.DAILY = {
 	{ id = "speed", text = "Use 3 acelerações", n = 3, pts = 10 },
 	{ id = "help", text = "Peça ou dê ajuda na aliança", n = 1, pts = 5 },
 }
+-- ---------- Eventos semanais (um por semana, em rodízio; a semana vira na segunda 00:00 UTC) ----------
+-- pts: quanto vale cada ação. power = poder ganho; trainPow = tropas × nível; killLvl = nível do inimigo;
+-- gatherAmt = recursos trazidos do mapa; speedMin = minutos acelerados; o resto conta por vez.
+D.EVENTS = {
+	{ id = "power", name = "Esforço de Guerra", icon = "📈", desc = "Aumente o poder da sua nação. Construções, pesquisas, tropas e comandantes contam.",
+		pts = { power = 1 }, how = { "1 ponto por ponto de poder ganho" } },
+	{ id = "mobil", name = "Mobilização Geral", icon = "🎖️", desc = "Treine tropas. Tropas de nível mais alto valem mais pontos.",
+		pts = { trainPow = 3, heal = 40 }, how = { "3 pontos por soldado × nível da tropa", "40 pontos por tratamento no hospital" } },
+	{ id = "hunt", name = "Caçada no Front", icon = "🎯", desc = "Derrote unidades inimigas no mapa, vença batalhas da Campanha e ataques em grupo.",
+		pts = { killLvl = 120, camp = 250, rally = 800, pvp = 600 }, how = { "120 pontos × nível de cada inimigo derrotado", "250 por batalha da Campanha", "800 por ataque em grupo", "600 por ataque a outro jogador" } },
+	{ id = "logi", name = "Corrida Logística", icon = "🚚", desc = "Abasteça a nação: colete nos edifícios e traga recursos do mapa.",
+		pts = { gatherAmt = 0.1, collect = 40 }, how = { "1 ponto a cada 10 recursos trazidos do mapa", "40 pontos por coleta nos edifícios" } },
+	{ id = "cmd", name = "Semana dos Comandantes", icon = "⭐", desc = "Recrute e prepare seus comandantes: recrutamento, acelerações e Campanha.",
+		pts = { recruit = 500, speedMin = 5, camp = 300, help = 30 }, how = { "500 por recrutamento", "5 por minuto acelerado", "300 por batalha da Campanha", "30 por ajuda na aliança" } },
+}
+D.EVENT_BY_ID = {}
+for _, e in D.EVENTS do
+	D.EVENT_BY_ID[e.id] = e
+end
+D.EVENT_TIERS = {
+	{ pts = 2000, rew = { food = 20000, steel = 20000, items = { sp15 = 3 } } },
+	{ pts = 6000, rew = { oil = 10000, gold = 5000, items = { sp60 = 1, xp1 = 5 } } },
+	{ pts = 15000, rew = { gems = 150, items = { sp60 = 2, token = 1 } } },
+	{ pts = 35000, rew = { gems = 300, items = { sp480 = 1, xp5 = 2, token = 1 } } },
+	{ pts = 80000, rew = { gems = 600, items = { sp480 = 2, token = 3, shield8 = 1 } } },
+}
+-- prêmio do ranking semanal (enviado pelo correio na virada da semana)
+D.EVENT_RANK_REW = {
+	{ upTo = 1, rew = { gems = 2000, items = { token = 10, sp480 = 5 } } },
+	{ upTo = 3, rew = { gems = 1200, items = { token = 6, sp480 = 3 } } },
+	{ upTo = 10, rew = { gems = 700, items = { token = 4, sp480 = 2 } } },
+	{ upTo = 50, rew = { gems = 300, items = { token = 2, sp60 = 3 } } },
+	{ upTo = 100, rew = { gems = 150, items = { token = 1, sp60 = 2 } } },
+}
+
 D.DAILY_BY_ID = {}
 for _, d in D.DAILY do
 	D.DAILY_BY_ID[d.id] = d
@@ -779,6 +814,7 @@ function G.migrate(s)
 	s.daily = s.daily or { day = -1, prog = {}, done = {}, chests = {} }
 	s.ach = s.ach or {}
 	s.rallies = s.rallies or {}
+	s.event = s.event or { wk = -1, pts = 0, got = {}, pw = 0 }
 	if not s.mail then
 		s.mail = {}
 		G.mail(s, "Bem-vindo, Comandante!", "A Fenda do Tempo juntou líderes de três épocas em um só continente. Construa sua base, recrute comandantes e conquiste os Fortes. Aqui chegam recompensas e avisos do Estado-Maior.", { gems = 100, items = { sp15 = 2 } })
@@ -824,9 +860,80 @@ function G.track(s, key: string, n: number?)
 	if Data.DAILY_BY_ID[key] then
 		s.daily.prog[key] = (s.daily.prog[key] or 0) + n
 	end
+	G.evAdd(s, key, n)
 	if G.eventTrack then
 		G.eventTrack(s, key, n)
 	end
+end
+
+-- ---------- eventos semanais ----------
+function G.weekNum(t: number?): number
+	-- 01/01/1970 foi quinta; +3 dias faz a semana virar na segunda 00:00 UTC
+	return math.floor(((t or G.now()) + 3 * 86400) / 604800)
+end
+function G.eventOf(wk: number)
+	return Data.EVENTS[wk % #Data.EVENTS + 1]
+end
+function G.event(s)
+	return G.eventOf(G.weekNum())
+end
+function G.eventEnds(): number
+	return (G.weekNum() + 1) * 604800 - 3 * 86400
+end
+function G.eventReset(s)
+	local wk = G.weekNum()
+	local e = s.event
+	if not e then
+		e = { wk = -1, pts = 0, got = {}, pw = 0 }
+		s.event = e
+	end
+	if e.wk ~= wk then
+		-- baús que ficaram para trás vão pelo correio
+		if e.wk >= 0 then
+			local ev = G.eventOf(e.wk)
+			for i, tier in Data.EVENT_TIERS do
+				if e.pts >= tier.pts and not e.got["t" .. i] then
+					G.mail(s, "Baú do evento " .. ev.name, "Você alcançou " .. tier.pts .. " pontos e não abriu este baú. Aqui está!", tier.rew)
+				end
+			end
+		end
+		s.event = { wk = wk, pts = 0, got = {}, pw = G.power(s), last = e.wk >= 0 and { wk = e.wk, pts = e.pts } or nil }
+	end
+end
+function G.evAdd(s, key: string, n: number?)
+	G.eventReset(s)
+	local per = G.event(s).pts[key]
+	if per and (n or 1) > 0 then
+		s.event.pts += math.floor(per * (n or 1) + 0.5)
+	end
+end
+-- poder ganho desde a última olhada (perdas não tiram pontos)
+local function eventPower(s)
+	G.eventReset(s)
+	local p = G.power(s)
+	local e = s.event
+	if p > (e.pw or 0) then
+		G.evAdd(s, "power", p - (e.pw or 0))
+	end
+	e.pw = p
+end
+G.eventPower = eventPower
+function G.eventReady(s): number
+	local n = 0
+	for i, tier in Data.EVENT_TIERS do
+		if s.event and s.event.pts >= tier.pts and not s.event.got["t" .. i] then
+			n += 1
+		end
+	end
+	return n
+end
+function G.eventRankRew(pos: number)
+	for _, r in Data.EVENT_RANK_REW do
+		if pos <= r.upTo then
+			return r.rew
+		end
+	end
+	return nil
 end
 function G.dailyPts(s): number
 	local p = 0
@@ -1261,6 +1368,7 @@ function G.startTrain(s, key: string, n: number): string?
 	G.pay(s, cost)
 	local now = G.now()
 	s.training[ty] = { key = key, n = n, start = now, ["end"] = now + G.trainTime(s, key, n), helps = 0, ask = false, label = n .. " " .. Data.troopName(key) }
+	G.evAdd(s, "trainPow", n * Data.troopTier(key))
 	return nil
 end
 function G.healCost(w)
@@ -1941,6 +2049,7 @@ local function arrive(s, m)
 			table.insert(lines, "XP do comandante: +" .. xp .. (up > 0 and (" (subiu " .. up .. " nível!)") or ""))
 			s.stats.kills += 1
 			G.track(s, "kill")
+			G.evAdd(s, "killLvl", lvl)
 			if kind.kind == "colossus" then
 				s.stats.bossKills += 1
 			end
@@ -2081,6 +2190,7 @@ local function home(s, m)
 			s.res[r] += v
 			if m.type == "gather" then
 				s.stats.gathered += v
+				G.evAdd(s, "gatherAmt", v)
 			end
 			table.insert(got, U.fmt(v) .. " " .. Data.RES_NAME[r])
 		end
@@ -2197,6 +2307,7 @@ function G.card(s)
 		x = s.world.home.x, y = s.world.home.y, troops = U.copy(s.troops),
 		hero = best and { id = best.id, lvl = best.lvl, stars = best.stars, talents = U.copy(best.talents), gear = U.copy(best.gear) } or false,
 		mods = mods, stash = G.lootable(s), shield = G.pvpShield(s), seen = G.now(),
+		ev = s.event and { wk = s.event.wk, pts = s.event.pts } or false,
 	}
 end
 -- coloca no seu mapa as bases de outros jogadores (lista de cartões)
@@ -2700,6 +2811,7 @@ function G.tick(s)
 	dailyLogin(s, t)
 	dailyReset(s)
 	G.rallyExpire(s)
+	eventPower(s)
 	-- produção (guarda até 30 min no edifício)
 	for _, sl in Data.SLOTS do
 		local b = s.b[sl.id]
@@ -2922,7 +3034,9 @@ A.speedItem = function(s, a)
 		return "Item insuficiente"
 	end
 	s.items[a.item] -= n
+	local cut = math.min(it.sec * n, math.max(0, q["end"] - G.now()))
 	q["end"] -= it.sec * n
+	G.evAdd(s, "speedMin", cut / 60)
 	return nil
 end
 A.speedGems = function(s, a)
@@ -2936,6 +3050,7 @@ A.speedGems = function(s, a)
 		return "Diamantes insuficientes"
 	end
 	s.gems -= c
+	G.evAdd(s, "speedMin", math.max(0, left) / 60)
 	q["end"] = G.now()
 	return nil
 end
@@ -3204,6 +3319,24 @@ A.claimDailyChest = function(s, a)
 	emit(s, "Baú de atividade aberto!", "good")
 	return nil, { rew = c.rew }
 end
+A.claimEvent = function(s, a)
+	G.eventReset(s)
+	if not isInt(a.i, 1, #Data.EVENT_TIERS) then
+		return "Inválido"
+	end
+	local tier = Data.EVENT_TIERS[a.i]
+	local key = "t" .. a.i
+	if s.event.got[key] then
+		return "Já aberto"
+	end
+	if s.event.pts < tier.pts then
+		return "Pontos do evento insuficientes"
+	end
+	s.event.got[key] = true
+	G.give(s, tier.rew)
+	emit(s, "Baú do evento aberto!", "good")
+	return nil, { rew = tier.rew }
+end
 A.claimAch = function(s, a)
 	local ac = isStr(a.id) and Data.ACH_BY_ID[a.id]
 	if not ac then
@@ -3297,7 +3430,7 @@ A.readReports = function(s)
 end
 
 -- Executa uma ação. Retorna (erro, resultado).
-local TRACK = { collect = "collect", collectAll = "collect", build = "build", train = "train", research = "research", recruit = "recruit", speedItem = "speed", speedGems = "speed", askHelp = "help", campaign = "camp", heal = nil }
+local TRACK = { collect = "collect", collectAll = "collect", build = "build", train = "train", research = "research", recruit = "recruit", speedItem = "speed", speedGems = "speed", askHelp = "help", campaign = "camp", heal = "heal" }
 function G.act(s, name: string, args)
 	local f = type(name) == "string" and A[name]
 	if not f then
@@ -3500,7 +3633,9 @@ function U.fmtTime(sec: number): string
 	local h = math.floor(sec / 3600)
 	local m = math.floor(sec % 3600 / 60)
 	local x = sec % 60
-	if h > 0 then
+	if h >= 48 then
+		return string.format("%dd %02dh", math.floor(h / 24), h % 24)
+	elseif h > 0 then
 		return string.format("%dh %02dm", h, m)
 	elseif m > 0 then
 		return string.format("%dm %02ds", m, x)
@@ -4559,6 +4694,8 @@ Kingdom.available = ok and cardsDS ~= nil
 local localCards: { [number]: any } = {} -- jogadores deste servidor (sempre frescos)
 local cardCache: { [number]: { card: any, at: number } } = {}
 local rank = { list = {}, at = -999 }
+local evRank = { wk = -1, list = {}, at = -999 }
+local evPos: { [number]: { [number]: number } } = {} -- semana -> uid -> posição final (para o prêmio)
 local active = { uids = {} :: { number }, at = -999 }
 local names: { [number]: string } = {}
 
@@ -4588,6 +4725,9 @@ function Kingdom.publish(uid: number, card)
 		cardsDS:SetAsync(tostring(uid), card)
 		powerODS:SetAsync(tostring(uid), math.floor(card.power))
 		activeODS:SetAsync(tostring(uid), math.floor(os.time() / 60))
+		if type(card.ev) == "table" and card.ev.pts > 0 then
+			DataStoreService:GetOrderedDataStore("7x_ev_" .. card.ev.wk):SetAsync(tostring(uid), math.floor(card.ev.pts))
+		end
 	end)
 	if not okc then
 		warnOnce(tostring(err))
@@ -4678,6 +4818,94 @@ function Kingdom.rankFor(uid: number)
 		end
 	end
 	return { list = list, me = me }
+end
+
+-- ---------- ranking do evento semanal ----------
+local function fillNames(list)
+	local missing = {}
+	for _, e in list do
+		if not names[e.uid] then
+			table.insert(missing, e.uid)
+		end
+	end
+	if #missing > 0 then
+		local okn, infos = pcall(function()
+			return UserService:GetUserInfosByUserIdsAsync(missing)
+		end)
+		if okn then
+			for _, info in infos do
+				names[info.Id] = info.DisplayName
+			end
+		end
+	end
+	for _, e in list do
+		e.name = names[e.uid] or ("Comandante " .. e.uid)
+	end
+end
+local function topOfWeek(wk: number)
+	local list = {}
+	local page = DataStoreService:GetOrderedDataStore("7x_ev_" .. wk):GetSortedAsync(false, 100):GetCurrentPage()
+	for _, e in page do
+		local uid = tonumber(e.key)
+		if uid then
+			table.insert(list, { uid = uid, pts = e.value })
+		end
+	end
+	return list
+end
+local function refreshEvRank(wk: number)
+	if not Kingdom.available or (evRank.wk == wk and os.clock() - evRank.at < RANK_EVERY) then
+		return
+	end
+	evRank.at = os.clock()
+	local oke, err = pcall(function()
+		local list = topOfWeek(wk)
+		fillNames(list)
+		evRank.wk, evRank.list = wk, list
+	end)
+	if not oke then
+		warnOnce(tostring(err))
+	end
+end
+function Kingdom.evRankFor(uid: number, wk: number)
+	local list = evRank.wk == wk and evRank.list or {}
+	if #list == 0 then
+		list = {}
+		for u, c in localCards do
+			if type(c.ev) == "table" and c.ev.wk == wk and c.ev.pts > 0 then
+				table.insert(list, { uid = u, name = c.name, pts = c.ev.pts })
+			end
+		end
+		table.sort(list, function(a, b)
+			return a.pts > b.pts
+		end)
+	end
+	local me = false
+	for i, e in list do
+		if e.uid == uid then
+			me = i
+		end
+	end
+	return { wk = wk, list = list, me = me }
+end
+-- posição final de um jogador numa semana que já acabou: (true, pos|nil) ou (false) se o DataStore falhou
+function Kingdom.evPosition(uid: number, wk: number): (boolean, number?)
+	if not Kingdom.available then
+		return true, nil
+	end
+	if not evPos[wk] then
+		local oke, list = pcall(topOfWeek, wk)
+		if not oke then
+			warnOnce(tostring(list))
+			return false
+		end
+		local m = {}
+		for i, e in list do
+			m[e.uid] = i
+		end
+		evPos[wk] = m
+	end
+	return true, evPos[wk][uid]
 end
 
 -- ---------- bases rivais ----------
@@ -4794,8 +5022,11 @@ Kingdom.subscribe("inbox", function(data)
 end)
 
 -- manutenção periódica (chamada pelo laço do servidor)
-function Kingdom.step()
+function Kingdom.step(wk: number?)
 	task.spawn(refreshRank)
+	if wk then
+		task.spawn(refreshEvRank, wk)
+	end
 	task.spawn(refreshActive)
 end
 
@@ -4872,6 +5103,7 @@ local function snapshot(sess: Session, withWorld: boolean)
 	if withWorld then
 		out.world.objs = s.world.objs
 		out.rank = Kingdom.rankFor(sess.uid)
+		out.evRank = Kingdom.evRankFor(sess.uid, G.weekNum())
 	end
 	out.serverTime = workspace:GetServerTimeNow()
 	out.studio = RunService:IsStudio()
@@ -5106,8 +5338,27 @@ Kingdom.onPing = function(uid: number)
 	end
 end
 -- a cada 30 s: cartão atualizado, bases rivais no mapa e caixa de entrada
+-- prêmio do ranking do evento da semana passada (10 min depois da virada, para os últimos pontos chegarem)
+local function payEvent(sess: Session)
+	local last = sess.s.event and sess.s.event.last
+	if not last or last.paid or os.time() < (last.wk + 1) * 604800 - 3 * 86400 + 600 then
+		return
+	end
+	local okp, pos = Kingdom.evPosition(sess.uid, last.wk)
+	if not okp or sess.s.event.last ~= last then
+		return
+	end
+	last.paid = true
+	local ev = G.eventOf(last.wk)
+	local rew = pos and G.eventRankRew(pos)
+	if rew then
+		G.mail(sess.s, "Ranking: " .. ev.name, "Você terminou o evento " .. ev.name .. " em " .. pos .. "º lugar no reino, com " .. last.pts .. " pontos. Parabéns, Comandante!", rew)
+	end
+	sess.dirty = true
+end
 local function sync(player: Player, sess: Session)
 	sess.lastSync = os.clock()
+	task.spawn(payEvent, sess)
 	Kingdom.setLocal(sess.uid, G.card(sess.s))
 	G.setRivals(sess.s, Kingdom.rivalsFor(sess.uid))
 	task.spawn(drainFor, player, sess)
@@ -5142,7 +5393,7 @@ Alliance.init({
 task.spawn(function()
 	while true do
 		task.wait(1)
-		Kingdom.step()
+		Kingdom.step(G.weekNum())
 		for player, sess in sessions do
 			if sess.ready then
 				local ok, err = pcall(G.tick, sess.s)
@@ -6199,6 +6450,9 @@ end
 Hud.handlers.mail = function()
 	Panels.open("mail", "Correio", Missions.mailPanel)
 end
+Hud.handlers.event = function()
+	Panels.open("event", "Evento da semana", Missions.eventPanel)
+end
 Hud.handlers.rank = function()
 	Panels.open("rank", "Ranking", Missions.rankPanel)
 end
@@ -6361,6 +6615,7 @@ local Net = {}
 Net.s = nil :: any -- último estado recebido
 Net.world = nil :: any -- objetos do mapa (chegam com menos frequência)
 Net.rank = nil :: any
+Net.evRank = nil :: any
 Net.listeners = {} :: { (any, any?) -> () }
 Net.onToast = nil :: ((string, string?) -> ())?
 
@@ -6393,6 +6648,11 @@ StateRE.OnClientEvent:Connect(function(snap, events)
 		Net.rank = snap.rank
 	else
 		snap.rank = Net.rank
+	end
+	if snap.evRank then
+		Net.evRank = snap.evRank
+	else
+		snap.evRank = Net.evRank
 	end
 	Net.s = snap
 	for _, fn in Net.listeners do
@@ -7132,6 +7392,7 @@ local resLabels = {}
 local queuesFrame, questBox, questTitle, questText, questPulse
 local offersBtn, offersTime, vipBtn, loginDot, repDot, navViewText, navViewIcon
 local missionDot, mailDot
+local eventIcon, eventTime, eventDot
 local toastsFrame, alertFrame, alertText, worldHud, coordsLabel
 local avatarId = ""
 
@@ -7223,8 +7484,10 @@ function H.init()
 	K.tag("quest", questBox)
 
 	-- atalhos laterais
-	local side = K.new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 106), Size = UDim2.fromOffset(0, 56), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1 }, root)
-	K.list(side, 5, true)
+	-- duas fileiras de 5, alinhadas à direita (cabe em celular deitado)
+	local side = K.new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 106), Size = UDim2.fromOffset(5 * 62 + 4 * 5, 2 * 56 + 5), BackgroundTransparency = 1 }, root)
+	local sg = K.grid(side, 62, 56, 5)
+	sg.HorizontalAlignment = Enum.HorizontalAlignment.Right
 	local shopB = navButton(side, "💎", "Loja", function()
 		fire("shop", "gems")
 	end)
@@ -7259,6 +7522,12 @@ function H.init()
 	navButton(side, "🏆", "Ranking", function()
 		fire("rank")
 	end)
+	local eb, eic, etl, ed = navButton(side, "📈", "Evento", function()
+		fire("event")
+	end)
+	eb.BackgroundColor3 = Color3.fromHex("#2e4a6a")
+	eventIcon, eventTime, eventDot = eic, etl, ed
+	K.tag("side:event", eb)
 
 	-- menu inferior
 	local nav = K.new("Frame", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -8, 1, -8), Size = UDim2.fromOffset(0, 56), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1 }, root)
@@ -7399,6 +7668,9 @@ function H.tickTimers()
 	if #offers > 0 then
 		offersTime.Text = U.fmtTime(G.hqOfferLeft(s, offers[1].lvl))
 	end
+	if eventTime then
+		eventTime.Text = U.fmtTime(G.eventEnds() - now)
+	end
 	alertFrame.Visible = #s.incoming > 0
 	if #s.incoming > 0 then
 		local inc = s.incoming[1]
@@ -7454,6 +7726,10 @@ function H.update(s)
 	repDot.Visible = (s.unread or 0) > 0
 	missionDot.Visible = G.dailyReady(s) + G.achReady(s) > 0
 	mailDot.Visible = G.mailUnread(s) > 0
+	if s.event then
+		eventIcon.Text = G.event(s).icon
+		eventDot.Visible = G.eventReady(s) > 0
+	end
 	H.tickTimers()
 end
 
@@ -7881,6 +8157,72 @@ function M.rankPanel(c, s, st)
 		local medal = i == 1 and "🥇" or i == 2 and "🥈" or i == 3 and "🥉" or ("#" .. i)
 		K.label(card, medal .. "  <b>" .. e.name .. "</b>" .. (e.tag and e.tag ~= "" and (" [" .. e.tag .. "]") or ""), 15, { Size = UDim2.new(0.65, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.None, TextYAlignment = Enum.TextYAlignment.Center })
 		K.label(card, "⚔ " .. U.fmt(e.power), 15, { Position = UDim2.fromScale(0.65, 0), Size = UDim2.new(0.35, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.None, TextXAlignment = Enum.TextXAlignment.Right, TextYAlignment = Enum.TextYAlignment.Center })
+	end
+end
+
+-- ---------- evento semanal ----------
+local function rankRows(c, list, valueOf: (any) -> string, meUid: number?)
+	for i, e in list do
+		local card = K.frame(c, { Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = (e.uid == meUid and K.C.olive3) or (i <= 3 and Color3.fromHex("#4a4122")) or K.C.olive2 })
+		K.corner(card, 8)
+		K.pad(card, 10, 0)
+		local medal = i == 1 and "🥇" or i == 2 and "🥈" or i == 3 and "🥉" or ("#" .. i)
+		K.label(card, medal .. "  <b>" .. e.name .. "</b>" .. (e.tag and e.tag ~= "" and (" [" .. e.tag .. "]") or ""), 15, { Size = UDim2.new(0.65, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.None, TextYAlignment = Enum.TextYAlignment.Center })
+		K.label(card, valueOf(e), 15, { Position = UDim2.fromScale(0.65, 0), Size = UDim2.new(0.35, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.None, TextXAlignment = Enum.TextXAlignment.Right, TextYAlignment = Enum.TextYAlignment.Center })
+	end
+end
+
+function M.eventPanel(c, s, st, tab: string?)
+	st.tab = st.tab or tab or "event"
+	local ev = G.event(s)
+	local e = s.event
+	tabs(c, st, { { "event", ev.icon .. " Evento", G.eventReady(s) }, { "rank", "🏆 Ranking do evento" }, { "prizes", "🎁 Prêmios" } })
+	local head = K.card(c, Color3.fromHex("#22344a"))
+	K.label(head, "<b>" .. ev.icon .. " " .. ev.name .. "</b>", 22, { Font = K.HEAD, TextColor3 = K.C.gold })
+	K.label(head, ev.desc, 14)
+	K.label(head, "Termina em <b>" .. U.fmtTime(G.eventEnds() - G.now()) .. "</b> · seus pontos: <b>" .. U.fmt(e.pts) .. "</b>", 15)
+	if st.tab == "rank" then
+		local r = s.evRank
+		K.label(c, "Os 100 melhores do reino nesta semana ganham Diamantes e Ordens de Convocação pelo correio.", 14, { TextColor3 = K.C.khaki })
+		local me = K.card(c, K.C.olive3)
+		K.label(me, string.format("<b>Você</b> · %s pontos · %s", U.fmt(e.pts), (r and r.me) and ("#" .. r.me) or "fora do top 100"), 16)
+		if not r or not r.list or #r.list == 0 then
+			K.label(c, "Ninguém pontuou ainda nesta semana. Seja o primeiro!", 15)
+			return
+		end
+		rankRows(c, r.list, function(x)
+			return "★ " .. U.fmt(x.pts)
+		end, s.uid)
+		return
+	elseif st.tab == "prizes" then
+		K.h(c, "Prêmios do ranking semanal", 18)
+		local from = 1
+		for _, r in Data.EVENT_RANK_REW do
+			local card = K.card(c)
+			K.label(card, "<b>" .. (from == r.upTo and (from .. "º lugar") or (from .. "º a " .. r.upTo .. "º")) .. "</b> · " .. K.rewardText(r.rew), 15)
+			from = r.upTo + 1
+		end
+		if e.last then
+			local lev = G.eventOf(e.last.wk)
+			K.label(c, "Semana passada (" .. lev.name .. "): " .. U.fmt(e.last.pts) .. " pontos." .. (e.last.paid and " Resultado entregue." or " O prêmio chega pelo correio pouco depois da virada."), 14, { TextColor3 = K.C.khaki })
+		end
+		local nxt = G.eventOf(G.weekNum() + 1)
+		K.label(c, "Próxima semana: " .. nxt.icon .. " <b>" .. nxt.name .. "</b> — " .. nxt.desc, 14, { TextColor3 = K.C.khaki })
+		return
+	end
+	-- baús por faixa de pontos
+	local last = Data.EVENT_TIERS[#Data.EVENT_TIERS].pts
+	K.bar(head, math.clamp(e.pts / last, 0, 1), K.C.gold, 12)
+	for i, tier in Data.EVENT_TIERS do
+		local got = e.got["t" .. i] == true
+		local state = got and "done" or (e.pts >= tier.pts and "ready" or "doing")
+		progressCard(c, "Baú " .. i, "", e.pts, tier.pts, K.rewardText(tier.rew), state, function()
+			act("claimEvent", { i = i })
+		end)
+	end
+	K.h(c, "Como pontuar", 18)
+	for _, h in ev.how do
+		K.label(c, "• " .. h, 14)
 	end
 end
 

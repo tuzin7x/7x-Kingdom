@@ -147,6 +147,9 @@ local function allPanels(deep)
 	end
 	table.insert(list, { "mail", "x", Missions.mailPanel })
 	table.insert(list, { "rank", "x", Missions.rankPanel })
+	for _, tab in { "event", "rank", "prizes" } do
+		table.insert(list, { "event", "x", Missions.eventPanel, tab })
+	end
 	for _, tab in { "geral", "membros", "ajuda", "chat", "rally" } do
 		table.insert(list, { "alliance", "x", allyTab, tab })
 	end

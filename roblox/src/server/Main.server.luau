@@ -63,6 +63,7 @@ local function snapshot(sess: Session, withWorld: boolean)
 	if withWorld then
 		out.world.objs = s.world.objs
 		out.rank = Kingdom.rankFor(sess.uid)
+		out.evRank = Kingdom.evRankFor(sess.uid, G.weekNum())
 	end
 	out.serverTime = workspace:GetServerTimeNow()
 	out.studio = RunService:IsStudio()
@@ -297,8 +298,27 @@ Kingdom.onPing = function(uid: number)
 	end
 end
 -- a cada 30 s: cartão atualizado, bases rivais no mapa e caixa de entrada
+-- prêmio do ranking do evento da semana passada (10 min depois da virada, para os últimos pontos chegarem)
+local function payEvent(sess: Session)
+	local last = sess.s.event and sess.s.event.last
+	if not last or last.paid or os.time() < (last.wk + 1) * 604800 - 3 * 86400 + 600 then
+		return
+	end
+	local okp, pos = Kingdom.evPosition(sess.uid, last.wk)
+	if not okp or sess.s.event.last ~= last then
+		return
+	end
+	last.paid = true
+	local ev = G.eventOf(last.wk)
+	local rew = pos and G.eventRankRew(pos)
+	if rew then
+		G.mail(sess.s, "Ranking: " .. ev.name, "Você terminou o evento " .. ev.name .. " em " .. pos .. "º lugar no reino, com " .. last.pts .. " pontos. Parabéns, Comandante!", rew)
+	end
+	sess.dirty = true
+end
 local function sync(player: Player, sess: Session)
 	sess.lastSync = os.clock()
+	task.spawn(payEvent, sess)
 	Kingdom.setLocal(sess.uid, G.card(sess.s))
 	G.setRivals(sess.s, Kingdom.rivalsFor(sess.uid))
 	task.spawn(drainFor, player, sess)
@@ -333,7 +353,7 @@ Alliance.init({
 task.spawn(function()
 	while true do
 		task.wait(1)
-		Kingdom.step()
+		Kingdom.step(G.weekNum())
 		for player, sess in sessions do
 			if sess.ready then
 				local ok, err = pcall(G.tick, sess.s)

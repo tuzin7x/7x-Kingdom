@@ -20,6 +20,7 @@ local resLabels = {}
 local queuesFrame, questBox, questTitle, questText, questPulse
 local offersBtn, offersTime, vipBtn, loginDot, repDot, navViewText, navViewIcon
 local missionDot, mailDot
+local eventIcon, eventTime, eventDot
 local toastsFrame, alertFrame, alertText, worldHud, coordsLabel
 local avatarId = ""
 
@@ -111,8 +112,10 @@ function H.init()
 	K.tag("quest", questBox)
 
 	-- atalhos laterais
-	local side = K.new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 106), Size = UDim2.fromOffset(0, 56), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1 }, root)
-	K.list(side, 5, true)
+	-- duas fileiras de 5, alinhadas à direita (cabe em celular deitado)
+	local side = K.new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 106), Size = UDim2.fromOffset(5 * 62 + 4 * 5, 2 * 56 + 5), BackgroundTransparency = 1 }, root)
+	local sg = K.grid(side, 62, 56, 5)
+	sg.HorizontalAlignment = Enum.HorizontalAlignment.Right
 	local shopB = navButton(side, "💎", "Loja", function()
 		fire("shop", "gems")
 	end)
@@ -147,6 +150,12 @@ function H.init()
 	navButton(side, "🏆", "Ranking", function()
 		fire("rank")
 	end)
+	local eb, eic, etl, ed = navButton(side, "📈", "Evento", function()
+		fire("event")
+	end)
+	eb.BackgroundColor3 = Color3.fromHex("#2e4a6a")
+	eventIcon, eventTime, eventDot = eic, etl, ed
+	K.tag("side:event", eb)
 
 	-- menu inferior
 	local nav = K.new("Frame", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -8, 1, -8), Size = UDim2.fromOffset(0, 56), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1 }, root)
@@ -287,6 +296,9 @@ function H.tickTimers()
 	if #offers > 0 then
 		offersTime.Text = U.fmtTime(G.hqOfferLeft(s, offers[1].lvl))
 	end
+	if eventTime then
+		eventTime.Text = U.fmtTime(G.eventEnds() - now)
+	end
 	alertFrame.Visible = #s.incoming > 0
 	if #s.incoming > 0 then
 		local inc = s.incoming[1]
@@ -342,6 +354,10 @@ function H.update(s)
 	repDot.Visible = (s.unread or 0) > 0
 	missionDot.Visible = G.dailyReady(s) + G.achReady(s) > 0
 	mailDot.Visible = G.mailUnread(s) > 0
+	if s.event then
+		eventIcon.Text = G.event(s).icon
+		eventDot.Visible = G.eventReady(s) > 0
+	end
 	H.tickTimers()
 end
 

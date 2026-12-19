@@ -58,6 +58,7 @@ local function push()
 	end
 	snap = netcopy(snap, "s")
 	snap.rank = { list = { { uid = 9, name = "Rival", power = 123456, tag = "ABC" }, { uid = 0, name = s.name, power = 1000, tag = "" } }, me = 2 }
+	snap.evRank = { wk = G.weekNum(), list = { { uid = 9, name = "Rival", pts = 5000 }, { uid = 0, name = s.name, pts = s.event and s.event.pts or 0 } }, me = 2 }
 	snap.serverTime = os.time()
 	snap.studio = true
 	snap.saving = false

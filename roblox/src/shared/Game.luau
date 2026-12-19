@@ -164,6 +164,7 @@ function G.migrate(s)
 	s.daily = s.daily or { day = -1, prog = {}, done = {}, chests = {} }
 	s.ach = s.ach or {}
 	s.rallies = s.rallies or {}
+	s.event = s.event or { wk = -1, pts = 0, got = {}, pw = 0 }
 	if not s.mail then
 		s.mail = {}
 		G.mail(s, "Bem-vindo, Comandante!", "A Fenda do Tempo juntou líderes de três épocas em um só continente. Construa sua base, recrute comandantes e conquiste os Fortes. Aqui chegam recompensas e avisos do Estado-Maior.", { gems = 100, items = { sp15 = 2 } })
@@ -209,9 +210,80 @@ function G.track(s, key: string, n: number?)
 	if Data.DAILY_BY_ID[key] then
 		s.daily.prog[key] = (s.daily.prog[key] or 0) + n
 	end
+	G.evAdd(s, key, n)
 	if G.eventTrack then
 		G.eventTrack(s, key, n)
 	end
+end
+
+-- ---------- eventos semanais ----------
+function G.weekNum(t: number?): number
+	-- 01/01/1970 foi quinta; +3 dias faz a semana virar na segunda 00:00 UTC
+	return math.floor(((t or G.now()) + 3 * 86400) / 604800)
+end
+function G.eventOf(wk: number)
+	return Data.EVENTS[wk % #Data.EVENTS + 1]
+end
+function G.event(s)
+	return G.eventOf(G.weekNum())
+end
+function G.eventEnds(): number
+	return (G.weekNum() + 1) * 604800 - 3 * 86400
+end
+function G.eventReset(s)
+	local wk = G.weekNum()
+	local e = s.event
+	if not e then
+		e = { wk = -1, pts = 0, got = {}, pw = 0 }
+		s.event = e
+	end
+	if e.wk ~= wk then
+		-- baús que ficaram para trás vão pelo correio
+		if e.wk >= 0 then
+			local ev = G.eventOf(e.wk)
+			for i, tier in Data.EVENT_TIERS do
+				if e.pts >= tier.pts and not e.got["t" .. i] then
+					G.mail(s, "Baú do evento " .. ev.name, "Você alcançou " .. tier.pts .. " pontos e não abriu este baú. Aqui está!", tier.rew)
+				end
+			end
+		end
+		s.event = { wk = wk, pts = 0, got = {}, pw = G.power(s), last = e.wk >= 0 and { wk = e.wk, pts = e.pts } or nil }
+	end
+end
+function G.evAdd(s, key: string, n: number?)
+	G.eventReset(s)
+	local per = G.event(s).pts[key]
+	if per and (n or 1) > 0 then
+		s.event.pts += math.floor(per * (n or 1) + 0.5)
+	end
+end
+-- poder ganho desde a última olhada (perdas não tiram pontos)
+local function eventPower(s)
+	G.eventReset(s)
+	local p = G.power(s)
+	local e = s.event
+	if p > (e.pw or 0) then
+		G.evAdd(s, "power", p - (e.pw or 0))
+	end
+	e.pw = p
+end
+G.eventPower = eventPower
+function G.eventReady(s): number
+	local n = 0
+	for i, tier in Data.EVENT_TIERS do
+		if s.event and s.event.pts >= tier.pts and not s.event.got["t" .. i] then
+			n += 1
+		end
+	end
+	return n
+end
+function G.eventRankRew(pos: number)
+	for _, r in Data.EVENT_RANK_REW do
+		if pos <= r.upTo then
+			return r.rew
+		end
+	end
+	return nil
 end
 function G.dailyPts(s): number
 	local p = 0
@@ -646,6 +718,7 @@ function G.startTrain(s, key: string, n: number): string?
 	G.pay(s, cost)
 	local now = G.now()
 	s.training[ty] = { key = key, n = n, start = now, ["end"] = now + G.trainTime(s, key, n), helps = 0, ask = false, label = n .. " " .. Data.troopName(key) }
+	G.evAdd(s, "trainPow", n * Data.troopTier(key))
 	return nil
 end
 function G.healCost(w)
@@ -1326,6 +1399,7 @@ local function arrive(s, m)
 			table.insert(lines, "XP do comandante: +" .. xp .. (up > 0 and (" (subiu " .. up .. " nível!)") or ""))
 			s.stats.kills += 1
 			G.track(s, "kill")
+			G.evAdd(s, "killLvl", lvl)
 			if kind.kind == "colossus" then
 				s.stats.bossKills += 1
 			end
@@ -1466,6 +1540,7 @@ local function home(s, m)
 			s.res[r] += v
 			if m.type == "gather" then
 				s.stats.gathered += v
+				G.evAdd(s, "gatherAmt", v)
 			end
 			table.insert(got, U.fmt(v) .. " " .. Data.RES_NAME[r])
 		end
@@ -1582,6 +1657,7 @@ function G.card(s)
 		x = s.world.home.x, y = s.world.home.y, troops = U.copy(s.troops),
 		hero = best and { id = best.id, lvl = best.lvl, stars = best.stars, talents = U.copy(best.talents), gear = U.copy(best.gear) } or false,
 		mods = mods, stash = G.lootable(s), shield = G.pvpShield(s), seen = G.now(),
+		ev = s.event and { wk = s.event.wk, pts = s.event.pts } or false,
 	}
 end
 -- coloca no seu mapa as bases de outros jogadores (lista de cartões)
@@ -2085,6 +2161,7 @@ function G.tick(s)
 	dailyLogin(s, t)
 	dailyReset(s)
 	G.rallyExpire(s)
+	eventPower(s)
 	-- produção (guarda até 30 min no edifício)
 	for _, sl in Data.SLOTS do
 		local b = s.b[sl.id]
@@ -2307,7 +2384,9 @@ A.speedItem = function(s, a)
 		return "Item insuficiente"
 	end
 	s.items[a.item] -= n
+	local cut = math.min(it.sec * n, math.max(0, q["end"] - G.now()))
 	q["end"] -= it.sec * n
+	G.evAdd(s, "speedMin", cut / 60)
 	return nil
 end
 A.speedGems = function(s, a)
@@ -2321,6 +2400,7 @@ A.speedGems = function(s, a)
 		return "Diamantes insuficientes"
 	end
 	s.gems -= c
+	G.evAdd(s, "speedMin", math.max(0, left) / 60)
 	q["end"] = G.now()
 	return nil
 end
@@ -2589,6 +2669,24 @@ A.claimDailyChest = function(s, a)
 	emit(s, "Baú de atividade aberto!", "good")
 	return nil, { rew = c.rew }
 end
+A.claimEvent = function(s, a)
+	G.eventReset(s)
+	if not isInt(a.i, 1, #Data.EVENT_TIERS) then
+		return "Inválido"
+	end
+	local tier = Data.EVENT_TIERS[a.i]
+	local key = "t" .. a.i
+	if s.event.got[key] then
+		return "Já aberto"
+	end
+	if s.event.pts < tier.pts then
+		return "Pontos do evento insuficientes"
+	end
+	s.event.got[key] = true
+	G.give(s, tier.rew)
+	emit(s, "Baú do evento aberto!", "good")
+	return nil, { rew = tier.rew }
+end
 A.claimAch = function(s, a)
 	local ac = isStr(a.id) and Data.ACH_BY_ID[a.id]
 	if not ac then
@@ -2682,7 +2780,7 @@ A.readReports = function(s)
 end
 
 -- Executa uma ação. Retorna (erro, resultado).
-local TRACK = { collect = "collect", collectAll = "collect", build = "build", train = "train", research = "research", recruit = "recruit", speedItem = "speed", speedGems = "speed", askHelp = "help", campaign = "camp", heal = nil }
+local TRACK = { collect = "collect", collectAll = "collect", build = "build", train = "train", research = "research", recruit = "recruit", speedItem = "speed", speedGems = "speed", askHelp = "help", campaign = "camp", heal = "heal" }
 function G.act(s, name: string, args)
 	local f = type(name) == "string" and A[name]
 	if not f then

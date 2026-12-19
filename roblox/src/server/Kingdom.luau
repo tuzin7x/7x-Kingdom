@@ -30,6 +30,8 @@ Kingdom.available = ok and cardsDS ~= nil
 local localCards: { [number]: any } = {} -- jogadores deste servidor (sempre frescos)
 local cardCache: { [number]: { card: any, at: number } } = {}
 local rank = { list = {}, at = -999 }
+local evRank = { wk = -1, list = {}, at = -999 }
+local evPos: { [number]: { [number]: number } } = {} -- semana -> uid -> posição final (para o prêmio)
 local active = { uids = {} :: { number }, at = -999 }
 local names: { [number]: string } = {}
 
@@ -59,6 +61,9 @@ function Kingdom.publish(uid: number, card)
 		cardsDS:SetAsync(tostring(uid), card)
 		powerODS:SetAsync(tostring(uid), math.floor(card.power))
 		activeODS:SetAsync(tostring(uid), math.floor(os.time() / 60))
+		if type(card.ev) == "table" and card.ev.pts > 0 then
+			DataStoreService:GetOrderedDataStore("7x_ev_" .. card.ev.wk):SetAsync(tostring(uid), math.floor(card.ev.pts))
+		end
 	end)
 	if not okc then
 		warnOnce(tostring(err))
@@ -149,6 +154,94 @@ function Kingdom.rankFor(uid: number)
 		end
 	end
 	return { list = list, me = me }
+end
+
+-- ---------- ranking do evento semanal ----------
+local function fillNames(list)
+	local missing = {}
+	for _, e in list do
+		if not names[e.uid] then
+			table.insert(missing, e.uid)
+		end
+	end
+	if #missing > 0 then
+		local okn, infos = pcall(function()
+			return UserService:GetUserInfosByUserIdsAsync(missing)
+		end)
+		if okn then
+			for _, info in infos do
+				names[info.Id] = info.DisplayName
+			end
+		end
+	end
+	for _, e in list do
+		e.name = names[e.uid] or ("Comandante " .. e.uid)
+	end
+end
+local function topOfWeek(wk: number)
+	local list = {}
+	local page = DataStoreService:GetOrderedDataStore("7x_ev_" .. wk):GetSortedAsync(false, 100):GetCurrentPage()
+	for _, e in page do
+		local uid = tonumber(e.key)
+		if uid then
+			table.insert(list, { uid = uid, pts = e.value })
+		end
+	end
+	return list
+end
+local function refreshEvRank(wk: number)
+	if not Kingdom.available or (evRank.wk == wk and os.clock() - evRank.at < RANK_EVERY) then
+		return
+	end
+	evRank.at = os.clock()
+	local oke, err = pcall(function()
+		local list = topOfWeek(wk)
+		fillNames(list)
+		evRank.wk, evRank.list = wk, list
+	end)
+	if not oke then
+		warnOnce(tostring(err))
+	end
+end
+function Kingdom.evRankFor(uid: number, wk: number)
+	local list = evRank.wk == wk and evRank.list or {}
+	if #list == 0 then
+		list = {}
+		for u, c in localCards do
+			if type(c.ev) == "table" and c.ev.wk == wk and c.ev.pts > 0 then
+				table.insert(list, { uid = u, name = c.name, pts = c.ev.pts })
+			end
+		end
+		table.sort(list, function(a, b)
+			return a.pts > b.pts
+		end)
+	end
+	local me = false
+	for i, e in list do
+		if e.uid == uid then
+			me = i
+		end
+	end
+	return { wk = wk, list = list, me = me }
+end
+-- posição final de um jogador numa semana que já acabou: (true, pos|nil) ou (false) se o DataStore falhou
+function Kingdom.evPosition(uid: number, wk: number): (boolean, number?)
+	if not Kingdom.available then
+		return true, nil
+	end
+	if not evPos[wk] then
+		local oke, list = pcall(topOfWeek, wk)
+		if not oke then
+			warnOnce(tostring(list))
+			return false
+		end
+		local m = {}
+		for i, e in list do
+			m[e.uid] = i
+		end
+		evPos[wk] = m
+	end
+	return true, evPos[wk][uid]
 end
 
 -- ---------- bases rivais ----------
@@ -265,8 +358,11 @@ Kingdom.subscribe("inbox", function(data)
 end)
 
 -- manutenção periódica (chamada pelo laço do servidor)
-function Kingdom.step()
+function Kingdom.step(wk: number?)
 	task.spawn(refreshRank)
+	if wk then
+		task.spawn(refreshEvRank, wk)
+	end
 	task.spawn(refreshActive)
 end
 

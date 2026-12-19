@@ -29,7 +29,9 @@ function U.fmtTime(sec: number): string
 	local h = math.floor(sec / 3600)
 	local m = math.floor(sec % 3600 / 60)
 	local x = sec % 60
-	if h > 0 then
+	if h >= 48 then
+		return string.format("%dd %02dh", math.floor(h / 24), h % 24)
+	elseif h > 0 then
 		return string.format("%dh %02dm", h, m)
 	elseif m > 0 then
 		return string.format("%dm %02ds", m, x)

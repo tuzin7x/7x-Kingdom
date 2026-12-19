@@ -6,6 +6,7 @@ local Net = {}
 Net.s = nil :: any -- último estado recebido
 Net.world = nil :: any -- objetos do mapa (chegam com menos frequência)
 Net.rank = nil :: any
+Net.evRank = nil :: any
 Net.listeners = {} :: { (any, any?) -> () }
 Net.onToast = nil :: ((string, string?) -> ())?
 
@@ -38,6 +39,11 @@ StateRE.OnClientEvent:Connect(function(snap, events)
 		Net.rank = snap.rank
 	else
 		snap.rank = Net.rank
+	end
+	if snap.evRank then
+		Net.evRank = snap.evRank
+	else
+		snap.evRank = Net.evRank
 	end
 	Net.s = snap
 	for _, fn in Net.listeners do

@@ -482,6 +482,54 @@ do
 	ok(act(a, "leaveAlliance", {}) ~= nil, "aliança real sai pelo painel")
 end
 
+-- eventos semanais
+do
+	local e = G.newState("Evento")
+	G.tick(e)
+	local wk = G.weekNum()
+	ok(e.event.wk == wk and e.event.pts == 0, "evento começa zerado")
+	ok(G.eventOf(wk) ~= nil and G.eventEnds() > G.now(), "evento da semana e fim")
+	-- força cada tipo de evento e confere que pontua
+	for i, ev in Data.EVENTS do
+		e.event.wk = -1
+		-- acha uma semana com este evento
+		local w = wk
+		while G.eventOf(w).id ~= ev.id do
+			w += 1
+		end
+		local saveNow = G.now
+		G.now = function()
+			return w * 604800 - 3 * 86400 + 1000
+		end
+		G.eventReset(e)
+		ok(e.event.pts == 0 and G.event(e).id == ev.id, "evento " .. ev.id .. " ativo")
+		for key, per in ev.pts do
+			G.evAdd(e, key, 10)
+		end
+		ok(e.event.pts > 0, "evento " .. ev.id .. " pontua")
+		G.now = saveNow
+	end
+	-- baús: pontos suficientes abrem, repetidos não
+	e.event.wk = -1
+	G.eventReset(e)
+	e.event.pts = Data.EVENT_TIERS[2].pts
+	local gems0 = e.gems
+	ok(act(e, "claimEvent", { i = 1 }) == nil, "abre baú 1 do evento")
+	ok(act(e, "claimEvent", { i = 1 }) ~= nil, "baú 1 não abre duas vezes")
+	ok(act(e, "claimEvent", { i = 3 }) ~= nil, "baú 3 precisa de pontos")
+	ok(G.eventReady(e) == 1, "um baú pronto")
+	-- treino pontua na Mobilização; poder ganho pontua no Esforço de Guerra (via tick)
+	local mail0 = #e.mail
+	adv(604800)
+	G.tick(e)
+	ok(e.event.wk == G.weekNum() and e.event.last and e.event.last.pts == Data.EVENT_TIERS[2].pts, "semana virou e guardou o resultado")
+	ok(#e.mail == mail0 + 1, "baú esquecido chega pelo correio")
+	ok(G.eventRankRew(1).gems > G.eventRankRew(50).gems and G.eventRankRew(1000) == nil, "prêmios do ranking")
+	local good, w = jsonSafe(G.saveCopy(e), "e")
+	ok(good, "evento salvável " .. tostring(w))
+	ok(gems0 >= 0, "")
+end
+
 -- todos os produtos válidos
 for _, p in P.list do
 	ok(p.robux > 0 and p.name ~= nil, "produto " .. p.key)

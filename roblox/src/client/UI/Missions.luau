@@ -173,4 +173,70 @@ function M.rankPanel(c, s, st)
 	end
 end
 
+-- ---------- evento semanal ----------
+local function rankRows(c, list, valueOf: (any) -> string, meUid: number?)
+	for i, e in list do
+		local card = K.frame(c, { Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = (e.uid == meUid and K.C.olive3) or (i <= 3 and Color3.fromHex("#4a4122")) or K.C.olive2 })
+		K.corner(card, 8)
+		K.pad(card, 10, 0)
+		local medal = i == 1 and "🥇" or i == 2 and "🥈" or i == 3 and "🥉" or ("#" .. i)
+		K.label(card, medal .. "  <b>" .. e.name .. "</b>" .. (e.tag and e.tag ~= "" and (" [" .. e.tag .. "]") or ""), 15, { Size = UDim2.new(0.65, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.None, TextYAlignment = Enum.TextYAlignment.Center })
+		K.label(card, valueOf(e), 15, { Position = UDim2.fromScale(0.65, 0), Size = UDim2.new(0.35, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.None, TextXAlignment = Enum.TextXAlignment.Right, TextYAlignment = Enum.TextYAlignment.Center })
+	end
+end
+
+function M.eventPanel(c, s, st, tab: string?)
+	st.tab = st.tab or tab or "event"
+	local ev = G.event(s)
+	local e = s.event
+	tabs(c, st, { { "event", ev.icon .. " Evento", G.eventReady(s) }, { "rank", "🏆 Ranking do evento" }, { "prizes", "🎁 Prêmios" } })
+	local head = K.card(c, Color3.fromHex("#22344a"))
+	K.label(head, "<b>" .. ev.icon .. " " .. ev.name .. "</b>", 22, { Font = K.HEAD, TextColor3 = K.C.gold })
+	K.label(head, ev.desc, 14)
+	K.label(head, "Termina em <b>" .. U.fmtTime(G.eventEnds() - G.now()) .. "</b> · seus pontos: <b>" .. U.fmt(e.pts) .. "</b>", 15)
+	if st.tab == "rank" then
+		local r = s.evRank
+		K.label(c, "Os 100 melhores do reino nesta semana ganham Diamantes e Ordens de Convocação pelo correio.", 14, { TextColor3 = K.C.khaki })
+		local me = K.card(c, K.C.olive3)
+		K.label(me, string.format("<b>Você</b> · %s pontos · %s", U.fmt(e.pts), (r and r.me) and ("#" .. r.me) or "fora do top 100"), 16)
+		if not r or not r.list or #r.list == 0 then
+			K.label(c, "Ninguém pontuou ainda nesta semana. Seja o primeiro!", 15)
+			return
+		end
+		rankRows(c, r.list, function(x)
+			return "★ " .. U.fmt(x.pts)
+		end, s.uid)
+		return
+	elseif st.tab == "prizes" then
+		K.h(c, "Prêmios do ranking semanal", 18)
+		local from = 1
+		for _, r in Data.EVENT_RANK_REW do
+			local card = K.card(c)
+			K.label(card, "<b>" .. (from == r.upTo and (from .. "º lugar") or (from .. "º a " .. r.upTo .. "º")) .. "</b> · " .. K.rewardText(r.rew), 15)
+			from = r.upTo + 1
+		end
+		if e.last then
+			local lev = G.eventOf(e.last.wk)
+			K.label(c, "Semana passada (" .. lev.name .. "): " .. U.fmt(e.last.pts) .. " pontos." .. (e.last.paid and " Resultado entregue." or " O prêmio chega pelo correio pouco depois da virada."), 14, { TextColor3 = K.C.khaki })
+		end
+		local nxt = G.eventOf(G.weekNum() + 1)
+		K.label(c, "Próxima semana: " .. nxt.icon .. " <b>" .. nxt.name .. "</b> — " .. nxt.desc, 14, { TextColor3 = K.C.khaki })
+		return
+	end
+	-- baús por faixa de pontos
+	local last = Data.EVENT_TIERS[#Data.EVENT_TIERS].pts
+	K.bar(head, math.clamp(e.pts / last, 0, 1), K.C.gold, 12)
+	for i, tier in Data.EVENT_TIERS do
+		local got = e.got["t" .. i] == true
+		local state = got and "done" or (e.pts >= tier.pts and "ready" or "doing")
+		progressCard(c, "Baú " .. i, "", e.pts, tier.pts, K.rewardText(tier.rew), state, function()
+			act("claimEvent", { i = i })
+		end)
+	end
+	K.h(c, "Como pontuar", 18)
+	for _, h in ev.how do
+		K.label(c, "• " .. h, 14)
+	end
+end
+
 return M

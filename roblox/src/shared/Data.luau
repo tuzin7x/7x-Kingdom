@@ -522,6 +522,41 @@ D.DAILY = {
 	{ id = "speed", text = "Use 3 acelerações", n = 3, pts = 10 },
 	{ id = "help", text = "Peça ou dê ajuda na aliança", n = 1, pts = 5 },
 }
+-- ---------- Eventos semanais (um por semana, em rodízio; a semana vira na segunda 00:00 UTC) ----------
+-- pts: quanto vale cada ação. power = poder ganho; trainPow = tropas × nível; killLvl = nível do inimigo;
+-- gatherAmt = recursos trazidos do mapa; speedMin = minutos acelerados; o resto conta por vez.
+D.EVENTS = {
+	{ id = "power", name = "Esforço de Guerra", icon = "📈", desc = "Aumente o poder da sua nação. Construções, pesquisas, tropas e comandantes contam.",
+		pts = { power = 1 }, how = { "1 ponto por ponto de poder ganho" } },
+	{ id = "mobil", name = "Mobilização Geral", icon = "🎖️", desc = "Treine tropas. Tropas de nível mais alto valem mais pontos.",
+		pts = { trainPow = 3, heal = 40 }, how = { "3 pontos por soldado × nível da tropa", "40 pontos por tratamento no hospital" } },
+	{ id = "hunt", name = "Caçada no Front", icon = "🎯", desc = "Derrote unidades inimigas no mapa, vença batalhas da Campanha e ataques em grupo.",
+		pts = { killLvl = 120, camp = 250, rally = 800, pvp = 600 }, how = { "120 pontos × nível de cada inimigo derrotado", "250 por batalha da Campanha", "800 por ataque em grupo", "600 por ataque a outro jogador" } },
+	{ id = "logi", name = "Corrida Logística", icon = "🚚", desc = "Abasteça a nação: colete nos edifícios e traga recursos do mapa.",
+		pts = { gatherAmt = 0.1, collect = 40 }, how = { "1 ponto a cada 10 recursos trazidos do mapa", "40 pontos por coleta nos edifícios" } },
+	{ id = "cmd", name = "Semana dos Comandantes", icon = "⭐", desc = "Recrute e prepare seus comandantes: recrutamento, acelerações e Campanha.",
+		pts = { recruit = 500, speedMin = 5, camp = 300, help = 30 }, how = { "500 por recrutamento", "5 por minuto acelerado", "300 por batalha da Campanha", "30 por ajuda na aliança" } },
+}
+D.EVENT_BY_ID = {}
+for _, e in D.EVENTS do
+	D.EVENT_BY_ID[e.id] = e
+end
+D.EVENT_TIERS = {
+	{ pts = 2000, rew = { food = 20000, steel = 20000, items = { sp15 = 3 } } },
+	{ pts = 6000, rew = { oil = 10000, gold = 5000, items = { sp60 = 1, xp1 = 5 } } },
+	{ pts = 15000, rew = { gems = 150, items = { sp60 = 2, token = 1 } } },
+	{ pts = 35000, rew = { gems = 300, items = { sp480 = 1, xp5 = 2, token = 1 } } },
+	{ pts = 80000, rew = { gems = 600, items = { sp480 = 2, token = 3, shield8 = 1 } } },
+}
+-- prêmio do ranking semanal (enviado pelo correio na virada da semana)
+D.EVENT_RANK_REW = {
+	{ upTo = 1, rew = { gems = 2000, items = { token = 10, sp480 = 5 } } },
+	{ upTo = 3, rew = { gems = 1200, items = { token = 6, sp480 = 3 } } },
+	{ upTo = 10, rew = { gems = 700, items = { token = 4, sp480 = 2 } } },
+	{ upTo = 50, rew = { gems = 300, items = { token = 2, sp60 = 3 } } },
+	{ upTo = 100, rew = { gems = 150, items = { token = 1, sp60 = 2 } } },
+}
+
 D.DAILY_BY_ID = {}
 for _, d in D.DAILY do
 	D.DAILY_BY_ID[d.id] = d

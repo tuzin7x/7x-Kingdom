@@ -116,6 +116,9 @@ end
 Hud.handlers.mail = function()
 	Panels.open("mail", "Correio", Missions.mailPanel)
 end
+Hud.handlers.event = function()
+	Panels.open("event", "Evento da semana", Missions.eventPanel)
+end
 Hud.handlers.rank = function()
 	Panels.open("rank", "Ranking", Missions.rankPanel)
 end
