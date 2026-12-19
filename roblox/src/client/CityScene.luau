@@ -209,6 +209,40 @@ local function props(m)
 	end
 	local tip = B.ball(m, 1, 36, 30.6, 104, "#ff3b2f", M.Neon)
 	tip.CastShadow = false
+	-- a luz pisca a palavra do Telégrafo do dia em Morse (ponto = 1 tempo, traço = 3)
+	local G = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Game"))
+	local seqDay, seq, total = -1, {}, 1
+	local function build()
+		seqDay = G.dayNum()
+		seq, total = {}, 0
+		local word = G.morseWord(seqDay).w
+		for i = 1, #word do
+			local code = G.Data.MORSE[string.sub(word, i, i)] or ""
+			for j = 1, #code do
+				local len = string.sub(code, j, j) == "-" and 3 or 1
+				table.insert(seq, { a = total, b = total + len })
+				total += len + 1
+			end
+			total += 2 -- 3 tempos entre letras
+		end
+		total += 4 -- 7 tempos antes de repetir
+	end
+	local tipCf = tip.CFrame
+	Anim.add(tip, function(t: number)
+		if G.dayNum() ~= seqDay then
+			build()
+		end
+		local u = (t / 0.28) % total
+		local on = false
+		for _, e in seq do
+			if u >= e.a and u < e.b then
+				on = true
+				break
+			end
+		end
+		tip.Transparency = on and 0 or 0.75
+		return tipCf
+	end)
 	-- antiaéreas junto da muralha
 	for _, p in { { 20, 160 }, { 160, 104 }, { 128, 10 } } do
 		B.cyl(m, 6, 1.4, p[1], 0, p[2], "#b9a77a", M.Fabric)

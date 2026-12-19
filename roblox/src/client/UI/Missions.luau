@@ -466,7 +466,7 @@ local function morseTab(c, s)
 	if cur >= #word then
 		K.disable(nb, "Última letra")
 	end
-	K.label(box, "• = ponto (sinal curto), – = traço (sinal longo). Termine uma letra e toque ▶ para a próxima.", 12, { TextColor3 = K.C.dim })
+	K.label(box, "• = ponto (sinal curto), – = traço (sinal longo). Termine uma letra e toque ▶ para a próxima. Repare: a luz vermelha do mastro de rádio da base pisca a palavra de hoje.", 12, { TextColor3 = K.C.dim })
 	local send = K.button(box, "📨  Transmitir", "green", function()
 		act("morseSend", { code = table.concat(tele.letters, "/") })
 	end)
