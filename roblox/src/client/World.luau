@@ -232,7 +232,7 @@ local function buildTerrain(seed: number, objs: { any }?, home: any?)
 	for _, v in G.villages(seed) do
 		local p = World.tilePos(v.x, v.y)
 		-- modelo do Blender do vilarejo (quando já foi enviado); senão as casinhas por código
-		local vm = Models3D.place("mapa_village", CFrame.new(p.X, 0, p.Z) * CFrame.Angles(0, (v.id % 4) * math.pi / 2, 0), 24)
+		local vm = Models3D.place("mapa_village", CFrame.new(p.X, 0, p.Z), 24) -- sem girar: o canto do mastro (x+9) fica livre
 		if vm then
 			vm.Parent = m
 			continue
@@ -442,7 +442,11 @@ KIND.mon = function(m, p, o)
 	end
 	-- modelo do Blender do acampamento inimigo, com a bandeirola vermelha por cima
 	if blender(m, "mapa_mon_" .. kind, p, kind == "colossus" and 18 or 15) then
-		Art.pennant(m, p.X - 6, p.Z - 5.4, 8, "#b3261e")
+		-- o modelo já tem o mastro vazio nestes pontos: só falta o pano vermelho
+		local pole = ({ militia = { -4.8, -4.6, 7 }, convoy = { 4.6, -4.4, 7 }, bunker = { -3.5, -3.4, 7 }, colossus = { -5.6, -4.8, 8 } })[kind]
+		if pole then
+			Art.pennant(m, p.X + pole[1], p.Z + pole[2], pole[3], "#b3261e")
+		end
 		return
 	end
 	-- chão queimado com aro vermelho: inimigo reconhecível de longe
@@ -480,8 +484,7 @@ end
 KIND.boss = function(m, p, _o)
 	-- trem blindado do Blender (comprido no eixo X), do tamanho do chefão
 	if blender(m, "mapa_boss", p, 72) then
-		local fp = p + Vector3.new(10, 0, -2.4)
-		B.flag(m, fp.X, 13, fp.Z, 5, "#8a2a24")
+		B.flag(m, p.X + 9, blenderTop * 0.6, p.Z, blenderTop * 0.4 + 4, "#8a2a24")
 		return
 	end
 	local base = CFrame.new(p)
