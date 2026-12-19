@@ -1654,12 +1654,12 @@ function Siege.play(ctx: any, defWin: boolean, tier: number): number
 		scorches = {}, marks = {}, raise = {}, planes = {}, shake = 0, lastSnd = -9, defDead = 0, defMax = 0, nat = nat,
 	}
 	S = sess
-	-- o caminhão de suprimentos do cenário some durante o cerco (passaria no meio da batalha)
+	-- veículos da cidade (caminhão de suprimentos, ambulância, jipe) somem durante o cerco: passariam no meio da batalha
 	local hidden = {}
-	local scen = ctx.parent and ctx.parent:FindFirstChild("Cenario")
-	if scen then
-		for _, m in scen:GetChildren() do
-			if m.Name == "Caminhao" then
+	local VEIC = { Caminhao = true, Ambulancia = true, Jipe = true }
+	if ctx.parent then
+		for _, m in ctx.parent:GetDescendants() do
+			if m:IsA("Model") and VEIC[m.Name] and not m:IsDescendantOf(folder) then
 				for _, p in m:GetDescendants() do
 					if p:IsA("BasePart") then
 						hidden[p] = p.Transparency

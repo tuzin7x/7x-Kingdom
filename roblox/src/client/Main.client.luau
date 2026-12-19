@@ -915,15 +915,8 @@ Net.on(function(s, events)
 				end
 				Panels.close()
 				Cam.focus(Vector3.new(206, 0, Scene.AVE_Z))
+				-- a própria animação do cerco (Siege) cuida da câmera de cinema
 				local d = City.siege(e.fx.def, e.fx.tier or 1)
-				if d > 0 then
-					-- giro lento em volta do portão
-					local gate = Vector3.new(200, 4, Scene.AVE_Z)
-					Cam.cinema(function(t: number)
-						local a = math.rad(35) + t * 0.05
-						return CFrame.lookAt(gate + Vector3.new(math.sin(a) * 70, 34, math.cos(a) * 70), gate)
-					end, d)
-				end
 				local big, msg = e.big, e.msg
 				hadBig = true
 				task.delay(d, function()
