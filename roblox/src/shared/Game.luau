@@ -218,6 +218,7 @@ function G.migrate(s)
 	s.hist = s.hist or { day = -1, n = 0 }
 	s.convoy = s.convoy or { ships = { {}, {}, {} }, n = 0 }
 	s.vil = s.vil or { freed = {}, trip = false, day = 0, n = 0 }
+	s.range = s.range or { day = 0, shots = {} }
 	s.airdrop = s.airdrop or { last = G.now(), seq = 0, n = 0, list = {} }
 	s.wheel = s.wheel or { day = -1, free = false, paid = 0 }
 	s.pass = s.pass or { season = -1, xp = 0, prem = false, free = {}, paid = {} }
@@ -4539,6 +4540,89 @@ A.villageTribute = function(s, _a)
 	G.give(s, rew)
 	emit(s, "🏳️ Tributo de " .. n .. " vilarejo(s) recebido", "good")
 	return nil, { rew = rew }
+end
+
+-- ---------- Campo de Tiro de Artilharia ----------
+local function rangeDay(s)
+	if s.range.day ~= G.dayNum() then
+		s.range.day = G.dayNum()
+		s.range.shots = {}
+	end
+end
+-- alvo e vento do tiro i de hoje (iguais no cliente e no servidor)
+function G.rangeTarget(s, i: number, day: number?)
+	local d = day or G.dayNum()
+	local r = U.rng(d * 7919 + i * 104729 + ((s.uid or 0) % 100003) * 13 + 5)
+	local lo, hi = Data.RANGE_DIST[1], Data.RANGE_DIST[2]
+	local dist = math.floor(lo + r() * (hi - lo) + 0.5)
+	local wind = math.floor((r() * 2 - 1) * Data.RANGE_WIND * 10 + 0.5) / 10
+	return dist, wind
+end
+-- ponto de queda: sem arrasto, o vento empurra no sentido do tiro
+function G.rangeImpact(angle: number, power: number, wind: number): (number, number)
+	local a = math.rad(angle)
+	local T = 2 * power * math.sin(a) / Data.RANGE_G
+	local x = power * math.cos(a) * T + 0.5 * wind * T * T
+	return math.floor(x * 10 + 0.5) / 10, T
+end
+function G.rangeScore(miss: number)
+	for _, sc in Data.RANGE_SCORE do
+		if miss <= sc.m then
+			return sc.pts, sc.label
+		end
+	end
+	return 0, "Errou"
+end
+function G.rangeLeft(s): number
+	if s.range.day ~= G.dayNum() then
+		return Data.RANGE_SHOTS
+	end
+	return Data.RANGE_SHOTS - #s.range.shots
+end
+function G.rangeReady(s): number
+	return G.castle(s) >= Data.RANGE_HQ and G.rangeLeft(s) or 0
+end
+A.rangeFire = function(s, a)
+	if G.castle(s) < Data.RANGE_HQ then
+		return "O Campo de Tiro abre no QG nível " .. Data.RANGE_HQ
+	end
+	if not isInt(a.angle, Data.RANGE_ANGLE[1], Data.RANGE_ANGLE[2]) then
+		return "Ângulo entre " .. Data.RANGE_ANGLE[1] .. "° e " .. Data.RANGE_ANGLE[2] .. "°"
+	end
+	if not isInt(a.power, Data.RANGE_POWER[1], Data.RANGE_POWER[2]) then
+		return "Carga entre " .. Data.RANGE_POWER[1] .. " e " .. Data.RANGE_POWER[2]
+	end
+	rangeDay(s)
+	local i = #s.range.shots + 1
+	if i > Data.RANGE_SHOTS then
+		return "Munição de hoje acabou. Volte amanhã!"
+	end
+	local dist, wind = G.rangeTarget(s, i)
+	local x, T = G.rangeImpact(a.angle, a.power, wind)
+	local miss = math.floor(math.abs(x - dist) * 10 + 0.5) / 10
+	local pts, label = G.rangeScore(miss)
+	table.insert(s.range.shots, { angle = a.angle, power = a.power, x = x, dist = dist, miss = miss, pts = pts })
+	local rew: any = {}
+	if pts > 0 then
+		rew.gold = pts * Data.RANGE_GOLD * G.castle(s)
+	end
+	if pts == 3 then
+		s.stats.bullseyes = (s.stats.bullseyes or 0) + 1
+	end
+	if i == Data.RANGE_SHOTS then
+		local total = 0
+		for _, sh in s.range.shots do
+			total += sh.pts
+		end
+		if total == 3 * Data.RANGE_SHOTS then
+			rew.gems = Data.RANGE_PERFECT_GEMS
+		end
+	end
+	G.give(s, rew)
+	local side = x < dist and "curto" or "longo"
+	local msg = miss < 0.05 and "🎯 Em cheio!" or (string.format("%s %s m", side == "curto" and "Curto" or "Longo", (string.gsub(string.format("%.1f", miss), "%.", ","))))
+	emit(s, "💥 " .. msg .. " · " .. label .. (pts > 0 and (" +" .. pts .. " pts") or ""), pts > 0 and "good" or "info", nil, { t = "range", angle = a.angle, power = a.power, wind = wind, x = x, dist = dist, T = T, pts = pts, label = label, msg = msg })
+	return nil, { x = x, miss = miss, pts = pts, side = side, rew = rew }
 end
 
 -- ---------- Trégua de Natal ----------

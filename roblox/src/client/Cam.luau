@@ -61,10 +61,11 @@ local function ground(x: number, y: number): Vector3?
 end
 
 -- tomada de cinema: por alguns segundos a câmera segue uma função (decolagem, cerco)
-type Shot = { t: number, dur: number, fn: (number) -> CFrame, blend: number }
+type Shot = { t: number, dur: number, fn: (number) -> CFrame, blend: number, cut: boolean? }
 local shot: Shot? = nil
-function Cam.cinema(fn: (number) -> CFrame, dur: number)
-	shot = { t = 0, dur = dur, fn = fn, blend = 0 }
+-- cut = corte seco (para cenas longe da base, sem atravessar o mapa voando)
+function Cam.cinema(fn: (number) -> CFrame, dur: number, cut: boolean?)
+	shot = { t = 0, dur = dur, fn = fn, blend = 0, cut = cut }
 end
 function Cam.stopCinema()
 	shot = nil
@@ -229,7 +230,7 @@ RunService.RenderStepped:Connect(function(dt)
 		sh.t += math.min(dt, 0.1)
 		-- entra e sai suavemente da vista normal
 		local k = math.min(1, sh.t / 1.2, math.max(0, sh.dur - sh.t) / 1.2)
-		local e = k * k * (3 - 2 * k)
+		local e = if sh.cut then 1 else k * k * (3 - 2 * k)
 		local ok, cf = pcall(sh.fn, sh.t)
 		if ok and typeof(cf) == "CFrame" then
 			camera.CFrame = camera.CFrame:Lerp(cf, e)

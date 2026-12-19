@@ -314,6 +314,80 @@ local function cipherTab(c, s, st)
 	K.label(c, Data.CIPHER_TEXT, 13, { TextColor3 = K.C.dim })
 end
 
+-- Campo de Tiro de Artilharia: ângulo e carga contra o vento (a mira fica guardada entre aberturas)
+local aim = { ang = 45, pow = 35 }
+local function dec(v: number): string
+	return (string.gsub(string.format("%.1f", v), "%.", ","))
+end
+local function rangeTab(c, s)
+	local head = K.card(c, Color3.fromHex("#2a2620"))
+	K.stroke(head, Color3.fromHex("#e0a04a"), 1.5, 0.3)
+	K.label(head, "<b>🎯 Campo de Tiro de Artilharia</b>  ·  " .. Data.RANGE_SHOTS .. " tiros por dia", 16, { TextColor3 = Color3.fromHex("#ffd9a0") })
+	K.label(head, string.format("Cada ponto vale %s 🪙  ·  %d tiros na mosca no mesmo dia: +%d 💎  ·  %d na mosca no total", U.fmt(Data.RANGE_GOLD * G.castle(s)), Data.RANGE_SHOTS, Data.RANGE_PERFECT_GEMS, s.stats.bullseyes or 0), 13, { TextColor3 = K.C.gold })
+	if G.castle(s) < Data.RANGE_HQ then
+		K.label(c, "🔒 O Campo de Tiro abre no QG " .. Data.RANGE_HQ .. ".", 17, { Font = K.BOLD, TextColor3 = K.C.gold })
+		return
+	end
+	local left = G.rangeLeft(s)
+	local today = (s.range and s.range.day == G.dayNum()) and s.range.shots or {}
+	if left > 0 then
+		local i = #today + 1
+		local dist, wind = G.rangeTarget(s, i)
+		local box = K.card(c, K.C.olive3)
+		local wtxt = wind == 0 and "sem vento" or string.format("%s %s m/s² (%s)", wind > 0 and "➡" or "⬅", dec(math.abs(wind)), wind > 0 and "a favor" or "contra")
+		K.label(box, string.format("<b>Tiro %d de %d</b>  ·  🎯 alvo a <b>%d m</b>  ·  🌬️ vento %s", i, Data.RANGE_SHOTS, dist, wtxt), 16)
+		local function ctl(name: string, key: string, unit: string, lo: number, hi: number)
+			local row = K.row(box, 8)
+			K.label(row, name, 15, { Font = K.BOLD, TextColor3 = K.C.khaki, Size = UDim2.fromOffset(70, 40), AutomaticSize = Enum.AutomaticSize.None })
+			for _, dk in { -5, -1 } do
+				local b = K.button(row, (dk == -5 and "−5" or "−1"), "ghost", function()
+					aim[key] = math.clamp(aim[key] + dk, lo, hi)
+					Sfx.play("tab")
+					Panels.refresh()
+				end)
+				K.tag("btn:range_" .. key .. dk, b)
+			end
+			local wheel = K.frame(row, { Size = UDim2.fromOffset(96, 44), BackgroundColor3 = Color3.fromHex("#2a2a26") })
+			K.corner(wheel, 10)
+			K.stroke(wheel, K.C.gold, 2, 0)
+			K.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Font = MONO, TextSize = 24, TextColor3 = K.C.gold, Text = aim[key] .. unit }, wheel)
+			for _, dk in { 1, 5 } do
+				local b = K.button(row, "+" .. dk, "ghost", function()
+					aim[key] = math.clamp(aim[key] + dk, lo, hi)
+					Sfx.play("tab")
+					Panels.refresh()
+				end)
+				K.tag("btn:range_" .. key .. "+" .. dk, b)
+			end
+		end
+		ctl("Ângulo", "ang", "°", Data.RANGE_ANGLE[1], Data.RANGE_ANGLE[2])
+		ctl("Carga", "pow", "", Data.RANGE_POWER[1], Data.RANGE_POWER[2])
+		local fireB = K.button(box, "💥  FOGO!", "red", function()
+			act("rangeFire", { angle = aim.ang, power = aim.pow })
+		end)
+		K.tag("btn:rangeFire", fireB)
+		K.label(box, "Dica: 45° vai mais longe. Caiu curto? Aumente a carga. Caiu longo? Diminua, ou levante o cano.", 12, { TextColor3 = K.C.dim })
+	else
+		local done = K.card(c, Color3.fromHex("#2c3a2a"))
+		K.label(done, "<b>✔ Munição de hoje usada.</b>  Novos alvos em " .. U.fmtTime((G.dayNum() + 1) * 86400 - G.now()), 15, { TextColor3 = Color3.fromHex("#b8f0a0") })
+	end
+	-- relatório do observador
+	if #today > 0 then
+		K.label(c, "<b>Relatório do observador</b>", 16, { Font = K.HEAD, TextColor3 = K.C.khaki })
+		for i, sh in today do
+			local side = sh.miss < 0.05 and "em cheio" or ((sh.x < sh.dist and "curto " or "longo ") .. dec(sh.miss) .. " m")
+			local _, label = G.rangeScore(sh.miss)
+			K.label(c, string.format("Tiro %d: %d° · carga %d → caiu a %s m (alvo %d m) · %s · <b>%s%s</b>", i, sh.angle, sh.power, dec(sh.x), sh.dist, side, label, sh.pts > 0 and (" +" .. sh.pts) or ""), 14, { TextColor3 = sh.pts >= 3 and K.C.gold or K.C.paper })
+		end
+	end
+	local parts = {}
+	for _, sc in Data.RANGE_SCORE do
+		table.insert(parts, string.format("até %d m: %d pt%s", sc.m, sc.pts, sc.pts > 1 and "s" or ""))
+	end
+	K.label(c, "Pontuação: " .. table.concat(parts, "  ·  "), 13, { TextColor3 = K.C.khaki })
+	K.label(c, Data.RANGE_TEXT, 13, { TextColor3 = K.C.dim })
+end
+
 -- Jornal do Front: "neste dia na história"
 local MONTHS = { "janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro" }
 local WEEKDAYS = { "Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado" }
@@ -391,7 +465,7 @@ end
 
 function M.questsPanel(c, s, st, tab: string?)
 	st.tab = st.tab or tab or "main"
-	tabs(c, st, { { "main", "Principal" }, { "daily", "Diárias", G.dailyReady(s) }, { "ach", "Conquistas", G.achReady(s) }, { "quiz", "🎓 Academia", G.quizReady(s) }, { "cipher", "🔐 Código", G.cipherReady(s) }, { "news", "📰 Jornal", G.newsReady(s) } })
+	tabs(c, st, { { "main", "Principal" }, { "daily", "Diárias", G.dailyReady(s) }, { "ach", "Conquistas", G.achReady(s) }, { "quiz", "🎓 Academia", G.quizReady(s) }, { "cipher", "🔐 Código", G.cipherReady(s) }, { "range", "🎯 Tiro", G.rangeReady(s) }, { "news", "📰 Jornal", G.newsReady(s) } })
 	if st.tab == "daily" then
 		dailyTab(c, s, st)
 	elseif st.tab == "ach" then
@@ -402,6 +476,8 @@ function M.questsPanel(c, s, st, tab: string?)
 		newsTab(c, s)
 	elseif st.tab == "cipher" then
 		cipherTab(c, s, st)
+	elseif st.tab == "range" then
+		rangeTab(c, s)
 	else
 		Panels.questsPanel(c, s)
 	end

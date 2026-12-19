@@ -918,6 +918,7 @@ D.ACHIEVEMENTS = {
 	{ id = "parades", name = "Mestre de Cerimônias", text = "Desfiles militares feitos: %s", stat = "parades", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
 	{ id = "convoys", name = "Senhor dos Mares", text = "Comboios que voltaram ao porto: %s", stat = "convoys", tiers = { 3, 20, 80, 300 }, gems = { 20, 60, 150, 400 } },
 	{ id = "villages", name = "Libertador", text = "Vilarejos libertados: %s", stat = "villages", tiers = { 1, 4, 8, 12 }, gems = { 20, 60, 150, 400 } },
+	{ id = "bullseyes", name = "Olho de Artilheiro", text = "Tiros na mosca no Campo de Tiro: %s", stat = "bullseyes", tiers = { 1, 10, 40, 150 }, gems = { 20, 60, 150, 400 } },
 	{ id = "ciphers", name = "Criptoanalista", text = "Mensagens decifradas: %s", stat = "ciphers", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
 	{ id = "airdrops", name = "Ponte Aérea", text = "Caixas de suprimentos abertas: %s", stat = "airdrops", tiers = { 5, 30, 100, 500 }, gems = { 20, 50, 120, 300 } },
 	{ id = "space", name = "Rumo às Estrelas", text = "Lançamentos espaciais feitos: %s", stat = "space", tiers = { 1, 3, 5, 7 }, gems = { 30, 80, 150, 300 } },
@@ -1146,6 +1147,19 @@ D.VIL_LOOT = {
 	{ w = 8, label = "30 Diamantes", ic = "💎", gems = 30 },
 	{ w = 2, label = "Tesouro escondido: 150 Diamantes", ic = "🏺", gems = 150 },
 }
+
+-- ---------- Campo de Tiro de Artilharia (minijogo diário: ângulo + carga contra vento) ----------
+D.RANGE_HQ = 2
+D.RANGE_SHOTS = 3 -- tiros por dia
+D.RANGE_G = 9.8
+D.RANGE_ANGLE = { 15, 75 } -- graus
+D.RANGE_POWER = { 20, 50 } -- velocidade de saída (m/s)
+D.RANGE_DIST = { 60, 200 } -- distância do alvo (m)
+D.RANGE_WIND = 1.2 -- vento: aceleração lateral máxima no sentido do tiro (m/s²), + a favor, - contra
+D.RANGE_SCORE = { { m = 3, pts = 3, label = "Na mosca!" }, { m = 8, pts = 2, label = "Muito perto" }, { m = 16, pts = 1, label = "Perto" } }
+D.RANGE_GOLD = 150 -- ouro por ponto, por nível do QG
+D.RANGE_PERFECT_GEMS = 30 -- três tiros na mosca no mesmo dia
+D.RANGE_TEXT = "Na Primeira Guerra Mundial, a artilharia causou a maior parte das baixas. Os artilheiros quase nunca viam o alvo: observadores em trincheiras, balões e aviões avisavam por telefone ou rádio se o tiro caiu \"curto\" ou \"longo\", e a bateria corrigia o ângulo e a carga. O vento, a temperatura e até o desgaste do cano mudavam o ponto de queda."
 
 -- ---------- Trégua de Natal (evento de fim de ano: 15/12 a 6/1, horário UTC) ----------
 D.XMAS_TEXT = "Na noite de 24 de dezembro de 1914, em vários trechos da frente ocidental, soldados britânicos e alemães pararam de atirar e cantaram canções de Natal. No dia seguinte, muitos saíram das trincheiras, trocaram presentes na terra de ninguém e enterraram seus mortos. Em alguns lugares houve até partidas de futebol. Os comandos dos dois lados proibiram novas tréguas nos anos seguintes."

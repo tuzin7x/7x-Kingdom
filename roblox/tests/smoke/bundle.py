@@ -5,7 +5,7 @@ src = os.path.join(here, '..', '..', 'src')
 mods = {
   'Shared/Data': 'shared/Data.luau', 'Shared/Util': 'shared/Util.luau', 'Shared/Game': 'shared/Game.luau', 'Shared/Products': 'shared/Products.luau',
   'Client/Net': 'client/Net.luau', 'Client/UI/Kit': 'client/UI/Kit.luau', 'Client/UI/Portrait': 'client/UI/Portrait.luau',
-  'Client/Cam': 'client/Cam.luau', 'Client/Anim': 'client/Anim.luau', 'Client/CityScene': 'client/CityScene.luau', 'Client/CityBuild': 'client/CityBuild.luau', 'Client/Sfx': 'client/Sfx.luau', 'Client/Build3D': 'client/Build3D.luau', 'Client/Figure': 'client/Figure.luau', 'Client/Units': 'client/Units.luau', 'Client/Decor': 'client/Decor.luau', 'Client/Sky': 'client/Sky.luau', 'Client/Weather': 'client/Weather.luau', 'Client/City': 'client/City.luau', 'Client/World': 'client/World.luau', 'Client/Main': 'client/Main.client.luau',
+  'Client/Cam': 'client/Cam.luau', 'Client/Anim': 'client/Anim.luau', 'Client/CityScene': 'client/CityScene.luau', 'Client/CityBuild': 'client/CityBuild.luau', 'Client/Sfx': 'client/Sfx.luau', 'Client/Build3D': 'client/Build3D.luau', 'Client/Figure': 'client/Figure.luau', 'Client/Units': 'client/Units.luau', 'Client/Decor': 'client/Decor.luau', 'Client/Sky': 'client/Sky.luau', 'Client/Weather': 'client/Weather.luau', 'Client/City': 'client/City.luau', 'Client/World': 'client/World.luau', 'Client/Range': 'client/Range.luau', 'Client/Main': 'client/Main.client.luau',
   'Client/UI/Panels': 'client/UI/Panels.luau', 'Client/UI/Missions': 'client/UI/Missions.luau', 'Client/UI/Ally': 'client/UI/Ally.luau', 'Client/UI/Shop': 'client/UI/Shop.luau', 'Client/UI/Hud': 'client/UI/Hud.luau', 'Client/UI/Guide': 'client/UI/Guide.luau',
 }
 out = [open(os.path.join(here, 'mock.luau')).read()]

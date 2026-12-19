@@ -100,6 +100,7 @@ local Weather = require(script.Parent:WaitForChild("Weather"))
 local Sky = require(script.Parent:WaitForChild("Sky"))
 local City = require(script.Parent:WaitForChild("City"))
 local World = require(script.Parent:WaitForChild("World"))
+local Range = require(script.Parent:WaitForChild("Range"))
 local UI = script.Parent:WaitForChild("UI")
 local K = require(UI:WaitForChild("Kit"))
 local Hud = require(UI:WaitForChild("Hud"))
@@ -151,6 +152,9 @@ City.onExtinguish = function()
 	task.spawn(Net.act, "extinguish", {})
 end
 City.onBoom = function()
+	Sfx.play("cannon")
+end
+Range.onBoom = function()
 	Sfx.play("cannon")
 end
 City.onFirework = function()
@@ -530,7 +534,21 @@ Net.on(function(s, events)
 				Cam.focus(Scene.TRIBUNE + Vector3.new(14, 0, 10))
 				City.parade(e.fx.best or {})
 			end
-			if e.fx and e.fx.t == "siege" then
+			if e.fx and e.fx.t == "range" then
+				-- Campo de Tiro: corte seco para a pista, o projétil voa e o resultado aparece na queda
+				Panels.close()
+				local dur, camFn, land = Range.fire(e.fx)
+				Cam.cinema(camFn, dur, true)
+				local msg, kind = e.msg, e.kind
+				task.delay(land, function()
+					Hud.toast(msg, kind)
+				end)
+				task.delay(dur, function()
+					if not Panels.isOpen() then
+						Panels.open("quests", "Missões", Missions.questsPanel, "range")
+					end
+				end)
+			elseif e.fx and e.fx.t == "siege" then
 				-- cerco no portão; o resultado aparece no fim da animação
 				if Cam.view ~= "city" then
 					setView("city")

@@ -634,6 +634,14 @@ local screens = {
 		push()
 		Panels.open("village", "Vilarejo", Panels.villagePanel, (v or list[1]).id)
 	end },
+	{ "tiro", function()
+		s.b.hq.lvl = 6
+		local G = require(scripts["Shared/Game"])
+		local d1 = G.rangeTarget(s, 1)
+		s.range = { day = G.dayNum(), shots = { { angle = 45, power = 33, x = d1 - 6.4, dist = d1, miss = 6.4, pts = 2 } } }
+		push()
+		Panels.open("quests", "Missões", require(scripts["Client/UI/Missions"]).questsPanel, "range")
+	end },
 	{ "data_historica", function()
 		local G = require(scripts["Shared/Game"])
 		local t = os.time({ year = 2027, month = 2, day = 21, hour = 12 })

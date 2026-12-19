@@ -1345,6 +1345,77 @@ do
 	ok(tot == 100, "chances do saque somam 100%")
 	G.now = realNow
 end
+-- Campo de Tiro de Artilharia
+do
+	local realNow = G.now
+	local t = 5000000
+	G.now = function()
+		return t
+	end
+	local st = G.newState("Artilheiro", 1916)
+	st.b.hq.lvl = 1
+	ok(G.act(st, "rangeFire", { angle = 45, power = 30 }) ~= nil, "campo fechado antes do QG 2")
+	st.b.hq.lvl = 4
+	ok(G.rangeReady(st) == 3, "três tiros por dia")
+	ok(G.act(st, "rangeFire", { angle = 10, power = 30 }) ~= nil and G.act(st, "rangeFire", { angle = 45, power = 99 }) ~= nil, "ângulo e carga validados")
+	ok(G.act(st, "rangeFire", { angle = 45.5, power = 30 }) ~= nil, "só números inteiros")
+	-- física: sem vento, 45° e 30 m/s caem em v²/g
+	local x0 = G.rangeImpact(45, 30, 0)
+	ok(math.abs(x0 - 30 * 30 / Data.RANGE_G) < 0.1, "alcance sem vento = v²/g (" .. x0 .. ")")
+	ok(G.rangeImpact(45, 30, 1) > x0 and G.rangeImpact(45, 30, -1) < x0, "vento a favor alonga, contra encurta")
+	local d1, w1 = G.rangeTarget(st, 1)
+	local d1b, w1b = G.rangeTarget(st, 1)
+	ok(d1 == d1b and w1 == w1b and d1 >= Data.RANGE_DIST[1] and d1 <= Data.RANGE_DIST[2] and math.abs(w1) <= Data.RANGE_WIND, "alvo do dia fixo e dentro dos limites")
+	-- melhor tiro possível (busca) sempre acerta na mosca: o minijogo é justo
+	local function best(dist, wind)
+		local bm, ba, bp = 1e9, 45, 30
+		for ang = Data.RANGE_ANGLE[1], Data.RANGE_ANGLE[2] do
+			for pw = Data.RANGE_POWER[1], Data.RANGE_POWER[2] do
+				local m = math.abs(G.rangeImpact(ang, pw, wind) - dist)
+				if m < bm then
+					bm, ba, bp = m, ang, pw
+				end
+			end
+		end
+		return bm, ba, bp
+	end
+	local fair = true
+	for day = 1, 60 do
+		for i = 1, 3 do
+			local dd, ww = G.rangeTarget(st, i, day)
+			if best(dd, ww) > Data.RANGE_SCORE[1].m then
+				fair = false
+			end
+		end
+	end
+	ok(fair, "todo alvo tem um tiro na mosca possível")
+	local g0, gem0 = st.res.gold, st.gems
+	st._ev = {}
+	local total = 0
+	for i = 1, 3 do
+		local dd, ww = G.rangeTarget(st, i)
+		local _, ang, pw = best(dd, ww)
+		local e, r = G.act(st, "rangeFire", { angle = ang, power = pw })
+		ok(e == nil and r.pts == 3, "tiro " .. i .. " na mosca")
+		total += r.pts
+	end
+	local fx
+	for _, e in st._ev do
+		if e.fx and e.fx.t == "range" then
+			fx = e.fx
+		end
+	end
+	ok(fx and fx.dist and fx.x and fx.T > 0, "tiro pede a animação do projétil")
+	ok(st.res.gold - g0 >= 9 * Data.RANGE_GOLD * 4 * 0.99 and st.gems - gem0 == Data.RANGE_PERFECT_GEMS, "ouro por ponto e bônus de dia perfeito")
+	ok(st.stats.bullseyes == 3, "conquista conta tiros na mosca")
+	ok(G.act(st, "rangeFire", { angle = 45, power = 30 }) ~= nil and G.rangeLeft(st) == 0, "munição acaba")
+	t += 86400
+	ok(G.rangeLeft(st) == 3, "munição volta no dia seguinte")
+	local dd, _ww = G.rangeTarget(st, 1)
+	local e2, r2 = G.act(st, "rangeFire", { angle = 15, power = 20 })
+	ok(e2 == nil and r2.side == (r2.x < dd and "curto" or "longo"), "observador diz curto ou longo")
+	G.now = realNow
+end
 -- Sala de Criptografia
 do
 	ok(G.caesar("ABC XYZ", 3) == "DEF ABC", "cifra de César")

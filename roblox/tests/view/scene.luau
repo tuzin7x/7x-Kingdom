@@ -323,6 +323,24 @@ do
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(mid + Vector3.new(-16, -8, 22), mid + Vector3.new(0, 2, 0))
 	dump("reconhecimento")
 end
+-- Campo de Tiro de Artilharia: a pista, o projétil no ar e a queda perto do alvo
+do
+	local Range = require(scripts["Client/Range"])
+	local dist, wind = 140, 0.6
+	local ang, pw = 45, 36
+	local x, T = G.rangeImpact(ang, pw, wind)
+	Range.setTarget(dist, wind)
+	local RO = Range.O
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(RO + Vector3.new(-16, 9, 14), RO + Vector3.new(50, 2, -2))
+	dump("campo_tiro")
+	local _, camFn = Range.fire({ angle = ang, power = pw, wind = wind, x = x, dist = dist, T = T, pts = 2, label = "Muito perto", msg = "Curto 4,6 m" })
+	frames(11 + math.floor(T / math.max(1, T / 4) * 5))
+	workspace.CurrentCamera.CFrame = camFn(1.1 + T / math.max(1, T / 4) * 0.5)
+	dump("tiro_voo")
+	frames(60)
+	workspace.CurrentCamera.CFrame = camFn(99)
+	dump("tiro_queda")
+end
 -- estátuas de todos os comandantes (galeria longe do mapa)
 local Figure = require(scripts["Client/Figure"])
 local gal = Instance.new("Folder")
