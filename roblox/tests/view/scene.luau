@@ -106,6 +106,23 @@ do
 		dump("avioes")
 	end
 end
+-- trem a vapor passando ao sul da base
+do
+	local loco
+	for _, d in workspace:GetDescendants() do
+		if d.Name == "Locomotiva" then
+			loco = d
+			break
+		end
+	end
+	if loco then
+		-- avança o trem até a frente da base
+		local p = loco:GetPivot().Position
+		frames(0)
+		workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(-12, 9, 22), p + Vector3.new(-14, 1, 0))
+		dump("trem")
+	end
+end
 -- decorações nos 8 espaços
 do
 	s.decor = { own = {}, spots = {} }

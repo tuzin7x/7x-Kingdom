@@ -11,6 +11,8 @@ local M = Enum.Material
 -- avenidas (livres dos terrenos dos prédios): leste-oeste em z = 64 e norte-sul em x = 100
 Scene.AVE_Z = 64
 Scene.AVE_X = 100
+-- ferrovia (via dupla) ao sul da muralha
+Scene.RAIL_Z = { 192, 198 }
 local LO, HI = -4, 180 -- muralha
 local GATE_Z = Scene.AVE_Z
 
@@ -238,7 +240,11 @@ local function countryside(m)
 	for _ = 1, 14 do
 		local a, d = r() * math.pi * 2, 230 + r() * 260
 		local s = 50 + r() * 70
-		B.part(m, Vector3.new(s, s * 0.32, s * 0.9), CFrame.new(88 + math.cos(a) * d, -s * 0.06, 88 + math.sin(a) * d), "#6a8a3c", M.Grass, Enum.PartType.Ball)
+		local hz = 88 + math.sin(a) * d
+		-- colinas não cobrem a ferrovia
+		if math.abs(hz - (Scene.RAIL_Z[1] + Scene.RAIL_Z[2]) / 2) > s * 0.45 + 8 then
+			B.part(m, Vector3.new(s, s * 0.32, s * 0.9), CFrame.new(88 + math.cos(a) * d, -s * 0.06, hz), "#6a8a3c", M.Grass, Enum.PartType.Ball)
+		end
 	end
 	-- bosques
 	for _ = 1, 130 do
@@ -246,7 +252,8 @@ local function countryside(m)
 		local x, z = 88 + math.cos(a) * d, 88 + math.sin(a) * d
 		local onRoad = math.abs(z - Scene.AVE_Z) < 12 and x > 150
 		local inLake = (Vector3.new(x, 0, z) - Vector3.new(290, 0, -70)).Magnitude < 70
-		if not onRoad and not inLake then
+		local onRail = z > Scene.RAIL_Z[1] - 8 and z < Scene.RAIL_Z[2] + 8
+		if not onRoad and not inLake and not onRail then
 			B.tree(m, x, z, 6 + r() * 7, r() < 0.45)
 		end
 	end
@@ -288,6 +295,104 @@ local function life(m)
 	Anim.path(B.plane(m, "#6e7d50"), ring, 34, 66, lap * 0.04)
 end
 
+-- ferrovia de via dupla ao sul da muralha, com um trem a vapor indo e voltando
+local RAIL_X0, RAIL_X1 = -520, 720
+local function track(m, z: number)
+	local len = RAIL_X1 - RAIL_X0
+	local cx = (RAIL_X0 + RAIL_X1) / 2
+	local bed = B.part(m, Vector3.new(len, 0.3, 3.6), CFrame.new(cx, 0.12, z), "#7d7466", M.Pebble)
+	bed.CastShadow = false
+	local ties = B.part(m, Vector3.new(len, 0.12, 2.6), CFrame.new(cx, 0.32, z), "#5a4630", M.WoodPlanks)
+	ties.CastShadow = false
+	for _, o in { -0.72, 0.72 } do
+		local r = B.part(m, Vector3.new(len, 0.2, 0.18), CFrame.new(cx, 0.46, z + o), "#6e6a64", M.Metal)
+		r.CastShadow = false
+	end
+end
+local function car(m, len: number): Model
+	local c = Instance.new("Model")
+	c.Name = "Vagao"
+	B.root(c)
+	B.box(c, 2.4, 0.5, len, 0, 0.9, 0, "#2a2a2a", M.Metal)
+	for _, zz in { -len / 2 + 1.3, len / 2 - 1.3 } do
+		for _, x in { -1.25, 1.25 } do
+			B.cylH(c, 1.1, 0.3, CFrame.new(x, 0.55, zz), "#1e1e1e", M.Metal)
+		end
+	end
+	c.Parent = m
+	return c
+end
+local function train(m)
+	local cars = {}
+	-- locomotiva (frente para -Z)
+	local loco = car(m, 10)
+	loco.Name = "Locomotiva"
+	local boilerCf = CFrame.new(0, 2.5, -1.4) * CFrame.Angles(0, math.pi / 2, 0)
+	B.cylH(loco, 2.3, 6.4, boilerCf, "#22262a", M.Metal)
+	B.cylH(loco, 2.42, 0.5, CFrame.new(0, 2.5, -4.5) * CFrame.Angles(0, math.pi / 2, 0), "#3a3f44", M.Metal)
+	for _, zz in { -3, -0.6, 1.4 } do
+		B.cylH(loco, 2.38, 0.2, CFrame.new(0, 2.5, zz) * CFrame.Angles(0, math.pi / 2, 0), "#b08a3a", M.Metal)
+	end
+	B.cyl(loco, 0.8, 1.5, 0, 3.4, -3.7, "#1a1a1a", M.Metal)
+	B.ball(loco, 0.95, 0, 3.75, -1, "#b08a3a", M.Metal)
+	B.box(loco, 2.7, 2.6, 2.8, 0, 1.2, 2.9, "#5a2420", M.Metal)
+	B.box(loco, 3, 0.25, 3.2, 0, 3.8, 2.9, "#1a1a1a", M.Metal)
+	B.box(loco, 2.72, 0.7, 1.2, 0, 2.4, 2.9, "#20262e", M.Glass)
+	for _, zz in { -2.6, -0.8, 1 } do
+		for _, x in { -1.3, 1.3 } do
+			B.cylH(loco, 1.6, 0.25, CFrame.new(x, 0.85, zz), "#9a2a22", M.Metal)
+		end
+	end
+	B.part(loco, Vector3.new(2.6, 0.9, 0.9), CFrame.new(0, 0.75, -5.1) * CFrame.Angles(math.rad(35), 0, 0), "#9a2a22", M.Metal)
+	local lamp = B.ball(loco, 0.6, 0, 2.6, -4.85, "#fff6c8", M.Neon)
+	lamp.CastShadow = false
+	B.lit(lamp)
+	local stack = B.part(loco, Vector3.new(0.4, 0.4, 0.4), CFrame.new(0, 4.4, -3.7), "#1a1a1a", M.Metal)
+	stack.Transparency = 1
+	local smoke = Instance.new("Smoke")
+	smoke.Color = Color3.fromRGB(205, 205, 200)
+	smoke.Opacity = 0.18
+	smoke.RiseVelocity = 3
+	smoke.Size = 1.2
+	smoke.Parent = stack
+	table.insert(cars, { loco, 10 })
+	-- tênder com carvão
+	local tender = car(m, 5)
+	B.box(tender, 2.6, 1.8, 4.6, 0, 1.15, 0, "#22262a", M.Metal)
+	B.box(tender, 2.2, 0.4, 3.8, 0, 2.9, 0, "#141414", M.Slate)
+	table.insert(cars, { tender, 5 })
+	-- vagões: carga fechada, prancha com tanque, carga fechada
+	local box1 = car(m, 8)
+	B.box(box1, 2.7, 2.6, 7.6, 0, 1.15, 0, "#6b3a26", M.WoodPlanks)
+	B.box(box1, 2.9, 0.2, 7.8, 0, 3.75, 0, "#3a2a20", M.Metal)
+	B.box(box1, 2.72, 1.6, 1.6, 0, 1.5, 0, "#4a2a1c", M.Wood)
+	table.insert(cars, { box1, 8 })
+	local flat = car(m, 8)
+	B.tank(flat, CFrame.new(0, 1.15, 0) * CFrame.Angles(0, math.pi / 2, 0), "#56603e", 0.75)
+	table.insert(cars, { flat, 8 })
+	local box2 = car(m, 8)
+	B.box(box2, 2.7, 2.6, 7.6, 0, 1.15, 0, "#4f5a3a", M.WoodPlanks)
+	B.box(box2, 2.9, 0.2, 7.8, 0, 3.75, 0, "#2a3020", M.Metal)
+	table.insert(cars, { box2, 8 })
+	-- via de ida (z1, para leste) e de volta (z2, para oeste); as pontas ficam longe da vista
+	local z1, z2 = Scene.RAIL_Z[1], Scene.RAIL_Z[2]
+	local pts = { Vector3.new(RAIL_X0 + 20, 0, z2), Vector3.new(RAIL_X1 - 20, 0, z2), Vector3.new(RAIL_X1 - 20, 0, z1), Vector3.new(RAIL_X0 + 20, 0, z1) }
+	local d = 400 -- começa a ~400 studs da ponta oeste
+	for i, cl in cars do
+		Anim.path(cl[1], pts, 16, 0.42, d)
+		local nxt = cars[i + 1]
+		if nxt then
+			d -= cl[2] / 2 + nxt[2] / 2 + 0.6
+		end
+	end
+end
+local function railway(m)
+	for _, z in Scene.RAIL_Z do
+		track(m, z)
+	end
+	train(m)
+end
+
 function Scene.build(root: Instance)
 	local m = Instance.new("Model")
 	m.Name = "Cenario"
@@ -296,6 +401,7 @@ function Scene.build(root: Instance)
 	walls(m)
 	props(m)
 	countryside(m)
+	railway(m)
 	life(m)
 	m.Parent = root
 	return m
