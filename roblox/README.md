@@ -73,9 +73,14 @@ As faixas de preço seguem as dos jogos do gênero: US$ 0,99 ≈ 80 R$, 4,99 ≈
 | Sistema | Detalhes |
 |---|---|
 | Base 3D | Muralha de concreto com torres e portão, avenidas, praça do QG, depósito de combustível, heliporto, campo de treino, lago e campos. 14 tipos de edifício com 5 estágios visuais. Peças animadas: relógio e holofotes do QG, moinho, cavalos de petróleo, radar, canhões, guindaste nas obras, soldados marchando, jipe e caminhão circulando |
-| Efeitos | Anel de luz e faíscas ao subir de nível, texto "+quantidade" ao coletar, explosão quando uma marcha chega à batalha |
-| Interface animada | Janelas abrem com salto, botões afundam ao toque, números dos recursos contam e piscam, avisos deslizam, faixas grandes de Vitória, Derrota, QG, VIP e Forte |
-| Mapa por setores | 72×72 com a **Capital** no centro, **4 Fortes** e anéis de bases e recursos. Marchas curtas (5 a 30 s), com linha até o destino |
+| Efeitos | Anel de luz e faíscas ao subir de nível, texto "+quantidade" ao coletar, ícones que voam até o contador de recursos, explosão quando uma marcha chega à batalha |
+| Interface animada | Tela de carregamento com dicas, janelas com degradê que abrem com salto, botões afundam ao toque, números dos recursos contam e piscam, avisos deslizam, faixas grandes de Vitória, Derrota, QG, VIP e Forte |
+| Recrutamento | Revelação animada do comandante (raios na cor da raridade, estrelas, "NOVO!"), com as chances de cada raridade visíveis na tela |
+| Replay de batalha | Toda batalha (mapa, PvP, Fortes, defesa da base e Campanha) pode ser assistida rodada a rodada: barras de tropa, dano, habilidade do comandante e resultado |
+| Prévia 3D dos edifícios | Ao tocar num edifício, o modelo 3D gira na janela, com o estágio visual atual (1 a 5) |
+| Ofertas | Cartões com os itens em ícones, selo "% de valor" e botão de preço brilhando |
+| Mapa por setores | 72×72 com a **Capital** no centro, **4 Fortes** e anéis de bases e recursos. Estradas de terra, trincheiras, crateras, vilarejos, postes de telégrafo e nuvens que passam fazendo sombra. Marchas curtas (5 a 30 s), com linha até o destino; a coluna mostra a mistura real de tropas (soldados, canhões rebocados e tanques) |
+| Espionagem | Batedores (jipe com antena) revelam tropas, comandante e recursos de um alvo por 15 min. Custa ouro, no máximo 2 ao mesmo tempo; o jogador espionado recebe aviso. Sem espionar, o alvo mostra "?" |
 | Território | Capturar um Forte ou a Capital dá um bônus de território por 2 h, além de Diamantes e uma peça de equipamento |
 | Multiplayer | Bases de jogadores reais no mapa (de todos os servidores), ataque PvP com escudo de proteção, ranking de poder do reino |
 | Alianças reais | Criar (300 💎) ou entrar, cargos (líder, oficial, membro), chat filtrado pelo TextService, pedidos de ajuda nas filas, presentes, ataque em grupo contra Fortes e a Capital, bônus de Forte para todos os membros |
@@ -140,7 +145,7 @@ Com o [Luau](https://github.com/luau-lang/luau/releases) instalado:
 
 ```bash
 cd roblox
-luau tests/run.luau          # 201 testes da lógica do jogo
+luau tests/run.luau          # 218 testes da lógica do jogo
 tests/smoke/run.sh           # interface: abre todos os painéis e clica em todos os botões num Roblox simulado
 ```
 
@@ -153,7 +158,7 @@ O teste de fumaça (`tests/smoke`) roda o cliente inteiro fora do Studio, com um
 ```bash
 cd roblox/tests/view
 npm install three playwright        # uma vez
-THREE_DIR=node_modules/three VIEW_W=844 VIEW_H=390 VIEW_SCALE=2 bash render.sh /tmp/7x   # base e mapa em 3D (three.js)
+THREE_DIR=node_modules/three VIEW_W=844 VIEW_H=390 VIEW_SCALE=2 bash render.sh /tmp/7x   # base, mapa, visão geral, Forte e marchas em 3D (three.js); VIEWS=city,world escolhe
 BG_CITY=/tmp/7x/city.png BG_WORLD=/tmp/7x/world.png bash ui.sh /tmp/7x                       # telas com a interface por cima
 ```
 
