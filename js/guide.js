@@ -34,7 +34,8 @@
       return name ? { dom: '.sheet .x', text: 'Missão cumprida! Feche' } : { dom: '#quest', text: 'Missão cumprida! Toque aqui' };
     }
     if (!g) return null;
-    const shut = { dom: '.sheet .x', text: 'Feche para continuar' };
+    // painel sem relação com o passo: só sugere fechar depois de alguns segundos
+    const shut = Date.now() - (ui.openedAt || 0) > 6000 ? { dom: '.sheet .x', text: 'Feche para continuar' } : null;
     if (g.nav) {
       if (name === 'alliancePanel') return { dom: '#mbody [data-act=joinally]', text: 'Entre em uma aliança' };
       return name ? shut : { dom: '#nav [data-act=' + g.nav + ']', text: 'Abra a aliança' };

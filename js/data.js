@@ -3,6 +3,7 @@
 window.G = window.G || {};
 
 G.ERAS = { ww1: '1ª Guerra Mundial', ww2: '2ª Guerra Mundial', cold: 'Guerra Fria' };
+G.ERA_SHORT = { ww1: '1ª Guerra', ww2: '2ª Guerra', cold: 'Guerra Fria' };
 G.ERA_COLOR = { ww1: '#8a6d3b', ww2: '#56603e', cold: '#3d5a80' };
 
 // ---------- Recursos ----------

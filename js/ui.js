@@ -42,6 +42,7 @@
     $('mtitle').textContent = title; $('mbody').innerHTML = html; $('modal').hidden = false;
     ui.cur = fn ? { fn, arg } : null;
     ui.curName = fn ? fn.name : 'static';
+    ui.openedAt = Date.now();
     G.sfx && G.sfx('open');
   }
   function close() { $('modal').hidden = true; ui.cur = null; ui.curName = null; }
@@ -224,7 +225,7 @@
     const list = G.HEROES.slice().sort((a, b) => (!!G.heroData(s, b.id) - !!G.heroData(s, a.id)) || b.rarity - a.rarity);
     let h = '<div class="btns" style="margin:0 0 12px"><button class="btn" data-act="recruitp">Recrutar comandantes</button></div><div class="heroes">' + list.map(hr => {
       const hd = G.heroData(s, hr.id);
-      return '<button class="hero ' + (hd ? '' : 'locked') + (hd && G.heroBusy(s, hr.id) ? ' busy' : '') + '" style="--rc:' + rcol(hr) + '" data-act="hero" data-a="' + hr.id + '"><img src="' + G.portrait(hr) + '" alt=""><span class="badge">' + (hd ? 'Nv ' + hd.lvl : 'Bloqueado') + '</span><span class="era" style="background:' + G.ERA_COLOR[hr.era] + '">' + G.ERAS[hr.era].replace(' Mundial', '') + '</span><span class="hn"><b>' + hr.name + '</b>' + G.RARITY[hr.rarity].name + ' · ' + hr.role + '</span></button>';
+      return '<button class="hero ' + (hd ? '' : 'locked') + (hd && G.heroBusy(s, hr.id) ? ' busy' : '') + '" style="--rc:' + rcol(hr) + '" data-act="hero" data-a="' + hr.id + '"><img src="' + G.portrait(hr) + '" alt="">' + (hd ? '<span class="badge">Nv ' + hd.lvl + '</span>' : '') + '<span class="era" style="background:' + G.ERA_COLOR[hr.era] + '">' + G.ERA_SHORT[hr.era] + '</span><span class="hn"><b>' + hr.name + '</b>' + G.RARITY[hr.rarity].name + ' · ' + hr.role + (hd ? '' : '<br><i>Não recrutado</i>') + '</span></button>';
     }).join('') + '</div>';
     open('Comandantes (' + s.heroes.length + '/' + G.HEROES.length + ')', h, heroesPanel);
   }
@@ -474,7 +475,7 @@
       else if (it.kind === 'token') return recruitPanel(null);
       itemsPanel();
     },
-    claim: () => { const s = S(), q = G.QUESTS[s.quest]; if (!q || !q.check(s)) return; G.give(s, q.reward); s.quest++; ui.toast('Recompensa recebida!', 'good'); questsPanel(); },
+    claim: () => { const s = S(), q = G.QUESTS[s.quest]; if (!q || !q.check(s)) return; G.give(s, q.reward); s.quest++; ui.toast('Recompensa recebida!', 'good'); G.sfx && G.sfx('reward'); if (s.settings.tutorial && s.quest < 13) close(); else questsPanel(); },
     marchp: (id, type) => marchPanel({ id: +id, type }),
     msel: id => { mSel = id; ui.marchFilled = false; ui.refresh(); },
     mauto: () => ui.marchAuto && ui.marchAuto(),

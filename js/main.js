@@ -134,14 +134,27 @@
     }
   }
   function setAvatar() { const s = G.S; document.getElementById('avatar').src = G.portrait(G.heroById(s.heroes[0].id)); }
-  G.onReset = () => { G.resetChunks(); G.centerWorld(G.S.world.home.x, G.S.world.home.y); cams.city = { x: 0, y: 330, z: 1 }; G.setView('city'); setAvatar(); };
+  // zoom inicial que mostra a base inteira em qualquer tela (em pé ou deitada)
+  G.fitCity = () => { cams.city.z = Math.max(0.45, Math.min(1, W / 1300, H / 700)); cams.city.x = 0; cams.city.y = 330; };
+  // tela cheia + travar na horizontal (funciona no Android e no app instalado)
+  G.fullscreen = async () => {
+    try {
+      if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+      if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape');
+    } catch (e) { G.ui.toast('Seu navegador não permitiu tela cheia. Gire o celular manualmente.'); }
+  };
+  document.getElementById('rot-full').onclick = () => G.fullscreen();
+  document.getElementById('rot-skip').onclick = () => document.body.classList.add('portrait-ok');
+  let lastOri = innerWidth > innerHeight;
+  addEventListener('resize', () => { const o = innerWidth > innerHeight; if (o !== lastOri) { lastOri = o; resize(); G.fitCity(); } });
+  G.onReset = () => { G.resetChunks(); G.centerWorld(G.S.world.home.x, G.S.world.home.y); G.fitCity(); G.setView('city'); setAvatar(); };
 
   function start(data) {
     G.S = G.load(data);
     G.tick(G.S);
     G.events.length = 0;
     resize();
-    cams.city.z = W < 700 ? 0.46 : 0.9;
+    G.fitCity();
     G.centerWorld(G.S.world.home.x, G.S.world.home.y);
     G.setView('city');
     setAvatar();
