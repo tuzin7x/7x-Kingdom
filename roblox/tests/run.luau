@@ -783,6 +783,7 @@ do
 	s.login.gift = true
 	local e, r = act(s, "claimLogin", {})
 	ok(e == nil and r and r.rew and r.rew.food > 0, "login devolve a recompensa")
+	s.mail = {}
 	G.mail(s, "Teste", "corpo", { gems = 5 })
 	G.mail(s, "Teste 2", "corpo", { gems = 7, items = { sp5 = 1 } })
 	local e2, r2 = act(s, "claimAllMail", {})
