@@ -508,6 +508,32 @@ dump("world")
 local mc = World.O + Vector3.new(Data.MAP * 5, 0, Data.MAP * 5)
 workspace.CurrentCamera.CFrame = CFrame.lookAt(mc + Vector3.new(0, 430, 330), mc)
 dump("overview")
+-- o mapa inteiro de cima (tamanho do continente)
+workspace.CurrentCamera.CFrame = CFrame.lookAt(mc + Vector3.new(0, 1750, 1050), mc + Vector3.new(0, 0, 60))
+dump("mapa_inteiro")
+-- uma serra de perto (picos de rocha com neve)
+do
+	local g = G.terrain(s.world.seed)
+	local best, bx, by = 0, 0, 0
+	for y = 4, Data.MAP - 5 do
+		for x = 4, Data.MAP - 5 do
+			local n = 0
+			for dy = -2, 2 do
+				for dx = -2, 2 do
+					if g[y + dy][x + dx].t == 4 then
+						n += 1
+					end
+				end
+			end
+			if n > best then
+				best, bx, by = n, x, y
+			end
+		end
+	end
+	local sp = World.tilePos(bx, by)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(sp + Vector3.new(60, 95, 140), sp)
+	dump("serra")
+end
 -- patrulha costeira e farol, na borda do continente
 do
 	local W0 = World.O

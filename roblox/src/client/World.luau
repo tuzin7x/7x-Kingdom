@@ -223,8 +223,8 @@ local function buildTerrain(seed: number, objs: { any }?, home: any?)
 		-- uma bola larga por quadrado (os vizinhos fecham as encostas); neve só no alto dos picos
 		local mat = if pk.d == 1 then Enum.Material.LeafyGrass elseif pk.d == 2 then Enum.Material.Rock else Enum.Material.Slate
 		table.insert(balls, { pk.p + Vector3.new(0, pk.h - RB, 0), RB, mat })
-		if pk.d >= 3 then
-			table.insert(balls, { pk.p + Vector3.new(0, pk.h - 5.2, 0), 6, Enum.Material.Snow })
+		if pk.d >= 4 or (pk.d == 3 and pk.v > 0.55) then
+			table.insert(balls, { pk.p + Vector3.new(0, pk.h - 4.6, 0), 5.5, Enum.Material.Snow })
 		end
 	end
 	table.sort(balls, function(a, b)
@@ -236,22 +236,27 @@ local function buildTerrain(seed: number, objs: { any }?, home: any?)
 	-- picos pontudos: blocos de pedra em pé na quina (cara de rocha lascada), com a ponta nevada
 	local tilt = CFrame.Angles(0, 0, math.atan(1 / math.sqrt(2))) * CFrame.Angles(math.pi / 4, 0, 0) -- quina para cima
 	local ROCKC = { "#8d887c", "#7f7b70", "#99938a" }
+	local hAt: { [number]: number } = {}
+	for _, pk in peaks do
+		hAt[pk.y * N + pk.x] = pk.h
+	end
 	for i, pk in peaks do
+		-- só nos cumes de verdade (mais alto que os 8 vizinhos): poucos picos, bem marcados
 		local peak = pk.d >= 2
 		if peak then
 			for dy = -1, 1 do
 				for dx = -1, 1 do
-					local o = depth[(pk.y + dy) * N + pk.x + dx]
-					if o and o > pk.d then
+					local o = hAt[(pk.y + dy) * N + pk.x + dx]
+					if (dx ~= 0 or dy ~= 0) and o and o >= pk.h then
 						peak = false
 					end
 				end
 			end
 		end
-		if peak or (pk.d >= 2 and i % 3 == 0) then
-			local sz = 7 + pk.d * 1.6 + pk.v * 3
+		if peak then
+			local sz = 9 + pk.d * 2 + pk.v * 3
 			local yaw = pk.v * math.pi * 2
-			local base = CFrame.new(pk.p.X, pk.h - sz * 0.3, pk.p.Z) * CFrame.Angles(0, yaw, 0)
+			local base = CFrame.new(pk.p.X, pk.h - sz * 0.42, pk.p.Z) * CFrame.Angles(0, yaw, 0)
 			B.part(m, Vector3.new(sz, sz, sz), base * tilt, ROCKC[i % 3 + 1], Enum.Material.Slate)
 			local s2 = sz * 0.6
 			B.part(m, Vector3.new(s2, s2, s2), base * CFrame.new(sz * 0.42, -sz * 0.2, sz * 0.1) * CFrame.Angles(0, 0.7, 0) * tilt, ROCKC[(i + 1) % 3 + 1], Enum.Material.Slate)
@@ -260,6 +265,11 @@ local function buildTerrain(seed: number, objs: { any }?, home: any?)
 				local s3 = sz * 0.42
 				B.part(m, Vector3.new(s3, s3, s3), base * CFrame.new(0, sz * 0.866 - s3 * 0.8, 0) * tilt, "#f2f5f7", Enum.Material.Snow)
 			end
+		elseif pk.d >= 2 and i % 4 == 0 then
+			-- pedra lascada menor na encosta
+			local sz = 4.5 + pk.v * 3
+			local cf = CFrame.new(pk.p.X + (pk.v - 0.5) * 6, pk.h - sz * 0.55, pk.p.Z + ((pk.v * 3) % 1 - 0.5) * 6)
+			B.part(m, Vector3.new(sz, sz, sz), cf * CFrame.Angles(0, pk.v * 5, 0) * tilt, ROCKC[i % 3 + 1], Enum.Material.Slate)
 		end
 	end
 	-- (as matas fechadas são plantadas no WorldDecor, com as cores variadas)
@@ -1389,12 +1399,11 @@ end
 local cullAt: Vector3? = nil
 local cullH = 0
 local function camFocus(): (Vector3, number)
-	local ok, cf = pcall(function()
-		return workspace.CurrentCamera.CFrame
-	end)
-	if not ok or typeof(cf) ~= "CFrame" then
+	local cam = workspace.CurrentCamera
+	if not cam then
 		return O + Vector3.new(Data.MAP * WT / 2, 0, Data.MAP * WT / 2), 200
 	end
+	local cf = cam.CFrame
 	local lv = cf.LookVector
 	if lv.Y < -0.05 then
 		return cf.Position + lv * (-cf.Position.Y / lv.Y), cf.Position.Y
