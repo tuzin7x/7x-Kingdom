@@ -34,7 +34,7 @@ local LIB = {
 
 -- som que cada ação bem-sucedida faz
 local ON_ACT = {
-	build = "build", collect = "coin", bondBuy = "coin", bondCash = "coin", collectAll = "coin", train = "drill", heal = "good", research = "good",
+	build = "build", collect = "coin", bondBuy = "coin", bondCash = "coin", redeemCode = "coin", collectAll = "coin", train = "drill", heal = "good", research = "good",
 	march = "march", scout = "march", recruit = "fanfare", campaign = "cannon", buyItem = "coin", useItem = "good",
 	claimQuest = "reward", claimDaily = "reward", claimDailyChest = "reward", claimAch = "fanfare", claimEvent = "fanfare",
 	claimMail = "reward", claimAllMail = "reward", claimGift = "reward", claimLogin = "reward", claimVipChest = "reward",

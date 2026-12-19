@@ -127,6 +127,7 @@ local GuardUI = require(UI:WaitForChild("Guard"))
 local Bonds = require(UI:WaitForChild("Bonds"))
 local Chron = require(UI:WaitForChild("Chron"))
 require(UI:WaitForChild("Featured"))
+require(UI:WaitForChild("Codes"))
 
 -- ---------- tela de carregamento ----------
 

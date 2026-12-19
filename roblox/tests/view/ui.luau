@@ -894,6 +894,20 @@ local screens = {
 			end
 		end
 	end },
+	{ "codigos", function()
+		local G = require(scripts["Shared/Game"])
+		local bk = G.codeBook(s)
+		bk.used.BEMVINDO7X = G.now() - 86400 * 3
+		bk.used.TRINCHEIRA = G.now() - 3600
+		push()
+		Panels.open("codes", "Códigos de Resgate", require(scripts["Client/UI/Codes"]).panel)
+		Panels.cur.st.code = "dia-d 1944"
+		Panels.refresh()
+	end },
+	{ "perfil_codigos", function()
+		push()
+		Panels.open("profile", "Perfil", Panels.profilePanel)
+	end },
 	{ "novos_recursos", function()
 		s.b.hq.lvl = 2
 		push()

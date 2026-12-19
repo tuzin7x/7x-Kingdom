@@ -1568,4 +1568,27 @@ D.FEAT_ODDS = { { rarity = 3, p = 0.03 }, { rarity = 2, p = 0.12 }, { rarity = 1
 D.FEAT_SHARE = 0.5 -- quando sai um lendário, metade das vezes é o comandante em destaque
 D.FEAT_PITY = 30 -- o destaque sai garantido no 30º recrutamento sem ele
 
+-- ---------- Códigos de Resgate ----------
+-- Digitados no Perfil. Cada código vale uma vez por conta. Os com "md" só valem entre
+-- {mês, dia} e {mês, dia} (UTC) de cada ano, perto da data histórica que lembram.
+D.CODES = {
+	{ code = "BEMVINDO7X", note = "Boas-vindas ao 7x Kingdom", rew = { gems = 200, items = { sp15 = 2, token = 1 } } },
+	{ code = "TRINCHEIRA", note = "As trincheiras da Primeira Guerra Mundial (1914–1918)", rew = { food = 20000, steel = 20000, items = { sp5 = 3 } } },
+	{ code = "ENIGMA", note = "Em Bletchley Park, a equipe de Alan Turing decifrou a máquina Enigma", hq = 3, rew = { gems = 100, items = { xp1 = 3 } } },
+	{ code = "SPUTNIK", note = "O Sputnik 1 entrou em órbita em 4 de outubro de 1957", hq = 5, rew = { gems = 150, oil = 10000 } },
+	{ code = "PONTEAEREA", note = "A Ponte Aérea de Berlim levou suprimentos à cidade em 1948 e 1949", hq = 4, rew = { food = 40000, items = { sp15 = 2 } } },
+	{ code = "VITORIA1945", note = "Fim da guerra na Europa, 8 de maio de 1945", md = { 5, 1, 5, 31 }, rew = { gems = 300, items = { sp60 = 2 } } },
+	{ code = "DIAD1944", note = "Desembarque na Normandia, 6 de junho de 1944", md = { 6, 1, 6, 30 }, rew = { gems = 300, steel = 30000, items = { token = 1 } } },
+	{ code = "LUA1969", note = "A Apollo 11 pousou na Lua em 20 de julho de 1969", md = { 7, 1, 7, 31 }, rew = { gems = 300, oil = 20000 } },
+	{ code = "ARMISTICIO", note = "O Armistício de 11 de novembro de 1918 encerrou os combates da Primeira Guerra", md = { 11, 1, 11, 30 }, rew = { gems = 300, items = { shield = 1, sp60 = 1 } } },
+	{ code = "MURO1989", note = "Queda do Muro de Berlim, 9 de novembro de 1989", md = { 11, 1, 11, 30 }, rew = { gems = 300, gold = 3000 } },
+	{ code = "TREGUA1914", note = "A Trégua de Natal de 1914 nas trincheiras", md = { 12, 15, 12, 31 }, rew = { gems = 250, food = 30000, items = { sp15 = 3 } } },
+}
+D.CODE_BY = {}
+for _, c in D.CODES do
+	D.CODE_BY[c.code] = c
+end
+D.CODE_TRIES = 5 -- erros seguidos antes de esperar
+D.CODE_WAIT = 60 -- segundos de espera depois de errar demais
+
 return D

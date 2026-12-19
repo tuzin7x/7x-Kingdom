@@ -2133,6 +2133,54 @@ do
 	ok(st.gems > gems0 and #st.marches == 0, "marcha volta com Diamantes (" .. (st.gems - gems0) .. ")")
 	G.now = realNow
 end
+-- Códigos de Resgate
+do
+	local realNow = G.now
+	local t = os.time({ year = 2026, month = 3, day = 10, hour = 12 })
+	G.now = function()
+		return t
+	end
+	local st = G.newState("Cupom", 1947)
+	ok(G.codeNorm(" bem-vindo 7x ") == "BEMVINDO7X", "código ignora espaços, traços e caixa")
+	ok(G.codeNorm("armistício") == "ARMISTICIO", "código ignora acentos")
+	local g0 = st.gems
+	local err, res = G.act(st, "redeemCode", { code = "bemvindo7x" })
+	ok(err == nil and st.gems == g0 + 200 and res.rew.gems == 200, "código de boas-vindas dá Diamantes")
+	ok((st.items.token or 0) >= 1, "código dá itens")
+	err = G.act(st, "redeemCode", { code = "BEMVINDO7X" })
+	ok(err ~= nil and string.find(err, "já resgatou") ~= nil, "cada código vale uma vez")
+	err = G.act(st, "redeemCode", { code = "ENIGMA" })
+	ok(err ~= nil and string.find(err, "QG") ~= nil, "código pode pedir nível do QG")
+	st.b.hq.lvl = 3
+	err = G.act(st, "redeemCode", { code = "ENIGMA" })
+	ok(err == nil, "com o QG certo o código vale")
+	err = G.act(st, "redeemCode", { code = "DIAD1944" })
+	ok(err ~= nil and string.find(err, "1/6") ~= nil, "código de data fora da janela avisa quando vale")
+	t = os.time({ year = 2026, month = 6, day = 6, hour = 12 })
+	err = G.act(st, "redeemCode", { code = "Dia-D 1944" })
+	ok(err == nil and st.codes.used.DIAD1944 ~= nil, "código de data vale perto do Dia D")
+	ok(G.codeOpen(Data.CODE_BY.TREGUA1914, os.time({ year = 2027, month = 12, day = 24, hour = 0 })), "a janela volta todo ano")
+	ok(not G.codeOpen(Data.CODE_BY.TREGUA1914, os.time({ year = 2027, month = 1, day = 2, hour = 0 })), "fora da janela no começo do ano")
+	-- erros demais seguidos: espera de um minuto
+	for i = 1, Data.CODE_TRIES do
+		err = G.act(st, "redeemCode", { code = "CHUTE" .. i })
+	end
+	ok(err == "Código inválido", "código errado avisa")
+	err = G.act(st, "redeemCode", { code = "LUA1969" })
+	ok(err ~= nil and string.find(err, "Muitas tentativas") ~= nil, "depois de errar demais, espera")
+	t += Data.CODE_WAIT + 1
+	err = G.act(st, "redeemCode", { code = "SPUTNIK" })
+	ok(err ~= nil and string.find(err, "QG") ~= nil, "a espera acaba")
+	err = G.act(st, "redeemCode", { code = "" })
+	ok(err == "Digite um código", "código vazio")
+	ok(st.stats.codes == 3, "estatística conta os códigos resgatados")
+	local seen = {}
+	for _, c in Data.CODES do
+		ok(G.codeNorm(c.code) == c.code and not seen[c.code], "código " .. c.code .. " normalizado e único")
+		seen[c.code] = true
+	end
+	G.now = realNow
+end
 -- Telégrafo Morse
 do
 	local realNow = G.now

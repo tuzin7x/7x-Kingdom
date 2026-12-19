@@ -5282,5 +5282,7 @@ local Featured = if script then require(script.Parent.Featured) else require("./
 Featured(G)
 local GemMine = if script then require(script.Parent.GemMine) else require("./GemMine")
 GemMine(G)
+local Codes = if script then require(script.Parent.Codes) else require("./Codes")
+Codes(G)
 
 return G
