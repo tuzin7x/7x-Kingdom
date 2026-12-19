@@ -19,9 +19,9 @@ WT = 10  # studs por quadrado do mapa (World.WT)
 
 # (modelo, x, y, largura em studs) — y negativo fica mais perto da câmera
 CENA = [
-    ("mapa_capital", 0, 30, WT * 7),
-    ("mapa_fort", -105, 55, WT * 4.4),
-    ("mapa_ai", 100, 60, 30),
+    ("mapa_capital", 0, 30, WT * 7, ("ardosia", "#c0392b")),
+    ("mapa_fort", -105, 55, WT * 4.4, ("ardosia", "#e9b949")),
+    ("mapa_ai", 100, 60, 30, ("telha", "#8e44ad")),
     ("mapa_node_food", -60, -10, 15),
     ("mapa_node_steel", 62, -8, 15),
     ("mapa_node_oil", -110, -12, 15),
@@ -33,14 +33,26 @@ CENA = [
     ("mapa_mon_colossus", 150, 25, 18),
     ("mapa_village", -55, 110, 24),
     ("mapa_boss", 0, -78, 72),
+    ("mapa_base_4", -150, -25, 40, ("telhado", "#3f7fd8")),
+    ("mapa_base_2", 165, 95, 27, ("telhado", "#8a3a2a")),
+    ("mapa_base_3", -5, 125, 31, ("telhado", "#4f86c6")),
 ]
 
 
-def colocar(pasta, nome, x, y, larg):
+def colocar(pasta, nome, x, y, larg, pintar=None):
     arq = os.path.join(pasta, nome + ".fbx")
     if not os.path.exists(arq):
         return False
     raiz, lo, hi = importar(arq)
+    if pintar:
+        # telhados na cor do dono, como o jogo faz (material "telhado", "ardosia"...)
+        nome_mat, cor = pintar
+        novo = mat("dono_" + cor, cor, 0.7)
+        for o in raiz.children_recursive:
+            if o.type == "MESH":
+                for slot in o.material_slots:
+                    if slot.material and slot.material.name.split(".")[0] == nome_mat:
+                        slot.material = novo
     tam = hi - lo
     esc = larg / max(tam.x, tam.y)
     raiz.scale = (esc, esc, esc)
@@ -50,7 +62,7 @@ def colocar(pasta, nome, x, y, larg):
 
 
 def ocupado(x, y, folga=0.0):
-    for _, cx, cy, larg in CENA:
+    for _, cx, cy, larg, *_ in CENA:
         r = larg * 0.6 + folga
         if abs(x - cx) < r and abs(y - cy) < r:
             return True
@@ -145,7 +157,7 @@ def main():
                 esfera("copa", (x, y, 3.4 * s), 1.9 * s, random.choice((folha, folha2)), 8, 6)
             arvores += 1
 
-    faltando = [n for n, x, y, l in CENA if not colocar(pasta, n, x, y, l)]
+    faltando = [c[0] for c in CENA if not colocar(pasta, *c)]
 
     cena = bpy.context.scene
     cena.render.engine = "CYCLES"
