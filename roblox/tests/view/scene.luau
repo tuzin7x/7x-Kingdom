@@ -151,6 +151,9 @@ workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(246, 70, 40), Vector3
 dump("estadio")
 workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(268, 34, 92), Vector3.new(244, 6, 24))
 dump("museu")
+-- árvore de Natal na praça do QG (evento de fim de ano)
+workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(222, 12, 64), Vector3.new(236, 5, 42))
+dump("natal")
 -- tribuna de honra do desfile, vista da avenida
 workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(214, 16, 82), Vector3.new(198, 5, 52))
 dump("tribuna")

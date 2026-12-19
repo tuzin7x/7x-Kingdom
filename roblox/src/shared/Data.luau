@@ -989,6 +989,18 @@ D.NEWS_BONUS = { gems = 5 }
 D.NEWS_STREAK = 7 -- 7 dias seguidos lendo: baú de bônus
 D.NEWS_STREAK_REW = { gems = 50, items = { sp60 = 2 } }
 
+-- ---------- Trégua de Natal (evento de fim de ano: 15/12 a 6/1, horário UTC) ----------
+D.XMAS_TEXT = "Na noite de 24 de dezembro de 1914, em vários trechos da frente ocidental, soldados britânicos e alemães pararam de atirar e cantaram canções de Natal. No dia seguinte, muitos saíram das trincheiras, trocaram presentes na terra de ninguém e enterraram seus mortos. Em alguns lugares houve até partidas de futebol. Os comandos dos dois lados proibiram novas tréguas nos anos seguintes."
+-- caixa de Natal diária (chances mostradas no painel)
+D.XMAS_GIFTS = {
+	{ w = 30, label = "20 💎 Diamantes", rew = { gems = 20 } },
+	{ w = 25, label = "Aceleração 1 h", rew = { items = { sp60 = 1 } } },
+	{ w = 22, label = "2.000 🪙 Ouro", rew = { gold = 2000 } },
+	{ w = 15, label = "Ordem de Convocação", rew = { items = { token = 1 } } },
+	{ w = 6, label = "150 💎 Diamantes", rew = { gems = 150 } },
+	{ w = 2, label = "Transferência de Base", rew = { items = { tp = 1 } } },
+}
+
 -- ---------- Desfile Militar (uma vez por dia, na avenida da base) ----------
 D.PARADE_HQ = 4
 D.PARADE_MIN = 100 -- tropas em casa para desfilar

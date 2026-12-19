@@ -173,6 +173,7 @@ function G.migrate(s)
 	s.boss = s.boss or { day = -1, dmg = 0, hits = 0, got = {}, gk = false }
 	s.museum = s.museum or { own = {}, frag = 0 }
 	s.parade = s.parade or { day = -1, untilT = 0, n = 0 }
+	s.xmas = s.xmas or { day = -1, n = 0 }
 	s.wheel = s.wheel or { day = -1, free = false, paid = 0 }
 	s.pass = s.pass or { season = -1, xp = 0, prem = false, free = {}, paid = {} }
 	s.card = s.card or { last = -1, got = -1 }
@@ -2908,8 +2909,8 @@ function G.tick(s)
 			home(s, m)
 		end
 	end
-	-- nações rivais atacam a partir do QG 4
-	if G.castle(s) >= 4 then
+	-- nações rivais atacam a partir do QG 4 (menos nos dias da Trégua de Natal)
+	if G.castle(s) >= 4 and not G.truceOn(t) then
 		if s.nextRaid == 0 then
 			scheduleRaid(s, t)
 		elseif t >= s.nextRaid then
@@ -4000,6 +4001,46 @@ A.relicUp = function(s, a)
 	emit(s, r.name .. " restaurada para o nível " .. (lv + 1) .. "!", "good")
 	return nil, { lvl = lv + 1 }
 end
+-- ---------- Trégua de Natal ----------
+function G.xmasOn(t: number?): boolean
+	local d = os.date("!*t", math.floor(t or G.now())) :: any
+	return (d.month == 12 and d.day >= 15) or (d.month == 1 and d.day <= 6)
+end
+-- 24 a 26 de dezembro: as nações rivais não atacam
+function G.truceOn(t: number?): boolean
+	local d = os.date("!*t", math.floor(t or G.now())) :: any
+	return d.month == 12 and d.day >= 24 and d.day <= 26
+end
+function G.xmasReady(s): number
+	return (G.xmasOn() and s.xmas.day ~= G.dayNum()) and 1 or 0
+end
+A.xmasGift = function(s)
+	if not G.xmasOn() then
+		return "O evento de Natal acabou"
+	end
+	local d = G.dayNum()
+	if s.xmas.day == d then
+		return "Você já abriu a caixa de hoje"
+	end
+	local total = 0
+	for _, g in Data.XMAS_GIFTS do
+		total += g.w
+	end
+	local x, pickI = math.random() * total, #Data.XMAS_GIFTS
+	for i, g in Data.XMAS_GIFTS do
+		x -= g.w
+		if x < 0 then
+			pickI = i
+			break
+		end
+	end
+	local rew = U.copy(Data.XMAS_GIFTS[pickI].rew)
+	G.give(s, rew)
+	s.xmas.day = d
+	s.xmas.n = (s.xmas.n or 0) + 1
+	return nil, { rew = rew, i = pickI }
+end
+
 -- ---------- Transferência de Base ----------
 -- como a próxima transferência será paga: "free", "item" ou "gems"
 function G.relocateCost(s): string

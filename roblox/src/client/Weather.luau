@@ -16,6 +16,12 @@ Weather.KINDS = {
 }
 -- chances (%): limpo 55, nublado 20, chuva 17, neve 8
 local TABLE = { { "clear", 55 }, { "cloudy", 20 }, { "rain", 17 }, { "snow", 8 } }
+-- no fim de ano (15/12 a 6/1) neva bem mais: limpo 35, nublado 20, chuva 5, neve 40
+local XMAS_TABLE = { { "clear", 35 }, { "cloudy", 20 }, { "rain", 5 }, { "snow", 40 } }
+local function isXmas(t: number): boolean
+	local d = os.date("!*t", math.floor(t)) :: any
+	return (d.month == 12 and d.day >= 15) or (d.month == 1 and d.day <= 6)
+end
 
 -- clima de um período (determinístico: mesmo resultado em qualquer cliente)
 function Weather.kindAt(period: number): string
@@ -24,7 +30,7 @@ function Weather.kindAt(period: number): string
 	x = bit32.band(x * 73244475, 0xFFFFFFFF)
 	x = bit32.bxor(x, bit32.rshift(x, 16))
 	local roll = x % 100
-	for _, e in TABLE do
+	for _, e in (isXmas(period * Weather.PERIOD) and XMAS_TABLE or TABLE) do
 		if roll < e[2] then
 			return e[1]
 		end

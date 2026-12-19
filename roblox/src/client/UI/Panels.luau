@@ -221,7 +221,7 @@ end
 
 -- executa ação e redesenha
 -- ações cujo resgate abre a janela de recompensas
-local SHOW_REWARDS = { merchantBuy = true, newsRead = true, bossClaim = true, bossGlobal = true, claimLogin = true, claimVipChest = true, claimGift = true, claimAch = true, claimMail = true, claimAllMail = true,
+local SHOW_REWARDS = { merchantBuy = true, newsRead = true, xmasGift = true, bossClaim = true, bossGlobal = true, claimLogin = true, claimVipChest = true, claimGift = true, claimAch = true, claimMail = true, claimAllMail = true,
 	claimDailyChest = true, claimEvent = true, claimCard = true, passClaim = true, arenaClaim = true, honorBuy = true }
 local function act(name: string, args: any?): (boolean, any)
 	local ok, res = Net.act(name, args)
@@ -1022,6 +1022,64 @@ function P.reveal(heroId: string, dup: boolean?, medals: number?)
 			ov:Destroy()
 		end)
 	end)
+end
+
+-- ======================================================================
+-- Trégua de Natal: história de 1914, caixa diária com chances e dias de trégua
+-- ======================================================================
+function P.xmasPanel(c, s, st)
+	local today = G.dayNum()
+	local left = 0
+	for d = today, today + 40 do
+		if G.xmasOn(d * 86400 + 43200) then
+			left += 1
+		else
+			break
+		end
+	end
+	local head = K.card(c, Color3.fromHex("#2a3a26"))
+	K.stroke(head, Color3.fromHex("#d9343a"), 2, 0)
+	K.label(head, "<b>🎄 Trégua de Natal</b>  ·  de 15/12 a 06/01" .. (left > 0 and ("  ·  " .. (left == 1 and "último dia" or (left .. " dias restantes"))) or ""), 18)
+	if G.truceOn() then
+		K.label(head, "🕊️ <b>Trégua em vigor:</b> as nações rivais não atacam sua base até 26/12.", 15, { TextColor3 = Color3.fromHex("#9be37a") })
+	else
+		K.label(head, "🕊️ De 24 a 26/12 vale a trégua: as nações rivais não atacam sua base.", 14, { TextColor3 = K.C.khaki })
+	end
+	-- a história
+	local story = K.card(c, Color3.fromHex("#efe5c8"))
+	K.stroke(story, Color3.fromHex("#8a6a3a"), 2, 0)
+	K.label(story, "NATAL DE 1914 · FRENTE OCIDENTAL", 13, { Font = K.BOLD, TextColor3 = Color3.fromHex("#8a1f1f") })
+	K.label(story, Data.XMAS_TEXT, 15, { Font = Enum.Font.Merriweather, TextColor3 = Color3.fromHex("#3a3020") })
+	-- caixa do dia
+	local box = K.card(c)
+	local row = K.row(box, 12)
+	local gift = K.new("TextLabel", { Size = UDim2.fromOffset(70, 70), BackgroundTransparency = 1, Text = "🎁", TextSize = 58, LayoutOrder = 1 }, row)
+	local ready = G.xmasReady(s) > 0
+	if ready then
+		K.tween(gift, 0.35, { Rotation = 8 }, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+	end
+	local col = K.frame(row, { BackgroundTransparency = 1, Size = UDim2.new(1, -90, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 2 })
+	K.list(col, 6)
+	K.label(col, "<b>Caixa de Natal</b> · uma por dia durante o evento (" .. U.fmt(s.xmas and s.xmas.n or 0) .. " abertas)", 16)
+	local b = K.button(col, "🎁  Abrir a caixa de hoje", "red", function()
+		act("xmasGift")
+	end)
+	K.tag("btn:xmasGift", b)
+	if not G.xmasOn() then
+		K.disable(b, "O evento acabou")
+	elseif not ready then
+		K.disable(b, "✔ Aberta hoje · volte amanhã")
+	end
+	-- chances
+	local total = 0
+	for _, g in Data.XMAS_GIFTS do
+		total += g.w
+	end
+	local parts = {}
+	for _, g in Data.XMAS_GIFTS do
+		table.insert(parts, string.format("%s <b>%d%%</b>", g.label, math.floor(g.w / total * 100 + 0.5)))
+	end
+	K.label(box, "<b>Chances:</b> " .. table.concat(parts, " · "), 13, { TextColor3 = K.C.khaki })
 end
 
 -- ======================================================================

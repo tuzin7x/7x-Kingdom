@@ -212,6 +212,14 @@ City.onMuseum = function()
 		Hud.handlers.museum()
 	end
 end
+Hud.handlers.xmas = function()
+	Panels.open("xmas", "Trégua de Natal", Panels.xmasPanel)
+end
+City.onXmas = function()
+	if not Panels.isOpen() then
+		Hud.handlers.xmas()
+	end
+end
 Hud.handlers.parade = function()
 	Panels.open("parade", "Desfile Militar", Panels.paradePanel)
 end
@@ -344,6 +352,8 @@ Cam.onTap = function(part, pos)
 		Hud.handlers.museum()
 	elseif t == "parade" then
 		Hud.handlers.parade()
+	elseif t == "xmas" then
+		Hud.handlers.xmas()
 	elseif t == "home" then
 		setView("city")
 	end

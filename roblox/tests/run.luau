@@ -1137,6 +1137,45 @@ do
 	ok(G.relocateCheck(st, h0.x, h0.y) ~= nil, "marcha fora: espere voltar")
 	table.remove(st.marches)
 end
+-- Trégua de Natal
+do
+	local realNow = G.now
+	local function at(y, m, d)
+		local t = os.time({ year = y, month = m, day = d, hour = 12 }) -- aproximado; o teste só olha o dia
+		G.now = function()
+			return t
+		end
+	end
+	at(2026, 11, 30)
+	ok(not G.xmasOn(), "fora de dezembro: sem evento")
+	at(2026, 12, 20)
+	ok(G.xmasOn() and not G.truceOn(), "20/12: evento sem trégua")
+	at(2027, 1, 3)
+	ok(G.xmasOn(), "3/1: evento ainda ativo")
+	at(2027, 1, 8)
+	ok(not G.xmasOn(), "8/1: evento acabou")
+	at(2026, 12, 25)
+	ok(G.truceOn(), "25/12: trégua")
+	local st = G.newState("Natal", 1914)
+	ok(G.xmasReady(st) == 1, "caixa de Natal pronta")
+	local err, res = G.act(st, "xmasGift")
+	ok(err == nil and res.rew and Data.XMAS_GIFTS[res.i] ~= nil, "abre a caixa de Natal")
+	ok(G.act(st, "xmasGift") ~= nil and G.xmasReady(st) == 0, "uma caixa por dia")
+	-- na trégua as nações rivais não atacam
+	st.b.hq.lvl = 6
+	st.nextRaid = 1
+	st.incoming = {}
+	G.tick(st)
+	ok(#st.incoming == 0, "trégua: sem ataques das nações rivais")
+	local tw = 0
+	for _, g in Data.XMAS_GIFTS do
+		tw += g.w
+	end
+	ok(tw == 100, "chances da caixa somam 100%")
+	at(2027, 2, 1)
+	ok(G.act(st, "xmasGift") ~= nil, "fora do evento: sem caixa")
+	G.now = realNow
+end
 -- Desfile Militar
 do
 	local st = G.newState("Desfile", 1919)

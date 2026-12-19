@@ -27,6 +27,7 @@ slotsFolder.Name = "Edificios"
 slotsFolder.Parent = root
 
 local paradeDot: Frame? = nil -- aviso do desfile liberado (placa da tribuna)
+local updateXmas: (s: any) -> () -- definida mais abaixo (árvore de Natal)
 City.onSlot = nil :: ((string) -> ())?
 City.onCollect = nil :: ((string) -> ())?
 City.onCollected = nil :: ((string, number, Vector3) -> ())? -- recurso, quantidade, posição (ícones voando para o topo)
@@ -370,6 +371,7 @@ end
 
 local natShown: any = nil
 function City.update(s)
+	updateXmas(s)
 	if paradeDot then
 		paradeDot.Visible = G.paradeReady(s) > 0 and G.sumTroops(s.troops) >= Data.PARADE_MIN
 	end
@@ -442,6 +444,124 @@ function City.troopsOut(ty: string, tier: number, n: number?)
 		Anim.once(holder, route, speed, 0.1, (k - 1) * gap / speed)
 	end
 	City.levelFx(route[1], false)
+end
+
+-- Natal: árvore enfeitada na praça do Museu e guirlanda no portão (só durante o evento de fim de ano)
+local xmasModel: Model? = nil
+local xmasDot: Frame? = nil
+City.onXmas = nil :: (() -> ())?
+local XMAS_POS = Vector3.new(232, 0, 45) -- na praça do Museu, de frente para a avenida
+local function buildXmas()
+	local m = Instance.new("Model")
+	m.Name = "Natal"
+	m:SetAttribute("Tap", "xmas")
+	local x, z = XMAS_POS.X, XMAS_POS.Z
+	local M = Enum.Material
+	-- base, tronco e copa em camadas
+	B.box(m, 4.4, 0.6, 4.4, x, 0.6, z, "#8f8a7c", M.Concrete)
+	B.cyl(m, 0.9, 1.6, x, 1.2, z, "#5a3a22", M.Wood)
+	-- galhos em camadas: saia larga e fina embaixo, miolo mais estreito por cima
+	local tiers = { 6.2, 5.2, 4.3, 3.4, 2.6, 1.8 }
+	for i, d in tiers do
+		local y = 1.9 + (i - 1) * 1.3
+		B.cyl(m, d, 0.45, x, y, z, "#1f5226", M.Grass)
+		B.cyl(m, d * 0.78, 0.6, x, y + 0.45, z, "#2a6630", M.Grass)
+		B.cyl(m, d * 0.55, 0.5, x, y + 1.05, z, "#347a3a", M.Grass)
+	end
+	B.cyl(m, 0.6, 1.2, x, 1.9 + 6 * 1.3, z, "#347a3a", M.Grass)
+	-- bolas e luzinhas em espiral
+	local cols = { "#d9343a", "#f2c94c", "#3d8ad9", "#f2efe6", "#c94cd9" }
+	for k = 0, 34 do
+		local f = k / 34
+		local y = 2.3 + f * 6.6
+		local r = 3.0 - f * 2.2
+		local a = k * 0.95
+		local ball = B.ball(m, k % 3 == 0 and 0.55 or 0.32, x + math.cos(a) * r, y, z + math.sin(a) * r, cols[k % #cols + 1], M.Neon)
+		ball.CastShadow = false
+	end
+	-- estrela no topo
+	for _, rot in { 0, math.pi / 4 } do
+		B.part(m, Vector3.new(1.4, 1.4, 0.25), CFrame.new(x, 10.6, z) * CFrame.Angles(0, math.rad(-20), 0) * CFrame.Angles(0, 0, rot), "#ffd84a", M.Neon)
+	end
+	local glow = Instance.new("PointLight")
+	glow.Range = 16
+	glow.Brightness = 1.2
+	glow.Color = Color3.fromHex("#ffd98a")
+	glow.Shadows = false
+	glow.Parent = m:GetChildren()[#m:GetChildren()]
+	-- presentes embrulhados
+	for i, g in { { -2.4, 1.6, "#c8322b", "#f2c94c" }, { 1.8, 2.3, "#3d6ad9", "#f2efe6" }, { 2.6, -1.4, "#2f8a3a", "#d9343a" }, { -1.6, -2.2, "#f2efe6", "#c8322b" } } do
+		local sz = 0.9 + (i % 2) * 0.4
+		local gx, gz = x + g[1], z + g[2]
+		B.box(m, sz, sz, sz, gx, 0.9, gz, g[3], M.SmoothPlastic, i * 0.4)
+		B.box(m, sz + 0.04, sz + 0.04, 0.18, gx, 0.88, gz, g[4], M.Fabric, i * 0.4)
+		B.box(m, 0.18, sz + 0.04, sz + 0.04, gx, 0.88, gz, g[4], M.Fabric, i * 0.4)
+	end
+	-- guirlanda na viga do portão (lado de fora)
+	local gx, gy, gz = 182.3, 10.6, Scene.AVE_Z
+	for k = 0, 13 do
+		local a = k / 14 * math.pi * 2
+		B.ball(m, 0.75, gx, gy + math.sin(a) * 1.25, gz + math.cos(a) * 1.25, k % 2 == 0 and "#285c2d" or "#2f6a34", M.Grass).CastShadow = false
+	end
+	B.box(m, 0.3, 0.6, 1.0, gx + 0.2, gy - 1.5, gz, "#c8322b", M.Fabric)
+	for k = 0, 5 do
+		local a = k / 6 * math.pi * 2 + 0.3
+		B.ball(m, 0.3, gx + 0.35, gy + math.sin(a) * 1.25, gz + math.cos(a) * 1.25, "#d9343a", M.Neon).CastShadow = false
+	end
+	m.Parent = root
+	return m
+end
+updateXmas = function(s)
+	local on = G.xmasOn()
+	if on and not xmasModel then
+		xmasModel = buildXmas()
+		-- placa tocável com aviso da caixa do dia
+		local a = B.part(xmasModel :: Model, Vector3.new(1, 1, 1), CFrame.new(XMAS_POS + Vector3.new(0, 14, 0)), "#000000")
+		a.Transparency = 1
+		a.CanQuery = false
+		local b = bill("XmasSign", a, UDim2.fromOffset(118, 34), 4, false)
+		local btn = Instance.new("TextButton")
+		btn.Name = "Btn"
+		btn.Size = UDim2.fromScale(1, 1)
+		btn.BackgroundColor3 = Color3.fromHex("#2f6a34")
+		btn.Text = "🎄 Natal"
+		btn.Font = Enum.Font.Oswald
+		btn.TextSize = 20
+		btn.TextColor3 = Color3.fromHex("#f3ecd6")
+		btn.TextStrokeTransparency = 0.4
+		local cr = Instance.new("UICorner")
+		cr.CornerRadius = UDim.new(0, 8)
+		cr.Parent = btn
+		local st = Instance.new("UIStroke")
+		st.Color = Color3.fromHex("#d9343a")
+		st.Thickness = 1.5
+		st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		st.Parent = btn
+		btn.Parent = b
+		btn.Activated:Connect(function()
+			if City.onXmas then
+				City.onXmas()
+			end
+		end)
+		local dot = Instance.new("Frame")
+		dot.Name = "Dot"
+		dot.AnchorPoint = Vector2.new(0.5, 0.5)
+		dot.Position = UDim2.new(1, -2, 0, 2)
+		dot.Size = UDim2.fromOffset(14, 14)
+		dot.BackgroundColor3 = Color3.fromHex("#e0392b")
+		local dc = Instance.new("UICorner")
+		dc.CornerRadius = UDim.new(1, 0)
+		dc.Parent = dot
+		dot.Parent = btn
+		xmasDot = dot
+		TweenService:Create(b, TweenInfo.new(1.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { StudsOffsetWorldSpace = Vector3.new(0, 6, 0) }):Play()
+	elseif not on and xmasModel then
+		xmasModel:Destroy()
+		xmasModel, xmasDot = nil, nil
+	end
+	if xmasDot then
+		xmasDot.Visible = G.xmasReady(s) > 0
+	end
 end
 
 -- Desfile Militar: bandeiras, banda, tropas e aviões em formação pela avenida, com público nas calçadas

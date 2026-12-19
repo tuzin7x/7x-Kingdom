@@ -25,6 +25,7 @@ local wheelDot
 local passDot
 local arenaDot
 local bossDot
+local xmasBtn, xmasDot
 local natFlag, natFlagB
 local toastsFrame, alertFrame, alertText, worldHud, coordsLabel
 local avatarId = ""
@@ -256,6 +257,12 @@ function H.init()
 	end)
 	bossDot = bd
 	K.tag("side:boss", bb)
+	-- evento de fim de ano (só aparece de 15/12 a 6/1)
+	local xb, _, _, xd = sideButton(side, "🎄", "Natal", "#2f6a34", function()
+		fire("xmas")
+	end)
+	xmasBtn, xmasDot = xb, xd
+	xb.Visible = false
 
 	-- menu inferior
 	local nav = K.new("Frame", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -4, 1, -4), Size = UDim2.fromOffset(0, 64), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = K.C.ink, BackgroundTransparency = 0.35 }, root)
@@ -729,6 +736,8 @@ function H.update(s)
 	end
 	mailDot.Visible = G.mailUnread(s) > 0
 	bossDot.Visible = s.boss ~= nil and G.castle(s) >= Data.BOSS_HQ and G.bossHitsLeft(s) > 0
+	xmasBtn.Visible = G.xmasOn()
+	xmasDot.Visible = G.xmasReady(s) > 0
 	if s.event then
 		eventIcon.Text = G.event(s).icon
 		eventDot.Visible = G.eventReady(s) > 0

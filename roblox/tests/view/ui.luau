@@ -543,6 +543,9 @@ local screens = {
 	end },
 	{ "predio_qg", function() Panels.open("slot", "QG", Panels.slotPanel, "hq") end },
 	{ "predio_fazenda", function() Panels.open("slot", "Fazenda", Panels.slotPanel, "farm1") end },
+	{ "natal", function()
+		Panels.open("xmas", "Trégua de Natal", Panels.xmasPanel)
+	end },
 	{ "transferencia", function()
 		local h = s.world.home
 		local G = require(scripts["Shared/Game"])
