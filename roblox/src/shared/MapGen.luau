@@ -61,7 +61,7 @@ local function terrain(seed: number)
 			elseif f > 0.56 then
 				t = 1
 			end
-			row[x] = { t = t, v = r() }
+			row[x] = { t = t, v = r(), h = h }
 		end
 		grid[y] = row
 	end
@@ -96,6 +96,105 @@ local function terrain(seed: number)
 		end
 		for _, ch in change do
 			grid[ch[2]][ch[1]].t = ch[3]
+		end
+	end
+	-- rios: dos lagos grandes do interior descem pelo terreno mais baixo até o mar ou outro lago
+	local function nearFort(x: number, y: number): boolean
+		for _, fo in Data.FORTS do
+			local rr = (fo.capital and 5 or 3) + 3
+			if math.abs(x - (c + fo.dx)) <= rr and math.abs(y - (c + fo.dy)) <= rr then
+				return true
+			end
+		end
+		return false
+	end
+	local lakeId: { [number]: number } = {}
+	local lakes = {}
+	for y = 0, N - 1 do
+		for x = 0, N - 1 do
+			if grid[y][x].t == 3 and not lakeId[y * N + x] then
+				-- inunda o lago inteiro para saber o tamanho e se encosta na borda (mar)
+				local id = #lakes + 1
+				local stack, cells, sea = { { x, y } }, {}, false
+				lakeId[y * N + x] = id
+				while #stack > 0 do
+					local q = table.remove(stack)
+					table.insert(cells, q)
+					if q[1] <= 1 or q[2] <= 1 or q[1] >= N - 2 or q[2] >= N - 2 then
+						sea = true
+					end
+					for _, d in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
+						local nx, ny = q[1] + d[1], q[2] + d[2]
+						local row = grid[ny]
+						if row and row[nx] and row[nx].t == 3 and not lakeId[ny * N + nx] then
+							lakeId[ny * N + nx] = id
+							table.insert(stack, { nx, ny })
+						end
+					end
+				end
+				table.insert(lakes, { id = id, cells = cells, sea = sea })
+			end
+		end
+	end
+	table.sort(lakes, function(a, b)
+		return #a.cells > #b.cells
+	end)
+	local rivers = 0
+	for _, lk in lakes do
+		if rivers >= 6 or #lk.cells < 30 then
+			break
+		end
+		if not lk.sea then
+			-- sai pela beira do lago mais perto da borda do mapa
+			local best, bd = lk.cells[1], math.huge
+			for _, q in lk.cells do
+				local e = math.min(q[1], q[2], N - 1 - q[1], N - 1 - q[2])
+				if e < bd then
+					best, bd = q, e
+				end
+			end
+			local x, y = best[1], best[2]
+			local tx = if math.min(x, N - 1 - x) < math.min(y, N - 1 - y) then (if x < N / 2 then -1 else 1) else 0
+			local ty = if tx == 0 then (if y < N / 2 then -1 else 1) else 0
+			local path = {}
+			local ok = false
+			for _ = 1, N do
+				-- passo para a frente ou para o lado, pelo chão mais baixo (com um pouco de sorte: o rio serpenteia)
+				local cand = { { x + tx, y + ty, 0 }, { x + ty, y + tx, 0.06 }, { x - ty, y - tx, 0.06 } }
+				local pick, ps = nil, math.huge
+				for _, cd in cand do
+					local row = grid[cd[2]]
+					local cell = row and row[cd[1]]
+					if cell and not nearFort(cd[1], cd[2]) and cell.t ~= 4 then
+						local sc = cell.h + cd[3] + r() * 0.12
+						if sc < ps then
+							pick, ps = cd, sc
+						end
+					end
+				end
+				if not pick then
+					break
+				end
+				x, y = pick[1], pick[2]
+				local cell = grid[y][x]
+				if cell.t == 3 and lakeId[y * N + x] ~= lk.id then
+					ok = true
+					break
+				end
+				if cell.t ~= 3 then
+					table.insert(path, cell)
+				end
+				if x <= 0 or y <= 0 or x >= N - 1 or y >= N - 1 then
+					ok = true
+					break
+				end
+			end
+			if ok and #path >= 6 then
+				for _, cell in path do
+					cell.t = 3
+				end
+				rivers += 1
+			end
 		end
 	end
 	-- campos abertos ao redor da Capital e dos Fortes
