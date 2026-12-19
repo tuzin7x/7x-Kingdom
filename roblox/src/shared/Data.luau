@@ -1011,6 +1011,10 @@ D.SPACE = {
 }
 D.SPACE_KEY_NAME = { atk = "ataque", def = "defesa", hp = "vida das tropas", march = "velocidade de marcha", gather = "coleta", train = "velocidade de treino", build = "velocidade de construção", prod = "produção" }
 
+-- ---------- Incêndio na base (depois de perder uma defesa) ----------
+D.FIRE_MIN = 20 -- minutos queimando se ninguém apagar
+D.FIRE_PROD = 0.2 -- produção perdida enquanto queima
+
 -- ---------- Ponte Aérea (caixas de suprimentos caem de paraquedas na base) ----------
 D.AIRDROP_HQ = 3
 D.AIRDROP_EVERY = 2 * 3600 -- uma caixa nova a cada 2 h

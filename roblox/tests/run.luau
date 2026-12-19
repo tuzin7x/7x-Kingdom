@@ -1174,6 +1174,63 @@ do
 	ok(math.abs(G.spaceBonus(st, "prod") - 0.05) < 1e-9, "bônus somados")
 	ok(st.stats.space == #Data.SPACE, "conquista conta os lançamentos")
 end
+-- Defesa da base: incêndio depois de perder
+do
+	local realNow = G.now
+	local t = 2000000
+	G.now = function()
+		return t
+	end
+	local st = G.newState("Cerco", 1940)
+	st.b.hq.lvl = 6
+	st.shieldUntil = 0
+	st.shield = 0
+	for k in st.troops do
+		st.troops[k] = 0
+	end
+	st.nextRaid = t - 1
+	G.tick(st)
+	ok(#st.incoming == 1, "ofensiva rival a caminho")
+	st.incoming[1].troops = { inf3 = 5000, tnk3 = 2000 }
+	local p0 = G.terr(st, "prod")
+	t += 31
+	st._ev = {}
+	G.tick(st)
+	local fx
+	for _, e in st._ev do
+		if e.fx and e.fx.t == "siege" then
+			fx = e.fx
+		end
+	end
+	ok(fx and fx.def == false and fx.tier == 3, "defesa perdida pede a animação do cerco")
+	ok(G.burning(st), "base pega fogo")
+	ok(math.abs((p0 - G.terr(st, "prod")) - Data.FIRE_PROD) < 1e-9, "fogo corta a produção")
+	ok(G.act(st, "extinguish") == nil and not G.burning(st), "apaga o incêndio")
+	ok(math.abs(G.terr(st, "prod") - p0) < 1e-9, "produção volta ao normal")
+	ok(G.act(st, "extinguish") ~= nil, "nada para apagar")
+	st.burnUntil = t + 10
+	t += 11
+	ok(not G.burning(st), "o fogo apaga sozinho com o tempo")
+	-- defesa vencida: animação sem fogo
+	st.troops.inf3 = 200000
+	st.troops.tnk3 = 50000
+	st.nextRaid = t - 1
+	G.tick(st)
+	if #st.incoming > 0 then
+		st.incoming[1].troops = { inf1 = 10 }
+		t += 31
+		st._ev = {}
+		G.tick(st)
+		fx = nil
+		for _, e in st._ev do
+			if e.fx and e.fx.t == "siege" then
+				fx = e.fx
+			end
+		end
+		ok(fx and fx.def == true and not G.burning(st), "defesa vencida: sem incêndio")
+	end
+	G.now = realNow
+end
 -- Ponte Aérea
 do
 	local realNow = G.now

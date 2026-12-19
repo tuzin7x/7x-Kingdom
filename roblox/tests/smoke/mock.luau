@@ -528,7 +528,28 @@ function Methods:PivotTo(c)
 	end
 	p.__pivot = c
 end
-function Methods:GetBoundingBox() return CFrame.new(), Vector3.new(1, 1, 1) end
+function Methods:GetBoundingBox()
+	-- caixa alinhada aos eixos que cobre todas as peças (aproximação suficiente para o visualizador)
+	local lo, hi = nil, nil
+	for _, q in partsOf(self) do
+		local cf, sz = q.CFrame, q.Size
+		if cf and sz then
+			for _, sx in { -0.5, 0.5 } do
+				for _, sy in { -0.5, 0.5 } do
+					for _, sz2 in { -0.5, 0.5 } do
+						local w = cf * Vector3.new(sz.X * sx, sz.Y * sy, sz.Z * sz2)
+						lo = lo and Vector3.new(math.min(lo.X, w.X), math.min(lo.Y, w.Y), math.min(lo.Z, w.Z)) or w
+						hi = hi and Vector3.new(math.max(hi.X, w.X), math.max(hi.Y, w.Y), math.max(hi.Z, w.Z)) or w
+					end
+				end
+			end
+		end
+	end
+	if not lo then
+		return CFrame.new(), Vector3.new(1, 1, 1)
+	end
+	return CFrame.new((lo + hi) / 2), hi - lo
+end
 function Methods:Play() end
 function Methods:Stop() end
 function Methods:Cancel() end

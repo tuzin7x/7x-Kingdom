@@ -147,6 +147,12 @@ end
 World.onBoom = function()
 	Sfx.play("boom")
 end
+City.onExtinguish = function()
+	task.spawn(Net.act, "extinguish", {})
+end
+City.onBoom = function()
+	Sfx.play("cannon")
+end
 City.onFirework = function()
 	if Cam.view == "city" then
 		Sfx.play("cannon")
@@ -469,7 +475,20 @@ Net.on(function(s, events)
 				Cam.focus(Scene.TRIBUNE + Vector3.new(14, 0, 10))
 				City.parade(e.fx.best or {})
 			end
-			if e.big then
+			if e.fx and e.fx.t == "siege" then
+				-- cerco no portão; o resultado aparece no fim da animação
+				if Cam.view ~= "city" then
+					setView("city")
+				end
+				Panels.close()
+				Cam.focus(Vector3.new(206, 0, Scene.AVE_Z))
+				local d = City.siege(e.fx.def, e.fx.tier or 1)
+				local big, msg = e.big, e.msg
+				hadBig = true
+				task.delay(d, function()
+					Hud.banner(big, msg)
+				end)
+			elseif e.big then
 				hadBig = true
 				Hud.banner(e.big, e.msg)
 			else

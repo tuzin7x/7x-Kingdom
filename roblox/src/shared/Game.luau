@@ -429,7 +429,11 @@ function G.terr(s, key: string): number
 			n += fo.buff[key] or 0
 		end
 	end
-	return n + G.allyTechBonus(s, key) + G.nationBonus(s, key) + G.relicBonus(s, key) + G.paradeBonus(s, key) + G.spaceBonus(s, key)
+	return n + G.allyTechBonus(s, key) + G.nationBonus(s, key) + G.relicBonus(s, key) + G.paradeBonus(s, key) + G.spaceBonus(s, key) - (key == "prod" and G.burning(s) and Data.FIRE_PROD or 0)
+end
+-- base pegando fogo depois de uma defesa perdida
+function G.burning(s): boolean
+	return (s.burnUntil or 0) > G.now()
 end
 -- Corrida Espacial: soma dos bônus dos lançamentos feitos
 function G.spaceBonus(s, key: string): number
@@ -2060,6 +2064,13 @@ local function launchRaid(s, t: number)
 	s.seq += 1
 	emit(s, ai.name .. " lançou uma ofensiva contra sua base! Chega em 30 s.", "bad")
 end
+local function tierOf(troops): number
+	local best = 1
+	for k in troops do
+		best = math.max(best, tonumber(string.sub(k, -1)) or 1)
+	end
+	return best
+end
 local function resolveRaid(s, inc)
 	for i, x in s.incoming do
 		if x == inc then
@@ -2094,9 +2105,11 @@ local function resolveRaid(s, inc)
 			table.insert(parts, U.fmt(g) .. " " .. Data.RES_NAME[x])
 		end
 		table.insert(lines, "Recursos saqueados: " .. table.concat(parts, ", "))
-		emit(s, inc.name .. " venceu e saqueou sua base!", "bad", "lose")
+		s.burnUntil = G.now() + Data.FIRE_MIN * 60
+		table.insert(lines, "A base pegou fogo: -" .. math.floor(Data.FIRE_PROD * 100) .. "% de produção até apagar o incêndio")
+		emit(s, inc.name .. " venceu e saqueou sua base! Apague o incêndio.", "bad", "lose", { t = "siege", def = false, tier = tierOf(inc.troops), foe = inc.name })
 	else
-		emit(s, "Sua base repeliu o ataque de " .. inc.name .. "!", "good", "win")
+		emit(s, "Sua base repeliu o ataque de " .. inc.name .. "!", "good", "win", { t = "siege", def = true, tier = tierOf(inc.troops), foe = inc.name })
 	end
 	report(s, { title = (r.win and "Defesa falhou" or "Defesa vitoriosa") .. " · " .. inc.name, win = not r.win, lines = lines, loot = {}, tl = r.tl, mix = r.mix, swap = true, me = idle and idle.id or nil, foe = inc.name })
 end
@@ -4046,6 +4059,15 @@ A.spaceLaunch = function(s)
 	return nil, { rew = { gems = nx.gems } }
 end
 
+-- apagar o incêndio da base (grátis: basta tocar no fogo)
+A.extinguish = function(s)
+	if not G.burning(s) then
+		return "Não há incêndio na base"
+	end
+	s.burnUntil = 0
+	emit(s, "🚒 Incêndio apagado! A produção voltou ao normal.", "good")
+	return nil
+end
 -- ---------- Ponte Aérea ----------
 -- gera as caixas que caíram desde a última visita (no máximo AIRDROP_MAX no chão)
 function G.airdropTick(s)

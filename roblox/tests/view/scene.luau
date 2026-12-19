@@ -159,6 +159,23 @@ workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(214, 16, 82), Vector3
 dump("tribuna")
 workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(300, 34, 90), Vector3.new(246, 4, 128))
 dump("estadio_perto")
+-- cerco no portão: coluna inimiga trocando tiros com a muralha
+do
+	local City = require(scripts["Client/City"])
+	City.siege(false, 3)
+	frames(95)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(232, 26, 104), Vector3.new(196, 3, 62))
+	dump("cerco")
+	frames(120)
+	-- incêndio na base depois da defesa perdida
+	s.burnUntil = G.now() + 600
+	push()
+	frames(6)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(150, 60, 150), Vector3.new(95, 0, 70))
+	dump("incendio")
+	s.burnUntil = 0
+	push()
+end
 -- Ponte Aérea: caixas no chão e uma caindo de paraquedas
 do
 	local Scene = require(scripts["Client/CityScene"])
