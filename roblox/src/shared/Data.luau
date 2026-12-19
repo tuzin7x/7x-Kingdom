@@ -1618,4 +1618,13 @@ D.BADGES = {
 	{ key = "camp", ic = "🗺️", name = "Veterano", desc = "16 fases da Campanha" },
 }
 
+-- ---------- Apoio Aéreo (bombardeio antes do ataque) ----------
+D.AIR_HQ = 6 -- QG mínimo
+D.AIR_CD = 1800 -- 30 min entre bombardeios
+D.AIR_LAST = 900 -- o efeito dura 15 min (ou até a próxima batalha no alvo)
+function D.airPct(hq: number): number
+	return math.min(0.25, 0.10 + 0.006 * hq) -- parte das tropas inimigas abatidas
+end
+D.AIR_PLANES = { "Hawker Hurricane", "Il-2 Sturmovik", "P-47 Thunderbolt", "Junkers Ju 87", "B-25 Mitchell" }
+
 return D

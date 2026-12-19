@@ -401,6 +401,37 @@ do
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(gp + Vector3.new(-16, 22, 30), gp + Vector3.new(0, 2, 0))
 	dump("jazida")
 end
+-- Apoio Aéreo: acampamento bombardeado, com a esquadrilha passando por cima
+do
+	s.b.hq.lvl = math.max(s.b.hq.lvl, 10)
+	local best, bd
+	for _, o in s.world.objs do
+		if o.k == "mon" then
+			local d = (o.x - hx) ^ 2 + (o.y - hy) ^ 2
+			if not best or d < bd then
+				best, bd = o, d
+			end
+		end
+	end
+	G.act(s, "airStrike", { target = best.id })
+	push()
+	frames(3)
+	-- no Roblox falso a animação (tween) pula direto para o fim do primeiro trecho: aviões sobre o alvo
+	World.airStrike(best.x, best.y, World.tilePos(hx, hy))
+	local bp = World.tilePos(best.x, best.y)
+	-- o Roblox falso não dispara o Changed do CFrameValue: põe os aviões sobre o alvo à mão
+	local i = 0
+	for _, m in World.root.Marchas:GetChildren() do
+		if m.Name == "Aviao" then
+			local cf = m:GetPivot()
+			local off = Vector3.new(({ 0, -7, 7 })[i % 3 + 1], 0, ({ 0, 6, 6 })[i % 3 + 1])
+			m:PivotTo(cf.Rotation + bp + Vector3.new(0, 30, 0) + off)
+			i += 1
+		end
+	end
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(bp + Vector3.new(-22, 50, 58), bp + Vector3.new(2, 10, 0))
+	dump("bombardeio")
+end
 -- o mascote trotando ao lado da coluna
 do
 	local mx, my = G.marchPos(s, s.marches[#s.marches - 1], G.now())

@@ -17,6 +17,7 @@ local World = {}
 local WT = 10 -- studs por quadrado do mapa
 local O = Vector3.new(3000, 0, 0)
 World.WT, World.O = WT, O
+local AirFx = nil :: any -- efeitos do Apoio Aéreo (carregado no fim)
 local gui = Players.LocalPlayer:WaitForChild("PlayerGui")
 
 local root = Instance.new("Folder")
@@ -396,6 +397,9 @@ KIND.node = function(m, p, o)
 end
 KIND.mon = function(m, p, o)
 	local kind = Data.monsterKind(o.lvl).kind
+	if G.airOn(o) > 0 and AirFx then
+		AirFx.craters(m, p)
+	end
 	if kind == "militia" then
 		-- acampamento rebelde com fogueira
 		B.tent(m, p.X - 2.4, p.Z - 1, 0.3)
@@ -676,13 +680,14 @@ local function objKey(o): string
 	if o.k == "pl" then
 		return "pl|" .. o.lvl .. "|" .. tostring((o.shield or 0) > G.now()) .. "|" .. tostring(o.tag)
 	end
-	return o.k .. "|" .. tostring(o.lvl) .. "|" .. tostring(o.res)
+	return o.k .. "|" .. tostring(o.lvl) .. "|" .. tostring(o.res) .. (G.airOn(o) > 0 and "|b" or "")
 end
 local function objText(s, o): (string, string)
 	if o.k == "node" then
 		return Data.RES_ICON[o.res] .. " " .. Data.NODE[o.res].name .. " Nv " .. o.lvl, "#f3ecd6"
 	elseif o.k == "mon" then
-		return Data.monsterKind(o.lvl).name .. " Nv " .. o.lvl, "#ff8a7a"
+		local bomb = G.airOn(o)
+		return Data.monsterKind(o.lvl).name .. " Nv " .. o.lvl .. (bomb > 0 and (" · 💥 -" .. math.floor(bomb * 100 + 0.5) .. "%") or ""), "#ff8a7a"
 	elseif o.k == "ai" then
 		return o.name .. " · Nv " .. o.lvl, "#ffb3a7"
 	elseif o.k == "pl" then
@@ -1139,5 +1144,8 @@ end
 function World.objPos(o): Vector3
 	return World.tilePos(o.x, o.y)
 end
+
+-- Apoio Aéreo: esquadrilha da base até o alvo, bombas e crateras
+AirFx = require(script.Parent:WaitForChild("AirFx"))(World, marchFolder)
 
 return World

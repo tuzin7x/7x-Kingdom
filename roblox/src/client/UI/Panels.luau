@@ -2967,12 +2967,21 @@ function P.objPanel(c, s, st, id: number)
 	elseif o.k == "mon" then
 		local kind = Data.monsterKind(o.lvl)
 		P.retitle(kind.name .. " Nv " .. o.lvl)
-		local troops = G.monsterTroops(o.lvl)
-		K.label(c, "Força estimada: <b>" .. U.fmt(G.sumTroops(troops)) .. "</b> tropas (" .. G.fmtTroops(troops) .. ")", 14)
+		local troops = G.monFoe(s, { lvl = o.lvl }, o.lvl)
+		local bomb = G.airOn(o)
+		if bomb > 0 then
+			for k, n in troops do
+				troops[k] = math.max(1, math.floor(n * (1 - bomb) + 0.5))
+			end
+		end
+		K.label(c, "Força estimada: <b>" .. U.fmt(G.sumTroops(troops)) .. "</b> tropas (" .. G.fmtTroops(troops) .. ")" .. (bomb > 0 and (" · 💥 <b>-" .. math.floor(bomb * 100 + 0.5) .. "%</b> pelo bombardeio") or ""), 14)
 		K.label(c, "Vitória dá recursos, XP do comandante e chance de itens e Diamantes.", 14, { TextColor3 = K.C.khaki })
 		K.tag("btn:attack", K.button(c, "Atacar", "red", function()
 			P.open("march", "Marcha de ataque", P.marchPanel, id, "attack")
 		end))
+		if P.hooks.airButton then
+			P.hooks.airButton(c, s, o)
+		end
 	elseif o.k == "ai" then
 		P.retitle(o.name)
 		K.label(c, "Nação rival · nível " .. o.lvl, 15)

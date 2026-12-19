@@ -2245,6 +2245,57 @@ do
 		ok(G.badgeCheck[b.key] ~= nil, "emblema " .. b.key .. " tem meta")
 	end
 end
+-- Apoio Aéreo
+do
+	local realNow = G.now
+	local t = 9.4e8
+	G.now = function()
+		return t
+	end
+	local st = G.newState("Esquadrilha", 1951)
+	G.tick(st)
+	local mon
+	for _, o in st.world.objs do
+		if o.k == "mon" and not mon then
+			mon = o
+		end
+	end
+	local err = G.act(st, "airStrike", { target = mon.id })
+	ok(err ~= nil and string.find(err, "QG") ~= nil, "Apoio Aéreo pede QG " .. Data.AIR_HQ)
+	st.b.hq.lvl = 10
+	local node
+	for _, o in st.world.objs do
+		if o.k == "node" and not node then
+			node = o
+		end
+	end
+	err = G.act(st, "airStrike", { target = node.id })
+	ok(err ~= nil, "só acampamentos inimigos podem ser bombardeados")
+	local base = G.sumTroops(G.monsterTroops(mon.lvl))
+	local res
+	err, res = G.act(st, "airStrike", { target = mon.id })
+	ok(err == nil and res.pct == Data.airPct(10) and G.airOn(mon) == res.pct, "bombardeio marca o alvo")
+	ok(G.airLeft(st) == Data.AIR_CD, "esquadrilha reabastece depois")
+	err = G.act(st, "airStrike", { target = mon.id })
+	ok(err ~= nil and string.find(err, "reabastecendo") ~= nil, "um bombardeio por vez")
+	local hit = G.sumTroops(G.monFoe(st, mon, mon.lvl))
+	ok(hit < base and hit >= math.floor(base * (1 - res.pct)) - 3, "batalha enfrenta menos tropas (" .. hit .. " de " .. base .. ")")
+	ok(G.airOn(mon) == 0 and mon.bombed == nil, "o bombardeio se gasta na batalha")
+	ok(G.sumTroops(G.monFoe(st, mon, mon.lvl)) == base, "sem bombardeio, força cheia")
+	-- o efeito acaba sozinho
+	t += Data.AIR_CD
+	err = G.act(st, "airStrike", { target = mon.id })
+	ok(err == nil, "depois do intervalo, nova missão")
+	t += Data.AIR_LAST + 1
+	ok(G.airOn(mon) == 0, "efeito some depois de " .. Data.AIR_LAST / 60 .. " min")
+	ok(Data.airPct(25) == 0.25 and Data.airPct(6) < Data.airPct(20), "bombardeio mais forte com o QG, até 25%")
+	local found = false
+	for _, a in G.activities(st) do
+		found = found or a.id == "air"
+	end
+	ok(found and st.stats.airStrikes == 2, "Central de Atividades e estatística")
+	G.now = realNow
+end
 -- Telégrafo Morse
 do
 	local realNow = G.now

@@ -129,6 +129,7 @@ local Chron = require(UI:WaitForChild("Chron"))
 require(UI:WaitForChild("Featured"))
 require(UI:WaitForChild("Codes"))
 require(UI:WaitForChild("Social"))
+local AirUI = require(UI:WaitForChild("Air"))
 
 -- ---------- tela de carregamento ----------
 
@@ -412,6 +413,20 @@ Hud.handlers.boss = function()
 	end
 	Hud.toast("O trem do dia ainda está chegando…", "info")
 end
+-- Apoio Aéreo: vai ao acampamento inimigo mais perto e abre a janela dele
+Hud.handlers.air = function()
+	local st = Net.s
+	if not st then
+		return
+	end
+	local o = AirUI.nearest(st)
+	if o then
+		Panels.hooks.focusObj(o)
+		openObj(o.id)
+	else
+		Hud.toast("Nenhum acampamento inimigo no mapa agora.", "info")
+	end
+end
 -- atalhos do painel "Bem-vindo de volta"
 Panels.hooks.go = function(go: string, tab: string?)
 	Panels.close()
@@ -647,6 +662,10 @@ Net.on(function(s, events)
 			end
 			if e.fx and e.fx.t == "assist" and not visiting then
 				City.supplyTruck(e.fx.dir, e.fx.res)
+			end
+			if e.fx and e.fx.t == "air" and World.airStrike then
+				local h = s.world.home
+				World.airStrike(e.fx.x, e.fx.y, h and World.tilePos(h.x, h.y) or nil)
 			end
 			if e.fx and e.fx.t == "relic" then
 				Panels.relicReveal(e.fx.id)

@@ -1387,6 +1387,10 @@ local function aiStash(lvl: number)
 	end
 	return o
 end
+-- tropas do acampamento na hora da batalha (o Apoio Aéreo troca esta função)
+function G.monFoe(_s, _o, lvl: number)
+	return G.monsterTroops(lvl)
+end
 function G.monsterTroops(lvl: number)
 	local n = math.floor(28 * 1.45 ^ (lvl - 1) + 0.5)
 	local tier = (lvl <= 3 and 1) or (lvl <= 8 and 2) or 3
@@ -1899,7 +1903,7 @@ local function arrive(s, m)
 	elseif o.k == "mon" then
 		local lvl = o.lvl
 		local kind = Data.monsterKind(lvl)
-		local r = G.battle({ troops = m.troops, hero = hd, hero2 = hd2, mods = mods }, { troops = G.monsterTroops(lvl), hero = nil, mods = { atk = lvl * 0.03, def = lvl * 0.03, hp = kind.kind == "colossus" and 0.5 or 0 } })
+		local r = G.battle({ troops = m.troops, hero = hd, hero2 = hd2, mods = mods }, { troops = G.monFoe(s, o, lvl), hero = nil, mods = { atk = lvl * 0.03, def = lvl * 0.03, hp = kind.kind == "colossus" and 0.5 or 0 } })
 		local dead, wounded = splitCasualties(r.att.lost, 0.3)
 		m.troops, m.wounded = r.att.left, wounded
 		local lines = { "Comandante: " .. heroName, "Suas perdas: " .. fmtT(dead) .. " mortos, " .. fmtT(wounded) .. " feridos", "Rodadas: " .. r.rounds }
@@ -5288,5 +5292,7 @@ local Assist = if script then require(script.Parent.Assist) else require("./Assi
 Assist(G)
 local Badges = if script then require(script.Parent.Badges) else require("./Badges")
 Badges(G)
+local Air = if script then require(script.Parent.Air) else require("./Air")
+Air(G)
 
 return G
