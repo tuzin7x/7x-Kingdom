@@ -23155,6 +23155,38 @@ function World.boom(pos: Vector3)
 	end)
 end
 
+-- tiroteio curto antes da explosão: traçantes dos dois lados
+local function tracer(a: Vector3, b: Vector3, col: string)
+	local d = b - a
+	local len = d.Magnitude
+	if len < 0.5 then
+		return
+	end
+	local t = B.part(marchFolder, Vector3.new(0.18, 0.18, math.min(len, 5)), CFrame.lookAt(a, b), col, M.Neon)
+	t.CastShadow = false
+	t.CanQuery = false
+	TweenService:Create(t, TweenInfo.new(0.22, Enum.EasingStyle.Linear), { CFrame = CFrame.lookAt(b, b + d) }):Play()
+	task.delay(0.25, function()
+		t:Destroy()
+	end)
+end
+function World.skirmish(from: Vector3, target: Vector3)
+	local up = Vector3.new(0, 1.6, 0)
+	for i = 0, 9 do
+		task.delay(i * 0.13, function()
+			local jit = Vector3.new(math.random() * 3 - 1.5, 0, math.random() * 3 - 1.5)
+			if i % 2 == 0 then
+				tracer(from + up, target + up + jit, "#ffd27a")
+			else
+				tracer(target + up + jit, from + up, "#ff8a5a")
+			end
+		end)
+	end
+	task.delay(1.35, function()
+		World.boom(target)
+	end)
+end
+
 -- ---------- marchas (posição calculada a cada quadro) ----------
 type MView = { model: Model, line: Part, kind: string, phase: string? }
 local mviews: { [number]: MView } = {}
@@ -23273,7 +23305,8 @@ RunService.RenderStepped:Connect(function()
 		lineBetween(v.line, p, dest)
 		-- chegou no alvo de ataque: explosão
 		if v.phase == "out" and m.phase ~= "out" and m.type ~= "gather" then
-			World.boom(target)
+			local dir = home - target
+			World.skirmish(dir.Magnitude > 0.1 and target + dir.Unit * 6 or target + Vector3.new(6, 0, 0), target)
 		end
 		v.phase = m.phase
 		v.line.Transparency = m.phase == "gather" and 1 or 0.25
