@@ -497,6 +497,10 @@ function G.relicText(res): string
 	end
 	return "Relíquia repetida (" .. r.name .. "): +" .. res.frag .. " fragmentos"
 end
+-- aviso da relíquia; peça nova abre a vitrine animada no cliente
+function G.relicNote(s, res)
+	emit(s, G.relicText(res), "good", nil, res.new and { t = "relic", id = res.id } or nil)
+end
 function G.nationBonus(s, key: string): number
 	local na = s.nation and Data.NATION_BY_ID[s.nation]
 	return na and (na.bonus[key] or 0) or 0
@@ -1805,7 +1809,7 @@ local function arrive(s, m)
 		local rel = G.relicRoll(s, "boss")
 		if rel then
 			table.insert(lines, G.relicText(rel))
-			emit(s, G.relicText(rel), "good")
+			G.relicNote(s, rel)
 		end
 		G.track(s, "kill")
 		emit(s, "Trem Blindado atingido: " .. U.fmt(dmg) .. " de dano!", "good", "win")
@@ -1841,7 +1845,7 @@ local function arrive(s, m)
 			local rel = G.relicRoll(s, "mon")
 			if rel then
 				table.insert(lines, G.relicText(rel))
-				emit(s, G.relicText(rel), "good")
+				G.relicNote(s, rel)
 			end
 			if kind.kind == "colossus" then
 				s.stats.bossKills += 1
@@ -1930,6 +1934,7 @@ local function arrive(s, m)
 			local rel = G.relicRoll(s, "fort")
 			if rel then
 				table.insert(lines, G.relicText(rel))
+				G.relicNote(s, rel)
 			end
 			emit(s, "Sua aliança capturou " .. name .. "!", "good", "capture")
 			s.worldVer = (s.worldVer or 0) + 1
@@ -1951,6 +1956,7 @@ local function arrive(s, m)
 			local rel = G.relicRoll(s, "fort")
 			if rel then
 				table.insert(lines, G.relicText(rel))
+				G.relicNote(s, rel)
 			end
 			emit(s, "Você capturou " .. name .. "! Bônus: " .. fo.buffText, "good", "capture")
 			s.worldVer = (s.worldVer or 0) + 1
@@ -3538,7 +3544,7 @@ A.arenaFight = function(s, a)
 		s.stats.arenaWins += 1
 		local rel = G.relicRoll(s, "arena")
 		if rel then
-			emit(s, G.relicText(rel), "good")
+			G.relicNote(s, rel)
 		end
 	else
 		delta = -df.lose

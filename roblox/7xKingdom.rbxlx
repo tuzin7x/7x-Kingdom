@@ -1632,6 +1632,10 @@ function G.relicText(res): string
 	end
 	return "Relíquia repetida (" .. r.name .. "): +" .. res.frag .. " fragmentos"
 end
+-- aviso da relíquia; peça nova abre a vitrine animada no cliente
+function G.relicNote(s, res)
+	emit(s, G.relicText(res), "good", nil, res.new and { t = "relic", id = res.id } or nil)
+end
 function G.nationBonus(s, key: string): number
 	local na = s.nation and Data.NATION_BY_ID[s.nation]
 	return na and (na.bonus[key] or 0) or 0
@@ -2940,7 +2944,7 @@ local function arrive(s, m)
 		local rel = G.relicRoll(s, "boss")
 		if rel then
 			table.insert(lines, G.relicText(rel))
-			emit(s, G.relicText(rel), "good")
+			G.relicNote(s, rel)
 		end
 		G.track(s, "kill")
 		emit(s, "Trem Blindado atingido: " .. U.fmt(dmg) .. " de dano!", "good", "win")
@@ -2976,7 +2980,7 @@ local function arrive(s, m)
 			local rel = G.relicRoll(s, "mon")
 			if rel then
 				table.insert(lines, G.relicText(rel))
-				emit(s, G.relicText(rel), "good")
+				G.relicNote(s, rel)
 			end
 			if kind.kind == "colossus" then
 				s.stats.bossKills += 1
@@ -3065,6 +3069,7 @@ local function arrive(s, m)
 			local rel = G.relicRoll(s, "fort")
 			if rel then
 				table.insert(lines, G.relicText(rel))
+				G.relicNote(s, rel)
 			end
 			emit(s, "Sua aliança capturou " .. name .. "!", "good", "capture")
 			s.worldVer = (s.worldVer or 0) + 1
@@ -3086,6 +3091,7 @@ local function arrive(s, m)
 			local rel = G.relicRoll(s, "fort")
 			if rel then
 				table.insert(lines, G.relicText(rel))
+				G.relicNote(s, rel)
 			end
 			emit(s, "Você capturou " .. name .. "! Bônus: " .. fo.buffText, "good", "capture")
 			s.worldVer = (s.worldVer or 0) + 1
@@ -4673,7 +4679,7 @@ A.arenaFight = function(s, a)
 		s.stats.arenaWins += 1
 		local rel = G.relicRoll(s, "arena")
 		if rel then
-			emit(s, G.relicText(rel), "good")
+			G.relicNote(s, rel)
 		end
 	else
 		delta = -df.lose
@@ -11054,6 +11060,9 @@ Net.on(function(s, events)
 			if e.fx and e.fx.t == "trained" then
 				City.troopsOut(e.fx.ty, e.fx.tier, e.fx.n)
 			end
+			if e.fx and e.fx.t == "relic" then
+				Panels.relicReveal(e.fx.id)
+			end
 			if e.big then
 				hadBig = true
 				Hud.banner(e.big, e.msg)
@@ -15158,6 +15167,119 @@ function P.reveal(heroId: string, dup: boolean?, medals: number?)
 	end)
 end
 
+-- porcentagem curta com vírgula (0,4%)
+local function pct(v: number): string
+	return (string.gsub(string.format("%.1f", v * 100), "%.0$", ""):gsub("%.", ",")) .. "%"
+end
+-- vitrine animada: relíquia nova encontrada para o Museu de Guerra
+local relicQueue: { string } = {}
+function P.relicReveal(relicId: string)
+	local root = rootRef
+	local r = Data.RELIC_BY_ID[relicId]
+	if not root or not r then
+		return
+	end
+	if root:FindFirstChild("Relicario") then
+		table.insert(relicQueue, relicId)
+		return
+	end
+	local rr = Data.RELIC_RARITY[r.rar]
+	local col = K.hex(rr.color)
+	local eraName = ""
+	for _, set in Data.RELIC_SETS do
+		if set.era == r.era then
+			eraName = set.name
+		end
+	end
+	local ov = K.new("TextButton", { Name = "Relicario", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromHex("#0b0d08"), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, ZIndex = 70 }, root)
+	K.tween(ov, 0.25, { BackgroundTransparency = 0.1 })
+	-- cabeçalho
+	local head = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 18), Size = UDim2.new(1, 0, 0, 30), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 26, TextColor3 = K.C.gold, Text = "🏛️  NOVA RELÍQUIA PARA O MUSEU", ZIndex = 74 }, ov)
+	K.new("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 2, Transparency = 0.3 }, head)
+	-- lado esquerdo: a vitrine
+	local stage = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.3, 0.55), Size = UDim2.fromOffset(250, 300), BackgroundTransparency = 1, ZIndex = 71 }, ov)
+	-- facho de luz vindo do teto, na cor da raridade
+	local beam = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, -40), Size = UDim2.new(0, 0, 0, 280), BackgroundTransparency = 1, ZIndex = 71 }, stage)
+	for i = 1, 9 do
+		-- faixas mais fracas nas bordas: o facho fica macio dos lados
+		local edge = math.abs(i - 5) / 4
+		local strip = K.new("Frame", { Position = UDim2.fromScale((i - 1) / 9, 0), Size = UDim2.fromScale(1 / 9 + 0.005, 1), BackgroundColor3 = col:Lerp(Color3.new(1, 1, 1), 0.3), BackgroundTransparency = 0.55 + edge * 0.4, BorderSizePixel = 0, ZIndex = 71 }, beam)
+		K.new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.1), NumberSequenceKeypoint.new(0.85, 0.6), NumberSequenceKeypoint.new(1, 1) }) }, strip)
+	end
+	K.tween(beam, 0.5, { Size = UDim2.new(0, 190, 0, 280) }, Enum.EasingStyle.Quart)
+	-- brilho redondo atrás da peça
+	local glow = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 118), Size = UDim2.fromOffset(0, 0), BackgroundColor3 = col, BackgroundTransparency = 0.5, ZIndex = 72 }, stage)
+	K.round(glow)
+	K.new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 0.85) }) }, glow)
+	K.tween(glow, 0.6, { Size = UDim2.fromOffset(170, 170) }, Enum.EasingStyle.Back)
+	-- pedestal de madeira com placa de latão
+	local plinth = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 212), Size = UDim2.fromOffset(200, 74), BackgroundColor3 = Color3.fromHex("#5a3e24"), ZIndex = 73 }, stage)
+	K.corner(plinth, 4)
+	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#8a6238"), Color3.fromHex("#3e2a18")) }, plinth)
+	local cap = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.new(1, 16, 0, 10), BackgroundColor3 = Color3.fromHex("#9a7044"), ZIndex = 74 }, plinth)
+	K.corner(cap, 3)
+	local plate = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.55), Size = UDim2.fromOffset(150, 28), BackgroundColor3 = Color3.fromHex("#c9a44a"), Font = Enum.Font.Merriweather, TextSize = 14, TextColor3 = Color3.fromHex("#3a2a10"), Text = r.y, ZIndex = 75 }, plinth)
+	K.corner(plate, 3)
+	K.stroke(plate, Color3.fromHex("#7a5a20"), 1.5, 0)
+	-- caixa de vidro
+	local glass = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, 202), Size = UDim2.fromOffset(176, 176), BackgroundColor3 = Color3.fromHex("#bfe3f2"), BackgroundTransparency = 0.82, ZIndex = 74 }, stage)
+	K.corner(glass, 4)
+	K.stroke(glass, Color3.fromHex("#e8f8ff"), 2, 0.25)
+	-- reflexo diagonal no vidro
+	local shine = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.3, 0.4), Size = UDim2.new(0, 22, 1.4, 0), Rotation = 28, BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.8, BorderSizePixel = 0, ZIndex = 76 }, glass)
+	K.new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.2), NumberSequenceKeypoint.new(1, 1) }) }, shine)
+	glass.ClipsDescendants = true
+	K.tween(shine, 1.4, { Position = UDim2.fromScale(0.85, 0.4) }, Enum.EasingStyle.Sine)
+	-- a peça desce e gira para dentro da vitrine
+	local item = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.fromOffset(120, 120), BackgroundTransparency = 1, Text = r.ic, TextSize = 92, Rotation = -18, ZIndex = 75 }, glass)
+	K.tween(item, 0.7, { Rotation = 0 }, Enum.EasingStyle.Back)
+	K.pop(item, 0.2, 0.6)
+	-- faíscas da raridade
+	for i = 1, 4 + r.rar * 3 do
+		local a = i / (4 + r.rar * 3) * math.pi * 2
+		local sp = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 118), Size = UDim2.fromOffset(20, 20), BackgroundTransparency = 1, Text = "✦", TextSize = 14 + (i % 3) * 5, TextColor3 = col:Lerp(Color3.new(1, 1, 1), 0.45), ZIndex = 77 }, stage)
+		local rad = 96 + (i % 2) * 22
+		K.tween(sp, 0.8, { Position = UDim2.new(0.5, math.cos(a) * rad, 0, 118 + math.sin(a) * rad * 0.8), TextTransparency = 0.15 }, Enum.EasingStyle.Quart)
+	end
+	-- lado direito: a ficha do museu
+	local info = K.new("Frame", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0.52, 0, 0.55, 0), Size = UDim2.new(0.42, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = Color3.fromHex("#efe5c8"), ZIndex = 72 }, ov)
+	K.corner(info, 8)
+	K.stroke(info, col, 3, 0)
+	K.new("UIPadding", { PaddingLeft = UDim.new(0, 18), PaddingRight = UDim.new(0, 18), PaddingTop = UDim.new(0, 14), PaddingBottom = UDim.new(0, 14) }, info)
+	K.new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, info)
+	local function line(txt: string, size: number, color: Color3, font: Enum.Font, order: number)
+		return K.new("TextLabel", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Font = font, TextSize = size, TextColor3 = color, TextWrapped = true, RichText = true, TextXAlignment = Enum.TextXAlignment.Left, Text = txt, LayoutOrder = order, ZIndex = 73 }, info)
+	end
+	line(string.format('<font color="%s">%s</font>  ·  %s', rr.color, string.upper(rr.name), eraName), 14, Color3.fromHex("#6a5a3a"), K.BOLD, 1)
+	line(r.name, 26, Color3.fromHex("#2a2418"), Enum.Font.Merriweather, 2)
+	K.new("Frame", { Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = Color3.fromHex("#b8a47a"), BorderSizePixel = 0, LayoutOrder = 3, ZIndex = 73 }, info)
+	line(r.text, 16, Color3.fromHex("#4a3e2a"), Enum.Font.Merriweather, 4)
+	line(string.format("<b>Bônus permanente:</b> +%s %s (sobe até o nível %d com fragmentos 🧩)", pct(rr.per), Data.RELIC_KEY_NAME[r.key], Data.RELIC_MAX), 14, Color3.fromHex("#3e5a2a"), K.BOLD, 5)
+	info.Position = UDim2.new(1.1, 0, 0.55, 0)
+	K.tween(info, 0.45, { Position = UDim2.new(0.52, 0, 0.55, 0) }, Enum.EasingStyle.Quart)
+	K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.new(1, 0, 0, 20), BackgroundTransparency = 1, Font = K.BODY, TextSize = 14, TextColor3 = K.C.khaki, Text = "Toque para guardar no Museu", TextTransparency = 0.2, ZIndex = 74 }, ov)
+	if P.hooks.onReveal then
+		P.hooks.onReveal(r.rar)
+	end
+	local closing = false
+	ov.Activated:Connect(function()
+		if closing then
+			return
+		end
+		closing = true
+		K.tween(ov, 0.2, { BackgroundTransparency = 1 })
+		K.tween(K.scale(stage), 0.2, { Scale = 0 })
+		K.tween(info, 0.2, { Position = UDim2.new(1.1, 0, 0.55, 0) })
+		task.delay(0.22, function()
+			ov:Destroy()
+			local nxt = table.remove(relicQueue, 1)
+			if nxt then
+				P.relicReveal(nxt)
+			end
+		end)
+	end)
+end
+
 function P.recruitPanel(c, s, st)
 	local odds = {}
 	for _, o in Data.RECRUIT_ODDS do
@@ -15687,6 +15809,9 @@ function P.replay(r)
 				field.stop()
 			end
 			ov:Destroy()
+			if r.after then
+				r.after()
+			end
 		end
 	end)
 	-- "cut-in" de habilidade: o retrato do comandante entra deslizando com o nome do golpe
@@ -16278,8 +16403,13 @@ function P.campaignPanel(c, s, st)
 						local ok, res = Net.act("campaign", { path = pi, stage = si, hero = st.hero })
 						if ok and res then
 							st.result = res
+							local newRelic = type(res.relic) == "table" and res.relic.new and res.relic.id or nil
 							if res.tl then
-								P.replay({ tl = res.tl, mix = res.mix, win = res.win, me = st.hero, foe = name, foeHero = res.foeHero })
+								P.replay({ tl = res.tl, mix = res.mix, win = res.win, me = st.hero, foe = name, foeHero = res.foeHero, after = newRelic and function()
+									P.relicReveal(newRelic)
+								end or nil })
+							elseif newRelic then
+								P.relicReveal(newRelic)
 							end
 						end
 						P.refresh()
@@ -16500,9 +16630,6 @@ end
 -- ======================================================================
 -- Museu de Guerra: vitrines das relíquias por era
 -- ======================================================================
-local function pct(v: number): string
-	return (string.gsub(string.format("%.1f", v * 100), "%.0$", ""):gsub("%.", ",")) .. "%"
-end
 function P.museumPanel(c, s, st)
 	local mu = s.museum or { own = {}, frag = 0 }
 	local owned = 0

@@ -391,6 +391,9 @@ Net.on(function(s, events)
 			if e.fx and e.fx.t == "trained" then
 				City.troopsOut(e.fx.ty, e.fx.tier, e.fx.n)
 			end
+			if e.fx and e.fx.t == "relic" then
+				Panels.relicReveal(e.fx.id)
+			end
 			if e.big then
 				hadBig = true
 				Hud.banner(e.big, e.msg)

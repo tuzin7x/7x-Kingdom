@@ -530,6 +530,9 @@ local screens = {
 	end },
 	{ "predio_qg", function() Panels.open("slot", "QG", Panels.slotPanel, "hq") end },
 	{ "predio_fazenda", function() Panels.open("slot", "Fazenda", Panels.slotPanel, "farm1") end },
+	{ "reliquia_nova", function()
+		Panels.relicReveal("cherami")
+	end },
 	{ "revelacao", function()
 		for _, h in Data.HEROES do
 			if h.rarity == 3 and not h.vipOnly then

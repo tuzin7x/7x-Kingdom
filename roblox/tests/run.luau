@@ -1095,6 +1095,12 @@ do
 	local dup = G.relicRoll(st, "fort")
 	ok(dup and not dup.new and st.museum.frag - f0 == Data.RELIC_RARITY[Data.RELIC_BY_ID[dup.id].rar].dup, "repetida vira fragmentos")
 	ok(G.relicRoll(st, "nada") == nil, "fonte desconhecida não dá relíquia")
+	-- aviso: peça nova pede a vitrine animada; repetida é só um aviso
+	st._ev = {}
+	G.relicNote(st, { id = "marki", new = true })
+	G.relicNote(st, { id = "marki", frag = 5 })
+	ok(st._ev[1].fx and st._ev[1].fx.t == "relic" and st._ev[1].fx.id == "marki" and st._ev[2].fx == nil, "relíquia nova abre a vitrine")
+	st._ev = nil
 	-- coleções completas
 	ok(math.abs(G.relicBonus(st, "def") - (0.004 * 3 + 0.02)) < 1e-9, "bônus das peças + coleção da Grande Guerra")
 	ok(G.terr(st, "def") > base, "museu entra no bônus geral")
