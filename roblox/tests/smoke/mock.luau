@@ -359,6 +359,18 @@ function Methods:Clone()
 	end
 	return c
 end
+function Methods:FillBlock(cf, size, mat)
+	assert(getmetatable(cf) == CF and getmetatable(size) == V3 and type(mat) == "table", "FillBlock(CFrame, Vector3, Material)")
+end
+function Methods:FillBall(p, r, mat)
+	assert(getmetatable(p) == V3 and type(r) == "number" and type(mat) == "table", "FillBall(Vector3, number, Material)")
+end
+function Methods:FillWedge(cf, size, mat)
+	assert(getmetatable(cf) == CF and getmetatable(size) == V3, "FillWedge(CFrame, Vector3, Material)")
+end
+function Methods:SetMaterialColor(mat, c)
+	assert(type(mat) == "table" and getmetatable(c) == C3, "SetMaterialColor(Material, Color3)")
+end
 function Methods:PivotTo(c) rawget(self, "_p").__pivot = c end
 function Methods:GetPivot() return rawget(self, "_p").__pivot or CFrame.new() end
 function Methods:GetBoundingBox() return CFrame.new(), Vector3.new(1, 1, 1) end
@@ -409,6 +421,7 @@ local cam = newInst("Camera", "Camera")
 cam.ViewportSize = Vector2.new(1280, 720)
 cam.Parent = workspace
 workspace.CurrentCamera = cam
+newInst("Terrain", "Terrain").Parent = workspace
 local Players = game:GetService("Players")
 local lp = newInst("Player", "Jogador")
 lp.Parent = Players

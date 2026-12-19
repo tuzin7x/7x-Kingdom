@@ -29,7 +29,24 @@ function World.tilePos(x: number, y: number): Vector3
 end
 
 -- ---------- terreno (montado uma vez por semente) ----------
+-- Usa o Terrain nativo do Roblox (voxels): leve no celular, com água animada,
+-- grama, terra e rocha. Só árvores e anéis dos setores são peças.
 local builtSeed = nil
+local terrain = workspace:WaitForChild("Terrain") :: Terrain
+pcall(function()
+	terrain:SetMaterialColor(Enum.Material.Grass, Color3.fromHex("#6f8f45"))
+	terrain:SetMaterialColor(Enum.Material.LeafyGrass, Color3.fromHex("#55803a"))
+	terrain:SetMaterialColor(Enum.Material.Ground, Color3.fromHex("#8f7f55"))
+	terrain:SetMaterialColor(Enum.Material.Rock, Color3.fromHex("#86847a"))
+	terrain:SetMaterialColor(Enum.Material.Mud, Color3.fromHex("#6a5a3a"))
+	terrain.WaterColor = Color3.fromHex("#3f6f8f")
+	terrain.WaterTransparency = 0.35
+	terrain.WaterWaveSize = 0.08
+	terrain.WaterWaveSpeed = 6
+	terrain.WaterReflectance = 0.4
+end)
+local MAX_TREES = 240
+
 local function buildTerrain(seed: number)
 	local old = root:FindFirstChild("Terreno")
 	if old then
@@ -39,8 +56,14 @@ local function buildTerrain(seed: number)
 	m.Name = "Terreno"
 	local N = Data.MAP
 	local grid = G.terrain(seed)
-	B.part(m, Vector3.new(N * WT + 400, 2, N * WT + 400), CFrame.new(O + Vector3.new(N * WT / 2, -1.2, N * WT / 2)), "#4f7fa8", Enum.Material.SmoothPlastic)
-	local COLORS = { [0] = "#7d9a4a", [1] = "#5f8a3e", [2] = "#8f8a5a", [3] = "#4f7fa8", [4] = "#8a8a86" }
+	local size = N * WT
+	local center = O + Vector3.new(size / 2, 0, size / 2)
+	-- limpa e enche de água (o mar em volta do continente)
+	terrain:FillBlock(CFrame.new(center + Vector3.new(0, 4, 0)), Vector3.new(size + 480, 40, size + 480), Enum.Material.Air)
+	terrain:FillBlock(CFrame.new(center + Vector3.new(0, -4, 0)), Vector3.new(size + 480, 8, size + 480), Enum.Material.Water)
+	terrain:FillBlock(CFrame.new(center + Vector3.new(0, -10, 0)), Vector3.new(size + 480, 4, size + 480), Enum.Material.Sand)
+	local MAT = { [0] = Enum.Material.Grass, [1] = Enum.Material.LeafyGrass, [2] = Enum.Material.Ground }
+	local trees = 0
 	for y = 0, N - 1 do
 		local x = 0
 		while x < N do
@@ -53,21 +76,25 @@ local function buildTerrain(seed: number)
 			local cx = O.X + (x + (x2 - x + 1) / 2) * WT
 			local cz = O.Z + (y + 0.5) * WT
 			if t == 3 then
-				B.part(m, Vector3.new(len, 0.6, WT), CFrame.new(cx, -0.5, cz), COLORS[3], Enum.Material.Glass).Transparency = 0.15
+				-- água: já está lá
 			elseif t == 4 then
-				local hgt = 7 + grid[y][x].v * 9
-				B.part(m, Vector3.new(WT, 0.6, WT), CFrame.new(cx, -0.2, cz), "#7a7a70", Enum.Material.Rock)
-				B.part(m, Vector3.new(WT * 0.9, hgt, WT * 0.9), CFrame.new(cx, hgt / 2 - 1, cz) * CFrame.Angles(0, grid[y][x].v * 3, math.rad(8)), COLORS[4], Enum.Material.Rock)
-				if hgt > 13 then
-					B.part(m, Vector3.new(WT * 0.4, 1.2, WT * 0.4), CFrame.new(cx, hgt - 0.6, cz), "#f2f2f2", Enum.Material.Snow)
+				local v = grid[y][x].v
+				local hgt = 8 + v * 10
+				terrain:FillBlock(CFrame.new(cx, -4, cz), Vector3.new(WT, 8, WT), Enum.Material.Rock)
+				terrain:FillBall(Vector3.new(cx, hgt * 0.25, cz), WT * 0.55 + v * 2, Enum.Material.Rock)
+				terrain:FillBall(Vector3.new(cx, hgt * 0.6, cz), WT * 0.35 + v, Enum.Material.Rock)
+				if hgt > 14 then
+					terrain:FillBall(Vector3.new(cx, hgt * 0.8, cz), 2.6, Enum.Material.Snow)
 				end
 			else
-				local hy = t == 2 and 1.4 or 0
-				B.part(m, Vector3.new(len, 0.6 + hy, WT), CFrame.new(cx, -0.3 + hy / 2, cz), COLORS[t], t == 2 and Enum.Material.Ground or Enum.Material.Grass)
+				local hy = t == 2 and 1 or 0
+				terrain:FillBlock(CFrame.new(cx, -4 + hy / 2, cz), Vector3.new(len, 8 + hy, WT), MAT[t])
 				if t == 1 then
 					for i = x, x2 do
-						if grid[y][i].v > 0.45 then
-							B.tree(m, O.X + (i + 0.3 + grid[y][i].v * 0.4) * WT, cz, 6 + grid[y][i].v * 4, grid[y][i].v > 0.7)
+						local v = grid[y][i].v
+						if v > 0.55 and trees < MAX_TREES then
+							trees += 1
+							B.tree(m, O.X + (i + 0.3 + v * 0.4) * WT, cz, 6 + v * 4, v > 0.75)
 						end
 					end
 				end
@@ -75,14 +102,13 @@ local function buildTerrain(seed: number)
 			x = x2 + 1
 		end
 	end
-	-- anéis dos setores
-	local c = O + Vector3.new(N * WT / 2, 0, N * WT / 2)
+	-- anéis dos setores (Capital e Fortes)
 	for _, r in { 9, 18 } do
-		local segs = 48
+		local segs = r == 9 and 24 or 40
 		for i = 0, segs - 1 do
 			local a = i / segs * math.pi * 2
-			local p = c + Vector3.new(math.cos(a), 0, math.sin(a)) * r * WT
-			local seg = B.part(m, Vector3.new(1, 0.2, 2 * math.pi * r * WT / segs * 0.6), CFrame.lookAt(p, c) * CFrame.Angles(0, math.pi / 2, 0) + Vector3.new(0, 0.2, 0), "#e9b949", Enum.Material.Neon)
+			local p = center + Vector3.new(math.cos(a), 0, math.sin(a)) * r * WT
+			local seg = B.part(m, Vector3.new(1, 0.2, 2 * math.pi * r * WT / segs * 0.6), CFrame.lookAt(p, center) * CFrame.Angles(0, math.pi / 2, 0) + Vector3.new(0, 0.25, 0), "#e9b949", Enum.Material.Neon)
 			seg.Transparency = 0.55
 			seg.CastShadow = false
 		end

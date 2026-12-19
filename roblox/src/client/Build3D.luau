@@ -5,7 +5,9 @@ function B.part(parent: Instance, size: Vector3, cf: CFrame, color: Color3 | str
 	local p = Instance.new("Part")
 	p.Anchored = true
 	p.CanCollide = false
-	p.CastShadow = true
+	p.CanTouch = false
+	-- sombra só nas peças grandes: as pequenas custam caro no celular e quase não aparecem
+	p.CastShadow = size.Magnitude > 5
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	p.Size = size
