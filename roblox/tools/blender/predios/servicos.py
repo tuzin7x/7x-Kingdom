@@ -16,10 +16,10 @@ def cruz(nome, x, y, z, tam, esp, m, plano="xy"):
     b = tam / 3
     if plano == "xy":
         caixa(nome, (x, y, z), (tam, b, esp), m, 0.02)
-        caixa(nome, (x, y, z), (b, tam, esp), m, 0.02)
+        caixa(nome, (x, y, z + 0.005), (b, tam, esp + 0.01), m, 0.02)
     else:
         caixa(nome, (x, y, z), (tam, esp, b), m, 0.02)
-        caixa(nome, (x, y, z), (b, esp, tam), m, 0.02)
+        caixa(nome, (x, y - 0.005, z), (b, esp + 0.01, tam), m, 0.02)
 
 
 def roda(nome, x, y, z, raio, larg, m):
@@ -118,8 +118,8 @@ def predio_hospital():
     bloco("entrada", ex, ey, z0, 4.2, 2.8, 3.3, branco, 0.06)
     telhado("entrada_telhado", ex, ey, z0 + 3.3, 4.2, 2.8, 1.7, vermelho, rz=0.0, beiral=0.2)
     # oitão da frente (triângulo branco embutido sob o telhado)
-    telhado("oitao", ex, ey - 0.05, z0 + 3.3, 4.0, 2.75, 1.5, branco)
-    cruz("cruz_fachada", ex, ey - 1.45, z0 + 4.0, 1.1, 0.1, vermelho, plano="xz")
+    telhado("oitao", ex, ey - 1.64, z0 + 3.3, 4.1, 0.08, 1.52, branco)
+    cruz("cruz_fachada", ex, ey - 1.72, z0 + 3.95, 1.0, 0.08, vermelho, plano="xz")
     caixa("porta", (ex, ey - 1.42, z0 + 1.15), (1.8, 0.1, 2.3), vidro, 0.02)
     caixa("porta_div", (ex, ey - 1.47, z0 + 1.15), (0.08, 0.06, 2.3), branco, 0.0)
     # marquise vermelha e degraus
@@ -129,12 +129,13 @@ def predio_hospital():
     bloco("degrau", ex, ey - 1.8, 0, 3.0, 0.8, z0 + 0.1, concreto, 0.03)
 
     # baia de ambulância: cobertura de lona sobre pilares, à direita
-    ax, ay = 4.9, -4.2
-    bloco("baia_faixa", ax, ay, z0, 3.4, 5.0, 0.02, branco, 0.0)
+    ax, ay = 4.9, -4.0
     for sx in (-1, 1):
-        for sy in (-1, 1):
-            coluna("pilar_baia", ax + sx * 1.6, ay + sy * 2.2, z0, 0.09, 3.6, escuro, 6, bevel=0)
-    telhado("baia_teto", ax, ay, z0 + 3.6, 3.6, 4.8, 0.7, lona, beiral=0.1)
+        bloco("baia_faixa", ax + sx * 1.45, ay - 0.4, z0, 0.12, 4.6, 0.02, branco, 0.0)
+        coluna("pilar_baia", ax + sx * 1.55, -2.9, z0, 0.09, 3.3, escuro, 6, bevel=0)
+    # telhado de uma água encostado na fachada
+    caixa("baia_teto", (ax, -1.85, z0 + 3.55), (3.6, 2.5, 0.14), vermelho, 0.04, rot=(math.radians(-9), 0, 0))
+    caixa("baia_viga", (ax, -2.9, z0 + 3.3), (3.3, 0.12, 0.12), escuro, 0.0)
     # ambulância apontando para a rua (-Y)
     zr = z0 + 0.45
     caixa("amb_bau", (ax, ay + 0.6, zr + 1.0), (1.9, 2.6, 1.7), branco, 0.12)
@@ -163,11 +164,12 @@ def predio_hospital():
         # remendo branco com cruz nas duas águas
         ang = math.atan2(1.5, 1.65)
         for sx in (-1, 1):
-            rot = (0, sx * -ang, 0)
-            px = tx + sx * 0.85
-            caixa("barraca_selo", (px, ty, z0 + 1.68), (1.0, 1.0, 0.04), lencol, 0.0, rot=rot)
-            caixa("barraca_cruz", (px + sx * 0.01, ty, z0 + 1.7), (0.7, 0.22, 0.04), vermelho, 0.0, rot=rot)
-            caixa("barraca_cruz", (px + sx * 0.01, ty, z0 + 1.7), (0.22, 0.7, 0.04), vermelho, 0.0, rot=rot)
+            rot = (0, sx * ang, 0)
+            px = tx + sx * 0.84
+            nx, nz = sx * math.sin(ang), math.cos(ang)
+            caixa("barraca_selo", (px + nx * 0.03, ty, z0 + 1.66 + nz * 0.03), (0.9, 1.1, 0.04), lencol, 0.0, rot=rot)
+            caixa("barraca_cruz", (px + nx * 0.06, ty, z0 + 1.66 + nz * 0.06), (0.24, 0.75, 0.04), vermelho, 0.0, rot=rot)
+            caixa("barraca_cruz", (px + nx * 0.065, ty, z0 + 1.66 + nz * 0.065), (0.75, 0.24, 0.04), vermelho, 0.0, rot=rot)
         for sy in (-1, 1):
             coluna("estaca", tx, ty + sy * 2.05, z0, 0.06, 2.6, escuro, 6, bevel=0)
 
@@ -225,13 +227,13 @@ def predio_lab():
     tx, ty = bx - 2.4, by - 1.8
     for k in range(3):
         lado = 0.9 - k * 0.25
-        z = zt + k * 1.6
+        z = zt + k * 1.2
         for sx in (-1, 1):
             for sy in (-1, 1):
-                coluna("trelica", tx + sx * lado / 2, ty + sy * lado / 2, z, 0.05, 1.6, metal, 6, bevel=0)
-        bloco("trelica_anel", tx, ty, z + 1.5, lado + 0.1, lado + 0.1, 0.1, vermelho if k == 1 else metal, 0.0)
-    coluna("antena", tx, ty, zt + 4.8, 0.05, 1.6, metal, 6, bevel=0)
-    esfera("luz", (tx, ty, zt + 6.45), 0.2, vermelho, 10, 6)
+                coluna("trelica", tx + sx * lado / 2, ty + sy * lado / 2, z, 0.05, 1.2, metal, 6, bevel=0)
+        bloco("trelica_anel", tx, ty, z + 1.1, lado + 0.1, lado + 0.1, 0.1, vermelho if k == 1 else metal, 0.0)
+    coluna("antena", tx, ty, zt + 3.6, 0.05, 1.2, metal, 6, bevel=0)
+    esfera("luz", (tx, ty, zt + 4.85), 0.2, vermelho, 10, 6)
     # antena parabólica no telhado
     dx, dy = bx + 1.6, by - 1.2
     coluna("disco_base", dx, dy, zt, 0.45, 0.5, escuro, 10)
@@ -257,14 +259,15 @@ def predio_lab():
     ox, oy = 3.4, -3.6
     coluna("obs_base", ox, oy, z0, 2.0, 2.6, branco, 20, bevel=0.05)
     coluna("obs_cinta", ox, oy, z0 + 2.4, 2.15, 0.3, concreto, 20, bevel=0.03)
-    esfera("obs_cupula", (ox, oy, z0 + 2.7), 1.9, metal, 20, 10, meia=True)
+    esfera("obs_cupula", (ox, oy, z0 + 2.7), 1.9, branco, 20, 10, meia=True)
     # fenda: faixa escura do topo até a borda, voltada para a câmera
-    for k in range(5):
-        a = math.radians(10 + k * 17)
-        r = 1.93
-        caixa("obs_fenda", (ox, oy - r * math.cos(a), z0 + 2.7 + r * math.sin(a)), (0.55, 0.12, 0.62), escuro, 0.0,
-              rot=(-(math.pi / 2 - a), 0, 0))
-    cilindro("telescopio", (ox, oy - 1.0, z0 + 4.0), 0.22, 1.6, branco, 10, rot=(math.radians(-50), 0, 0))
+    for k in range(6):
+        a = math.radians(6 + k * 15)
+        r = 1.9
+        caixa("obs_fenda", (ox, oy - r * math.cos(a), z0 + 2.7 + r * math.sin(a)), (0.6, 0.1, 0.56), escuro, 0.0,
+              rot=(-a, 0, 0))
+    # telescópio saindo pela fenda
+    cilindro("telescopio", (ox, oy - 1.3, z0 + 4.2), 0.24, 1.7, metal, 10, rot=(math.radians(-45), 0, 0))
     caixa("obs_porta", (ox, oy - 1.98, z0 + 1.0), (0.9, 0.12, 1.8), escuro, 0.02)
     # escada de acesso
     bloco("obs_degrau", ox, oy - 2.3, 0, 1.4, 0.6, z0 + 0.1, concreto, 0.03)
@@ -339,8 +342,8 @@ def predio_depot():
     for sy in (-1, 1):
         for i in range(11):
             x = gx - gw / 2 + 0.2 + i * (gw - 0.4) / 10
-            caixa("friso", (x, gy + sy * (gd + 0.9) / 4, zr + 1.2 + 0.05), (0.1, comp, 0.08), ferrugem, 0.0,
-                  rot=(sy * ang, 0, 0))
+            caixa("friso", (x, gy + sy * (gd + 0.9) / 4, zr + 1.2 + 0.06), (0.1, comp, 0.08), ferrugem, 0.0,
+                  rot=(-sy * ang, 0, 0))
     caixa("cumeeira", (gx, gy, zr + 2.45), (gw + 0.9, 0.35, 0.2), metal, 0.04)
     # oitões fechados com janela redonda (laterais)
     for sx in (-1, 1):
@@ -485,9 +488,10 @@ def predio_embassy():
         caixa("porta_sacada_lado", (sx * 1.3, yf, zs + 0.9), (0.7, 0.12, 1.7), vidro, 0.02)
     # frontão sobre a fachada central, com óculo
     caixa("ressalto", (0, yf - 0.1, z0 + bh / 2), (4.0, 0.2, bh), pedra, 0.04)
-    telhado("frontao", 0, yf - 0.15, z0 + bh + 0.4, 1.2, 4.8, 1.5, marmore, rz=math.pi / 2)
-    telhado("frontao_teto", 0, yf + 0.05, z0 + bh + 0.4, 1.4, 5.2, 1.65, verde, rz=math.pi / 2, beiral=0.05)
-    cilindro("oculo", (0, yf - 0.78, z0 + bh + 0.85), 0.32, 0.1, ouro, 14, rot=(R90, 0, 0), bevel=0)
+    zc = z0 + bh + 0.4
+    telhado("frontao", 0, yf - 0.6, zc, 0.8, 4.4, 1.35, marmore, rz=math.pi / 2)
+    telhado("frontao_teto", 0, yf - 0.48, zc + 0.08, 0.8, 4.9, 1.5, verde, rz=math.pi / 2)
+    cilindro("oculo", (0, yf - 1.02, zc + 0.5), 0.3, 0.06, ouro, 14, rot=(R90, 0, 0), bevel=0)
 
     # cúpula sobre tambor com anel de janelas, atrás
     dy = by + 0.6
@@ -516,8 +520,8 @@ def predio_embassy():
         if abs(x) < 1:
             continue
         coluna("mastro_base", x, -6.4, 0, 0.3, 0.35, pedra2, 10)
-        coluna("mastro", x, -6.4, 0.35, 0.07, 7.2, marmore, 8, bevel=0)
-        esfera("mastro_ponta", (x, -6.4, 7.6), 0.16, ouro, 10, 6)
+        coluna("mastro", x, -6.4, 0.35, 0.07, 5.6, marmore, 8, bevel=0)
+        esfera("mastro_ponta", (x, -6.4, 6.0), 0.16, ouro, 10, 6)
     # postes de luz no caminho
     for sx in (-1, 1):
         coluna("poste", sx * 1.6, -3.6, 0, 0.07, 2.2, madeira, 6, bevel=0)

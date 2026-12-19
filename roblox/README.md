@@ -105,6 +105,13 @@ sozinhos, sem precisar abrir a interface:
    e o cliente pega cópias com `Models3D.get(nome, tamanho)`. Se um modelo não foi enviado, o jogo continua
    com as peças por código.
 
+**Prédios da cidade.** Os modelos `predio_<tipo>` ficam em `tools/blender/predios/` (QG, fazenda, siderúrgica,
+quartel, hospital...). Assim que forem enviados, a cidade troca sozinha as peças por código pelo modelo do
+Blender, no tamanho do terreno. Também dá para enviar uma versão por faixa de nível, com o nome
+`predio_<tipo>_<faixa>`: a faixa vai de 1 a 5 e muda nos níveis 5, 10, 15 e 20.
+As regras de modelagem estão no topo de `tools/blender/base.py`: frente virada para -Y, uma peça por cor
+e 1 unidade = 1 stud.
+
 Também há uma vitrine animada: `python tools/blender/vila.py pasta br` monta o **Centro da Vila** de uma
 nação (`br`, `us`, `su`, `uk` ou `fr`), com bandeiras ao vento, moinho, relógio, soldados de patrulha, tanque e
 fumaça, e renderiza um vídeo MP4 (precisa do ffmpeg). Com `--quadro`, sai só uma imagem. O arquivo `.blend`
