@@ -768,15 +768,18 @@ local function rebuildQueues(s)
 	end
 	timers = {}
 	for n, q in G.queues(s) do
-		local b = K.new("TextButton", { Size = UDim2.new(1, 0, 0, q.q and 44 or 28), BackgroundColor3 = K.C.olive, BackgroundTransparency = 0.12, Text = "", AutoButtonColor = true, LayoutOrder = n }, queuesFrame)
+		local b = K.new("TextButton", { Size = UDim2.new(1, 0, 0, q.q and 44 or 28), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.08, Text = "", AutoButtonColor = true, LayoutOrder = n }, queuesFrame)
 		K.corner(b, 8)
-		K.stroke(b, Color3.new(0, 0, 0), 1, 0.5)
+		K.stroke(b, q.q and K.C.gold or Color3.new(0, 0, 0), 1, q.q and 0.45 or 0.5)
+		K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#3e4831"), Color3.fromHex("#1c2116")) }, b)
 		if q.q then
 			local l = K.new("TextLabel", { Position = UDim2.fromOffset(8, 3), Size = UDim2.new(1, -16, 0, 18), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 13, TextColor3 = K.C.paper, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, RichText = true }, b)
 			local bg = K.new("Frame", { Position = UDim2.fromOffset(8, 26), Size = UDim2.new(1, -16, 0, 9), BackgroundColor3 = Color3.fromHex("#1b2015") }, b)
 			K.corner(bg, 4)
 			local fill = K.new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = K.C.gold }, bg)
 			K.corner(fill, 4)
+			-- barra com brilho: dourado claro em cima, âmbar embaixo
+			K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#fff0b0"), Color3.fromHex("#c98a1c")) }, fill)
 			table.insert(timers, { label = l, fill = fill, kind = q.kind, i = q.i })
 			K.squish(b)
 			b.Activated:Connect(function()

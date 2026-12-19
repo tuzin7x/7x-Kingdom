@@ -206,6 +206,16 @@ do
 	end
 end
 local screens = {
+	{ "filas", function()
+		local G = require(scripts["Shared/Game"])
+		G.give(s, { food = 1000000, steel = 1000000, oil = 1000000, gold = 100000 })
+		G.act(s, "build", { slot = "farm1" })
+		G.act(s, "train", { key = "inf1", n = 50 })
+		s.nation = s.nation or "br"
+		push()
+		frames(3)
+		Panels.close()
+	end },
 	{ "loja", function() H.shop() end },
 	{ "vip", function() H.shop("vip") end },
 	{ "ofertas", function() H.shop("hq") end },
