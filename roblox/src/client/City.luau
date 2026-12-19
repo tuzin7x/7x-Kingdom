@@ -454,8 +454,40 @@ function City.bubbleButton(id: string): GuiObject?
 end
 
 Scene.build(root)
--- placa tocável sobre o estádio da Arena
+-- placas tocáveis sobre o estádio da Arena e o Museu
 City.onArena = nil :: (() -> ())?
+City.onMuseum = nil :: (() -> ())?
+local function floatSign(name: string, pos: Vector3, text: string, color: string, onTap: () -> ())
+	local a = B.part(root, Vector3.new(1, 1, 1), CFrame.new(pos), "#000000")
+	a.Transparency = 1
+	a.Name = name
+	local b = bill(name, a, UDim2.fromOffset(124, 34), 4, false)
+	local btn = Instance.new("TextButton")
+	btn.Name = "Btn"
+	btn.Size = UDim2.fromScale(1, 1)
+	btn.BackgroundColor3 = Color3.fromHex(color)
+	btn.Text = text
+	btn.Font = Enum.Font.Oswald
+	btn.TextSize = 20
+	btn.TextColor3 = Color3.fromHex("#f3ecd6")
+	btn.TextStrokeTransparency = 0.4
+	local cr = Instance.new("UICorner")
+	cr.CornerRadius = UDim.new(0, 8)
+	cr.Parent = btn
+	local st = Instance.new("UIStroke")
+	st.Color = Color3.fromHex("#e9b949")
+	st.Thickness = 1.5
+	st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	st.Parent = btn
+	btn.Parent = b
+	btn.Activated:Connect(onTap)
+	TweenService:Create(b, TweenInfo.new(1.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { StudsOffsetWorldSpace = Vector3.new(0, 7, 0) }):Play()
+end
+floatSign("MuseumSign", Scene.MUSEUM + Vector3.new(0, 22, 4), "🏛️ Museu", "#5a4a2a", function()
+	if City.onMuseum then
+		City.onMuseum()
+	end
+end)
 do
 	local a = B.part(root, Vector3.new(1, 1, 1), CFrame.new(Scene.ARENA + Vector3.new(0, 16, 0)), "#000000")
 	a.Transparency = 1

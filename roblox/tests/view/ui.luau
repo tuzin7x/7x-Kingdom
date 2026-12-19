@@ -226,6 +226,21 @@ local screens = {
 		push()
 		Panels.open("quests", "Missões", require(scripts["Client/UI/Missions"]).questsPanel, "news")
 	end },
+	{ "museu", function()
+		s.museum = { own = { adrian = 3, mascara = 2, telegrafo = 1, cherami = 2, marki = 1, m1 = 1, cobra = 4, enigma = 1, muro = 2, sputnik = 1 }, frag = 46 }
+		push()
+		Panels.open("museum", "Museu de Guerra", Panels.museumPanel)
+		Panels.cur.st.sel = "cobra"
+		Panels.refresh()
+	end },
+	{ "museu_vitrines", function()
+		Panels.open("museum", "Museu de Guerra", Panels.museumPanel)
+		for _, d in game:GetService("Players").LocalPlayer.PlayerGui:GetDescendants() do
+			if d:IsA("ScrollingFrame") and d.Parent and d.Parent.Name == "Sheet" then
+				d.CanvasPosition = Vector2.new(0, 300)
+			end
+		end
+	end },
 	{ "trem_painel", function()
 		s.b.hq.lvl = math.max(s.b.hq.lvl, Data.BOSS_HQ)
 		G.bossEnsure(s)

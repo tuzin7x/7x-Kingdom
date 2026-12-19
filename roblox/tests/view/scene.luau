@@ -149,6 +149,8 @@ dump("bandeiras")
 -- estádio da Arena (fora da muralha, a leste)
 workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(246, 70, 40), Vector3.new(246, 0, 128))
 dump("estadio")
+workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(268, 34, 92), Vector3.new(244, 6, 24))
+dump("museu")
 workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(300, 34, 90), Vector3.new(246, 4, 128))
 dump("estadio_perto")
 -- tropas recém-treinadas saindo dos prédios pelas avenidas

@@ -253,7 +253,7 @@ G.tick(s)
 ok(fort.owner == "you" and G.terr(s, "atk") > 0, "Forte capturado dá bônus de ataque")
 adv(Data.TERRITORY_HOURS * 3600 + 60)
 G.tick(s)
-ok(fort.owner ~= "you" and G.terr(s, "atk") == 0, "Forte volta a ficar em disputa")
+ok(fort.owner ~= "you" and G.terr(s, "atk") - G.relicBonus(s, "atk") == 0, "Forte volta a ficar em disputa")
 
 -- ataques de rivais e cessar-fogo
 s.b.hq.lvl = 4
@@ -1076,6 +1076,46 @@ do
 	local st2 = G.newState("Novo", 1917)
 	local _, r3 = G.act(st2, "nationSet", { id = "su" })
 	ok(r3.hero == "konev" and G.heroData(st2, "konev") ~= nil, "ganha o comandante da nação")
+end
+
+-- Museu de Guerra
+do
+	local st = G.newState("Curador", 1945)
+	local base = G.terr(st, "def")
+	ok(G.relicBonus(st, "def") == 0, "museu vazio: sem bônus")
+	-- chance 100% (Forte): sempre encontra; a primeira cópia entra na coleção
+	local got = G.relicRoll(st, "fort")
+	ok(got ~= nil and got.new and st.museum.own[got.id] == 1, "relíquia nova vai para a vitrine")
+	-- repetida vira fragmentos
+	st.museum.own = {}
+	for _, r in Data.RELICS do
+		st.museum.own[r.id] = 1
+	end
+	local f0 = st.museum.frag
+	local dup = G.relicRoll(st, "fort")
+	ok(dup and not dup.new and st.museum.frag - f0 == Data.RELIC_RARITY[Data.RELIC_BY_ID[dup.id].rar].dup, "repetida vira fragmentos")
+	ok(G.relicRoll(st, "nada") == nil, "fonte desconhecida não dá relíquia")
+	-- coleções completas
+	ok(math.abs(G.relicBonus(st, "def") - (0.004 * 3 + 0.02)) < 1e-9, "bônus das peças + coleção da Grande Guerra")
+	ok(G.terr(st, "def") > base, "museu entra no bônus geral")
+	-- restaurar
+	st.museum.frag = 0
+	ok(G.act(st, "relicUp", { id = "marki" }) ~= nil, "restaurar sem fragmentos: recusado")
+	st.museum.frag = 100
+	ok(G.act(st, "relicUp", { id = "marki" }) == nil and st.museum.own.marki == 2 and st.museum.frag == 80, "restaura a relíquia")
+	ok(G.act(st, "relicUp", { id = "zzz" }) ~= nil, "relíquia inválida")
+	st.museum.own.marki = Data.RELIC_MAX
+	ok(G.act(st, "relicUp", { id = "marki" }) ~= nil, "nível máximo")
+	local fresh = G.newState("Visitante", 1946)
+	fresh.museum.frag = 999
+	ok(G.act(fresh, "relicUp", { id = "enigma" }) ~= nil, "não restaura relíquia que não tem")
+	-- chances somam 100% e todas as eras têm 5 peças
+	local per = { 0, 0, 0 }
+	for _, r in Data.RELICS do
+		per[r.era] += 1
+		ok(Data.RELIC_KEY_NAME[r.key] ~= nil, "bônus conhecido: " .. r.id)
+	end
+	ok(per[1] == 5 and per[2] == 5 and per[3] == 5, "5 relíquias por era")
 end
 
 -- Trem Blindado (chefão diário)

@@ -943,6 +943,58 @@ D.PVP_LOOT_SHARE = 0.25 -- parte dos recursos desprotegidos que pode ser saquead
 D.RIVAL_DAYS = 7 -- bases de quem não entra há mais tempo somem do mapa
 D.MAX_RIVALS = 30
 -- Alianças reais (de jogadores)
+-- ---------- Museu de Guerra: relíquias históricas que dão bônus permanentes ----------
+-- rar: 1 comum, 2 rara, 3 épica · key: bônus (atk, def, hp, march, gather, train, build, prod) · per: bônus por nível
+D.RELIC_RARITY = {
+	{ name = "Comum", color = "#9aa58a", per = 0.004, dup = 5, w = 60 },
+	{ name = "Rara", color = "#4f9ad6", per = 0.006, dup = 10, w = 30 },
+	{ name = "Épica", color = "#b06ad6", per = 0.01, dup = 25, w = 10 },
+}
+D.RELIC_MAX = 5
+D.relicUpCost = function(lvl: number): number
+	return 20 * lvl -- fragmentos para ir do nível lvl ao lvl+1
+end
+D.RELICS = {
+	{ id = "adrian", era = 1, rar = 1, ic = "🪖", key = "def", y = "1915", name = "Capacete Adrian", text = "Capacete de aço adotado pelo exército francês em 1915 para proteger os soldados dos estilhaços nas trincheiras." },
+	{ id = "mascara", era = 1, rar = 1, ic = "😷", key = "hp", y = "1915", name = "Máscara de gás", text = "Depois dos primeiros ataques com gás, em 1915, os exércitos passaram a dar máscaras de proteção a todos os soldados." },
+	{ id = "telegrafo", era = 1, rar = 2, ic = "📟", key = "march", y = "1914", name = "Telégrafo de campanha", text = "Fios estendidos até a linha de frente levavam ordens em código Morse entre os quartéis e as trincheiras." },
+	{ id = "cherami", era = 1, rar = 2, ic = "🕊️", key = "hp", y = "1918", name = "Cher Ami, o pombo-correio", text = "Em outubro de 1918, na França, este pombo levou a mensagem de um batalhão americano cercado e ajudou a salvar quase 200 soldados." },
+	{ id = "marki", era = 1, rar = 3, ic = "🛡️", key = "atk", y = "1916", name = "Maquete do tanque Mark I", text = "O britânico Mark I foi o primeiro tanque usado em combate, na Batalha do Somme, em setembro de 1916." },
+	{ id = "m1", era = 2, rar = 1, ic = "⛑️", key = "def", y = "1941", name = "Capacete M1", text = "Capacete dos soldados americanos a partir de 1941, usado ainda por décadas depois da guerra." },
+	{ id = "willys", era = 2, rar = 1, ic = "🚙", key = "march", y = "1941", name = "Jipe Willys MB", text = "Leve e resistente, foi fabricado aos milhares para os aliados e levava tropas, feridos e suprimentos em qualquer terreno." },
+	{ id = "scr300", era = 2, rar = 2, ic = "📻", key = "gather", y = "1943", name = "Rádio SCR-300", text = "Rádio de mochila americano, um dos primeiros chamados de \"walkie-talkie\". Deixava os pelotões falarem com o comando." },
+	{ id = "cobra", era = 2, rar = 2, ic = "🐍", key = "atk", y = "1944", name = "Distintivo \"A Cobra Vai Fumar\"", text = "Símbolo da Força Expedicionária Brasileira, que lutou na Itália em 1944 e 1945. Respondia a quem dizia que era mais fácil uma cobra fumar do que o Brasil ir à guerra." },
+	{ id = "enigma", era = 2, rar = 3, ic = "🔐", key = "train", y = "1939–1945", name = "Máquina Enigma", text = "Máquina de cifrar das forças alemãs. Os decifradores aliados de Bletchley Park, na Inglaterra, conseguiram ler muitas das mensagens." },
+	{ id = "muro", era = 3, rar = 1, ic = "🧱", key = "def", y = "1989", name = "Pedaço do Muro de Berlim", text = "Fragmento do muro que dividiu Berlim de 1961 até ser aberto em 9 de novembro de 1989." },
+	{ id = "boinaonu", era = 3, rar = 1, ic = "🔵", key = "hp", y = "1957", name = "Capacete azul da ONU", text = "Usado pelas forças de paz das Nações Unidas. O Brasil enviou o Batalhão Suez à missão da ONU no Egito de 1957 a 1967." },
+	{ id = "sputnik", era = 3, rar = 2, ic = "🛰️", key = "build", y = "1957", name = "Réplica do Sputnik 1", text = "Esfera de metal com quatro antenas: o primeiro satélite artificial, lançado pela União Soviética em 4 de outubro de 1957." },
+	{ id = "u2", era = 3, rar = 2, ic = "📷", key = "march", y = "1960", name = "Câmera do avião U-2", text = "O avião espião americano U-2 fotografava de muito alto. Em 1960, um deles foi abatido sobre a União Soviética e o piloto Francis Gary Powers foi capturado." },
+	{ id = "linha", era = 3, rar = 3, ic = "☎️", key = "prod", y = "1963", name = "Linha Direta Washington–Moscou", text = "Criada em 1963, depois da Crise dos Mísseis, para os líderes se falarem rápido numa emergência. No começo era um teletipo, não um telefone." },
+}
+D.RELIC_BY_ID = {}
+for _, r in D.RELICS do
+	D.RELIC_BY_ID[r.id] = r
+end
+-- coleção completa de uma era (as 5 peças, em qualquer nível)
+D.RELIC_SETS = {
+	{ era = 1, name = "Coleção da Grande Guerra", bonus = { def = 0.02 }, text = "+2% defesa" },
+	{ era = 2, name = "Coleção da 2ª Guerra", bonus = { atk = 0.02 }, text = "+2% ataque" },
+	{ era = 3, name = "Coleção da Guerra Fria", bonus = { prod = 0.05 }, text = "+5% produção" },
+}
+D.RELIC_KEY_NAME = { atk = "ataque", def = "defesa", hp = "vida das tropas", march = "velocidade de marcha", gather = "coleta", train = "velocidade de treino", build = "velocidade de construção", prod = "produção" }
+-- chance de encontrar uma relíquia em cada fonte
+D.RELIC_SOURCES = {
+	{ id = "boss", name = "Ataque ao Trem Blindado", chance = 0.3 },
+	{ id = "fort", name = "Captura de Forte ou da Capital", chance = 1 },
+	{ id = "camp", name = "Vitória na Campanha", chance = 0.12 },
+	{ id = "arena", name = "Vitória na Arena", chance = 0.08 },
+	{ id = "mon", name = "Vitória contra inimigos no mapa", chance = 0.06 },
+}
+D.RELIC_SOURCE_BY_ID = {}
+for _, r in D.RELIC_SOURCES do
+	D.RELIC_SOURCE_BY_ID[r.id] = r
+end
+
 -- ---------- Jornal do Front: "neste dia na história" (1914–1991) ----------
 -- m/d/y = data do fato; ic = ilustração; era = 1 (1ª Guerra), 2 (2ª Guerra), 3 (Guerra Fria)
 D.NEWS_GOLD = 60 -- ouro por nível do QG ao ler a edição do dia
@@ -1254,6 +1306,7 @@ function G.migrate(s)
 	s.quiz = s.quiz or { day = -1, i = 0, right = 0 }
 	s.news = s.news or { day = -1, streak = 0 }
 	s.boss = s.boss or { day = -1, dmg = 0, hits = 0, got = {}, gk = false }
+	s.museum = s.museum or { own = {}, frag = 0 }
 	s.wheel = s.wheel or { day = -1, free = false, paid = 0 }
 	s.pass = s.pass or { season = -1, xp = 0, prem = false, free = {}, paid = {} }
 	s.card = s.card or { last = -1, got = -1 }
@@ -1507,7 +1560,77 @@ function G.terr(s, key: string): number
 			n += fo.buff[key] or 0
 		end
 	end
-	return n + G.allyTechBonus(s, key) + G.nationBonus(s, key)
+	return n + G.allyTechBonus(s, key) + G.nationBonus(s, key) + G.relicBonus(s, key)
+end
+-- Museu de Guerra: bônus das relíquias e das coleções completas
+function G.relicBonus(s, key: string): number
+	local mu = s.museum
+	if not mu then
+		return 0
+	end
+	local v = 0
+	local perEra = { 0, 0, 0 }
+	for id, lv in mu.own do
+		local r = Data.RELIC_BY_ID[id]
+		local l = math.clamp(tonumber(lv) or 0, 0, Data.RELIC_MAX)
+		if r and l > 0 then
+			perEra[r.era] += 1
+			if r.key == key then
+				v += Data.RELIC_RARITY[r.rar].per * l
+			end
+		end
+	end
+	for _, st in Data.RELIC_SETS do
+		if perEra[st.era] >= 5 then
+			v += st.bonus[key] or 0
+		end
+	end
+	return v
+end
+-- sorteia uma relíquia (raridade pelo peso, depois uma peça dessa raridade); repetida vira fragmentos
+function G.relicRoll(s, source: string): any
+	local src = Data.RELIC_SOURCE_BY_ID[source]
+	if not src or math.random() >= src.chance then
+		return nil
+	end
+	local total = 0
+	for _, rr in Data.RELIC_RARITY do
+		total += rr.w
+	end
+	local x, rar = math.random() * total, 1
+	for i, rr in Data.RELIC_RARITY do
+		x -= rr.w
+		if x < 0 then
+			rar = i
+			break
+		end
+	end
+	local pool = {}
+	for _, r in Data.RELICS do
+		if r.rar == rar then
+			table.insert(pool, r)
+		end
+	end
+	local r = pool[math.random(1, #pool)]
+	local mu = s.museum
+	local res: any = { id = r.id }
+	if (mu.own[r.id] or 0) > 0 then
+		local f = Data.RELIC_RARITY[rar].dup
+		mu.frag += f
+		res.frag = f
+	else
+		mu.own[r.id] = 1
+		res.new = true
+	end
+	return res
+end
+-- texto curto para relatórios e avisos
+function G.relicText(res): string
+	local r = Data.RELIC_BY_ID[res.id]
+	if res.new then
+		return "Relíquia para o Museu: " .. r.ic .. " " .. r.name .. "!"
+	end
+	return "Relíquia repetida (" .. r.name .. "): +" .. res.frag .. " fragmentos"
 end
 function G.nationBonus(s, key: string): number
 	local na = s.nation and Data.NATION_BY_ID[s.nation]
@@ -2747,7 +2870,7 @@ local function fmtT(t): string
 end
 G.fmtTroops = fmtT
 local function battleMods(s)
-	return { atk = G.rbonus(s, "ballistics") + G.terr(s, "atk"), def = G.rbonus(s, "armor") + G.terr(s, "def") }
+	return { atk = G.rbonus(s, "ballistics") + G.terr(s, "atk"), def = G.rbonus(s, "armor") + G.terr(s, "def"), hp = G.terr(s, "hp") }
 end
 
 local function arrive(s, m)
@@ -2814,6 +2937,11 @@ local function arrive(s, m)
 		local up = xpBoth(s, hd, xp)
 		table.insert(lines, "XP do comandante: +" .. xp .. (up > 0 and (" (subiu " .. up .. " nível!)") or ""))
 		m.load = { steel = 4 * dmg, oil = 2 * dmg }
+		local rel = G.relicRoll(s, "boss")
+		if rel then
+			table.insert(lines, G.relicText(rel))
+			emit(s, G.relicText(rel), "good")
+		end
 		G.track(s, "kill")
 		emit(s, "Trem Blindado atingido: " .. U.fmt(dmg) .. " de dano!", "good", "win")
 		report(s, { title = "Trem Blindado · " .. U.fmt(dmg) .. " de dano", win = true, lines = lines, loot = m.load, tl = r.tl, mix = r.mix, me = m.hero, me2 = m.hero2, foe = Data.BOSS_NAME })
@@ -2845,6 +2973,11 @@ local function arrive(s, m)
 			s.stats.kills += 1
 			G.track(s, "kill")
 			G.evAdd(s, "killLvl", lvl)
+			local rel = G.relicRoll(s, "mon")
+			if rel then
+				table.insert(lines, G.relicText(rel))
+				emit(s, G.relicText(rel), "good")
+			end
 			if kind.kind == "colossus" then
 				s.stats.bossKills += 1
 			end
@@ -2929,6 +3062,10 @@ local function arrive(s, m)
 			xpBoth(s, hd, 600 * o.lvl)
 			s.gems += 20 * o.lvl
 			table.insert(lines, "Sua aliança domina " .. name .. ": " .. fo.buffText .. " para todos os membros")
+			local rel = G.relicRoll(s, "fort")
+			if rel then
+				table.insert(lines, G.relicText(rel))
+			end
 			emit(s, "Sua aliança capturou " .. name .. "!", "good", "capture")
 			s.worldVer = (s.worldVer or 0) + 1
 		elseif r.win and isFort then
@@ -2946,6 +3083,10 @@ local function arrive(s, m)
 			s.gear[key] = (s.gear[key] or 0) + 1
 			table.insert(lines, "Território capturado por " .. Data.TERRITORY_HOURS .. " h: " .. fo.buffText)
 			table.insert(lines, "Tesouro: +" .. 20 * o.lvl .. " Diamantes e " .. Data.gearName(setId, slot))
+			local rel = G.relicRoll(s, "fort")
+			if rel then
+				table.insert(lines, G.relicText(rel))
+			end
 			emit(s, "Você capturou " .. name .. "! Bônus: " .. fo.buffText, "good", "capture")
 			s.worldVer = (s.worldVer or 0) + 1
 		elseif r.win then
@@ -3444,6 +3585,7 @@ function G.campaignFight(s, pathIdx: number, stage: number, heroId: string)
 		end
 		G.give(s, rew)
 		out.rewards = rew
+		out.relic = G.relicRoll(s, "camp")
 		out.xp = math.floor(80 * g ^ 1.3)
 		G.addXp(s, hd, out.xp)
 		emit(s, "Campanha: vitória em " .. path.stages[stage] .. "!", "good") -- o replay mostra o resultado
@@ -4529,6 +4671,10 @@ A.arenaFight = function(s, a)
 		delta = df.win + math.clamp(math.floor((o.pts - ar.pts) / 20), -5, 10)
 		ar.wins += 1
 		s.stats.arenaWins += 1
+		local rel = G.relicRoll(s, "arena")
+		if rel then
+			emit(s, G.relicText(rel), "good")
+		end
 	else
 		delta = -df.lose
 		ar.losses += 1
@@ -4950,6 +5096,28 @@ A.bossGlobal = function(s)
 	return nil, { rew = Data.BOSS_GLOBAL_REW }
 end
 
+A.relicUp = function(s, a)
+	local r = isStr(a.id) and Data.RELIC_BY_ID[a.id]
+	if not r then
+		return "Inválido"
+	end
+	local mu = s.museum
+	local lv = mu.own[r.id] or 0
+	if lv <= 0 then
+		return "Você ainda não tem esta relíquia"
+	end
+	if lv >= Data.RELIC_MAX then
+		return "Relíquia já está no nível máximo"
+	end
+	local cost = Data.relicUpCost(lv)
+	if mu.frag < cost then
+		return "Fragmentos insuficientes (" .. mu.frag .. "/" .. cost .. ")"
+	end
+	mu.frag -= cost
+	mu.own[r.id] = lv + 1
+	emit(s, r.name .. " restaurada para o nível " .. (lv + 1) .. "!", "good")
+	return nil, { lvl = lv + 1 }
+end
 A.newsRead = function(s)
 	local d = G.dayNum()
 	local n = s.news
@@ -8772,8 +8940,40 @@ function City.bubbleButton(id: string): GuiObject?
 end
 
 Scene.build(root)
--- placa tocável sobre o estádio da Arena
+-- placas tocáveis sobre o estádio da Arena e o Museu
 City.onArena = nil :: (() -> ())?
+City.onMuseum = nil :: (() -> ())?
+local function floatSign(name: string, pos: Vector3, text: string, color: string, onTap: () -> ())
+	local a = B.part(root, Vector3.new(1, 1, 1), CFrame.new(pos), "#000000")
+	a.Transparency = 1
+	a.Name = name
+	local b = bill(name, a, UDim2.fromOffset(124, 34), 4, false)
+	local btn = Instance.new("TextButton")
+	btn.Name = "Btn"
+	btn.Size = UDim2.fromScale(1, 1)
+	btn.BackgroundColor3 = Color3.fromHex(color)
+	btn.Text = text
+	btn.Font = Enum.Font.Oswald
+	btn.TextSize = 20
+	btn.TextColor3 = Color3.fromHex("#f3ecd6")
+	btn.TextStrokeTransparency = 0.4
+	local cr = Instance.new("UICorner")
+	cr.CornerRadius = UDim.new(0, 8)
+	cr.Parent = btn
+	local st = Instance.new("UIStroke")
+	st.Color = Color3.fromHex("#e9b949")
+	st.Thickness = 1.5
+	st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	st.Parent = btn
+	btn.Parent = b
+	btn.Activated:Connect(onTap)
+	TweenService:Create(b, TweenInfo.new(1.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { StudsOffsetWorldSpace = Vector3.new(0, 7, 0) }):Play()
+end
+floatSign("MuseumSign", Scene.MUSEUM + Vector3.new(0, 22, 4), "🏛️ Museu", "#5a4a2a", function()
+	if City.onMuseum then
+		City.onMuseum()
+	end
+end)
 do
 	local a = B.part(root, Vector3.new(1, 1, 1), CFrame.new(Scene.ARENA + Vector3.new(0, 16, 0)), "#000000")
 	a.Transparency = 1
@@ -9710,7 +9910,8 @@ local function countryside(m)
 		local inLake = (Vector3.new(x, 0, z) - Vector3.new(290, 0, -70)).Magnitude < 70
 		local onRail = z > Scene.RAIL_Z[1] - 8 and z < Scene.RAIL_Z[2] + 8
 		local onArena = math.abs(x - 246) < 64 and z > Scene.AVE_Z + 4 and z < 186
-		if not onRoad and not inLake and not onRail and not onArena then
+		local onMuseum = math.abs(x - 246) < 42 and z > -8 and z < Scene.AVE_Z - 3
+		if not onRoad and not inLake and not onRail and not onArena and not onMuseum then
 			B.tree(m, x, z, 6 + r() * 7, r() < 0.45)
 		end
 	end
@@ -9999,6 +10200,95 @@ local function stadium(root: Instance)
 	return m
 end
 
+-- Museu de Guerra (fora da muralha, ao norte da avenida): prédio neoclássico com peças expostas no jardim
+Scene.MUSEUM = Vector3.new(246, 0, 22)
+local function museum(root: Instance)
+	local m = Instance.new("Model")
+	m.Name = "Museu"
+	m:SetAttribute("Tap", "museum")
+	local c = Scene.MUSEUM
+	local front = c.Z + 12 -- fachada voltada para a avenida (+Z)
+	-- acesso a partir da avenida e praça calçada
+	road(m, c.X, (Scene.AVE_Z - 3 + front + 10) / 2, 6, Scene.AVE_Z - 3 - front - 10, false)
+	B.part(m, Vector3.new(60, 0.4, 18), CFrame.new(c.X, 0.4, front + 5), "#cfc8b4", M.Pavement)
+	-- jardim
+	B.part(m, Vector3.new(64, 0.3, 44), CFrame.new(c.X, 0.25, c.Z - 2), "#6a9a40", M.Grass)
+	-- pódio, salão principal e cornija
+	B.box(m, 40, 2, 26, c.X, 0.4, c.Z, "#d8d1bd", M.Marble)
+	for i = 0, 2 do
+		B.box(m, 16 - i * 0.01, 0.6, 2.4, c.X, 0.4 + i * 0.6, front + 1.6 + (2 - i) * 1.2, "#e6dfcc", M.Marble)
+	end
+	B.box(m, 34, 11, 20, c.X, 2.4, c.Z - 1, "#efe8d6", M.Marble)
+	B.box(m, 35, 1, 21, c.X, 13.4, c.Z - 1, "#d8d1bd", M.Marble)
+	-- pórtico: seis colunas e frontão
+	B.box(m, 30, 0.8, 7, c.X, 2.4, front - 2.4, "#e6dfcc", M.Marble)
+	for i = 0, 5 do
+		local col = B.cyl(m, 1.6, 10, c.X - 12.5 + i * 5, 3.2, front - 0.6, "#f8f4ea", M.Marble)
+		col.CastShadow = true
+	end
+	B.box(m, 31, 1.2, 7.4, c.X, 13.2, front - 2.4, "#e6dfcc", M.Marble)
+	-- frontão baixo: tímpano em dois triângulos e telhado inclinado por cima
+	local half, rise = 15.5, 4.6
+	local ang = math.atan(rise / half)
+	for _, sx in { -1, 1 } do
+		B.part(m, Vector3.new(0.6, rise, half), CFrame.new(c.X + sx * half / 2, 14.4 + rise / 2, front + 0.4) * CFrame.Angles(0, -sx * math.pi / 2, 0), "#efe8d6", M.Marble, Enum.PartType.Wedge)
+		B.part(m, Vector3.new(half / math.cos(ang) + 0.6, 0.6, 8), CFrame.new(c.X + sx * half / 2, 14.4 + rise / 2 + 0.35, front - 2.6) * CFrame.Angles(0, 0, -sx * ang), "#d8d1bd", M.Marble)
+	end
+	B.gable(m, 34, 20, c.X, 14.4, c.Z - 1, "#8a8f86", M.Slate)
+	-- faixa com o nome e portas de bronze
+	B.box(m, 18, 1.6, 0.3, c.X, 11.2, front + 0.75, "#2e3a26", M.SmoothPlastic)
+	B.box(m, 16, 0.2, 0.32, c.X, 12.9, front + 0.75, "#e9b949", M.Metal)
+	B.box(m, 4.4, 6.4, 0.4, c.X, 2.4, c.Z + 9.1, "#7a5a2a", M.Metal)
+	B.windows(m, 3, 9, 6.5, c.X - 11, c.Z + 9, 0.05)
+	B.windows(m, 3, 9, 6.5, c.X + 11, c.Z + 9, 0.05)
+	-- claraboia de vidro no telhado
+	local glass = B.box(m, 10, 2.4, 6, c.X, 15.4, c.Z - 1, "#bfe3f2", M.Glass)
+	glass.Transparency = 0.35
+	-- bandeiras e postes de luz
+	B.natFlag(m, c.X - 17, 2.4, front - 3, 9, "#e9b949")
+	B.natFlag(m, c.X + 17, 2.4, front - 3, 9, "#e9b949")
+	B.lamp(m, c.X - 6, front + 13)
+	B.lamp(m, c.X + 6, front + 13)
+	-- peças expostas no jardim, cada uma num pedestal
+	local function plinth(x: number, z: number, w: number, d: number)
+		B.box(m, w, 1.2, d, x, 0.4, z, "#bdb7a6", M.Concrete)
+		B.box(m, w + 0.6, 0.3, d + 0.6, x, 1.6, z, "#d8d1bd", M.Marble)
+	end
+	-- tanque da Grande Guerra (losango, lagartas por cima)
+	plinth(c.X - 25, front + 3, 9, 6)
+	local tx, tz = c.X - 25, front + 3
+	B.part(m, Vector3.new(7.6, 3, 4.4), CFrame.new(tx, 3.6, tz), "#6d6a4a", M.Metal)
+	for _, sz in { -1, 1 } do
+		B.part(m, Vector3.new(8.2, 3.4, 0.8), CFrame.new(tx, 3.7, tz + sz * 2.5) * CFrame.Angles(0, 0, 0), "#3e3c2c", M.Metal)
+		B.cylH(m, 0.5, 2, CFrame.new(tx, 3.4, tz + sz * 3.4) * CFrame.Angles(0, math.pi / 2, 0), "#2a2a22", M.Metal)
+	end
+	-- avião de caça sobre um mastro
+	plinth(c.X + 25, front + 3, 5, 5)
+	B.cyl(m, 0.6, 7, c.X + 25, 1.9, front + 3, "#8a8a86", M.Metal)
+	local pl = B.plane(m, "#5d6b48")
+	pl:PivotTo(CFrame.new(c.X + 25, 10, front + 3) * CFrame.Angles(0, math.rad(-30), math.rad(12)))
+	-- pedaços do Muro de Berlim com grafite
+	local cols = { "#d94c3d", "#3d8ad9", "#e9c23a", "#5ab04a" }
+	for i = 0, 2 do
+		local x = c.X - 26 + i * 3.4
+		B.part(m, Vector3.new(3, 7, 1.1), CFrame.new(x, 4, c.Z - 8) * CFrame.Angles(0, math.rad(8 * (i - 1)), 0), "#b9b4a6", M.Concrete)
+		B.part(m, Vector3.new(2.4, 2.4, 0.12), CFrame.new(x, 3.4, c.Z - 7.4) * CFrame.Angles(0, math.rad(8 * (i - 1)), 0), cols[i + 1], M.SmoothPlastic)
+		B.part(m, Vector3.new(1.4, 1.2, 0.12), CFrame.new(x + 0.4, 5.6, c.Z - 7.4) * CFrame.Angles(0, math.rad(8 * (i - 1)), 0), cols[(i + 2) % 4 + 1], M.SmoothPlastic)
+	end
+	-- canhão antigo do outro lado
+	plinth(c.X + 25, c.Z - 7, 6, 4)
+	B.cylH(m, 0.9, 5.6, CFrame.new(c.X + 24, 3.4, c.Z - 7) * CFrame.Angles(0, 0, math.rad(12)), "#2e2e2a", M.Metal)
+	for _, sz in { -1, 1 } do
+		B.cylH(m, 2.4, 0.4, CFrame.new(c.X + 25.6, 3, c.Z - 7 + sz * 1.3) * CFrame.Angles(0, math.pi / 2, 0), "#5a3a22", M.Wood)
+	end
+	-- visitantes
+	for i, v in { { -4, 6, 0.4 }, { 3, 8, -2.6 }, { -14, 10, 2 }, { 15, 7, -1 } } do
+		B.soldier(m, CFrame.new(c.X + v[1], 0.6, front + v[2]) * CFrame.Angles(0, v[3], 0), ({ "#7a5a3a", "#3d5a80", "#8a3a2a", "#4f5a3a" })[i])
+	end
+	m.Parent = root
+	return m
+end
+
 function Scene.build(root: Instance)
 	local m = Instance.new("Model")
 	m.Name = "Cenario"
@@ -10011,6 +10301,7 @@ function Scene.build(root: Instance)
 	life(m)
 	m.Parent = root
 	stadium(root)
+	museum(root)
 	return m
 end
 
@@ -10575,6 +10866,14 @@ end
 Hud.handlers.arena = function()
 	Panels.open("arena", "Arena de Guerra", Panels.arenaPanel)
 end
+Hud.handlers.museum = function()
+	Panels.open("museum", "Museu de Guerra", Panels.museumPanel)
+end
+City.onMuseum = function()
+	if not Panels.isOpen() then
+		Hud.handlers.museum()
+	end
+end
 Hud.handlers.campaign = function()
 	Panels.open("campaign", "Campanha", Panels.campaignPanel)
 end
@@ -10686,6 +10985,8 @@ Cam.onTap = function(part)
 		Panels.open("decor", "Decorações da base", Panels.decorPanel, tonumber(arg))
 	elseif t == "arena" then
 		Hud.handlers.arena()
+	elseif t == "museum" then
+		Hud.handlers.museum()
 	elseif t == "home" then
 		setView("city")
 	end
@@ -11004,7 +11305,7 @@ local ON_ACT = {
 	claimQuest = "reward", claimDaily = "reward", claimDailyChest = "reward", claimAch = "fanfare", claimEvent = "fanfare",
 	claimMail = "reward", claimAllMail = "reward", claimGift = "reward", claimLogin = "reward", claimVipChest = "reward",
 	speedItem = "good", speedGems = "good", freeFinish = "good", heroXp = "good", starUp = "fanfare", talent = "good", equip = "build", recall = "march",
-	askHelp = "tab", joinAlliance = "fanfare", quiz = "tab", newsRead = "coin", bossClaim = "coin", bossGlobal = "fanfare", wheel = "coin", passClaim = "coin", promote = "good", decorBuy = "fanfare", merchantBuy = "coin", merchantRefresh = "tab", arenaBuy = "coin", nationSet = "fanfare", skinBuy = "fanfare", skinWear = "tab", gearUp = "build", honorBuy = "coin", arenaRefresh = "tab", arenaClaim = "fanfare", decorPlace = "build", passBuyLevel = "good", claimCard = "coin",
+	askHelp = "tab", joinAlliance = "fanfare", quiz = "tab", newsRead = "coin", relicUp = "build", bossClaim = "coin", bossGlobal = "fanfare", wheel = "coin", passClaim = "coin", promote = "good", decorBuy = "fanfare", merchantBuy = "coin", merchantRefresh = "tab", arenaBuy = "coin", nationSet = "fanfare", skinBuy = "fanfare", skinWear = "tab", gearUp = "build", honorBuy = "coin", arenaRefresh = "tab", arenaClaim = "fanfare", decorPlace = "build", passBuyLevel = "good", claimCard = "coin",
 }
 
 local folder = Instance.new("SoundGroup")
@@ -15932,6 +16233,9 @@ function P.campaignPanel(c, s, st)
 				local setId, slot = string.match(r.gear, "^(%a+):(%a+)$")
 				K.label(card, "🎖 Peça obtida: <b>" .. Data.gearName(setId :: string, slot :: string) .. "</b> (equipe na tela do comandante)", 14, { TextColor3 = K.C.gold })
 			end
+			if type(r.relic) == "table" and Data.RELIC_BY_ID[r.relic.id] then
+				K.label(card, "🏛️ " .. G.relicText(r.relic), 14, { TextColor3 = Color3.fromHex("#d6b3ff") })
+			end
 		else
 			K.label(card, "Suba o nível, as estrelas, os talentos e o equipamento do comandante, ou libere tropas de nível maior.", 13)
 		end
@@ -16194,6 +16498,111 @@ function P.arenaPanel(c, s, st)
 end
 
 -- ======================================================================
+-- Museu de Guerra: vitrines das relíquias por era
+-- ======================================================================
+local function pct(v: number): string
+	return (string.gsub(string.format("%.1f", v * 100), "%.0$", ""):gsub("%.", ",")) .. "%"
+end
+function P.museumPanel(c, s, st)
+	local mu = s.museum or { own = {}, frag = 0 }
+	local owned = 0
+	for _, r in Data.RELICS do
+		if (mu.own[r.id] or 0) > 0 then
+			owned += 1
+			st.sel = st.sel or r.id
+		end
+	end
+	-- cabeçalho: coleção, fragmentos e bônus somados
+	local head = K.card(c, Color3.fromHex("#2e3326"))
+	K.stroke(head, K.C.gold, 1.5, 0.3)
+	K.label(head, string.format("<b>🏛️ %d de %d relíquias</b>  ·  🧩 %s fragmentos", owned, #Data.RELICS, U.fmt(mu.frag)), 17)
+	local parts = {}
+	for _, key in { "atk", "def", "hp", "march", "gather", "train", "build", "prod" } do
+		local v = G.relicBonus(s, key)
+		if v > 0 then
+			table.insert(parts, "+" .. pct(v) .. " " .. Data.RELIC_KEY_NAME[key])
+		end
+	end
+	K.label(head, #parts > 0 and ("Bônus do museu: " .. table.concat(parts, " · ")) or "Encontre relíquias em batalhas para ganhar bônus permanentes.", 13, { TextColor3 = K.C.khaki })
+	-- relíquia escolhida: história completa
+	local sel = st.sel and Data.RELIC_BY_ID[st.sel]
+	if sel then
+		local lv = mu.own[sel.id] or 0
+		local rr = Data.RELIC_RARITY[sel.rar]
+		local det = K.card(c, Color3.fromHex("#efe5c8"))
+		K.stroke(det, K.hex(rr.color), 2, 0)
+		K.label(det, sel.ic .. "  <b>" .. sel.name .. "</b>  ·  " .. sel.y .. "  ·  <font color=\"" .. rr.color .. "\">" .. rr.name .. "</font>", 18, { TextColor3 = Color3.fromHex("#2a2418"), Font = Enum.Font.Merriweather })
+		K.label(det, sel.text, 15, { TextColor3 = Color3.fromHex("#4a3e2a"), Font = Enum.Font.Merriweather })
+		K.label(det, string.format("Nível %d/%d · +%s %s (+%s por nível)", lv, Data.RELIC_MAX, pct(rr.per * lv), Data.RELIC_KEY_NAME[sel.key], pct(rr.per)), 13, { TextColor3 = Color3.fromHex("#6a5a3a") })
+	end
+	-- vitrines por era
+	for _, set in Data.RELIC_SETS do
+		local have = 0
+		for _, r in Data.RELICS do
+			if r.era == set.era and (mu.own[r.id] or 0) > 0 then
+				have += 1
+			end
+		end
+		local done = have >= 5
+		K.label(c, string.format("<b>%s</b>  ·  %d/5  ·  coleção completa: %s %s", set.name, have, set.text, done and '<font color="#9be37a">✔ ativo</font>' or ""), 16, { Font = K.HEAD, TextColor3 = done and K.C.gold or K.C.khaki })
+		local grid = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
+		K.new("UIGridLayout", { CellSize = UDim2.new(0.2, -7, 0, 192), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }, grid)
+		for ri, r in Data.RELICS do
+			if r.era == set.era then
+				local lv = mu.own[r.id] or 0
+				local rr = Data.RELIC_RARITY[r.rar]
+				local isSel = st.sel == r.id
+				local cell = K.new("TextButton", { BackgroundColor3 = isSel and Color3.fromHex("#3e4a30") or Color3.fromHex("#262c1e"), Text = "", AutoButtonColor = lv > 0, LayoutOrder = ri }, grid)
+				K.corner(cell, 10)
+				K.stroke(cell, K.hex(rr.color), isSel and 3 or 1.5, lv > 0 and 0 or 0.6)
+				-- vitrine de vidro com a peça
+				local case = K.new("Frame", { Position = UDim2.new(0, 8, 0, 8), Size = UDim2.new(1, -16, 0, 78), BackgroundColor3 = Color3.fromHex("#bfe3f2"), BackgroundTransparency = lv > 0 and 0.75 or 0.9 }, cell)
+				K.corner(case, 6)
+				K.stroke(case, Color3.fromHex("#dff4ff"), 1, 0.4)
+				K.new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 0), Size = UDim2.new(0.8, 0, 0, 8), BackgroundColor3 = Color3.fromHex("#8a7a5a") }, case)
+				K.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = lv > 0 and r.ic or "❔", TextSize = 44, TextTransparency = lv > 0 and 0 or 0.5 }, case)
+				K.new("TextLabel", { Position = UDim2.new(0, 6, 0, 90), Size = UDim2.new(1, -12, 0, 36), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 13, TextWrapped = true, TextColor3 = lv > 0 and K.C.paper or K.C.dim, Text = lv > 0 and r.name or ("??? · " .. rr.name) }, cell)
+				local stars = string.rep("★", lv) .. string.rep("☆", Data.RELIC_MAX - lv)
+				K.new("TextLabel", { Position = UDim2.new(0, 6, 0, 126), Size = UDim2.new(1, -12, 0, 18), BackgroundTransparency = 1, Font = K.BODY, TextSize = 13, TextColor3 = K.hex(rr.color):Lerp(Color3.new(1, 1, 1), 0.3), Text = lv > 0 and (stars .. "  +" .. pct(rr.per * lv)) or r.y }, cell)
+				if lv > 0 then
+					cell.Activated:Connect(function()
+						st.sel = r.id
+						P.refresh()
+					end)
+					local cost = Data.relicUpCost(lv)
+					local up = K.button(cell, lv >= Data.RELIC_MAX and "MÁX" or ("⬆ 🧩 " .. cost), "gold", function()
+						act("relicUp", { id = r.id })
+					end, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -6), Size = UDim2.new(1, -12, 0, 30), AutomaticSize = Enum.AutomaticSize.None, TextSize = 13 })
+					K.tag("btn:relic-" .. r.id, up)
+					if lv >= Data.RELIC_MAX then
+						K.disable(up, "Nível máximo")
+					elseif mu.frag < cost then
+						K.disable(up, "🧩 " .. mu.frag .. "/" .. cost)
+					end
+				end
+			end
+		end
+	end
+	-- onde encontrar e chances
+	local odds = K.card(c, K.C.olive3)
+	K.label(odds, "<b>Onde encontrar relíquias</b>", 15)
+	local srcs = {}
+	for _, src in Data.RELIC_SOURCES do
+		table.insert(srcs, src.name .. ": <b>" .. pct(src.chance) .. "</b>")
+	end
+	K.label(odds, table.concat(srcs, "  ·  "), 13, { TextColor3 = K.C.khaki })
+	local tw = 0
+	for _, rr in Data.RELIC_RARITY do
+		tw += rr.w
+	end
+	local rar = {}
+	for _, rr in Data.RELIC_RARITY do
+		table.insert(rar, string.format('<font color="%s">%s</font> %s (repetida: 🧩 %d)', rr.color, rr.name, pct(rr.w / tw), rr.dup))
+	end
+	K.label(odds, "Raridade da relíquia encontrada: " .. table.concat(rar, "  ·  ") .. ". Restaurar custa 🧩 20 × o nível atual.", 13, { TextColor3 = K.C.khaki })
+end
+
+-- ======================================================================
 -- Nação: 5 cartões com bandeira, bônus e comandante de presente
 -- ======================================================================
 local function flagIcon(parent: Instance, na, w: number, h: number, props: { [string]: any }?)
@@ -16407,6 +16816,15 @@ function P.profilePanel(c, s)
 		end
 		K.tag("btn:nation", K.button(nr, na and "Trocar nação" or "🏳️ Escolher nação", na and "ghost" or "gold", function()
 			P.open("nation", "Nação", P.nationPanel)
+		end, { Size = UDim2.new(0, 0, 0, 24), TextSize = 12 }))
+		local nMus = 0
+		for _, lv in (s.museum and s.museum.own or {}) do
+			if lv > 0 then
+				nMus += 1
+			end
+		end
+		K.tag("btn:museum", K.button(nr, "🏛️ Museu " .. nMus .. "/" .. #Data.RELICS, "ghost", function()
+			P.open("museum", "Museu de Guerra", P.museumPanel)
 		end, { Size = UDim2.new(0, 0, 0, 24), TextSize = 12 }))
 	end
 	local pills = K.frame(info, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 30) })

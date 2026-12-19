@@ -854,6 +854,58 @@ D.PVP_LOOT_SHARE = 0.25 -- parte dos recursos desprotegidos que pode ser saquead
 D.RIVAL_DAYS = 7 -- bases de quem não entra há mais tempo somem do mapa
 D.MAX_RIVALS = 30
 -- Alianças reais (de jogadores)
+-- ---------- Museu de Guerra: relíquias históricas que dão bônus permanentes ----------
+-- rar: 1 comum, 2 rara, 3 épica · key: bônus (atk, def, hp, march, gather, train, build, prod) · per: bônus por nível
+D.RELIC_RARITY = {
+	{ name = "Comum", color = "#9aa58a", per = 0.004, dup = 5, w = 60 },
+	{ name = "Rara", color = "#4f9ad6", per = 0.006, dup = 10, w = 30 },
+	{ name = "Épica", color = "#b06ad6", per = 0.01, dup = 25, w = 10 },
+}
+D.RELIC_MAX = 5
+D.relicUpCost = function(lvl: number): number
+	return 20 * lvl -- fragmentos para ir do nível lvl ao lvl+1
+end
+D.RELICS = {
+	{ id = "adrian", era = 1, rar = 1, ic = "🪖", key = "def", y = "1915", name = "Capacete Adrian", text = "Capacete de aço adotado pelo exército francês em 1915 para proteger os soldados dos estilhaços nas trincheiras." },
+	{ id = "mascara", era = 1, rar = 1, ic = "😷", key = "hp", y = "1915", name = "Máscara de gás", text = "Depois dos primeiros ataques com gás, em 1915, os exércitos passaram a dar máscaras de proteção a todos os soldados." },
+	{ id = "telegrafo", era = 1, rar = 2, ic = "📟", key = "march", y = "1914", name = "Telégrafo de campanha", text = "Fios estendidos até a linha de frente levavam ordens em código Morse entre os quartéis e as trincheiras." },
+	{ id = "cherami", era = 1, rar = 2, ic = "🕊️", key = "hp", y = "1918", name = "Cher Ami, o pombo-correio", text = "Em outubro de 1918, na França, este pombo levou a mensagem de um batalhão americano cercado e ajudou a salvar quase 200 soldados." },
+	{ id = "marki", era = 1, rar = 3, ic = "🛡️", key = "atk", y = "1916", name = "Maquete do tanque Mark I", text = "O britânico Mark I foi o primeiro tanque usado em combate, na Batalha do Somme, em setembro de 1916." },
+	{ id = "m1", era = 2, rar = 1, ic = "⛑️", key = "def", y = "1941", name = "Capacete M1", text = "Capacete dos soldados americanos a partir de 1941, usado ainda por décadas depois da guerra." },
+	{ id = "willys", era = 2, rar = 1, ic = "🚙", key = "march", y = "1941", name = "Jipe Willys MB", text = "Leve e resistente, foi fabricado aos milhares para os aliados e levava tropas, feridos e suprimentos em qualquer terreno." },
+	{ id = "scr300", era = 2, rar = 2, ic = "📻", key = "gather", y = "1943", name = "Rádio SCR-300", text = "Rádio de mochila americano, um dos primeiros chamados de \"walkie-talkie\". Deixava os pelotões falarem com o comando." },
+	{ id = "cobra", era = 2, rar = 2, ic = "🐍", key = "atk", y = "1944", name = "Distintivo \"A Cobra Vai Fumar\"", text = "Símbolo da Força Expedicionária Brasileira, que lutou na Itália em 1944 e 1945. Respondia a quem dizia que era mais fácil uma cobra fumar do que o Brasil ir à guerra." },
+	{ id = "enigma", era = 2, rar = 3, ic = "🔐", key = "train", y = "1939–1945", name = "Máquina Enigma", text = "Máquina de cifrar das forças alemãs. Os decifradores aliados de Bletchley Park, na Inglaterra, conseguiram ler muitas das mensagens." },
+	{ id = "muro", era = 3, rar = 1, ic = "🧱", key = "def", y = "1989", name = "Pedaço do Muro de Berlim", text = "Fragmento do muro que dividiu Berlim de 1961 até ser aberto em 9 de novembro de 1989." },
+	{ id = "boinaonu", era = 3, rar = 1, ic = "🔵", key = "hp", y = "1957", name = "Capacete azul da ONU", text = "Usado pelas forças de paz das Nações Unidas. O Brasil enviou o Batalhão Suez à missão da ONU no Egito de 1957 a 1967." },
+	{ id = "sputnik", era = 3, rar = 2, ic = "🛰️", key = "build", y = "1957", name = "Réplica do Sputnik 1", text = "Esfera de metal com quatro antenas: o primeiro satélite artificial, lançado pela União Soviética em 4 de outubro de 1957." },
+	{ id = "u2", era = 3, rar = 2, ic = "📷", key = "march", y = "1960", name = "Câmera do avião U-2", text = "O avião espião americano U-2 fotografava de muito alto. Em 1960, um deles foi abatido sobre a União Soviética e o piloto Francis Gary Powers foi capturado." },
+	{ id = "linha", era = 3, rar = 3, ic = "☎️", key = "prod", y = "1963", name = "Linha Direta Washington–Moscou", text = "Criada em 1963, depois da Crise dos Mísseis, para os líderes se falarem rápido numa emergência. No começo era um teletipo, não um telefone." },
+}
+D.RELIC_BY_ID = {}
+for _, r in D.RELICS do
+	D.RELIC_BY_ID[r.id] = r
+end
+-- coleção completa de uma era (as 5 peças, em qualquer nível)
+D.RELIC_SETS = {
+	{ era = 1, name = "Coleção da Grande Guerra", bonus = { def = 0.02 }, text = "+2% defesa" },
+	{ era = 2, name = "Coleção da 2ª Guerra", bonus = { atk = 0.02 }, text = "+2% ataque" },
+	{ era = 3, name = "Coleção da Guerra Fria", bonus = { prod = 0.05 }, text = "+5% produção" },
+}
+D.RELIC_KEY_NAME = { atk = "ataque", def = "defesa", hp = "vida das tropas", march = "velocidade de marcha", gather = "coleta", train = "velocidade de treino", build = "velocidade de construção", prod = "produção" }
+-- chance de encontrar uma relíquia em cada fonte
+D.RELIC_SOURCES = {
+	{ id = "boss", name = "Ataque ao Trem Blindado", chance = 0.3 },
+	{ id = "fort", name = "Captura de Forte ou da Capital", chance = 1 },
+	{ id = "camp", name = "Vitória na Campanha", chance = 0.12 },
+	{ id = "arena", name = "Vitória na Arena", chance = 0.08 },
+	{ id = "mon", name = "Vitória contra inimigos no mapa", chance = 0.06 },
+}
+D.RELIC_SOURCE_BY_ID = {}
+for _, r in D.RELIC_SOURCES do
+	D.RELIC_SOURCE_BY_ID[r.id] = r
+end
+
 -- ---------- Jornal do Front: "neste dia na história" (1914–1991) ----------
 -- m/d/y = data do fato; ic = ilustração; era = 1 (1ª Guerra), 2 (2ª Guerra), 3 (Guerra Fria)
 D.NEWS_GOLD = 60 -- ouro por nível do QG ao ler a edição do dia

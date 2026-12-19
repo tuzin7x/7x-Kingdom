@@ -203,6 +203,14 @@ end
 Hud.handlers.arena = function()
 	Panels.open("arena", "Arena de Guerra", Panels.arenaPanel)
 end
+Hud.handlers.museum = function()
+	Panels.open("museum", "Museu de Guerra", Panels.museumPanel)
+end
+City.onMuseum = function()
+	if not Panels.isOpen() then
+		Hud.handlers.museum()
+	end
+end
 Hud.handlers.campaign = function()
 	Panels.open("campaign", "Campanha", Panels.campaignPanel)
 end
@@ -314,6 +322,8 @@ Cam.onTap = function(part)
 		Panels.open("decor", "Decorações da base", Panels.decorPanel, tonumber(arg))
 	elseif t == "arena" then
 		Hud.handlers.arena()
+	elseif t == "museum" then
+		Hud.handlers.museum()
 	elseif t == "home" then
 		setView("city")
 	end

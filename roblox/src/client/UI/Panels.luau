@@ -2099,6 +2099,9 @@ function P.campaignPanel(c, s, st)
 				local setId, slot = string.match(r.gear, "^(%a+):(%a+)$")
 				K.label(card, "🎖 Peça obtida: <b>" .. Data.gearName(setId :: string, slot :: string) .. "</b> (equipe na tela do comandante)", 14, { TextColor3 = K.C.gold })
 			end
+			if type(r.relic) == "table" and Data.RELIC_BY_ID[r.relic.id] then
+				K.label(card, "🏛️ " .. G.relicText(r.relic), 14, { TextColor3 = Color3.fromHex("#d6b3ff") })
+			end
 		else
 			K.label(card, "Suba o nível, as estrelas, os talentos e o equipamento do comandante, ou libere tropas de nível maior.", 13)
 		end
@@ -2361,6 +2364,111 @@ function P.arenaPanel(c, s, st)
 end
 
 -- ======================================================================
+-- Museu de Guerra: vitrines das relíquias por era
+-- ======================================================================
+local function pct(v: number): string
+	return (string.gsub(string.format("%.1f", v * 100), "%.0$", ""):gsub("%.", ",")) .. "%"
+end
+function P.museumPanel(c, s, st)
+	local mu = s.museum or { own = {}, frag = 0 }
+	local owned = 0
+	for _, r in Data.RELICS do
+		if (mu.own[r.id] or 0) > 0 then
+			owned += 1
+			st.sel = st.sel or r.id
+		end
+	end
+	-- cabeçalho: coleção, fragmentos e bônus somados
+	local head = K.card(c, Color3.fromHex("#2e3326"))
+	K.stroke(head, K.C.gold, 1.5, 0.3)
+	K.label(head, string.format("<b>🏛️ %d de %d relíquias</b>  ·  🧩 %s fragmentos", owned, #Data.RELICS, U.fmt(mu.frag)), 17)
+	local parts = {}
+	for _, key in { "atk", "def", "hp", "march", "gather", "train", "build", "prod" } do
+		local v = G.relicBonus(s, key)
+		if v > 0 then
+			table.insert(parts, "+" .. pct(v) .. " " .. Data.RELIC_KEY_NAME[key])
+		end
+	end
+	K.label(head, #parts > 0 and ("Bônus do museu: " .. table.concat(parts, " · ")) or "Encontre relíquias em batalhas para ganhar bônus permanentes.", 13, { TextColor3 = K.C.khaki })
+	-- relíquia escolhida: história completa
+	local sel = st.sel and Data.RELIC_BY_ID[st.sel]
+	if sel then
+		local lv = mu.own[sel.id] or 0
+		local rr = Data.RELIC_RARITY[sel.rar]
+		local det = K.card(c, Color3.fromHex("#efe5c8"))
+		K.stroke(det, K.hex(rr.color), 2, 0)
+		K.label(det, sel.ic .. "  <b>" .. sel.name .. "</b>  ·  " .. sel.y .. "  ·  <font color=\"" .. rr.color .. "\">" .. rr.name .. "</font>", 18, { TextColor3 = Color3.fromHex("#2a2418"), Font = Enum.Font.Merriweather })
+		K.label(det, sel.text, 15, { TextColor3 = Color3.fromHex("#4a3e2a"), Font = Enum.Font.Merriweather })
+		K.label(det, string.format("Nível %d/%d · +%s %s (+%s por nível)", lv, Data.RELIC_MAX, pct(rr.per * lv), Data.RELIC_KEY_NAME[sel.key], pct(rr.per)), 13, { TextColor3 = Color3.fromHex("#6a5a3a") })
+	end
+	-- vitrines por era
+	for _, set in Data.RELIC_SETS do
+		local have = 0
+		for _, r in Data.RELICS do
+			if r.era == set.era and (mu.own[r.id] or 0) > 0 then
+				have += 1
+			end
+		end
+		local done = have >= 5
+		K.label(c, string.format("<b>%s</b>  ·  %d/5  ·  coleção completa: %s %s", set.name, have, set.text, done and '<font color="#9be37a">✔ ativo</font>' or ""), 16, { Font = K.HEAD, TextColor3 = done and K.C.gold or K.C.khaki })
+		local grid = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
+		K.new("UIGridLayout", { CellSize = UDim2.new(0.2, -7, 0, 192), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }, grid)
+		for ri, r in Data.RELICS do
+			if r.era == set.era then
+				local lv = mu.own[r.id] or 0
+				local rr = Data.RELIC_RARITY[r.rar]
+				local isSel = st.sel == r.id
+				local cell = K.new("TextButton", { BackgroundColor3 = isSel and Color3.fromHex("#3e4a30") or Color3.fromHex("#262c1e"), Text = "", AutoButtonColor = lv > 0, LayoutOrder = ri }, grid)
+				K.corner(cell, 10)
+				K.stroke(cell, K.hex(rr.color), isSel and 3 or 1.5, lv > 0 and 0 or 0.6)
+				-- vitrine de vidro com a peça
+				local case = K.new("Frame", { Position = UDim2.new(0, 8, 0, 8), Size = UDim2.new(1, -16, 0, 78), BackgroundColor3 = Color3.fromHex("#bfe3f2"), BackgroundTransparency = lv > 0 and 0.75 or 0.9 }, cell)
+				K.corner(case, 6)
+				K.stroke(case, Color3.fromHex("#dff4ff"), 1, 0.4)
+				K.new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 0), Size = UDim2.new(0.8, 0, 0, 8), BackgroundColor3 = Color3.fromHex("#8a7a5a") }, case)
+				K.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = lv > 0 and r.ic or "❔", TextSize = 44, TextTransparency = lv > 0 and 0 or 0.5 }, case)
+				K.new("TextLabel", { Position = UDim2.new(0, 6, 0, 90), Size = UDim2.new(1, -12, 0, 36), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 13, TextWrapped = true, TextColor3 = lv > 0 and K.C.paper or K.C.dim, Text = lv > 0 and r.name or ("??? · " .. rr.name) }, cell)
+				local stars = string.rep("★", lv) .. string.rep("☆", Data.RELIC_MAX - lv)
+				K.new("TextLabel", { Position = UDim2.new(0, 6, 0, 126), Size = UDim2.new(1, -12, 0, 18), BackgroundTransparency = 1, Font = K.BODY, TextSize = 13, TextColor3 = K.hex(rr.color):Lerp(Color3.new(1, 1, 1), 0.3), Text = lv > 0 and (stars .. "  +" .. pct(rr.per * lv)) or r.y }, cell)
+				if lv > 0 then
+					cell.Activated:Connect(function()
+						st.sel = r.id
+						P.refresh()
+					end)
+					local cost = Data.relicUpCost(lv)
+					local up = K.button(cell, lv >= Data.RELIC_MAX and "MÁX" or ("⬆ 🧩 " .. cost), "gold", function()
+						act("relicUp", { id = r.id })
+					end, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -6), Size = UDim2.new(1, -12, 0, 30), AutomaticSize = Enum.AutomaticSize.None, TextSize = 13 })
+					K.tag("btn:relic-" .. r.id, up)
+					if lv >= Data.RELIC_MAX then
+						K.disable(up, "Nível máximo")
+					elseif mu.frag < cost then
+						K.disable(up, "🧩 " .. mu.frag .. "/" .. cost)
+					end
+				end
+			end
+		end
+	end
+	-- onde encontrar e chances
+	local odds = K.card(c, K.C.olive3)
+	K.label(odds, "<b>Onde encontrar relíquias</b>", 15)
+	local srcs = {}
+	for _, src in Data.RELIC_SOURCES do
+		table.insert(srcs, src.name .. ": <b>" .. pct(src.chance) .. "</b>")
+	end
+	K.label(odds, table.concat(srcs, "  ·  "), 13, { TextColor3 = K.C.khaki })
+	local tw = 0
+	for _, rr in Data.RELIC_RARITY do
+		tw += rr.w
+	end
+	local rar = {}
+	for _, rr in Data.RELIC_RARITY do
+		table.insert(rar, string.format('<font color="%s">%s</font> %s (repetida: 🧩 %d)', rr.color, rr.name, pct(rr.w / tw), rr.dup))
+	end
+	K.label(odds, "Raridade da relíquia encontrada: " .. table.concat(rar, "  ·  ") .. ". Restaurar custa 🧩 20 × o nível atual.", 13, { TextColor3 = K.C.khaki })
+end
+
+-- ======================================================================
 -- Nação: 5 cartões com bandeira, bônus e comandante de presente
 -- ======================================================================
 local function flagIcon(parent: Instance, na, w: number, h: number, props: { [string]: any }?)
@@ -2574,6 +2682,15 @@ function P.profilePanel(c, s)
 		end
 		K.tag("btn:nation", K.button(nr, na and "Trocar nação" or "🏳️ Escolher nação", na and "ghost" or "gold", function()
 			P.open("nation", "Nação", P.nationPanel)
+		end, { Size = UDim2.new(0, 0, 0, 24), TextSize = 12 }))
+		local nMus = 0
+		for _, lv in (s.museum and s.museum.own or {}) do
+			if lv > 0 then
+				nMus += 1
+			end
+		end
+		K.tag("btn:museum", K.button(nr, "🏛️ Museu " .. nMus .. "/" .. #Data.RELICS, "ghost", function()
+			P.open("museum", "Museu de Guerra", P.museumPanel)
 		end, { Size = UDim2.new(0, 0, 0, 24), TextSize = 12 }))
 	end
 	local pills = K.frame(info, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 30) })

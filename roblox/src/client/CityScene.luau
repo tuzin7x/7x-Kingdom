@@ -254,7 +254,8 @@ local function countryside(m)
 		local inLake = (Vector3.new(x, 0, z) - Vector3.new(290, 0, -70)).Magnitude < 70
 		local onRail = z > Scene.RAIL_Z[1] - 8 and z < Scene.RAIL_Z[2] + 8
 		local onArena = math.abs(x - 246) < 64 and z > Scene.AVE_Z + 4 and z < 186
-		if not onRoad and not inLake and not onRail and not onArena then
+		local onMuseum = math.abs(x - 246) < 42 and z > -8 and z < Scene.AVE_Z - 3
+		if not onRoad and not inLake and not onRail and not onArena and not onMuseum then
 			B.tree(m, x, z, 6 + r() * 7, r() < 0.45)
 		end
 	end
@@ -543,6 +544,95 @@ local function stadium(root: Instance)
 	return m
 end
 
+-- Museu de Guerra (fora da muralha, ao norte da avenida): prédio neoclássico com peças expostas no jardim
+Scene.MUSEUM = Vector3.new(246, 0, 22)
+local function museum(root: Instance)
+	local m = Instance.new("Model")
+	m.Name = "Museu"
+	m:SetAttribute("Tap", "museum")
+	local c = Scene.MUSEUM
+	local front = c.Z + 12 -- fachada voltada para a avenida (+Z)
+	-- acesso a partir da avenida e praça calçada
+	road(m, c.X, (Scene.AVE_Z - 3 + front + 10) / 2, 6, Scene.AVE_Z - 3 - front - 10, false)
+	B.part(m, Vector3.new(60, 0.4, 18), CFrame.new(c.X, 0.4, front + 5), "#cfc8b4", M.Pavement)
+	-- jardim
+	B.part(m, Vector3.new(64, 0.3, 44), CFrame.new(c.X, 0.25, c.Z - 2), "#6a9a40", M.Grass)
+	-- pódio, salão principal e cornija
+	B.box(m, 40, 2, 26, c.X, 0.4, c.Z, "#d8d1bd", M.Marble)
+	for i = 0, 2 do
+		B.box(m, 16 - i * 0.01, 0.6, 2.4, c.X, 0.4 + i * 0.6, front + 1.6 + (2 - i) * 1.2, "#e6dfcc", M.Marble)
+	end
+	B.box(m, 34, 11, 20, c.X, 2.4, c.Z - 1, "#efe8d6", M.Marble)
+	B.box(m, 35, 1, 21, c.X, 13.4, c.Z - 1, "#d8d1bd", M.Marble)
+	-- pórtico: seis colunas e frontão
+	B.box(m, 30, 0.8, 7, c.X, 2.4, front - 2.4, "#e6dfcc", M.Marble)
+	for i = 0, 5 do
+		local col = B.cyl(m, 1.6, 10, c.X - 12.5 + i * 5, 3.2, front - 0.6, "#f8f4ea", M.Marble)
+		col.CastShadow = true
+	end
+	B.box(m, 31, 1.2, 7.4, c.X, 13.2, front - 2.4, "#e6dfcc", M.Marble)
+	-- frontão baixo: tímpano em dois triângulos e telhado inclinado por cima
+	local half, rise = 15.5, 4.6
+	local ang = math.atan(rise / half)
+	for _, sx in { -1, 1 } do
+		B.part(m, Vector3.new(0.6, rise, half), CFrame.new(c.X + sx * half / 2, 14.4 + rise / 2, front + 0.4) * CFrame.Angles(0, -sx * math.pi / 2, 0), "#efe8d6", M.Marble, Enum.PartType.Wedge)
+		B.part(m, Vector3.new(half / math.cos(ang) + 0.6, 0.6, 8), CFrame.new(c.X + sx * half / 2, 14.4 + rise / 2 + 0.35, front - 2.6) * CFrame.Angles(0, 0, -sx * ang), "#d8d1bd", M.Marble)
+	end
+	B.gable(m, 34, 20, c.X, 14.4, c.Z - 1, "#8a8f86", M.Slate)
+	-- faixa com o nome e portas de bronze
+	B.box(m, 18, 1.6, 0.3, c.X, 11.2, front + 0.75, "#2e3a26", M.SmoothPlastic)
+	B.box(m, 16, 0.2, 0.32, c.X, 12.9, front + 0.75, "#e9b949", M.Metal)
+	B.box(m, 4.4, 6.4, 0.4, c.X, 2.4, c.Z + 9.1, "#7a5a2a", M.Metal)
+	B.windows(m, 3, 9, 6.5, c.X - 11, c.Z + 9, 0.05)
+	B.windows(m, 3, 9, 6.5, c.X + 11, c.Z + 9, 0.05)
+	-- claraboia de vidro no telhado
+	local glass = B.box(m, 10, 2.4, 6, c.X, 15.4, c.Z - 1, "#bfe3f2", M.Glass)
+	glass.Transparency = 0.35
+	-- bandeiras e postes de luz
+	B.natFlag(m, c.X - 17, 2.4, front - 3, 9, "#e9b949")
+	B.natFlag(m, c.X + 17, 2.4, front - 3, 9, "#e9b949")
+	B.lamp(m, c.X - 6, front + 13)
+	B.lamp(m, c.X + 6, front + 13)
+	-- peças expostas no jardim, cada uma num pedestal
+	local function plinth(x: number, z: number, w: number, d: number)
+		B.box(m, w, 1.2, d, x, 0.4, z, "#bdb7a6", M.Concrete)
+		B.box(m, w + 0.6, 0.3, d + 0.6, x, 1.6, z, "#d8d1bd", M.Marble)
+	end
+	-- tanque da Grande Guerra (losango, lagartas por cima)
+	plinth(c.X - 25, front + 3, 9, 6)
+	local tx, tz = c.X - 25, front + 3
+	B.part(m, Vector3.new(7.6, 3, 4.4), CFrame.new(tx, 3.6, tz), "#6d6a4a", M.Metal)
+	for _, sz in { -1, 1 } do
+		B.part(m, Vector3.new(8.2, 3.4, 0.8), CFrame.new(tx, 3.7, tz + sz * 2.5) * CFrame.Angles(0, 0, 0), "#3e3c2c", M.Metal)
+		B.cylH(m, 0.5, 2, CFrame.new(tx, 3.4, tz + sz * 3.4) * CFrame.Angles(0, math.pi / 2, 0), "#2a2a22", M.Metal)
+	end
+	-- avião de caça sobre um mastro
+	plinth(c.X + 25, front + 3, 5, 5)
+	B.cyl(m, 0.6, 7, c.X + 25, 1.9, front + 3, "#8a8a86", M.Metal)
+	local pl = B.plane(m, "#5d6b48")
+	pl:PivotTo(CFrame.new(c.X + 25, 10, front + 3) * CFrame.Angles(0, math.rad(-30), math.rad(12)))
+	-- pedaços do Muro de Berlim com grafite
+	local cols = { "#d94c3d", "#3d8ad9", "#e9c23a", "#5ab04a" }
+	for i = 0, 2 do
+		local x = c.X - 26 + i * 3.4
+		B.part(m, Vector3.new(3, 7, 1.1), CFrame.new(x, 4, c.Z - 8) * CFrame.Angles(0, math.rad(8 * (i - 1)), 0), "#b9b4a6", M.Concrete)
+		B.part(m, Vector3.new(2.4, 2.4, 0.12), CFrame.new(x, 3.4, c.Z - 7.4) * CFrame.Angles(0, math.rad(8 * (i - 1)), 0), cols[i + 1], M.SmoothPlastic)
+		B.part(m, Vector3.new(1.4, 1.2, 0.12), CFrame.new(x + 0.4, 5.6, c.Z - 7.4) * CFrame.Angles(0, math.rad(8 * (i - 1)), 0), cols[(i + 2) % 4 + 1], M.SmoothPlastic)
+	end
+	-- canhão antigo do outro lado
+	plinth(c.X + 25, c.Z - 7, 6, 4)
+	B.cylH(m, 0.9, 5.6, CFrame.new(c.X + 24, 3.4, c.Z - 7) * CFrame.Angles(0, 0, math.rad(12)), "#2e2e2a", M.Metal)
+	for _, sz in { -1, 1 } do
+		B.cylH(m, 2.4, 0.4, CFrame.new(c.X + 25.6, 3, c.Z - 7 + sz * 1.3) * CFrame.Angles(0, math.pi / 2, 0), "#5a3a22", M.Wood)
+	end
+	-- visitantes
+	for i, v in { { -4, 6, 0.4 }, { 3, 8, -2.6 }, { -14, 10, 2 }, { 15, 7, -1 } } do
+		B.soldier(m, CFrame.new(c.X + v[1], 0.6, front + v[2]) * CFrame.Angles(0, v[3], 0), ({ "#7a5a3a", "#3d5a80", "#8a3a2a", "#4f5a3a" })[i])
+	end
+	m.Parent = root
+	return m
+end
+
 function Scene.build(root: Instance)
 	local m = Instance.new("Model")
 	m.Name = "Cenario"
@@ -555,6 +645,7 @@ function Scene.build(root: Instance)
 	life(m)
 	m.Parent = root
 	stadium(root)
+	museum(root)
 	return m
 end
 

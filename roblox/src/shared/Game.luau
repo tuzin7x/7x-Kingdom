@@ -171,6 +171,7 @@ function G.migrate(s)
 	s.quiz = s.quiz or { day = -1, i = 0, right = 0 }
 	s.news = s.news or { day = -1, streak = 0 }
 	s.boss = s.boss or { day = -1, dmg = 0, hits = 0, got = {}, gk = false }
+	s.museum = s.museum or { own = {}, frag = 0 }
 	s.wheel = s.wheel or { day = -1, free = false, paid = 0 }
 	s.pass = s.pass or { season = -1, xp = 0, prem = false, free = {}, paid = {} }
 	s.card = s.card or { last = -1, got = -1 }
@@ -424,7 +425,77 @@ function G.terr(s, key: string): number
 			n += fo.buff[key] or 0
 		end
 	end
-	return n + G.allyTechBonus(s, key) + G.nationBonus(s, key)
+	return n + G.allyTechBonus(s, key) + G.nationBonus(s, key) + G.relicBonus(s, key)
+end
+-- Museu de Guerra: bônus das relíquias e das coleções completas
+function G.relicBonus(s, key: string): number
+	local mu = s.museum
+	if not mu then
+		return 0
+	end
+	local v = 0
+	local perEra = { 0, 0, 0 }
+	for id, lv in mu.own do
+		local r = Data.RELIC_BY_ID[id]
+		local l = math.clamp(tonumber(lv) or 0, 0, Data.RELIC_MAX)
+		if r and l > 0 then
+			perEra[r.era] += 1
+			if r.key == key then
+				v += Data.RELIC_RARITY[r.rar].per * l
+			end
+		end
+	end
+	for _, st in Data.RELIC_SETS do
+		if perEra[st.era] >= 5 then
+			v += st.bonus[key] or 0
+		end
+	end
+	return v
+end
+-- sorteia uma relíquia (raridade pelo peso, depois uma peça dessa raridade); repetida vira fragmentos
+function G.relicRoll(s, source: string): any
+	local src = Data.RELIC_SOURCE_BY_ID[source]
+	if not src or math.random() >= src.chance then
+		return nil
+	end
+	local total = 0
+	for _, rr in Data.RELIC_RARITY do
+		total += rr.w
+	end
+	local x, rar = math.random() * total, 1
+	for i, rr in Data.RELIC_RARITY do
+		x -= rr.w
+		if x < 0 then
+			rar = i
+			break
+		end
+	end
+	local pool = {}
+	for _, r in Data.RELICS do
+		if r.rar == rar then
+			table.insert(pool, r)
+		end
+	end
+	local r = pool[math.random(1, #pool)]
+	local mu = s.museum
+	local res: any = { id = r.id }
+	if (mu.own[r.id] or 0) > 0 then
+		local f = Data.RELIC_RARITY[rar].dup
+		mu.frag += f
+		res.frag = f
+	else
+		mu.own[r.id] = 1
+		res.new = true
+	end
+	return res
+end
+-- texto curto para relatórios e avisos
+function G.relicText(res): string
+	local r = Data.RELIC_BY_ID[res.id]
+	if res.new then
+		return "Relíquia para o Museu: " .. r.ic .. " " .. r.name .. "!"
+	end
+	return "Relíquia repetida (" .. r.name .. "): +" .. res.frag .. " fragmentos"
 end
 function G.nationBonus(s, key: string): number
 	local na = s.nation and Data.NATION_BY_ID[s.nation]
@@ -1664,7 +1735,7 @@ local function fmtT(t): string
 end
 G.fmtTroops = fmtT
 local function battleMods(s)
-	return { atk = G.rbonus(s, "ballistics") + G.terr(s, "atk"), def = G.rbonus(s, "armor") + G.terr(s, "def") }
+	return { atk = G.rbonus(s, "ballistics") + G.terr(s, "atk"), def = G.rbonus(s, "armor") + G.terr(s, "def"), hp = G.terr(s, "hp") }
 end
 
 local function arrive(s, m)
@@ -1731,6 +1802,11 @@ local function arrive(s, m)
 		local up = xpBoth(s, hd, xp)
 		table.insert(lines, "XP do comandante: +" .. xp .. (up > 0 and (" (subiu " .. up .. " nível!)") or ""))
 		m.load = { steel = 4 * dmg, oil = 2 * dmg }
+		local rel = G.relicRoll(s, "boss")
+		if rel then
+			table.insert(lines, G.relicText(rel))
+			emit(s, G.relicText(rel), "good")
+		end
 		G.track(s, "kill")
 		emit(s, "Trem Blindado atingido: " .. U.fmt(dmg) .. " de dano!", "good", "win")
 		report(s, { title = "Trem Blindado · " .. U.fmt(dmg) .. " de dano", win = true, lines = lines, loot = m.load, tl = r.tl, mix = r.mix, me = m.hero, me2 = m.hero2, foe = Data.BOSS_NAME })
@@ -1762,6 +1838,11 @@ local function arrive(s, m)
 			s.stats.kills += 1
 			G.track(s, "kill")
 			G.evAdd(s, "killLvl", lvl)
+			local rel = G.relicRoll(s, "mon")
+			if rel then
+				table.insert(lines, G.relicText(rel))
+				emit(s, G.relicText(rel), "good")
+			end
 			if kind.kind == "colossus" then
 				s.stats.bossKills += 1
 			end
@@ -1846,6 +1927,10 @@ local function arrive(s, m)
 			xpBoth(s, hd, 600 * o.lvl)
 			s.gems += 20 * o.lvl
 			table.insert(lines, "Sua aliança domina " .. name .. ": " .. fo.buffText .. " para todos os membros")
+			local rel = G.relicRoll(s, "fort")
+			if rel then
+				table.insert(lines, G.relicText(rel))
+			end
 			emit(s, "Sua aliança capturou " .. name .. "!", "good", "capture")
 			s.worldVer = (s.worldVer or 0) + 1
 		elseif r.win and isFort then
@@ -1863,6 +1948,10 @@ local function arrive(s, m)
 			s.gear[key] = (s.gear[key] or 0) + 1
 			table.insert(lines, "Território capturado por " .. Data.TERRITORY_HOURS .. " h: " .. fo.buffText)
 			table.insert(lines, "Tesouro: +" .. 20 * o.lvl .. " Diamantes e " .. Data.gearName(setId, slot))
+			local rel = G.relicRoll(s, "fort")
+			if rel then
+				table.insert(lines, G.relicText(rel))
+			end
 			emit(s, "Você capturou " .. name .. "! Bônus: " .. fo.buffText, "good", "capture")
 			s.worldVer = (s.worldVer or 0) + 1
 		elseif r.win then
@@ -2361,6 +2450,7 @@ function G.campaignFight(s, pathIdx: number, stage: number, heroId: string)
 		end
 		G.give(s, rew)
 		out.rewards = rew
+		out.relic = G.relicRoll(s, "camp")
 		out.xp = math.floor(80 * g ^ 1.3)
 		G.addXp(s, hd, out.xp)
 		emit(s, "Campanha: vitória em " .. path.stages[stage] .. "!", "good") -- o replay mostra o resultado
@@ -3446,6 +3536,10 @@ A.arenaFight = function(s, a)
 		delta = df.win + math.clamp(math.floor((o.pts - ar.pts) / 20), -5, 10)
 		ar.wins += 1
 		s.stats.arenaWins += 1
+		local rel = G.relicRoll(s, "arena")
+		if rel then
+			emit(s, G.relicText(rel), "good")
+		end
 	else
 		delta = -df.lose
 		ar.losses += 1
@@ -3867,6 +3961,28 @@ A.bossGlobal = function(s)
 	return nil, { rew = Data.BOSS_GLOBAL_REW }
 end
 
+A.relicUp = function(s, a)
+	local r = isStr(a.id) and Data.RELIC_BY_ID[a.id]
+	if not r then
+		return "Inválido"
+	end
+	local mu = s.museum
+	local lv = mu.own[r.id] or 0
+	if lv <= 0 then
+		return "Você ainda não tem esta relíquia"
+	end
+	if lv >= Data.RELIC_MAX then
+		return "Relíquia já está no nível máximo"
+	end
+	local cost = Data.relicUpCost(lv)
+	if mu.frag < cost then
+		return "Fragmentos insuficientes (" .. mu.frag .. "/" .. cost .. ")"
+	end
+	mu.frag -= cost
+	mu.own[r.id] = lv + 1
+	emit(s, r.name .. " restaurada para o nível " .. (lv + 1) .. "!", "good")
+	return nil, { lvl = lv + 1 }
+end
 A.newsRead = function(s)
 	local d = G.dayNum()
 	local n = s.news
