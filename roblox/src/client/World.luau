@@ -374,6 +374,7 @@ KIND.node = function(m, p, o)
 		Art.node(m, p, o.res)
 	else
 		-- jazida de Diamantes: rocha escura com cristais azuis brilhando, lampião e barraca de garimpo
+		Art.pad(m, p, 14, "#4a5468")
 		B.part(m, Vector3.new(6.4, 2.6, 5.4), CFrame.new(p.X, 1, p.Z) * CFrame.Angles(0.1, 0.4, 0.08), "#4a4a52", M.Basalt)
 		local CR = { { 0, 3.4, 0, 0.0, 1.0 }, { -1.6, 2.8, 0.8, 0.5, 0.8 }, { 1.5, 2.9, -0.6, -0.45, 0.85 }, { 0.6, 2.6, 1.6, 0.3, 0.6 }, { -0.9, 2.5, -1.4, -0.3, 0.65 } }
 		for i, c in CR do

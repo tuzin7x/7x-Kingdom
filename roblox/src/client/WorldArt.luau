@@ -351,6 +351,7 @@ end
 local function pad(m: Instance, p: Vector3, d: number, col: string)
 	A.disk(m, d, p.X, 0, p.Z, col, M.Ground, 0.14)
 end
+A.pad = pad
 function A.node(m: Instance, p: Vector3, res: string)
 	local X, Z = p.X, p.Z
 	if res == "food" then
@@ -392,7 +393,7 @@ function A.node(m: Instance, p: Vector3, res: string)
 		end
 	elseif res == "oil" then
 		-- campo de petróleo: torre de perfuração, bomba balançando, tanques e o queimador aceso
-		pad(m, p, 15, "#3a332b")
+		pad(m, p, 13.5, "#4a4034")
 		B.pumpjack(m, X - 1.2, Z + 2.2, 0.9, 0.2)
 		-- torre de perfuração: quatro pernas inclinadas, plataforma e coroa
 		local dx, dz, H = X - 3.4, Z - 3.2, 10
