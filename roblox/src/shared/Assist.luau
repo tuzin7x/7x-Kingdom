@@ -90,6 +90,6 @@ return function(G: any)
 		s.res[res] = (s.res[res] or 0) + amt
 		local from = type(ev.fromName) == "string" and string.sub(ev.fromName, 1, 40) or "Um membro da aliança"
 		log(book(s), { t = G.now(), dir = "in", name = from, res = res, amt = amt })
-		emit(s, "📦 " .. from .. " mandou " .. U.fmt(amt) .. " de " .. Data.RES_NAME[res] .. " pelo Posto de Intendência!", "good")
+		emit(s, "📦 " .. from .. " mandou " .. U.fmt(amt) .. " de " .. Data.RES_NAME[res] .. " pelo Posto de Intendência!", "good", nil, { t = "assist", dir = "in", res = res })
 	end
 end

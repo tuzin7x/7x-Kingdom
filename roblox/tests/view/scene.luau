@@ -93,6 +93,21 @@ do
 	dump("portao")
 	workspace.CurrentCamera.CFrame = camKeep
 end
+-- Posto de Intendência: remessa saindo e remessa chegando pelo portão
+do
+	local City = require(scripts["Client/City"])
+	local camKeep = workspace.CurrentCamera.CFrame
+	City.supplyTruck("in", "food")
+	frames(26)
+	City.supplyTruck("out", "steel")
+	frames(50)
+	-- task.delay não roda no Roblox falso: abre a cancela direto
+	require(scripts["Client/CityScene"]).setGateBar(1)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(156, 20, 92), Vector3.new(182, 3, 64))
+	dump("remessa")
+	require(scripts["Client/CityScene"]).setGateBar(0)
+	workspace.CurrentCamera.CFrame = camKeep
+end
 local cc = Vector3.new(69.8, 0, 69.8)
 local camSave = workspace.CurrentCamera.CFrame
 workspace.CurrentCamera.CFrame = CFrame.lookAt(cc + Vector3.new(-22, 16, -22), cc + Vector3.new(4, 4, 4))

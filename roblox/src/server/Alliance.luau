@@ -464,7 +464,7 @@ OPS.assist = function(player, sess, args)
 		G.assistRefund(s, r)
 		return "Não foi possível entregar agora. Nada foi cobrado."
 	end
-	G.emit(s, "📦 " .. U.fmt(r.got) .. " de " .. Data.RES_NAME[r.res] .. " a caminho de " .. (m.name or "?") .. "!", "good")
+	G.emit(s, "📦 " .. U.fmt(r.got) .. " de " .. Data.RES_NAME[r.res] .. " a caminho de " .. (m.name or "?") .. "!", "good", nil, { t = "assist", dir = "out", res = r.res })
 	return nil, { got = r.got, res = r.res }
 end
 

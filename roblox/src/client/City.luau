@@ -504,6 +504,55 @@ function City.troopsOut(ty: string, tier: number, n: number?)
 	City.levelFx(route[1], false)
 end
 
+-- Posto de Intendência: caminhão carregado sai pelo portão (remessa enviada) ou entra com a
+-- bandeira da aliança (remessa recebida), pela avenida principal
+local CARGO_COL = { food = "#c9a14a", steel = "#8a9096", oil = "#3a3a36", gold = "#e9b949" }
+function City.supplyTruck(dir: string, res: string?)
+	if #outFolder:GetChildren() > 40 then
+		return
+	end
+	local lane = dir == "in" and 1.6 or -1.6
+	local a, b = Vector3.new(118, 0, Scene.AVE_Z + lane), Vector3.new(262, 0, Scene.AVE_Z + lane)
+	local route = dir == "in" and { b, a } or { a, b }
+	for k = 1, 2 do
+		local holder = Instance.new("Model")
+		holder.Name = "Remessa"
+		local t = B.truck(holder, dir == "in" and "#3d5a80" or "#4b5a34")
+		-- carga à mostra: caixotes da cor do recurso sobre a carroceria
+		for i = 0, 2 do
+			B.box(t, 1.1, 0.9, 1.2, (i % 2 == 0) and -0.6 or 0.6, 2.65, -0.6 + i * 1.3, CARGO_COL[res or ""] or "#7a5a32", Enum.Material.WoodPlanks)
+		end
+		if dir == "in" then
+			B.flag(t, 1.2, 1.5, -3.4, 2.4, "#e9b949")
+		end
+		holder.WorldPivot = CFrame.new()
+		holder.Parent = outFolder
+		Anim.once(holder, route, 11, 0, (k - 1) * 0.9)
+	end
+	City.levelFx(route[1], false)
+	City.openGate(dir == "in" and 6.2 or 4.6, 5)
+end
+-- a cancela sobe para os caminhões passarem e desce depois
+local gateHold = 0
+function City.openGate(after: number, hold: number)
+	task.delay(after, function()
+		gateHold += 1
+		local my = gateHold
+		for i = 1, 12 do
+			Scene.setGateBar(i / 12)
+			task.wait(0.05)
+		end
+		task.wait(hold)
+		if my ~= gateHold then
+			return -- outra remessa chegou: deixa aberta para ela
+		end
+		for i = 11, 0, -1 do
+			Scene.setGateBar(i / 12)
+			task.wait(0.05)
+		end
+	end)
+end
+
 -- Natal: árvore enfeitada na praça do Museu e guirlanda no portão (só durante o evento de fim de ano)
 local xmasModel: Model? = nil
 local xmasDot: Frame? = nil

@@ -128,15 +128,34 @@ local function walls(m)
 	end
 	B.box(m, 4, 2.2, g1 - g0 + 6, HI, 9.5, GATE_Z, "#77736a", M.Concrete)
 	B.box(m, 0.3, 1.6, 4, HI + 2.05, 9.8, GATE_Z, "#e9b949", M.Metal)
+	local bar = { parts = {}, base = {}, pivot = CFrame.new(HI - 4, 2.65, GATE_Z - 6.4) }
 	for i = 0, 5 do
 		local p = B.box(m, 0.5, 0.5, 2, HI - 4, 2.4, GATE_Z - 5 + i * 2, i % 2 == 0 and "#c8322b" or "#f2efe6", M.SmoothPlastic)
 		p.CastShadow = false
+		table.insert(bar.parts, p)
+		table.insert(bar.base, bar.pivot:Inverse() * p.CFrame)
 	end
+	Scene.gateBar = bar
 	B.box(m, 0.8, 3, 0.8, HI - 4, 0, GATE_Z - 6.4, "#3a3a36", M.Metal)
 	-- guarita
 	B.box(m, 4, 4.2, 4, HI - 7, 0, GATE_Z + 9, "#d8d0bb", M.Concrete)
 	B.gable(m, 4.4, 4.4, HI - 7, 4.2, GATE_Z + 9, "#5a4a3a")
 	B.box(m, 2.6, 1.2, 0.2, HI - 7, 2.2, GATE_Z + 6.95, "#20262e", M.Glass)
+end
+
+-- cancela do portão: 0 = fechada, 1 = aberta (gira em torno do poste)
+Scene.gateBar = nil :: any
+function Scene.setGateBar(f: number)
+	local bar = Scene.gateBar
+	if not bar then
+		return
+	end
+	local rot = bar.pivot * CFrame.Angles(-1.35 * math.clamp(f, 0, 1), 0, 0)
+	for i, p in bar.parts do
+		if p.Parent then
+			p.CFrame = rot * bar.base[i]
+		end
+	end
 end
 
 -- áreas de apoio entre os prédios

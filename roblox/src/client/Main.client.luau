@@ -644,6 +644,9 @@ Net.on(function(s, events)
 			if e.fx and e.fx.t == "trained" then
 				City.troopsOut(e.fx.ty, e.fx.tier, e.fx.n)
 			end
+			if e.fx and e.fx.t == "assist" and not visiting then
+				City.supplyTruck(e.fx.dir, e.fx.res)
+			end
 			if e.fx and e.fx.t == "relic" then
 				Panels.relicReveal(e.fx.id)
 			end
