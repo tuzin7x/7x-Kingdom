@@ -8855,6 +8855,18 @@ local function ground(x: number, y: number): Vector3?
 	return ray.Origin + ray.Direction * t
 end
 
+-- tomada de cinema: por alguns segundos a câmera segue uma função (decolagem, cerco)
+type Shot = { t: number, dur: number, fn: (number) -> CFrame, blend: number }
+local shot: Shot? = nil
+function Cam.cinema(fn: (number) -> CFrame, dur: number)
+	shot = { t = 0, dur = dur, fn = fn, blend = 0 }
+end
+function Cam.stopCinema()
+	shot = nil
+end
+function Cam.inCinema(): boolean
+	return shot ~= nil
+end
 local function apply()
 	local v = V()
 	local dir = Vector3.new(math.sin(v.yaw) * math.cos(v.pitch), math.sin(v.pitch), math.cos(v.yaw) * math.cos(v.pitch))
@@ -8885,6 +8897,10 @@ UserInputService.InputBegan:Connect(function(input, gp)
 	end
 	if intro then
 		Cam.skipIntro()
+	end
+	local sh = shot
+	if sh and sh.t < sh.dur - 1.2 then
+		sh.dur = sh.t + 1.2 -- toque encerra a tomada de cinema
 	end
 	local t = input.UserInputType
 	if t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch then
@@ -9003,6 +9019,20 @@ RunService.RenderStepped:Connect(function(dt)
 		clampFocus(v)
 	end
 	apply()
+	local sh = shot
+	if sh then
+		sh.t += math.min(dt, 0.1)
+		-- entra e sai suavemente da vista normal
+		local k = math.min(1, sh.t / 1.2, math.max(0, sh.dur - sh.t) / 1.2)
+		local e = k * k * (3 - 2 * k)
+		local ok, cf = pcall(sh.fn, sh.t)
+		if ok and typeof(cf) == "CFrame" then
+			camera.CFrame = camera.CFrame:Lerp(cf, e)
+		end
+		if sh.t >= sh.dur then
+			shot = nil
+		end
+	end
 end)
 
 -- posição na tela de um ponto do mundo (para setas do tutorial)
@@ -9054,6 +9084,7 @@ local updatePad: (s: any) -> () -- foguete na rampa do Centro Espacial
 local updateDrops: (s: any) -> () -- caixas da Ponte Aérea
 local updateFire: (s: any) -> () -- incêndio depois de uma defesa perdida
 local launching = false
+local launchHolder: Model? = nil
 local spaceDot: Frame? = nil
 City.onSlot = nil :: ((string) -> ())?
 City.onCollect = nil :: ((string) -> ())?
@@ -9903,6 +9934,14 @@ updatePad = function(s)
 	holder.Parent = root
 	padRocket = holder
 end
+-- posição atual do foguete subindo (para a câmera seguir)
+function City.launchPos(): Vector3?
+	local h = launchHolder
+	if h and h.Parent then
+		return h:GetPivot().Position
+	end
+	return nil
+end
 -- decolagem: some o foguete da rampa, um igual sobe com chama e fumaça, depois a rampa recebe o próximo
 function City.launch(i: number)
 	if launching then
@@ -9948,6 +9987,7 @@ function City.launch(i: number)
 	trail.Parent = flame
 	holder.WorldPivot = CFrame.new()
 	holder.Parent = folder
+	launchHolder = holder
 	-- nuvem de fumaça no chão da rampa
 	local base = Scene.SPACE + Vector3.new(0, 1.6, 0)
 	local cloud = Instance.new("Model")
@@ -12952,7 +12992,17 @@ Net.on(function(s, events)
 					setView("city")
 				end
 				Cam.focus(Scene.SPACE + Vector3.new(0, 0, 20))
-				City.launch(e.fx.i)
+				local dur = City.launch(e.fx.i)
+				if dur > 0 then
+					-- câmera baixa ao lado da rampa, olhando o foguete subir
+					local pad = Scene.SPACE
+					local eye = pad + Vector3.new(-46, 8, 58)
+					Cam.cinema(function(t: number)
+						local p = City.launchPos() or (pad + Vector3.new(0, 20, 0))
+						local back = math.min(60, t * 6)
+						return CFrame.lookAt(eye + Vector3.new(-back * 0.6, back * 0.3, back), p + Vector3.new(0, 10, 0))
+					end, dur)
+				end
 			end
 			if e.fx and e.fx.t == "parade" then
 				-- fecha o painel e leva a câmera até a tribuna para assistir
@@ -12971,6 +13021,14 @@ Net.on(function(s, events)
 				Panels.close()
 				Cam.focus(Vector3.new(206, 0, Scene.AVE_Z))
 				local d = City.siege(e.fx.def, e.fx.tier or 1)
+				if d > 0 then
+					-- giro lento em volta do portão
+					local gate = Vector3.new(200, 4, Scene.AVE_Z)
+					Cam.cinema(function(t: number)
+						local a = math.rad(35) + t * 0.05
+						return CFrame.lookAt(gate + Vector3.new(math.sin(a) * 70, 34, math.cos(a) * 70), gate)
+					end, d)
+				end
 				local big, msg = e.big, e.msg
 				hadBig = true
 				task.delay(d, function()

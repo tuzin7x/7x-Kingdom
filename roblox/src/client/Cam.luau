@@ -60,6 +60,18 @@ local function ground(x: number, y: number): Vector3?
 	return ray.Origin + ray.Direction * t
 end
 
+-- tomada de cinema: por alguns segundos a câmera segue uma função (decolagem, cerco)
+type Shot = { t: number, dur: number, fn: (number) -> CFrame, blend: number }
+local shot: Shot? = nil
+function Cam.cinema(fn: (number) -> CFrame, dur: number)
+	shot = { t = 0, dur = dur, fn = fn, blend = 0 }
+end
+function Cam.stopCinema()
+	shot = nil
+end
+function Cam.inCinema(): boolean
+	return shot ~= nil
+end
 local function apply()
 	local v = V()
 	local dir = Vector3.new(math.sin(v.yaw) * math.cos(v.pitch), math.sin(v.pitch), math.cos(v.yaw) * math.cos(v.pitch))
@@ -90,6 +102,10 @@ UserInputService.InputBegan:Connect(function(input, gp)
 	end
 	if intro then
 		Cam.skipIntro()
+	end
+	local sh = shot
+	if sh and sh.t < sh.dur - 1.2 then
+		sh.dur = sh.t + 1.2 -- toque encerra a tomada de cinema
 	end
 	local t = input.UserInputType
 	if t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch then
@@ -208,6 +224,20 @@ RunService.RenderStepped:Connect(function(dt)
 		clampFocus(v)
 	end
 	apply()
+	local sh = shot
+	if sh then
+		sh.t += math.min(dt, 0.1)
+		-- entra e sai suavemente da vista normal
+		local k = math.min(1, sh.t / 1.2, math.max(0, sh.dur - sh.t) / 1.2)
+		local e = k * k * (3 - 2 * k)
+		local ok, cf = pcall(sh.fn, sh.t)
+		if ok and typeof(cf) == "CFrame" then
+			camera.CFrame = camera.CFrame:Lerp(cf, e)
+		end
+		if sh.t >= sh.dur then
+			shot = nil
+		end
+	end
 end)
 
 -- posição na tela de um ponto do mundo (para setas do tutorial)

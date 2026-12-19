@@ -464,7 +464,17 @@ Net.on(function(s, events)
 					setView("city")
 				end
 				Cam.focus(Scene.SPACE + Vector3.new(0, 0, 20))
-				City.launch(e.fx.i)
+				local dur = City.launch(e.fx.i)
+				if dur > 0 then
+					-- câmera baixa ao lado da rampa, olhando o foguete subir
+					local pad = Scene.SPACE
+					local eye = pad + Vector3.new(-46, 8, 58)
+					Cam.cinema(function(t: number)
+						local p = City.launchPos() or (pad + Vector3.new(0, 20, 0))
+						local back = math.min(60, t * 6)
+						return CFrame.lookAt(eye + Vector3.new(-back * 0.6, back * 0.3, back), p + Vector3.new(0, 10, 0))
+					end, dur)
+				end
 			end
 			if e.fx and e.fx.t == "parade" then
 				-- fecha o painel e leva a câmera até a tribuna para assistir
@@ -483,6 +493,14 @@ Net.on(function(s, events)
 				Panels.close()
 				Cam.focus(Vector3.new(206, 0, Scene.AVE_Z))
 				local d = City.siege(e.fx.def, e.fx.tier or 1)
+				if d > 0 then
+					-- giro lento em volta do portão
+					local gate = Vector3.new(200, 4, Scene.AVE_Z)
+					Cam.cinema(function(t: number)
+						local a = math.rad(35) + t * 0.05
+						return CFrame.lookAt(gate + Vector3.new(math.sin(a) * 70, 34, math.cos(a) * 70), gate)
+					end, d)
+				end
 				local big, msg = e.big, e.msg
 				hadBig = true
 				task.delay(d, function()

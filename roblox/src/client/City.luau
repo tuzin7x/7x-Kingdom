@@ -33,6 +33,7 @@ local updatePad: (s: any) -> () -- foguete na rampa do Centro Espacial
 local updateDrops: (s: any) -> () -- caixas da Ponte Aérea
 local updateFire: (s: any) -> () -- incêndio depois de uma defesa perdida
 local launching = false
+local launchHolder: Model? = nil
 local spaceDot: Frame? = nil
 City.onSlot = nil :: ((string) -> ())?
 City.onCollect = nil :: ((string) -> ())?
@@ -882,6 +883,14 @@ updatePad = function(s)
 	holder.Parent = root
 	padRocket = holder
 end
+-- posição atual do foguete subindo (para a câmera seguir)
+function City.launchPos(): Vector3?
+	local h = launchHolder
+	if h and h.Parent then
+		return h:GetPivot().Position
+	end
+	return nil
+end
 -- decolagem: some o foguete da rampa, um igual sobe com chama e fumaça, depois a rampa recebe o próximo
 function City.launch(i: number)
 	if launching then
@@ -927,6 +936,7 @@ function City.launch(i: number)
 	trail.Parent = flame
 	holder.WorldPivot = CFrame.new()
 	holder.Parent = folder
+	launchHolder = holder
 	-- nuvem de fumaça no chão da rampa
 	local base = Scene.SPACE + Vector3.new(0, 1.6, 0)
 	local cloud = Instance.new("Model")
