@@ -83,6 +83,7 @@ local function viewport3D(parent: Instance, key: string, build: (Model) -> (), c
 	vpf.Parent = parent
 	return vpf
 end
+P.viewport3D = viewport3D
 local function buildingPreview(parent: Instance, btype: string, w: number, d: number, lvl: number): ViewportFrame?
 	local fn = (CityBuild :: any)[btype]
 	if not fn then

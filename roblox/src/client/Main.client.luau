@@ -122,6 +122,7 @@ local Guide = require(UI:WaitForChild("Guide"))
 local Missions = require(UI:WaitForChild("Missions"))
 local Ally = require(UI:WaitForChild("Ally"))
 local Chat = require(UI:WaitForChild("Chat"))
+local Atw = require(UI:WaitForChild("Atw"))
 
 -- ---------- tela de carregamento ----------
 
@@ -355,6 +356,9 @@ end
 Panels.hooks.alliance = Ally.panel
 Hud.handlers.alliance = function()
 	Panels.open("alliance", "Aliança", Ally.panel)
+end
+Hud.handlers.atw = function()
+	Panels.open("atw", "Muralha do Atlântico", Atw.panel)
 end
 -- Chat do Reino: faixa no HUD com a última mensagem
 Hud.handlers.chat = function()

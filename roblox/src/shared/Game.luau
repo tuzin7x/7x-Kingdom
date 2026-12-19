@@ -225,6 +225,7 @@ function G.migrate(s)
 	s.mines = s.mines or { day = 0, n = 0, state = "idle", grid = "", won = 0 }
 	s._mines = s._mines or ""
 	s.agift = s.agift or { list = {}, seq = 0, n = 0 }
+	s.atw = s.atw or { top = 0, day = 0, lost = 0 }
 	s.airdrop = s.airdrop or { last = G.now(), seq = 0, n = 0, list = {} }
 	s.wheel = s.wheel or { day = -1, free = false, paid = 0 }
 	s.pass = s.pass or { season = -1, xp = 0, prem = false, free = {}, paid = {} }
@@ -1820,6 +1821,7 @@ G.fmtTroops = fmtT
 local function battleMods(s)
 	return { atk = G.rbonus(s, "ballistics") + G.terr(s, "atk"), def = G.rbonus(s, "armor") + G.terr(s, "def"), hp = G.terr(s, "hp") }
 end
+G.battleMods = battleMods
 
 local function arrive(s, m)
 	local o = G.objAt(s, m.target)
@@ -5266,5 +5268,7 @@ local Herald = if script then require(script.Parent.Herald) else require("./Hera
 Herald(G)
 local AllyGift = if script then require(script.Parent.AllyGift) else require("./AllyGift")
 AllyGift(G)
+local Atw = if script then require(script.Parent.Atw) else require("./Atw")
+Atw(G)
 
 return G

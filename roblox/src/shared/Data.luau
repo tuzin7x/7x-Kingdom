@@ -922,6 +922,7 @@ D.ACHIEVEMENTS = {
 	{ id = "mascots", name = "Amigo dos Bichos", text = "Níveis de mascote conquistados: %s", stat = "mascotLv", tiers = { 5, 15, 30, 60 }, gems = { 20, 60, 150, 400 } },
 	{ id = "salutes", name = "Respeitado", text = "Continências recebidas na sua base: %s", stat = "salutes", tiers = { 1, 10, 50, 200 }, gems = { 20, 60, 150, 400 } },
 	{ id = "ops", name = "Comando Especial", text = "Operações Especiais cumpridas: %s", stat = "ops", tiers = { 1, 10, 50, 150 }, gems = { 20, 60, 150, 400 } },
+	{ id = "atw", name = "Dia D", text = "Casamatas da Muralha do Atlântico tomadas: %s", stat = "atwTop", tiers = { 5, 15, 30, 40 }, gems = { 30, 80, 200, 500 } },
 	{ id = "mines", name = "Sapador", text = "Campos minados limpos por completo: %s", stat = "minesWon", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
 	{ id = "morse", name = "Telegrafista", text = "Mensagens transmitidas em Morse: %s", stat = "morse", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
 	{ id = "ciphers", name = "Criptoanalista", text = "Mensagens decifradas: %s", stat = "ciphers", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
@@ -1209,6 +1210,7 @@ D.UNLOCKS = {
 	{ hq = 4, ic = "🚁", name = "Operações Especiais", text = "Mande comandantes parados em missões históricas de 1 a 8 horas.", go = "ops" },
 	{ hq = 4, ic = "🎖️", name = "Desfile Militar", text = "Uma vez por dia, suas melhores tropas desfilam na avenida.", go = "parade" },
 	{ hq = 5, ic = "⚓", name = "Comboios do Atlântico", text = "Três navios levam carga por rotas com risco de U-boat.", go = "convoy" },
+	{ hq = 5, ic = "🏰", name = "Muralha do Atlântico", text = "40 casamatas da Normandia, cada uma mais forte. Prêmio maior a cada 5.", go = "atw" },
 	{ hq = 6, ic = "⚔️", name = "PvP", text = "Ataque bases de jogadores reais no mapa-múndi.", go = "none" },
 	{ hq = 8, ic = "🚀", name = "Corrida Espacial", text = "Lance o Sputnik e siga até a Apollo–Soyuz.", go = "space" },
 }
@@ -1305,6 +1307,31 @@ D.AGIFT_TIERS = {
 	{ robux = 400, ic = "🎁", name = "Caixa de Munição", rew = { gold = 2000, gems = 10, items = { sp15 = 1 } } },
 	{ robux = 1500, ic = "🧰", name = "Baú do Estado-Maior", rew = { gold = 5000, gems = 30, items = { sp60 = 1, xp1 = 2 } } },
 }
+
+-- ---------- Muralha do Atlântico: torre de desafio (como as torres de provas do gênero) ----------
+-- 40 casamatas da costa da Normandia, uma depois da outra, cada uma mais forte. Seu comandante luta
+-- com o exército da liderança dele (simulado: ninguém morre). Vitória não gasta tentativa;
+-- derrota gasta 1 das 5 do dia. A cada 5 casamatas, um prêmio maior.
+D.ATW_HQ = 5
+D.ATW_FLOORS = 40
+D.ATW_TRIES = 5
+D.ATW_TEXT = "A Muralha do Atlântico era uma linha de bunkers, casamatas, canhões e obstáculos que a Alemanha construiu de 1942 a 1944 ao longo de milhares de quilômetros de costa, da Noruega à fronteira com a Espanha. No Dia D, 6 de junho de 1944, os Aliados desembarcaram na Normandia e romperam a muralha em poucas horas em várias praias, mas em Omaha o custo foi alto."
+D.ATW_SECTORS = { "Utah", "Omaha", "Gold", "Juno", "Sword", "Pointe du Hoc", "Merville", "Longues-sur-Mer" }
+function D.atwEnemy(f: number)
+	local n = math.floor(90 * 1.15 ^ (f - 1) + 0.5)
+	local tier = f <= 10 and 1 or (f <= 25 and 2 or 3)
+	local mixes = { { 0.5, 0.3, 0.2 }, { 0.2, 0.5, 0.3 }, { 0.3, 0.2, 0.5 }, { 0.34, 0.33, 0.33 } }
+	local mix = mixes[(f - 1) % 4 + 1]
+	return { ["inf" .. tier] = math.max(1, math.floor(n * mix[1])), ["art" .. tier] = math.max(1, math.floor(n * mix[2])), ["tnk" .. tier] = math.max(1, math.floor(n * mix[3])) }
+end
+function D.atwRew(f: number)
+	local rew = { gems = 10 + 2 * f, gold = 300 * f }
+	if f % 5 == 0 then
+		rew.gems += 15 * f
+		rew.items = { sp60 = math.max(1, f // 10), token = f % 10 == 0 and 1 or nil }
+	end
+	return rew
+end
 
 -- ---------- Trégua de Natal (evento de fim de ano: 15/12 a 6/1, horário UTC) ----------
 D.XMAS_TEXT = "Na noite de 24 de dezembro de 1914, em vários trechos da frente ocidental, soldados britânicos e alemães pararam de atirar e cantaram canções de Natal. No dia seguinte, muitos saíram das trincheiras, trocaram presentes na terra de ninguém e enterraram seus mortos. Em alguns lugares houve até partidas de futebol. Os comandos dos dois lados proibiram novas tréguas nos anos seguintes."

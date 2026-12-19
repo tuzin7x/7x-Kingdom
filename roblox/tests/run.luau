@@ -1829,6 +1829,71 @@ do
 	ok(#mb.agift.list == Data.AGIFT_MAX, "limite de caixas guardadas")
 	ok(jsonSafe(G.saveCopy(mb), "agift"), "presentes continuam salváveis")
 end
+-- Muralha do Atlântico (torre de desafio)
+do
+	local st = G.newState("Muralha", 93)
+	G.tick(st)
+	local hid = st.heroes[1].id
+	ok(G.act(st, "atwFight", { hero = hid }) ~= nil and G.atwReady(st) == 0, "fechada antes do QG " .. Data.ATW_HQ)
+	st.b.hq.lvl = Data.ATW_HQ
+	ok(G.atwReady(st) == 1 and G.atwTries(st) == Data.ATW_TRIES, "aberta com as tentativas do dia")
+	ok(G.act(st, "atwFight", { hero = "ninguem" }) ~= nil, "precisa de comandante")
+	-- inimigo cresce a cada casamata e o comandante é sempre o mesmo
+	local function total(t)
+		local n = 0
+		for _, v in t do
+			n += v
+		end
+		return n
+	end
+	ok(total(Data.atwEnemy(2)) > total(Data.atwEnemy(1)) and total(Data.atwEnemy(40)) > 50 * total(Data.atwEnemy(1)), "casamatas ficam mais fortes")
+	ok(G.atwFoe(7).id == G.atwFoe(7).id and not Data.heroById(G.atwFoe(7).id).vipOnly, "inimigo fixo e nunca o exclusivo VIP")
+	ok(Data.atwRew(5).items ~= nil and Data.atwRew(4).items == nil and Data.atwRew(10).items.token == 1, "prêmio maior a cada 5")
+	-- herói fortíssimo vence a primeira
+	local hd = st.heroes[1]
+	hd.lvl, hd.stars = 60, 5
+	st.research.leadership = 10
+	local g0, d0 = st.res.gold, st.gems
+	local e1, r1 = G.act(st, "atwFight", { hero = hid })
+	ok(e1 == nil and r1 and r1.floor == 1 and type(r1.tl) == "table", "luta com replay")
+	if r1.win then
+		ok(st.atw.top == 1 and st.gems - d0 == Data.atwRew(1).gems and st.res.gold - g0 == Data.atwRew(1).gold, "vitória sobe um andar e paga o prêmio")
+		ok(G.atwTries(st) == Data.ATW_TRIES, "vitória não gasta tentativa")
+	else
+		ok(G.atwTries(st) == Data.ATW_TRIES - 1, "derrota gasta tentativa")
+	end
+	-- derrotas acabam com as tentativas do dia
+	st.atw.top = 39
+	hd.lvl, hd.stars = 1, 0
+	st.research.leadership = 0
+	local losses = 0
+	for _ = 1, Data.ATW_TRIES + 2 do
+		local e, r = G.act(st, "atwFight", { hero = hid })
+		if e then
+			break
+		end
+		if not r.win then
+			losses += 1
+		end
+	end
+	ok(losses == Data.ATW_TRIES and G.atwTries(st) == 0 and G.atwReady(st) == 0, "cinco derrotas por dia")
+	st.atw.day = G.dayNum() - 1
+	ok(G.atwTries(st) == Data.ATW_TRIES, "tentativas voltam no dia seguinte")
+	-- topo: aviso do reino
+	st.atw.top = 39
+	st._out = nil
+	local realBattle = G.battle
+	G.battle = function(a, d)
+		local r = realBattle(a, d)
+		r.win = true
+		return r
+	end
+	local e2, r2 = G.act(st, "atwFight", { hero = hid })
+	G.battle = realBattle
+	ok(e2 == nil and r2.win and st.atw.top == 40 and st.stats.atwTop == 40, "última casamata")
+	ok(st._out and st._out[1].kind == "announce", "romper a muralha vira aviso do reino")
+	ok(G.act(st, "atwFight", { hero = hid }) ~= nil and G.atwReady(st) == 0, "nada depois da 40")
+end
 -- Telégrafo Morse
 do
 	local realNow = G.now

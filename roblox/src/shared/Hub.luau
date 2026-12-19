@@ -23,6 +23,8 @@ return function(G: any)
 		add("parade", "🎖️", "Desfile Militar", Data.PARADE_HQ, pr and G.sumTroops(s.troops) >= Data.PARADE_MIN, pr and "Desfile de hoje liberado" or "Já desfilou hoje")
 		local od = G.opsDone(s)
 		add("ops", "🚁", "Operações Especiais", Data.OPS_HQ, G.opsReady(s) > 0, od > 0 and (od .. " equipe(s) de volta") or (#s.ops.run .. " equipe(s) em campo"))
+		local top = s.atw.top
+		add("atw", "🏰", "Muralha do Atlântico", Data.ATW_HQ, G.atwReady(s) > 0, top >= Data.ATW_FLOORS and "Muralha rompida!" or (top .. "/" .. Data.ATW_FLOORS .. " casamatas · " .. G.atwTries(s) .. " tentativa(s)"))
 		local cr = G.convoyReady(s)
 		add("convoy", "⚓", "Comboios do Atlântico", Data.CONVOY_HQ, cr > 0, cr > 0 and (cr .. " navio(s) no porto") or "Navios no mar")
 		local nx = Data.SPACE[s.space.stage + 1]

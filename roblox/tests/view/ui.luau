@@ -783,6 +783,15 @@ local screens = {
 		Chat.fetch()
 		Panels.open("kchat", "Chat do Reino", Chat.panel)
 	end },
+	{ "muralha", function()
+		s.b.hq.lvl = 8
+		s.atw = { top = 13, day = 0, lost = 0 }
+		local G = require(scripts["Shared/Game"])
+		s.atw.day = G.dayNum()
+		s.atw.lost = 2
+		push()
+		Panels.open("atw", "Muralha do Atlântico", require(scripts["Client/UI/Atw"]).panel)
+	end },
 	{ "novos_recursos", function()
 		s.b.hq.lvl = 2
 		push()
