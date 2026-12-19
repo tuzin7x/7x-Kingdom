@@ -10,6 +10,7 @@ local Anim = require(script.Parent:WaitForChild("Anim"))
 local M = Enum.Material
 local LEAF = { "#4f7d3a", "#5a8a40", "#3f6d34", "#6a8f3a", "#567a36" }
 local PINE = { "#2f5d34", "#2a5530", "#36663a" }
+local DRY = { "#7f8f3a", "#8c9440", "#76883a", "#93964a" } -- copas do sul, mais secas
 local CROPS = { "#d4b04a", "#c9a23e", "#7f9a3e", "#8a6a42", "#a7b34a" }
 
 export type Ctx = {
@@ -25,7 +26,7 @@ export type Ctx = {
 	busy: { [number]: boolean },
 }
 
-local function tree(m: Instance, x: number, z: number, h: number, pine: boolean, k: number)
+local function tree(m: Instance, x: number, z: number, h: number, pine: boolean, k: number, dry: boolean?)
 	B.cyl(m, 0.7, h * 0.4, x, 0, z, "#6b4a2a", M.Wood)
 	if pine then
 		local col = PINE[k % #PINE + 1]
@@ -34,7 +35,7 @@ local function tree(m: Instance, x: number, z: number, h: number, pine: boolean,
 			B.part(m, Vector3.new(h * 0.3, d, d), CFrame.new(x, h * (0.5 + i * 0.3), z) * CFrame.Angles(0, 0, math.pi / 2), col, M.Grass, Enum.PartType.Cylinder)
 		end
 	else
-		B.ball(m, h * 0.72, x, h * 0.66, z, LEAF[k % #LEAF + 1], M.Grass)
+		B.ball(m, h * 0.72, x, h * 0.66, z, if dry then DRY[k % #DRY + 1] else LEAF[k % #LEAF + 1], M.Grass)
 	end
 end
 
@@ -277,7 +278,12 @@ return function(m: Instance, c: Ctx)
 					local fz = 0.22 + ((k * 7 + i * 23) % 9) / 9 * 0.56
 					local px, pz = at(x, y, fx, fz)
 					-- copas grandes: poucas árvores já fecham a mata vista de cima
-					tree(m, px, pz, (n == 1 and 8 or 6.5) + ((k + i) % 4) * 1.1, (k + i) % 3 == 0, k + i)
+					-- norte: quase só pinheiros; sul: copas redondas e mais secas
+					local f = y / N
+					local roll = ((x * 37 + y * 91 + i * 13) % 100) / 100
+					local pine = roll < math.clamp(0.85 - f * 1.05, 0.08, 0.85)
+					local dry = not pine and f > 0.62 and ((x * 53 + y * 29 + i) % 100) / 100 < (f - 0.62) * 2.6
+					tree(m, px, pz, (n == 1 and 8 or 6.5) + ((k + i) % 4) * 1.1, pine, k + i, dry)
 					trees += 1
 				end
 			end
