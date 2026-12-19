@@ -2288,6 +2288,44 @@ local function battlefield(parent: Instance, meId: string?, foeId: string?, mixe
 		for _, c in { { -3.5, 6 }, { 4, -5 }, { 2, 9 }, { -5, -9 } } do
 			B3.part(wm, Vector3.new(0.4, 3, 3), CFrame.new(c[1], 0, c[2]) * CFrame.Angles(0, 0, math.pi / 2), "#4a3e2a", Enum.Material.Mud, Enum.PartType.Cylinder)
 		end
+		-- cenário ao fundo (sem borda à vista): campo que continua, colinas, bosque, vilarejo em ruínas e fumaça
+		B3.part(wm, Vector3.new(220, 1, 90), CFrame.new(0, -0.56, -60), "#56653a", Enum.Material.Grass)
+		B3.part(wm, Vector3.new(14, 1.04, 90), CFrame.new(0, -0.54, -60), "#6a5a3a", Enum.Material.Mud)
+		for i, h in { { -70, -95, 34 }, { -28, -105, 42 }, { 18, -98, 30 }, { 62, -104, 44 }, { 100, -92, 30 } } do
+			local hill = B3.part(wm, Vector3.new(h[3] * 2.2, h[3], h[3] * 1.4), CFrame.new(h[1], -h[3] * 0.32, h[2]), i % 2 == 0 and "#5f7046" or "#687a4c", Enum.Material.Grass, Enum.PartType.Ball)
+			hill.CastShadow = false
+		end
+		local r = U.rng(4242)
+		for k = 0, 21 do
+			local x = -64 + k * 6 + r() * 3
+			if math.abs(x) > 9 then
+				B3.tree(wm, x, -27 - r() * 8, 5 + r() * 3, r() > 0.55)
+			end
+		end
+		-- casas em ruínas à esquerda e uma igreja com a torre partida à direita
+		for _, w in { { -30, -16, 6, 3.2, 0.6, 0 }, { -27.4, -18.6, 0.6, 2.2, 5, 0 }, { -24, -14, 5, 1.6, 0.6, 0.3 } } do
+			B3.part(wm, Vector3.new(w[3], w[4], w[5]), CFrame.new(w[1], w[4] / 2, w[2]) * CFrame.Angles(0, w[6], 0), "#a89c84", Enum.Material.Brick)
+		end
+		B3.part(wm, Vector3.new(4, 0.5, 3), CFrame.new(-26, 0.25, -12) * CFrame.Angles(0, 0.5, 0.1), "#7a6e5a", Enum.Material.Brick)
+		B3.part(wm, Vector3.new(5, 5, 8), CFrame.new(36, 2.5, -27), "#b0a68e", Enum.Material.Concrete)
+		B3.part(wm, Vector3.new(3, 7.5, 3), CFrame.new(36, 3.75, -22), "#b0a68e", Enum.Material.Concrete)
+		B3.part(wm, Vector3.new(3.2, 1.4, 3.2), CFrame.new(36.4, 8, -22) * CFrame.Angles(0.2, 0, 0.25), "#8a806a", Enum.Material.Concrete)
+		-- sacos de areia diante de cada lado e postes de telégrafo tortos
+		for _, sx in { -1, 1 } do
+			for z = -3, 3 do
+				B3.part(wm, Vector3.new(1.2, 0.7, 1.9), CFrame.new(sx * 13, 0.35, z * 2) * CFrame.Angles(0, 0.1 * z, 0), "#a89466", Enum.Material.Fabric)
+			end
+			B3.part(wm, Vector3.new(0.3, 6, 0.3), CFrame.new(sx * 20, 3, -9) * CFrame.Angles(0, 0, sx * 0.12), "#4a3a26", Enum.Material.Wood)
+			B3.part(wm, Vector3.new(2.4, 0.2, 0.2), CFrame.new(sx * 20 + sx * 0.36, 5.6, -9) * CFrame.Angles(0, 0, sx * 0.12), "#4a3a26", Enum.Material.Wood)
+		end
+		-- colunas de fumaça subindo ao longe
+		for _, sm in { { -40, -40 }, { 36, -48 }, { 6, -62 } } do
+			for j = 0, 4 do
+				local puff = B3.part(wm, Vector3.new(3 + j * 1.6, 3 + j * 1.6, 3 + j * 1.6), CFrame.new(sm[1] + j * 1.2, 2 + j * 3.2, sm[2]), j < 2 and "#4a4640" or "#7a766e", Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+				puff.Transparency = 0.35 + j * 0.1
+				puff.CastShadow = false
+			end
+		end
 	end)
 	if not ok then
 		vpf:Destroy()
