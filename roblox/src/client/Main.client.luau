@@ -147,6 +147,11 @@ end
 World.onBoom = function()
 	Sfx.play("boom")
 end
+City.onFirework = function()
+	if Cam.view == "city" then
+		Sfx.play("cannon")
+	end
+end
 K.onPress = function()
 	Sfx.play("click")
 end
