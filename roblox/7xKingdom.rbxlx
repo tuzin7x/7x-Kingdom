@@ -86,6 +86,118 @@
       </Properties>
       <Item class="ModuleScript" referent="8">
         <Properties>
+          <string name="Name">AllyGift</string>
+          <string name="Source"><![CDATA[-- 7x Kingdom — Presentes da Aliança (lógica pura). Uma compra vira uma caixa para cada membro.
+-- O Game só avisa o servidor (s._out, kind = "allyGift"); o servidor entrega a todos pela caixa de
+-- eventos (G.applyInbox, kind = "allyGift"), em qualquer servidor ou offline.
+local Data = if script then require(script.Parent.Data) else require("./Data")
+local U = if script then require(script.Parent.Util) else require("./Util")
+
+return function(G: any)
+	local A = G.actions
+	local emit = G.emit
+
+	function G.agiftTier(robux: number): number
+		local tier = 1
+		for i, t in Data.AGIFT_TIERS do
+			if robux >= t.robux then
+				tier = i
+			end
+		end
+		return tier
+	end
+	-- tira as caixas vencidas e devolve a lista
+	function G.agifts(s)
+		local now = G.now()
+		local keep = {}
+		for _, g in s.agift.list do
+			if g.exp > now then
+				table.insert(keep, g)
+			end
+		end
+		s.agift.list = keep
+		return keep
+	end
+	function G.agiftReady(s): number
+		local n, now = 0, G.now()
+		for _, g in s.agift.list do
+			if g.exp > now then
+				n += 1
+			end
+		end
+		return n
+	end
+
+	-- compra entregue: pede ao servidor a caixa para a aliança
+	local baseGrant = G.grantProduct
+	G.grantProduct = function(s, key: string, receiptId: string?)
+		local before = #s.receipts
+		local spent = s.spent
+		local ok, summary = baseGrant(s, key, receiptId)
+		local fresh = ok and (s.spent > spent or #s.receipts > before)
+		if fresh and G.realAlly(s) then
+			s._out = s._out or {}
+			table.insert(s._out, { kind = "allyGift", tag = s.alliance, tier = G.agiftTier(s.spent - spent) })
+		end
+		return ok, summary
+	end
+
+	G.inboxHandlers.allyGift = function(s, ev)
+		local tier = tonumber(ev.tier)
+		if ev.tag ~= s.alliance or not tier or not Data.AGIFT_TIERS[tier] then
+			return
+		end
+		tier = math.floor(tier)
+		G.agifts(s)
+		s.agift.seq += 1
+		table.insert(s.agift.list, { id = s.agift.seq, tier = tier, exp = G.now() + Data.AGIFT_HOURS * 3600 })
+		while #s.agift.list > Data.AGIFT_MAX do
+			table.remove(s.agift.list, 1)
+		end
+		local t = Data.AGIFT_TIERS[tier]
+		emit(s, t.ic .. " Um membro da aliança comprou um pacote: chegou uma " .. t.name .. " para você!", "good")
+	end
+
+	-- abre uma caixa (id) ou todas (id = 0)
+	A.agiftOpen = function(s, a)
+		local id = a and tonumber(a.id) or 0
+		local list = G.agifts(s)
+		local rew = {}
+		local keep = {}
+		local n = 0
+		for _, g in list do
+			if id == 0 or g.id == id then
+				G.addRew(rew, Data.AGIFT_TIERS[g.tier].rew)
+				n += 1
+			else
+				table.insert(keep, g)
+			end
+		end
+		if n == 0 then
+			return "Nenhuma caixa para abrir"
+		end
+		s.agift.list = keep
+		s.agift.n += n
+		s.stats.agifts = (s.stats.agifts or 0) + n
+		G.give(s, rew)
+		return nil, { rew = U.copy(rew), n = n }
+	end
+
+	local baseAway = G.awayList
+	G.awayList = function(s)
+		local out = baseAway(s)
+		local n = G.agiftReady(s)
+		if n > 0 then
+			table.insert(out, { ic = "🎁", text = n .. " presente(s) da aliança para abrir", go = "alliance" })
+		end
+		return out
+	end
+end
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="9">
+        <Properties>
           <string name="Name">Data</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — dados do jogo (compartilhado entre servidor e cliente)
 -- Ambientação: 1ª Guerra Mundial, 2ª Guerra Mundial e Guerra Fria (1914–1991).
@@ -1383,6 +1495,18 @@ D.MINES_GOLD = 25 -- por casa limpa × nível do QG
 D.MINES_WIN_GEMS = 25
 D.MINES_TEXT = "Os sapadores (engenheiros de combate) abriam caminho para os tanques e a infantaria. Em El Alamein, em 1942, os campos minados do Eixo tinham centenas de milhares de minas e eram chamados de \"jardins do diabo\". Os detectores de minas portáteis, como o polonês criado por Józef Kosacki em 1941, ajudaram a limpar os corredores à noite, palmo a palmo."
 
+-- ---------- Presentes da Aliança (como os presentes de compra do gênero) ----------
+-- Quando alguém da aliança compra qualquer pacote, todos os membros (inclusive quem comprou)
+-- ganham uma caixa. Quem comprou não aparece: a caixa diz só "um membro da aliança".
+-- O tamanho depende do preço do pacote. A caixa some depois de 24 h se não for aberta.
+D.AGIFT_HOURS = 24
+D.AGIFT_MAX = 30 -- caixas guardadas
+D.AGIFT_TIERS = {
+	{ robux = 0, ic = "📦", name = "Caixa de Suprimentos", rew = { gold = 800, items = { sp5 = 1 } } },
+	{ robux = 400, ic = "🎁", name = "Caixa de Munição", rew = { gold = 2000, gems = 10, items = { sp15 = 1 } } },
+	{ robux = 1500, ic = "🧰", name = "Baú do Estado-Maior", rew = { gold = 5000, gems = 30, items = { sp60 = 1, xp1 = 2 } } },
+}
+
 -- ---------- Trégua de Natal (evento de fim de ano: 15/12 a 6/1, horário UTC) ----------
 D.XMAS_TEXT = "Na noite de 24 de dezembro de 1914, em vários trechos da frente ocidental, soldados britânicos e alemães pararam de atirar e cantaram canções de Natal. No dia seguinte, muitos saíram das trincheiras, trocaram presentes na terra de ninguém e enterraram seus mortos. Em alguns lugares houve até partidas de futebol. Os comandos dos dois lados proibiram novas tréguas nos anos seguintes."
 -- caixa de Natal diária (chances mostradas no painel)
@@ -1543,7 +1667,7 @@ return D
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="9">
+      <Item class="ModuleScript" referent="10">
         <Properties>
           <string name="Name">Game</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — lógica do jogo (pura: sem APIs do Roblox).
@@ -1772,6 +1896,7 @@ function G.migrate(s)
 	s.ops = s.ops or { day = 0, used = {}, run = {}, n = 0 }
 	s.mines = s.mines or { day = 0, n = 0, state = "idle", grid = "", won = 0 }
 	s._mines = s._mines or ""
+	s.agift = s.agift or { list = {}, seq = 0, n = 0 }
 	s.airdrop = s.airdrop or { last = G.now(), seq = 0, n = 0, list = {} }
 	s.wheel = s.wheel or { day = -1, free = false, paid = 0 }
 	s.pass = s.pass or { season = -1, xp = 0, prem = false, free = {}, paid = {} }
@@ -6811,12 +6936,14 @@ local Mines = if script then require(script.Parent.Mines) else require("./Mines"
 Mines(G)
 local Herald = if script then require(script.Parent.Herald) else require("./Herald")
 Herald(G)
+local AllyGift = if script then require(script.Parent.AllyGift) else require("./AllyGift")
+AllyGift(G)
 
 return G
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="10">
+      <Item class="ModuleScript" referent="11">
         <Properties>
           <string name="Name">Herald</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Arauto do Reino (lógica pura): feitos que viram aviso do Estado-Maior no Chat do Reino.
@@ -6888,7 +7015,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="11">
+      <Item class="ModuleScript" referent="12">
         <Properties>
           <string name="Name">Hub</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Central de Atividades (lógica pura): a lista dos sistemas da base com o que há
@@ -6943,7 +7070,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="12">
+      <Item class="ModuleScript" referent="13">
         <Properties>
           <string name="Name">Mascots</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Mascotes de Guerra (lógica pura, chamada pelo Game: registra as funções e as ações)
@@ -7078,7 +7205,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="13">
+      <Item class="ModuleScript" referent="14">
         <Properties>
           <string name="Name">Mines</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Sapadores (lógica pura): campo minado diário.
@@ -7294,7 +7421,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="14">
+      <Item class="ModuleScript" referent="15">
         <Properties>
           <string name="Name">Ops</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Operações Especiais (lógica pura, chamada pelo Game: registra as funções e as ações)
@@ -7472,7 +7599,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="15">
+      <Item class="ModuleScript" referent="16">
         <Properties>
           <string name="Name">Products</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — catálogo de compras com Robux (Developer Products)
@@ -7607,7 +7734,7 @@ return P
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="16">
+      <Item class="ModuleScript" referent="17">
         <Properties>
           <string name="Name">Util</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — utilidades compartilhadas (formatação, tabelas, RNG com semente)
@@ -7711,7 +7838,7 @@ return U
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="17">
+      <Item class="ModuleScript" referent="18">
         <Properties>
           <string name="Name">Visit</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — visitas a bases de outros jogadores (lógica pura, chamada pelo Game).
@@ -7840,15 +7967,15 @@ end
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="18">
+  <Item class="ServerScriptService" referent="19">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="19">
+    <Item class="Folder" referent="20">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="ModuleScript" referent="20">
+      <Item class="ModuleScript" referent="21">
         <Properties>
           <string name="Name">Alliance</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — alianças de jogadores (valem em todos os servidores)
@@ -8130,6 +8257,21 @@ function A.fortTaken(fid: string, tag: string, garrison, byName: string)
 		ctx.Kingdom.broadcast("forts", { fid = fid, tag = tag })
 	end
 	A.announce(G.fortAnnounce(fid, tag, byName or ""))
+end
+
+-- um membro comprou um pacote: uma caixa para cada membro (em qualquer servidor ou offline)
+function A.giftAll(tag: string, tier: number, fromUid: number)
+	local d = getDoc(tag, true)
+	if not d or not d.members[tostring(fromUid)] or not ctx then
+		return
+	end
+	local ev = { kind = "allyGift", tag = tag, tier = tier, at = os.time() }
+	for k in d.members do
+		local uid = tonumber(k)
+		if uid then
+			task.spawn(ctx.Kingdom.send, uid, ev, ctx.deliverLocal)
+		end
+	end
 end
 
 -- ---------- estado da aliança para o painel ----------
@@ -8974,7 +9116,7 @@ return A
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="21">
+      <Item class="ModuleScript" referent="22">
         <Properties>
           <string name="Name">Kingdom</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — reino compartilhado entre todos os servidores:
@@ -9484,7 +9626,7 @@ return Kingdom
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="22">
+      <Item class="Script" referent="23">
         <Properties>
           <string name="Name">Main</string>
           <token name="RunContext">0</token>
@@ -9796,6 +9938,8 @@ local function flushOut(sess: Session)
 				task.spawn(Alliance.fortTaken, ev.fid, ev.tag, ev.garrison, ev.by)
 			elseif ev.kind == "announce" and type(ev.text) == "string" then
 				task.spawn(Alliance.announce, ev.text)
+			elseif ev.kind == "allyGift" and ev.tag == sess.s.alliance then
+				task.spawn(Alliance.giftAll, ev.tag, ev.tier, sess.uid)
 			elseif type(ev.to) == "number" then
 				task.spawn(Kingdom.send, ev.to, ev, deliverLocal)
 			end
@@ -9906,7 +10050,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="23">
+      <Item class="ModuleScript" referent="24">
         <Properties>
           <string name="Name">Store</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — salvar e carregar o progresso no DataStore, com trava de sessão
@@ -10008,29 +10152,29 @@ return Store
       </Item>
     </Item>
   </Item>
-  <Item class="StarterGui" referent="24">
+  <Item class="StarterGui" referent="25">
     <Properties>
       <string name="Name">StarterGui</string>
       <bool name="ResetPlayerGuiOnSpawn">false</bool>
       <token name="ScreenOrientation">2</token>
     </Properties>
   </Item>
-  <Item class="StarterPlayer" referent="25">
+  <Item class="StarterPlayer" referent="26">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <float name="CameraMaxZoomDistance">400</float>
       <token name="DevComputerMovementMode">3</token>
       <token name="DevTouchMovementMode">5</token>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="26">
+    <Item class="StarterPlayerScripts" referent="27">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="27">
+      <Item class="Folder" referent="28">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="28">
+        <Item class="ModuleScript" referent="29">
           <Properties>
             <string name="Name">Anim</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — animações das peças 3D (bandeiras, radares, bombas de petróleo, guindastes, veículos)
@@ -10200,7 +10344,7 @@ return Anim
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="29">
+        <Item class="ModuleScript" referent="30">
           <Properties>
             <string name="Name">Build3D</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — peças 3D reutilizáveis (caixas, cilindros, telhados, tanques, soldados, bandeiras)
@@ -10512,7 +10656,7 @@ return B
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="30">
+        <Item class="ModuleScript" referent="31">
           <Properties>
             <string name="Name">Cam</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — câmera de estratégia (vista de cima): arrastar, pinça/roda para zoom, toque para selecionar
@@ -10769,7 +10913,7 @@ return Cam
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="31">
+        <Item class="ModuleScript" referent="32">
           <Properties>
             <string name="Name">City</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — base 3D do jogador (montada no cliente a partir do estado)
@@ -12669,7 +12813,7 @@ return City
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="32">
+        <Item class="ModuleScript" referent="33">
           <Properties>
             <string name="Name">CityBuild</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — modelos 3D dos edifícios da base.
@@ -13311,7 +13455,7 @@ return BUILD
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="33">
+        <Item class="ModuleScript" referent="34">
           <Properties>
             <string name="Name">CityScene</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — cenário fixo da base: muralha com torres e portão, avenidas, praça do QG,
@@ -14253,7 +14397,7 @@ return Scene
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="34">
+        <Item class="ModuleScript" referent="35">
           <Properties>
             <string name="Name">Decor</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — modelos 3D das decorações da base (cada uma cabe num quadrado de ~7 studs)
@@ -14428,7 +14572,7 @@ return Decor
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="35">
+        <Item class="ModuleScript" referent="36">
           <Properties>
             <string name="Name">Figure</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — estátua 3D de um comandante (a partir do mesmo "look" dos retratos)
@@ -14602,7 +14746,7 @@ return Figure
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="36">
+        <Item class="ModuleScript" referent="37">
           <Properties>
             <string name="Name">Heli</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — helicóptero das Operações Especiais no heliponto da base.
@@ -14789,7 +14933,7 @@ return Heli
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="37">
+        <Item class="LocalScript" referent="38">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — cliente: liga câmera, base 3D, mapa, HUD, painéis, loja e tutorial.
@@ -15635,7 +15779,7 @@ end)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="38">
+        <Item class="ModuleScript" referent="39">
           <Properties>
             <string name="Name">Net</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — rede do cliente: recebe o estado do servidor e pede ações.
@@ -15776,7 +15920,7 @@ return Net
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="39">
+        <Item class="ModuleScript" referent="40">
           <Properties>
             <string name="Name">Pets</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Mascotes de Guerra em 3D: cão, gato, cavalo e urso montados com peças,
@@ -16082,7 +16226,7 @@ return Pets
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="40">
+        <Item class="ModuleScript" referent="41">
           <Properties>
             <string name="Name">Range</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Campo de Tiro de Artilharia em 3D (cenário próprio, longe da base)
@@ -16329,7 +16473,7 @@ return Range
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="41">
+        <Item class="ModuleScript" referent="42">
           <Properties>
             <string name="Name">Sfx</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — efeitos sonoros e música
@@ -16373,7 +16517,7 @@ local ON_ACT = {
 	claimQuest = "reward", claimDaily = "reward", claimDailyChest = "reward", claimAch = "fanfare", claimEvent = "fanfare",
 	claimMail = "reward", claimAllMail = "reward", claimGift = "reward", claimLogin = "reward", claimVipChest = "reward",
 	speedItem = "good", speedGems = "good", freeFinish = "good", heroXp = "good", starUp = "fanfare", talent = "good", equip = "build", recall = "march",
-	askHelp = "tab", joinAlliance = "fanfare", quiz = "tab", newsRead = "coin", parade = "fanfare", xmasGift = "fanfare", spaceLaunch = "fanfare", airdropOpen = "coin", extinguish = "good", cipherSolve = "fanfare", convoySend = "march", convoyClaim = "coin", histGift = "fanfare", villageScout = "march", villageTribute = "coin", rangeFire = "tab", morseSend = "fanfare", minesNew = "march", minesOpen = "drill", minesStop = "coin", mascotAdopt = "fanfare", mascotFeed = "build", mascotSet = "tab", mascotPlay = "coin", opStart = "march", opClaim = "fanfare", salute = "fanfare", relicUp = "build", bossClaim = "coin", bossGlobal = "fanfare", wheel = "coin", passClaim = "coin", promote = "good", decorBuy = "fanfare", merchantBuy = "coin", merchantRefresh = "tab", arenaBuy = "coin", nationSet = "fanfare", skinBuy = "fanfare", skinWear = "tab", gearUp = "build", honorBuy = "coin", arenaRefresh = "tab", arenaClaim = "fanfare", decorPlace = "build", passBuyLevel = "good", claimCard = "coin",
+	askHelp = "tab", joinAlliance = "fanfare", quiz = "tab", newsRead = "coin", parade = "fanfare", xmasGift = "fanfare", spaceLaunch = "fanfare", airdropOpen = "coin", extinguish = "good", cipherSolve = "fanfare", convoySend = "march", convoyClaim = "coin", histGift = "fanfare", villageScout = "march", villageTribute = "coin", rangeFire = "tab", morseSend = "fanfare", minesNew = "march", agiftOpen = "fanfare", minesOpen = "drill", minesStop = "coin", mascotAdopt = "fanfare", mascotFeed = "build", mascotSet = "tab", mascotPlay = "coin", opStart = "march", opClaim = "fanfare", salute = "fanfare", relicUp = "build", bossClaim = "coin", bossGlobal = "fanfare", wheel = "coin", passClaim = "coin", promote = "good", decorBuy = "fanfare", merchantBuy = "coin", merchantRefresh = "tab", arenaBuy = "coin", nationSet = "fanfare", skinBuy = "fanfare", skinWear = "tab", gearUp = "build", honorBuy = "coin", arenaRefresh = "tab", arenaClaim = "fanfare", decorPlace = "build", passBuyLevel = "good", claimCard = "coin",
 }
 
 local folder = Instance.new("SoundGroup")
@@ -16493,7 +16637,7 @@ return Sfx
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="42">
+        <Item class="ModuleScript" referent="43">
           <Properties>
             <string name="Name">Sky</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — ciclo de dia e noite suave (só visual, no cliente)
@@ -16611,11 +16755,11 @@ return Sky
 ]]></string>
           </Properties>
         </Item>
-        <Item class="Folder" referent="43">
+        <Item class="Folder" referent="44">
           <Properties>
             <string name="Name">UI</string>
           </Properties>
-          <Item class="ModuleScript" referent="44">
+          <Item class="ModuleScript" referent="45">
             <Properties>
               <string name="Name">Ally</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — painel da aliança de jogadores: geral, membros, ajuda, chat e ataque em grupo
@@ -16790,6 +16934,42 @@ local function generalTab(c, s, d)
 	K.label(info, "[" .. d.tag .. "] " .. d.name, 24, { Font = K.HEAD, TextColor3 = K.C.gold })
 	K.label(info, string.format("👥 <b>%d/%d</b> membros  ·  ⚔ poder total <b>%s</b>  ·  %s", n, Data.ALLY_MAX, U.fmt(power), d.open and "🔓 aberta" or "🔒 fechada"), 14, { TextColor3 = K.C.khaki })
 	K.label(info, "📣 " .. (d.notice ~= "" and d.notice or "Sem aviso no momento."), 15)
+	-- presentes de compra dos membros
+	local now = G.now()
+	local gifts = {}
+	for _, g in s.agift and s.agift.list or {} do
+		if g.exp > now then
+			table.insert(gifts, g)
+		end
+	end
+	local gc = K.card(c, Color3.fromHex("#2c2418"))
+	K.stroke(gc, Color3.fromHex("#c9a24a"), 1.2, 0.35)
+	K.label(gc, "<b>🎁 Presentes da aliança</b>" .. (#gifts > 0 and ("  ·  " .. #gifts .. " para abrir") or ""), 16, { TextColor3 = Color3.fromHex("#ffe2a0") })
+	if #gifts > 0 then
+		local strip = K.row(gc, 6)
+		for i, g in gifts do
+			if i > 12 then
+				break
+			end
+			local t = Data.AGIFT_TIERS[g.tier]
+			local cell = K.frame(strip, { Size = UDim2.fromOffset(62, 66), BackgroundColor3 = Color3.fromHex(g.tier == 3 and "#5a4420" or (g.tier == 2 and "#3e4a2a" or "#33362a")) })
+			K.corner(cell, 8)
+			K.stroke(cell, Color3.fromHex(g.tier == 3 and "#f0c050" or "#8a8a62"), 1, 0.2)
+			K.new("TextLabel", { Size = UDim2.new(1, 0, 0, 42), BackgroundTransparency = 1, Text = t.ic, TextSize = 28 }, cell)
+			K.new("TextLabel", { Position = UDim2.fromOffset(0, 42), Size = UDim2.new(1, 0, 0, 20), BackgroundTransparency = 1, Font = K.BODY, TextSize = 11, TextColor3 = K.C.khaki, Text = U.fmtTime(g.exp - now) }, cell)
+		end
+		local ob = K.button(gc, "🎁 Abrir todas", "green", function()
+			Panels.act("agiftOpen", { id = 0 })
+		end)
+		K.glow(ob)
+		K.tag("btn:agiftOpen", ob)
+	end
+	local parts = {}
+	for _, t in Data.AGIFT_TIERS do
+		table.insert(parts, t.ic .. " " .. t.name .. ": " .. K.rewardText(t.rew))
+	end
+	K.label(gc, "Quando alguém da aliança compra um pacote, todos ganham uma caixa (quem comprou não aparece). Ela some em " .. Data.AGIFT_HOURS .. " h.", 12, { TextColor3 = K.C.dim })
+	K.label(gc, table.concat(parts, "\n"), 12, { TextColor3 = K.C.khaki })
 	-- Fortes dominados
 	local fl = {}
 	for _, fid in cache.forts or {} do
@@ -17182,7 +17362,7 @@ return A
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="45">
+          <Item class="ModuleScript" referent="46">
             <Properties>
               <string name="Name">Chat</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Chat do Reino: mensagens de todos os servidores e avisos do Estado-Maior.
@@ -17366,7 +17546,7 @@ return C
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="46">
+          <Item class="ModuleScript" referent="47">
             <Properties>
               <string name="Name">Guide</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — tutorial: seta que mostra onde tocar para cumprir cada missão inicial
@@ -17586,7 +17766,7 @@ return Guide
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="47">
+          <Item class="ModuleScript" referent="48">
             <Properties>
               <string name="Name">Hud</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — HUD: perfil, recursos, filas, missão, atalhos (Loja, Ofertas, VIP, Campanha, Login), menu e avisos
@@ -17610,6 +17790,7 @@ local profileName, profilePower, vipBadge, avatarBox
 local resLabels = {}
 local queuesFrame, questBox, questTitle, questText, questPulse
 local offersBtn, offersTime, vipBtn, loginDot, repDot, navViewText, navViewIcon
+local allyDot: Frame? = nil
 local missionDot, mailDot
 local eventIcon, eventTime, eventDot
 local wheelDot
@@ -17914,9 +18095,10 @@ function H.init()
 	navButton(nav, "🔬", "Pesquisa", function()
 		fire("research")
 	end)
-	local ab = navButton(nav, "🚩", "Aliança", function()
+	local ab, _, _, adot = navButton(nav, "🚩", "Aliança", function()
 		fire("alliance")
 	end)
+	allyDot = adot
 	K.tag("nav:alliance", ab)
 	navButton(nav, "🎒", "Itens", function()
 		fire("items")
@@ -18390,6 +18572,9 @@ function H.update(s)
 	end
 	loginDot.Visible = s.login.gift == true
 	repDot.Visible = (s.unread or 0) > 0
+	if allyDot then
+		allyDot.Visible = G.agiftReady(s) > 0 or s.giftReady == true
+	end
 	missionDot.Visible = G.dailyReady(s) + G.achReady(s) + G.quizReady(s) + G.newsReady(s) + G.cipherReady(s) + G.rangeReady(s) + G.morseReady(s) + G.minesReady(s) > 0
 	wheelDot.Visible = G.wheelReady(s) > 0
 	passDot.Visible = G.passReady(s) > 0 or G.cardReady(s)
@@ -18611,7 +18796,7 @@ return H
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="48">
+          <Item class="ModuleScript" referent="49">
             <Properties>
               <string name="Name">Kit</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — kit de interface (cores, fontes e componentes reutilizáveis)
@@ -18992,7 +19177,7 @@ return K
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="49">
+          <Item class="ModuleScript" referent="50">
             <Properties>
               <string name="Name">Missions</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — missões (principal, diárias, conquistas), correio e ranking
@@ -20038,7 +20223,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="50">
+          <Item class="ModuleScript" referent="51">
             <Properties>
               <string name="Name">Panels</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — painéis (janela central com rolagem) de todas as telas do jogo
@@ -20286,7 +20471,7 @@ end
 
 -- executa ação e redesenha
 -- ações cujo resgate abre a janela de recompensas
-local SHOW_REWARDS = { merchantBuy = true, newsRead = true, xmasGift = true, airdropOpen = true, cipherSolve = true, convoyClaim = true, histGift = true, villageTribute = true, morseSend = true, minesOpen = true, minesStop = true, mascotPlay = true, opClaim = true, bossClaim = true, bossGlobal = true, claimLogin = true, claimVipChest = true, claimGift = true, claimAch = true, claimMail = true, claimAllMail = true,
+local SHOW_REWARDS = { merchantBuy = true, newsRead = true, xmasGift = true, airdropOpen = true, cipherSolve = true, convoyClaim = true, histGift = true, villageTribute = true, morseSend = true, agiftOpen = true, minesOpen = true, minesStop = true, mascotPlay = true, opClaim = true, bossClaim = true, bossGlobal = true, claimLogin = true, claimVipChest = true, claimGift = true, claimAch = true, claimMail = true, claimAllMail = true,
 	claimDailyChest = true, claimEvent = true, claimCard = true, passClaim = true, arenaClaim = true, honorBuy = true }
 local function act(name: string, args: any?): (boolean, any)
 	local ok, res = Net.act(name, args)
@@ -23997,7 +24182,7 @@ return P
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="51">
+          <Item class="ModuleScript" referent="52">
             <Properties>
               <string name="Name">Portrait</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — retratos estilizados dos comandantes, feitos só com Frames
@@ -24149,7 +24334,7 @@ return P
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="52">
+          <Item class="ModuleScript" referent="53">
             <Properties>
               <string name="Name">Shop</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Loja (Robux): Diamantes, Ofertas do QG, VIP 0–15 e Campanha do Deserto (Lawrence)
@@ -24639,7 +24824,7 @@ return S
             </Properties>
           </Item>
         </Item>
-        <Item class="ModuleScript" referent="53">
+        <Item class="ModuleScript" referent="54">
           <Properties>
             <string name="Name">Units</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — modelos 3D das tropas por tipo e nível (frente para +X, apoiados em y = 0)
@@ -24763,7 +24948,7 @@ return Units
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="54">
+        <Item class="ModuleScript" referent="55">
           <Properties>
             <string name="Name">Weather</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — clima (só visual, no cliente): céu limpo, nublado, chuva com relâmpagos ou neve.
@@ -25021,7 +25206,7 @@ return Weather
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="55">
+        <Item class="ModuleScript" referent="56">
           <Properties>
             <string name="Name">World</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — mapa-múndi 3D (Capital Central, 4 Fortes, nações rivais, recursos, inimigos e marchas)
@@ -26127,7 +26312,7 @@ return World
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="56">
+  <Item class="Workspace" referent="57">
     <Properties>
       <string name="Name">Workspace</string>
       <float name="Gravity">196.2</float>

@@ -306,6 +306,8 @@ local function flushOut(sess: Session)
 				task.spawn(Alliance.fortTaken, ev.fid, ev.tag, ev.garrison, ev.by)
 			elseif ev.kind == "announce" and type(ev.text) == "string" then
 				task.spawn(Alliance.announce, ev.text)
+			elseif ev.kind == "allyGift" and ev.tag == sess.s.alliance then
+				task.spawn(Alliance.giftAll, ev.tag, ev.tier, sess.uid)
 			elseif type(ev.to) == "number" then
 				task.spawn(Kingdom.send, ev.to, ev, deliverLocal)
 			end

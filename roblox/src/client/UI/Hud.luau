@@ -19,6 +19,7 @@ local profileName, profilePower, vipBadge, avatarBox
 local resLabels = {}
 local queuesFrame, questBox, questTitle, questText, questPulse
 local offersBtn, offersTime, vipBtn, loginDot, repDot, navViewText, navViewIcon
+local allyDot: Frame? = nil
 local missionDot, mailDot
 local eventIcon, eventTime, eventDot
 local wheelDot
@@ -323,9 +324,10 @@ function H.init()
 	navButton(nav, "🔬", "Pesquisa", function()
 		fire("research")
 	end)
-	local ab = navButton(nav, "🚩", "Aliança", function()
+	local ab, _, _, adot = navButton(nav, "🚩", "Aliança", function()
 		fire("alliance")
 	end)
+	allyDot = adot
 	K.tag("nav:alliance", ab)
 	navButton(nav, "🎒", "Itens", function()
 		fire("items")
@@ -799,6 +801,9 @@ function H.update(s)
 	end
 	loginDot.Visible = s.login.gift == true
 	repDot.Visible = (s.unread or 0) > 0
+	if allyDot then
+		allyDot.Visible = G.agiftReady(s) > 0 or s.giftReady == true
+	end
 	missionDot.Visible = G.dailyReady(s) + G.achReady(s) + G.quizReady(s) + G.newsReady(s) + G.cipherReady(s) + G.rangeReady(s) + G.morseReady(s) + G.minesReady(s) > 0
 	wheelDot.Visible = G.wheelReady(s) > 0
 	passDot.Visible = G.passReady(s) > 0 or G.cardReady(s)

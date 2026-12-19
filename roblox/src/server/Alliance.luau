@@ -279,6 +279,21 @@ function A.fortTaken(fid: string, tag: string, garrison, byName: string)
 	A.announce(G.fortAnnounce(fid, tag, byName or ""))
 end
 
+-- um membro comprou um pacote: uma caixa para cada membro (em qualquer servidor ou offline)
+function A.giftAll(tag: string, tier: number, fromUid: number)
+	local d = getDoc(tag, true)
+	if not d or not d.members[tostring(fromUid)] or not ctx then
+		return
+	end
+	local ev = { kind = "allyGift", tag = tag, tier = tier, at = os.time() }
+	for k in d.members do
+		local uid = tonumber(k)
+		if uid then
+			task.spawn(ctx.Kingdom.send, uid, ev, ctx.deliverLocal)
+		end
+	end
+end
+
 -- ---------- estado da aliança para o painel ----------
 local function chatList(tag: string)
 	local m = sortedMap("chat_" .. tag)

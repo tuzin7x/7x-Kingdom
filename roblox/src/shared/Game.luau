@@ -224,6 +224,7 @@ function G.migrate(s)
 	s.ops = s.ops or { day = 0, used = {}, run = {}, n = 0 }
 	s.mines = s.mines or { day = 0, n = 0, state = "idle", grid = "", won = 0 }
 	s._mines = s._mines or ""
+	s.agift = s.agift or { list = {}, seq = 0, n = 0 }
 	s.airdrop = s.airdrop or { last = G.now(), seq = 0, n = 0, list = {} }
 	s.wheel = s.wheel or { day = -1, free = false, paid = 0 }
 	s.pass = s.pass or { season = -1, xp = 0, prem = false, free = {}, paid = {} }
@@ -5263,5 +5264,7 @@ local Mines = if script then require(script.Parent.Mines) else require("./Mines"
 Mines(G)
 local Herald = if script then require(script.Parent.Herald) else require("./Herald")
 Herald(G)
+local AllyGift = if script then require(script.Parent.AllyGift) else require("./AllyGift")
+AllyGift(G)
 
 return G

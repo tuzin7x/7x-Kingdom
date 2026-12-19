@@ -1294,6 +1294,18 @@ D.MINES_GOLD = 25 -- por casa limpa × nível do QG
 D.MINES_WIN_GEMS = 25
 D.MINES_TEXT = "Os sapadores (engenheiros de combate) abriam caminho para os tanques e a infantaria. Em El Alamein, em 1942, os campos minados do Eixo tinham centenas de milhares de minas e eram chamados de \"jardins do diabo\". Os detectores de minas portáteis, como o polonês criado por Józef Kosacki em 1941, ajudaram a limpar os corredores à noite, palmo a palmo."
 
+-- ---------- Presentes da Aliança (como os presentes de compra do gênero) ----------
+-- Quando alguém da aliança compra qualquer pacote, todos os membros (inclusive quem comprou)
+-- ganham uma caixa. Quem comprou não aparece: a caixa diz só "um membro da aliança".
+-- O tamanho depende do preço do pacote. A caixa some depois de 24 h se não for aberta.
+D.AGIFT_HOURS = 24
+D.AGIFT_MAX = 30 -- caixas guardadas
+D.AGIFT_TIERS = {
+	{ robux = 0, ic = "📦", name = "Caixa de Suprimentos", rew = { gold = 800, items = { sp5 = 1 } } },
+	{ robux = 400, ic = "🎁", name = "Caixa de Munição", rew = { gold = 2000, gems = 10, items = { sp15 = 1 } } },
+	{ robux = 1500, ic = "🧰", name = "Baú do Estado-Maior", rew = { gold = 5000, gems = 30, items = { sp60 = 1, xp1 = 2 } } },
+}
+
 -- ---------- Trégua de Natal (evento de fim de ano: 15/12 a 6/1, horário UTC) ----------
 D.XMAS_TEXT = "Na noite de 24 de dezembro de 1914, em vários trechos da frente ocidental, soldados britânicos e alemães pararam de atirar e cantaram canções de Natal. No dia seguinte, muitos saíram das trincheiras, trocaram presentes na terra de ninguém e enterraram seus mortos. Em alguns lugares houve até partidas de futebol. Os comandos dos dois lados proibiram novas tréguas nos anos seguintes."
 -- caixa de Natal diária (chances mostradas no painel)

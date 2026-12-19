@@ -456,6 +456,20 @@ local screens = {
 		end
 	end },
 	{ "alianca", function() H.alliance() end },
+	{ "alianca_presentes", function()
+		local Net = require(scripts["Client/Net"])
+		if not G.realAlly(s) then
+			Net.ally("create", { tag = "ACO", name = "Brigada de Aço" })
+		end
+		local now = G.now()
+		s.agift = { seq = 5, n = 0, list = {
+			{ id = 1, tier = 1, exp = now + 3600 * 20 }, { id = 2, tier = 2, exp = now + 3600 * 15 },
+			{ id = 3, tier = 1, exp = now + 3600 * 9 }, { id = 4, tier = 3, exp = now + 3600 * 23 }, { id = 5, tier = 1, exp = now + 1800 },
+		} }
+		push()
+		H.alliance()
+		Panels.refresh()
+	end },
 	{ "alianca_tech", function()
 		local Net = require(scripts["Client/Net"])
 		if not G.realAlly(s) then

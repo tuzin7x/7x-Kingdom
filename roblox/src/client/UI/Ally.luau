@@ -170,6 +170,42 @@ local function generalTab(c, s, d)
 	K.label(info, "[" .. d.tag .. "] " .. d.name, 24, { Font = K.HEAD, TextColor3 = K.C.gold })
 	K.label(info, string.format("👥 <b>%d/%d</b> membros  ·  ⚔ poder total <b>%s</b>  ·  %s", n, Data.ALLY_MAX, U.fmt(power), d.open and "🔓 aberta" or "🔒 fechada"), 14, { TextColor3 = K.C.khaki })
 	K.label(info, "📣 " .. (d.notice ~= "" and d.notice or "Sem aviso no momento."), 15)
+	-- presentes de compra dos membros
+	local now = G.now()
+	local gifts = {}
+	for _, g in s.agift and s.agift.list or {} do
+		if g.exp > now then
+			table.insert(gifts, g)
+		end
+	end
+	local gc = K.card(c, Color3.fromHex("#2c2418"))
+	K.stroke(gc, Color3.fromHex("#c9a24a"), 1.2, 0.35)
+	K.label(gc, "<b>🎁 Presentes da aliança</b>" .. (#gifts > 0 and ("  ·  " .. #gifts .. " para abrir") or ""), 16, { TextColor3 = Color3.fromHex("#ffe2a0") })
+	if #gifts > 0 then
+		local strip = K.row(gc, 6)
+		for i, g in gifts do
+			if i > 12 then
+				break
+			end
+			local t = Data.AGIFT_TIERS[g.tier]
+			local cell = K.frame(strip, { Size = UDim2.fromOffset(62, 66), BackgroundColor3 = Color3.fromHex(g.tier == 3 and "#5a4420" or (g.tier == 2 and "#3e4a2a" or "#33362a")) })
+			K.corner(cell, 8)
+			K.stroke(cell, Color3.fromHex(g.tier == 3 and "#f0c050" or "#8a8a62"), 1, 0.2)
+			K.new("TextLabel", { Size = UDim2.new(1, 0, 0, 42), BackgroundTransparency = 1, Text = t.ic, TextSize = 28 }, cell)
+			K.new("TextLabel", { Position = UDim2.fromOffset(0, 42), Size = UDim2.new(1, 0, 0, 20), BackgroundTransparency = 1, Font = K.BODY, TextSize = 11, TextColor3 = K.C.khaki, Text = U.fmtTime(g.exp - now) }, cell)
+		end
+		local ob = K.button(gc, "🎁 Abrir todas", "green", function()
+			Panels.act("agiftOpen", { id = 0 })
+		end)
+		K.glow(ob)
+		K.tag("btn:agiftOpen", ob)
+	end
+	local parts = {}
+	for _, t in Data.AGIFT_TIERS do
+		table.insert(parts, t.ic .. " " .. t.name .. ": " .. K.rewardText(t.rew))
+	end
+	K.label(gc, "Quando alguém da aliança compra um pacote, todos ganham uma caixa (quem comprou não aparece). Ela some em " .. Data.AGIFT_HOURS .. " h.", 12, { TextColor3 = K.C.dim })
+	K.label(gc, table.concat(parts, "\n"), 12, { TextColor3 = K.C.khaki })
 	-- Fortes dominados
 	local fl = {}
 	for _, fid in cache.forts or {} do

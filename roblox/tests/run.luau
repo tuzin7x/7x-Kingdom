@@ -1770,6 +1770,65 @@ do
 	ok(legend > 0 and ann == legend, "um aviso por lendário novo (" .. legend .. ")")
 	ok(string.find(G.fortAnnounce("capital", "ACO", "Ana"), "a Capital Central") ~= nil and string.find(G.fortAnnounce("fortN", "ACO", ""), "o Forte Norte!") ~= nil, "texto do Forte tomado")
 end
+-- Presentes da Aliança
+do
+	local P = require("../src/shared/Products")
+	local st = G.newState("Doador", 91)
+	G.tick(st)
+	-- sem aliança de jogadores: compra não gera presente
+	st._out = nil
+	G.grantProduct(st, "gems_100", "r-a1")
+	local any = false
+	for _, ev in st._out or {} do
+		any = any or ev.kind == "allyGift"
+	end
+	ok(not any, "sem aliança real, sem presente")
+	G.setAlliance(st, "ACO")
+	st._out = nil
+	local cheap, big
+	for _, p in P.list do
+		if p.kind == "gems" then
+			if not cheap or p.robux < cheap.robux then
+				cheap = p
+			end
+			if not big or p.robux > big.robux then
+				big = p
+			end
+		end
+	end
+	G.grantProduct(st, cheap.key, "r-a2")
+	local ev = st._out and st._out[#st._out]
+	ok(ev and ev.kind == "allyGift" and ev.tag == "ACO" and ev.tier == G.agiftTier(cheap.robux), "compra avisa a aliança com o tamanho da caixa")
+	st._out = nil
+	G.grantProduct(st, cheap.key, "r-a2")
+	ok(st._out == nil or #st._out == 0, "recibo repetido não gera outra caixa")
+	ok(G.agiftTier(0) == 1 and G.agiftTier(big.robux) >= 2 and G.agiftTier(99999) == #Data.AGIFT_TIERS, "faixas de preço")
+	-- membro recebe
+	local mb = G.newState("Membro", 92)
+	G.tick(mb)
+	G.setAlliance(mb, "ACO")
+	G.applyInbox(mb, { kind = "allyGift", tag = "XXX", tier = 1 })
+	ok(G.agiftReady(mb) == 0, "caixa de outra aliança é ignorada")
+	G.applyInbox(mb, { kind = "allyGift", tag = "ACO", tier = 9 })
+	ok(G.agiftReady(mb) == 0, "caixa com faixa estranha é ignorada")
+	G.applyInbox(mb, { kind = "allyGift", tag = "ACO", tier = 1 })
+	G.applyInbox(mb, { kind = "allyGift", tag = "ACO", tier = 3 })
+	ok(G.agiftReady(mb) == 2, "duas caixas guardadas")
+	local g0, d0 = mb.res.gold, mb.gems
+	local e1, r1 = G.act(mb, "agiftOpen", { id = 0 })
+	local want = Data.AGIFT_TIERS[1].rew.gold + Data.AGIFT_TIERS[3].rew.gold
+	ok(e1 == nil and r1.n == 2 and mb.res.gold - g0 == want and mb.gems - d0 == Data.AGIFT_TIERS[3].rew.gems, "abrir todas soma os prêmios")
+	ok(G.agiftReady(mb) == 0 and G.act(mb, "agiftOpen", { id = 0 }) ~= nil, "nada mais para abrir")
+	-- vence em 24 h
+	G.applyInbox(mb, { kind = "allyGift", tag = "ACO", tier = 2 })
+	mb.agift.list[1].exp = G.now() - 1
+	ok(G.agiftReady(mb) == 0 and G.act(mb, "agiftOpen", { id = 0 }) ~= nil, "caixa vencida some")
+	for _ = 1, Data.AGIFT_MAX + 5 do
+		G.applyInbox(mb, { kind = "allyGift", tag = "ACO", tier = 1 })
+	end
+	ok(#mb.agift.list == Data.AGIFT_MAX, "limite de caixas guardadas")
+	ok(jsonSafe(G.saveCopy(mb), "agift"), "presentes continuam salváveis")
+end
 -- Telégrafo Morse
 do
 	local realNow = G.now
