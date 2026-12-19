@@ -94,12 +94,22 @@ end
 local Net = require(script.Parent:WaitForChild("Net"))
 local Cam = require(script.Parent:WaitForChild("Cam"))
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
+local Weather = require(script.Parent:WaitForChild("Weather"))
 local Sky = require(script.Parent:WaitForChild("Sky"))
 local City = require(script.Parent:WaitForChild("City"))
 local World = require(script.Parent:WaitForChild("World"))
 local UI = script.Parent:WaitForChild("UI")
 local K = require(UI:WaitForChild("Kit"))
 local Hud = require(UI:WaitForChild("Hud"))
+-- aviso discreto quando o clima muda (não no primeiro valor, ao entrar)
+local weatherSeen = false
+Weather.onChange = function(k)
+	local w = Weather.KINDS[k]
+	if weatherSeen and w then
+		Hud.toast(w.icon .. " Clima na base: " .. w.name)
+	end
+	weatherSeen = true
+end
 local Panels = require(UI:WaitForChild("Panels"))
 local Shop = require(UI:WaitForChild("Shop"))
 local Guide = require(UI:WaitForChild("Guide"))
@@ -310,6 +320,7 @@ local lastIncoming = 0
 Net.on(function(s, events)
 	Sfx.apply(s.settings)
 	Sky.setEnabled(s.settings.daynight ~= false)
+	Weather.setEnabled(s.settings.weather ~= false)
 	if #s.incoming > lastIncoming then
 		Sfx.play("alarm")
 	end

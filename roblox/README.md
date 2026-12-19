@@ -99,6 +99,7 @@ As faixas de preço seguem as dos jogos do gênero: US$ 0,99 ≈ 80 R$, 4,99 ≈
 | Passe de Guerra | Temporada de 28 dias com nome da época (Trincheiras, Blitzkrieg, Ponte Aérea…), 30 níveis. O XP vem dos pontos das missões diárias; nível extra por 100 💎. Trilha grátis para todos e trilha premium (compra por temporada), botão "Resgatar tudo" e aviso no botão lateral 🎖️ |
 | Promoção de tropas | Na tela de treino: tropas T1/T2 sobem para T2/T3 pagando só a diferença de custo e de tempo (usa a fila do prédio; as tropas saem do exército enquanto são promovidas) |
 | Janela de recompensas | Todo resgate (baús, passe, correio, login, VIP, conquistas, cartão) abre uma janela com raios girando e os prêmios entrando um a um; ao fechar, os recursos voam para o topo |
+| Clima | Céu limpo, nublado, chuva com relâmpagos ou neve, igual para todos e trocando a cada 20 min (chances 55/20/17/8%). Partículas presas à câmera, nuvens do Roblox e correção de cor com transição suave; pode ser desligado no Perfil |
 | Tropas em marcha na base | Quando um treino termina, uma coluna com os modelos 3D da tropa (soldados, canhões ou tanques do nível treinado) sai do prédio, segue pelas avenidas e entra na pista de treino |
 | Economia | Construção, treino, hospital, pesquisa, acelerações, ajuda de aliança, itens, missões diárias, conquistas, login diário, correio e capítulos de história |
 | Sons | Efeitos embutidos do Roblox para cada ação, alarme de ataque e música configurável (veja abaixo). Opções de som e música no perfil |
