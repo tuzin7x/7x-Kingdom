@@ -715,6 +715,8 @@ D.ACHIEVEMENTS = {
 	{ id = "forts", name = "Conquistador", text = "Capture %d Fortes ou a Capital", one = "Capture 1 Forte ou a Capital", stat = "forts", tiers = { 1, 5, 20, 100 }, gems = { 50, 100, 200, 400 } },
 	{ id = "pvpWins", name = "Invasor", text = "Vença %d ataques contra bases", one = "Vença 1 ataque contra uma base", stat = "pvpWins", tiers = { 1, 10, 50, 200 }, gems = { 30, 60, 120, 250 } },
 	{ id = "heroes", name = "Estado-Maior", text = "Tenha %d comandantes", stat = "heroes", tiers = { 3, 6, 10, 15, 19 }, gems = { 20, 50, 100, 200, 400 } },
+	{ id = "arenaWins", name = "Gladiador", text = "Vença %d lutas na Arena", one = "Vença 1 luta na Arena", stat = "arenaWins", tiers = { 1, 10, 50, 200, 500 }, gems = { 20, 50, 100, 200, 400 } },
+	{ id = "league", name = "Elite da Arena", text = "Chegue à liga %s", stat = "league", tiers = { 2, 3, 4, 5, 6 }, gems = { 30, 60, 120, 250, 500 } },
 	{ id = "research", name = "Ciência de Guerra", text = "Some %d níveis de pesquisa", stat = "research", tiers = { 5, 20, 50, 100 }, gems = { 20, 50, 100, 200 } },
 }
 D.ACH_BY_ID = {}

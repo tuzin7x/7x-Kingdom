@@ -138,7 +138,7 @@ function G.migrate(s)
 	s.settings = s.settings or { sound = true, music = true, tutorial = true, daynight = true }
 	s.storySeen = s.storySeen or 0
 	local st = s.stats or {}
-	for _, k in { "collected", "trained", "kills", "gathers", "pvpWins", "bossKills", "built", "gathered", "forts", "camp", "arena" } do
+	for _, k in { "collected", "trained", "kills", "gathers", "pvpWins", "bossKills", "built", "gathered", "forts", "camp", "arena", "arenaWins" } do
 		st[k] = st[k] or 0
 	end
 	s.stats = st
@@ -318,6 +318,8 @@ function G.achValue(s, id: string): number
 		return G.power(s)
 	elseif st == "heroes" then
 		return #s.heroes
+	elseif st == "league" then
+		return s.arena and math.max(s.stats.league or 1, Data.league(s.arena.best)) or 1
 	elseif st == "research" then
 		local n = 0
 		for _, v in s.research do
@@ -3101,6 +3103,7 @@ A.arenaFight = function(s, a)
 	if r.win then
 		delta = df.win + math.clamp(math.floor((o.pts - ar.pts) / 20), -5, 10)
 		ar.wins += 1
+		s.stats.arenaWins += 1
 	else
 		delta = -df.lose
 		ar.losses += 1
@@ -3108,6 +3111,7 @@ A.arenaFight = function(s, a)
 	local before = Data.league(ar.pts)
 	ar.pts = math.max(0, ar.pts + delta)
 	ar.best = math.max(ar.best, ar.pts)
+	s.stats.league = math.max(s.stats.league or 1, Data.league(ar.best)) -- a conquista guarda a maior liga de sempre
 	local out = { win = r.win, rounds = r.rounds, log = r.log, tl = r.tl, mix = r.mix, foeHero = o.hero, foe = o.name, delta = delta, pts = ar.pts, rewards = {} }
 	if r.win then
 		local rew = { gold = 250 * (G.castle(s) + 2) * o.diff }

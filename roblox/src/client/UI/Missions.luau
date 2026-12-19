@@ -196,7 +196,8 @@ local function achTab(c, s)
 		local title = a.name
 		if i then
 			local need = a.tiers[i]
-			local txt = (need == 1 and a.one) or string.format(a.text, if string.find(a.text, "%%s") then U.fmt(need) else need)
+			local txt = (a.stat == "league" and string.format(a.text, Data.LEAGUES[need] and Data.LEAGUES[need].name or tostring(need)))
+				or (need == 1 and a.one) or string.format(a.text, if string.find(a.text, "%%s") then U.fmt(need) else need)
 			taskCard(grid, k, ACH_ICON[a.id] or "🏅", title, txt, val, need, "💎 " .. a.gems[i], val >= need and 1 or 2, function()
 				act("claimAch", { id = a.id })
 			end, stars)

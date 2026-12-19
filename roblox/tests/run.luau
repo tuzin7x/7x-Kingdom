@@ -975,6 +975,14 @@ do
 	G.applyInbox(rival, evt)
 	ok(#rival.reports == nRep + 1 and rival.arena.pts == Data.ARENA_START, "defensor ganha relatório e não perde pontos")
 	ok(G.card(G.newState("Novato", 5)).ar == false, "QG baixo: sem defesa de Arena")
+	-- conquistas da Arena
+	me.stats.arenaWins = 10
+	ok(G.achValue(me, "arenaWins") == 10, "conquista conta vitórias na Arena")
+	me.arena.best = 1300
+	ok(G.achValue(me, "league") == Data.league(1300), "conquista de liga usa a melhor liga")
+	me.arena.best = 1000
+	me.stats.league = 3
+	ok(G.achValue(me, "league") == 3, "conquista de liga não cai na temporada nova")
 end
 
 -- configurações (abertura e clima)
