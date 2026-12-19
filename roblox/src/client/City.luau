@@ -30,6 +30,7 @@ slotsFolder.Parent = root
 local paradeDot: Frame? = nil -- aviso do desfile liberado (placa da tribuna)
 local updateXmas: (s: any) -> () -- definida mais abaixo (árvore de Natal)
 local updatePad: (s: any) -> () -- foguete na rampa do Centro Espacial
+local updateDrops: (s: any) -> () -- caixas da Ponte Aérea
 local launching = false
 local spaceDot: Frame? = nil
 City.onSlot = nil :: ((string) -> ())?
@@ -377,6 +378,7 @@ local natShown: any = nil
 function City.update(s)
 	updateXmas(s)
 	City.lastState = s
+	updateDrops(s)
 	if not launching then
 		updatePad(s)
 	end
@@ -974,6 +976,165 @@ function City.launch(i: number)
 	return dur
 end
 City.lastState = nil :: any
+
+-- ---------- Ponte Aérea: caixas de suprimentos de paraquedas ----------
+City.onDrop = nil :: ((id: number) -> ())?
+local function crateModel(parent: Instance, id: number, chute: boolean): (Model, Model?)
+	local m = Instance.new("Model")
+	m.Name = "Caixa" .. id
+	m:SetAttribute("Tap", "drop:" .. id)
+	local M = Enum.Material
+	B.box(m, 2.6, 2.2, 2.6, 0, 0, 0, "#8a6a3a", M.WoodPlanks)
+	for _, z in { -0.9, 0.9 } do
+		B.box(m, 2.7, 0.3, 0.3, 0, 0.3, z, "#5a4426", M.Wood)
+		B.box(m, 2.7, 0.3, 0.3, 0, 1.6, z, "#5a4426", M.Wood)
+	end
+	B.box(m, 0.5, 2.25, 2.7, 0, 0, 0, "#c9a45a", M.Fabric) -- cinta
+	B.box(m, 1.1, 0.06, 1.1, 0, 2.2, 0, "#f2efe6", M.SmoothPlastic) -- estrela pintada (quadro branco)
+	local c: Model? = nil
+	if chute then
+		-- paraquedas: copa em degraus, gomos alternados e cordas até a caixa
+		local cm = Instance.new("Model")
+		cm.Name = "Paraquedas"
+		local y0 = 9
+		B.cyl(cm, 8, 0.5, 0, y0, 0, "#e9e4d4", M.Fabric)
+		B.cyl(cm, 6.6, 0.6, 0, y0 + 0.5, 0, "#c8322b", M.Fabric)
+		B.cyl(cm, 4.6, 0.6, 0, y0 + 1.1, 0, "#e9e4d4", M.Fabric)
+		B.cyl(cm, 2.2, 0.5, 0, y0 + 1.7, 0, "#c8322b", M.Fabric)
+		for k = 0, 5 do
+			local a = k * math.pi / 3
+			local top = Vector3.new(math.cos(a) * 3.8, y0, math.sin(a) * 3.8)
+			local bot = Vector3.new(math.cos(a) * 1.1, 2.2, math.sin(a) * 1.1)
+			local mid = (top + bot) / 2
+			B.part(cm, Vector3.new(0.06, 0.06, (top - bot).Magnitude), CFrame.lookAt(mid, top), "#d8d4c8", M.SmoothPlastic)
+		end
+		cm.Parent = m
+		c = cm
+	end
+	m.WorldPivot = CFrame.new()
+	m.Parent = parent
+	return m, c
+end
+type DropView = { m: Model, sign: BillboardGui? }
+local dropViews: { [number]: DropView } = {}
+local dropsSeen = false
+local dropFolder = Instance.new("Folder")
+dropFolder.Name = "PonteAerea"
+dropFolder.Parent = root
+local function dropSign(v: DropView, id: number, anchorPart: BasePart)
+	local b = bill("DropSign", anchorPart, UDim2.fromOffset(46, 46), 4, false)
+	local btn = Instance.new("TextButton")
+	btn.Name = "Btn"
+	btn.Size = UDim2.fromScale(1, 1)
+	btn.BackgroundColor3 = Color3.fromHex("#3d5a80")
+	btn.Text = "📦"
+	btn.TextSize = 26
+	btn.Font = Enum.Font.GothamBold
+	local cr = Instance.new("UICorner")
+	cr.CornerRadius = UDim.new(1, 0)
+	cr.Parent = btn
+	local st = Instance.new("UIStroke")
+	st.Color = Color3.fromHex("#e9b949")
+	st.Thickness = 2
+	st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	st.Parent = btn
+	btn.Parent = b
+	btn.Activated:Connect(function()
+		if City.onDrop then
+			City.onDrop(id)
+		end
+	end)
+	TweenService:Create(b, TweenInfo.new(1.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { StudsOffsetWorldSpace = Vector3.new(0, 5.5, 0) }):Play()
+	v.sign = b
+end
+-- avião de carga cruzando a base; a caixa sai da porta e desce de paraquedas
+local function dropAnim(v: DropView, id: number, pos: Vector3, chute: Model?)
+	local m = v.m
+	local H = 70
+	local plane = B.plane(dropFolder, "#6b7a52")
+	local ph = Instance.new("Model")
+	ph.Name = "AviaoCarga"
+	plane.Parent = ph
+	plane:PivotTo(CFrame.new())
+	ph.WorldPivot = CFrame.new()
+	ph.Parent = dropFolder
+	local speed = 40
+	local fromX = pos.X - 220
+	Anim.once(ph, { Vector3.new(fromX, 0, pos.Z), Vector3.new(pos.X + 220, 0, pos.Z) }, speed, H, 0)
+	local reach = (pos.X - fromX) / speed
+	m:PivotTo(CFrame.new(pos.X, -500, pos.Z))
+	local t = 0
+	local fall = 6
+	local conn
+	conn = RunService.Heartbeat:Connect(function(dt: number)
+		t += math.min(dt, 0.1)
+		if not m.Parent then
+			conn:Disconnect()
+			return
+		end
+		local k = t - reach
+		if k < 0 then
+			return
+		end
+		local f = math.min(1, k / fall)
+		local y = H - 6 - (H - 6) * f
+		local sway = math.sin(k * 1.7) * 0.18 * (1 - f)
+		m:PivotTo(CFrame.new(pos.X + math.sin(k * 0.9) * 2 * (1 - f), y, pos.Z) * CFrame.Angles(sway, 0, sway * 0.6))
+		if f >= 1 then
+			conn:Disconnect()
+			-- pousou: o paraquedas murcha ao lado da caixa
+			if chute then
+				chute:Destroy()
+			end
+			local M = Enum.Material
+			local lay = B.part(m, Vector3.new(0.3, 5, 3.6), CFrame.new(pos.X + 3.4, 0.5, pos.Z) * CFrame.Angles(0, 0, math.pi / 2), "#e9e4d4", M.Fabric)
+			lay.Name = "Lona"
+			City.levelFx(pos + Vector3.new(0, 1, 0), false)
+			dropSign(v, id, m:FindFirstChildWhichIsA("BasePart") :: BasePart)
+			task.delay(8, function()
+				ph:Destroy()
+			end)
+		end
+	end)
+end
+updateDrops = function(s)
+	local ad = s.airdrop
+	if not ad then
+		return
+	end
+	local alive = {}
+	for _, c in ad.list do
+		alive[c.id] = true
+		if not dropViews[c.id] then
+			local pos = Scene.DROPS[c.spot] or Scene.DROPS[1]
+			local fresh = dropsSeen
+			local m, chute = crateModel(dropFolder, c.id, fresh)
+			local v: DropView = { m = m }
+			dropViews[c.id] = v
+			if fresh then
+				dropAnim(v, c.id, pos, chute)
+			else
+				m:PivotTo(CFrame.new(pos) * CFrame.Angles(0, (c.id * 1.3) % 6.28, 0))
+				local lay = B.part(m, Vector3.new(0.3, 5, 3.6), CFrame.new(pos + Vector3.new(3.4, 0.5, 0)) * CFrame.Angles(0, 0, math.pi / 2), "#e9e4d4", Enum.Material.Fabric)
+				lay.Name = "Lona"
+				dropSign(v, c.id, m:FindFirstChildWhichIsA("BasePart") :: BasePart)
+			end
+		end
+	end
+	for id, v in dropViews do
+		if not alive[id] then
+			-- aberta: some com brilho
+			local p = v.m:GetPivot().Position
+			City.levelFx(p + Vector3.new(0, 1.5, 0), false)
+			v.m:Destroy()
+			if v.sign then
+				v.sign:Destroy()
+			end
+			dropViews[id] = nil
+		end
+	end
+	dropsSeen = true
+end
 
 -- posição de um terreno (tutorial)
 function City.slotPos(id: string): Vector3?

@@ -887,6 +887,8 @@ D.ACHIEVEMENTS = {
 	{ id = "league", name = "Elite da Arena", text = "Chegue à liga %s", stat = "league", tiers = { 2, 3, 4, 5, 6 }, gems = { 30, 60, 120, 250, 500 } },
 	{ id = "bossDmg", name = "Descarrilador", text = "Cause %s de dano no Trem Blindado", stat = "bossDmg", tiers = { 10000, 100000, 1000000, 10000000 }, gems = { 30, 80, 200, 500 } },
 	{ id = "parades", name = "Mestre de Cerimônias", text = "Desfiles militares feitos: %s", stat = "parades", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
+	{ id = "airdrops", name = "Ponte Aérea", text = "Caixas de suprimentos abertas: %s", stat = "airdrops", tiers = { 5, 30, 100, 500 }, gems = { 20, 50, 120, 300 } },
+	{ id = "space", name = "Rumo às Estrelas", text = "Lançamentos espaciais feitos: %s", stat = "space", tiers = { 1, 3, 5, 7 }, gems = { 30, 80, 150, 300 } },
 	{ id = "research", name = "Ciência de Guerra", text = "Some %d níveis de pesquisa", stat = "research", tiers = { 5, 20, 50, 100 }, gems = { 20, 50, 100, 200 } },
 }
 D.ACH_BY_ID = {}
@@ -1008,6 +1010,22 @@ D.SPACE = {
 		x = "Em 17 de julho de 1975, uma nave americana Apollo e uma soviética Soyuz se acoplaram em órbita. Os tripulantes trocaram apertos de mão e presentes: foi a primeira missão conjunta das duas potências." },
 }
 D.SPACE_KEY_NAME = { atk = "ataque", def = "defesa", hp = "vida das tropas", march = "velocidade de marcha", gather = "coleta", train = "velocidade de treino", build = "velocidade de construção", prod = "produção" }
+
+-- ---------- Ponte Aérea (caixas de suprimentos caem de paraquedas na base) ----------
+D.AIRDROP_HQ = 3
+D.AIRDROP_EVERY = 2 * 3600 -- uma caixa nova a cada 2 h
+D.AIRDROP_MAX = 3 -- caixas esperando no chão, no máximo
+D.AIRDROP_SPOTS = 10 -- lugares de pouso na base (o cliente sabe onde ficam)
+D.AIRDROP_TEXT = "De junho de 1948 a maio de 1949, a União Soviética bloqueou as estradas, os trilhos e os canais que levavam a Berlim Ocidental. Estados Unidos, Reino Unido e aliados responderam com a Ponte Aérea de Berlim: em cerca de 278 mil voos, aviões de carga levaram mais de 2,3 milhões de toneladas de comida, carvão e remédios à cidade. O piloto americano Gail Halvorsen ficou famoso por soltar chocolates presos a paraquedas de lenço para as crianças."
+-- conteúdo da caixa (chances mostradas no painel). perHq: quantidade × nível do QG
+D.AIRDROP_LOOT = {
+	{ w = 30, label = "Comida", ic = "🌾", res = "food", perHq = 800 },
+	{ w = 25, label = "Aço", ic = "🔩", res = "steel", perHq = 500 },
+	{ w = 18, label = "Petróleo", ic = "🛢️", res = "oil", perHq = 300 },
+	{ w = 15, label = "Aceleração 15 min", ic = "⏩", item = "sp15" },
+	{ w = 10, label = "10 Diamantes", ic = "💎", gems = 10 },
+	{ w = 2, label = "Chocolate do Halvorsen: 60 Diamantes", ic = "🍫", gems = 60 },
+}
 
 -- ---------- Trégua de Natal (evento de fim de ano: 15/12 a 6/1, horário UTC) ----------
 D.XMAS_TEXT = "Na noite de 24 de dezembro de 1914, em vários trechos da frente ocidental, soldados britânicos e alemães pararam de atirar e cantaram canções de Natal. No dia seguinte, muitos saíram das trincheiras, trocaram presentes na terra de ninguém e enterraram seus mortos. Em alguns lugares houve até partidas de futebol. Os comandos dos dois lados proibiram novas tréguas nos anos seguintes."

@@ -1172,6 +1172,66 @@ do
 	end
 	ok(st.space.stage == #Data.SPACE and G.spaceCheck(st) ~= nil, "programa espacial completo")
 	ok(math.abs(G.spaceBonus(st, "prod") - 0.05) < 1e-9, "bônus somados")
+	ok(st.stats.space == #Data.SPACE, "conquista conta os lançamentos")
+end
+-- Ponte Aérea
+do
+	local realNow = G.now
+	local t = 1000000
+	G.now = function()
+		return t
+	end
+	local st = G.newState("Berlim", 1948)
+	st.b.hq.lvl = 2
+	t += Data.AIRDROP_EVERY * 2
+	G.tick(st)
+	ok(#st.airdrop.list == 0, "QG baixo: sem caixas")
+	st.b.hq.lvl = 5
+	t += Data.AIRDROP_EVERY - 1
+	G.tick(st)
+	ok(#st.airdrop.list == 0 and G.airdropNext(st) == 1, "caixa chega a cada 2 h")
+	t += 1
+	G.tick(st)
+	ok(#st.airdrop.list == 1, "primeira caixa caiu")
+	t += Data.AIRDROP_EVERY * 10
+	G.tick(st)
+	ok(#st.airdrop.list == Data.AIRDROP_MAX, "no máximo " .. Data.AIRDROP_MAX .. " caixas no chão")
+	local spots = {}
+	local okSpots = true
+	for _, c in st.airdrop.list do
+		if spots[c.spot] or c.spot < 1 or c.spot > Data.AIRDROP_SPOTS then
+			okSpots = false
+		end
+		spots[c.spot] = true
+	end
+	ok(okSpots, "cada caixa num lugar de pouso diferente")
+	ok(G.airdropNext(st) == Data.AIRDROP_EVERY, "chão cheio: relógio parado")
+	local first = st.airdrop.list[1].id
+	ok(G.act(st, "airdropOpen", { id = 99999 }) ~= nil, "caixa que não existe")
+	ok(G.act(st, "airdropOpen", { id = "x" }) ~= nil, "id inválido")
+	local err, res = G.act(st, "airdropOpen", { id = first })
+	ok(err == nil and #res.picks == 1 and #st.airdrop.list == Data.AIRDROP_MAX - 1, "abre uma caixa")
+	err, res = G.act(st, "airdropOpen", {})
+	ok(err == nil and #res.picks == Data.AIRDROP_MAX - 1 and #st.airdrop.list == 0, "abre todas")
+	ok(st.stats.airdrops == Data.AIRDROP_MAX and st.airdrop.n == Data.AIRDROP_MAX, "conta as caixas abertas")
+	ok(G.act(st, "airdropOpen", {}) ~= nil, "nada para abrir")
+	local total = 0
+	for _, g in Data.AIRDROP_LOOT do
+		total += g.w
+	end
+	ok(total == 100, "chances da caixa somam 100%")
+	-- recompensas escalam com o QG
+	local got = {}
+	for _ = 1, 200 do
+		table.insert(st.airdrop.list, { id = 1, spot = 1, at = t })
+		local e2, r = G.act(st, "airdropOpen", { id = 1 })
+		assert(e2 == nil)
+		if r.rew.food then
+			got.food = r.rew.food
+		end
+	end
+	ok(got.food == 800 * 5, "comida = 800 × nível do QG")
+	G.now = realNow
 end
 -- Trégua de Natal
 do

@@ -976,6 +976,8 @@ D.ACHIEVEMENTS = {
 	{ id = "league", name = "Elite da Arena", text = "Chegue à liga %s", stat = "league", tiers = { 2, 3, 4, 5, 6 }, gems = { 30, 60, 120, 250, 500 } },
 	{ id = "bossDmg", name = "Descarrilador", text = "Cause %s de dano no Trem Blindado", stat = "bossDmg", tiers = { 10000, 100000, 1000000, 10000000 }, gems = { 30, 80, 200, 500 } },
 	{ id = "parades", name = "Mestre de Cerimônias", text = "Desfiles militares feitos: %s", stat = "parades", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
+	{ id = "airdrops", name = "Ponte Aérea", text = "Caixas de suprimentos abertas: %s", stat = "airdrops", tiers = { 5, 30, 100, 500 }, gems = { 20, 50, 120, 300 } },
+	{ id = "space", name = "Rumo às Estrelas", text = "Lançamentos espaciais feitos: %s", stat = "space", tiers = { 1, 3, 5, 7 }, gems = { 30, 80, 150, 300 } },
 	{ id = "research", name = "Ciência de Guerra", text = "Some %d níveis de pesquisa", stat = "research", tiers = { 5, 20, 50, 100 }, gems = { 20, 50, 100, 200 } },
 }
 D.ACH_BY_ID = {}
@@ -1097,6 +1099,22 @@ D.SPACE = {
 		x = "Em 17 de julho de 1975, uma nave americana Apollo e uma soviética Soyuz se acoplaram em órbita. Os tripulantes trocaram apertos de mão e presentes: foi a primeira missão conjunta das duas potências." },
 }
 D.SPACE_KEY_NAME = { atk = "ataque", def = "defesa", hp = "vida das tropas", march = "velocidade de marcha", gather = "coleta", train = "velocidade de treino", build = "velocidade de construção", prod = "produção" }
+
+-- ---------- Ponte Aérea (caixas de suprimentos caem de paraquedas na base) ----------
+D.AIRDROP_HQ = 3
+D.AIRDROP_EVERY = 2 * 3600 -- uma caixa nova a cada 2 h
+D.AIRDROP_MAX = 3 -- caixas esperando no chão, no máximo
+D.AIRDROP_SPOTS = 10 -- lugares de pouso na base (o cliente sabe onde ficam)
+D.AIRDROP_TEXT = "De junho de 1948 a maio de 1949, a União Soviética bloqueou as estradas, os trilhos e os canais que levavam a Berlim Ocidental. Estados Unidos, Reino Unido e aliados responderam com a Ponte Aérea de Berlim: em cerca de 278 mil voos, aviões de carga levaram mais de 2,3 milhões de toneladas de comida, carvão e remédios à cidade. O piloto americano Gail Halvorsen ficou famoso por soltar chocolates presos a paraquedas de lenço para as crianças."
+-- conteúdo da caixa (chances mostradas no painel). perHq: quantidade × nível do QG
+D.AIRDROP_LOOT = {
+	{ w = 30, label = "Comida", ic = "🌾", res = "food", perHq = 800 },
+	{ w = 25, label = "Aço", ic = "🔩", res = "steel", perHq = 500 },
+	{ w = 18, label = "Petróleo", ic = "🛢️", res = "oil", perHq = 300 },
+	{ w = 15, label = "Aceleração 15 min", ic = "⏩", item = "sp15" },
+	{ w = 10, label = "10 Diamantes", ic = "💎", gems = 10 },
+	{ w = 2, label = "Chocolate do Halvorsen: 60 Diamantes", ic = "🍫", gems = 60 },
+}
 
 -- ---------- Trégua de Natal (evento de fim de ano: 15/12 a 6/1, horário UTC) ----------
 D.XMAS_TEXT = "Na noite de 24 de dezembro de 1914, em vários trechos da frente ocidental, soldados britânicos e alemães pararam de atirar e cantaram canções de Natal. No dia seguinte, muitos saíram das trincheiras, trocaram presentes na terra de ninguém e enterraram seus mortos. Em alguns lugares houve até partidas de futebol. Os comandos dos dois lados proibiram novas tréguas nos anos seguintes."
@@ -1438,6 +1456,7 @@ function G.migrate(s)
 	s.parade = s.parade or { day = -1, untilT = 0, n = 0 }
 	s.xmas = s.xmas or { day = -1, n = 0 }
 	s.space = s.space or { stage = 0 }
+	s.airdrop = s.airdrop or { last = G.now(), seq = 0, n = 0, list = {} }
 	s.wheel = s.wheel or { day = -1, free = false, paid = 0 }
 	s.pass = s.pass or { season = -1, xp = 0, prem = false, free = {}, paid = {} }
 	s.card = s.card or { last = -1, got = -1 }
@@ -4104,6 +4123,7 @@ function G.tick(s)
 	dailyReset(s)
 	G.bossEnsure(s)
 	G.rallyExpire(s)
+	G.airdropTick(s)
 	eventPower(s)
 	-- produção (guarda até 30 min no edifício)
 	for _, sl in Data.SLOTS do
@@ -5301,9 +5321,110 @@ A.spaceLaunch = function(s)
 		s.res[k] -= v
 	end
 	s.space.stage = i
+	s.stats.space = i
 	s.gems += nx.gems
 	emit(s, "🚀 Lançamento: " .. nx.name .. " (" .. nx.y .. ")! +" .. nx.gems .. " 💎", "good", nil, { t = "launch", i = i })
 	return nil, { rew = { gems = nx.gems } }
+end
+
+-- ---------- Ponte Aérea ----------
+-- gera as caixas que caíram desde a última visita (no máximo AIRDROP_MAX no chão)
+function G.airdropTick(s)
+	local ad = s.airdrop
+	if G.castle(s) < Data.AIRDROP_HQ then
+		ad.last = G.now()
+		return
+	end
+	local every = Data.AIRDROP_EVERY
+	while G.now() - ad.last >= every do
+		ad.last += every
+		if #ad.list < Data.AIRDROP_MAX then
+			-- lugar livre de pouso, escolhido pelo número da caixa
+			ad.seq += 1
+			local used = {}
+			for _, c in ad.list do
+				used[c.spot] = true
+			end
+			local spot = (ad.seq * 7) % Data.AIRDROP_SPOTS + 1
+			for _ = 1, Data.AIRDROP_SPOTS do
+				if not used[spot] then
+					break
+				end
+				spot = spot % Data.AIRDROP_SPOTS + 1
+			end
+			table.insert(ad.list, { id = ad.seq, spot = spot, at = ad.last })
+		end
+	end
+	if #ad.list >= Data.AIRDROP_MAX then
+		ad.last = math.max(ad.last, G.now() - every) -- relógio não acumula com o chão cheio
+	end
+end
+-- segundos até a próxima caixa
+function G.airdropNext(s): number
+	local ad = s.airdrop
+	return math.max(0, ad.last + Data.AIRDROP_EVERY - G.now())
+end
+local function airdropRoll(s)
+	local total = 0
+	for _, g in Data.AIRDROP_LOOT do
+		total += g.w
+	end
+	local x, pickI = math.random() * total, #Data.AIRDROP_LOOT
+	for i, g in Data.AIRDROP_LOOT do
+		x -= g.w
+		if x < 0 then
+			pickI = i
+			break
+		end
+	end
+	local g = Data.AIRDROP_LOOT[pickI]
+	local rew: any = {}
+	if g.res then
+		rew[g.res] = g.perHq * G.castle(s)
+	elseif g.item then
+		rew.items = { [g.item] = 1 }
+	elseif g.gems then
+		rew.gems = g.gems
+	end
+	return rew, pickI
+end
+-- abre uma caixa (id) ou todas (id = nil)
+A.airdropOpen = function(s, a)
+	G.airdropTick(s)
+	local ad = s.airdrop
+	local id = a and a.id
+	if id ~= nil and not isInt(id, 1, 1e9) then
+		return "Caixa inválida"
+	end
+	local total: any = {}
+	local picks = {}
+	local keep = {}
+	for _, c in ad.list do
+		if id == nil or c.id == id then
+			local rew, i = airdropRoll(s)
+			G.give(s, rew)
+			table.insert(picks, i)
+			for k, v in rew do
+				if k == "items" then
+					total.items = total.items or {}
+					for ik, iv in v do
+						total.items[ik] = (total.items[ik] or 0) + iv
+					end
+				else
+					total[k] = (total[k] or 0) + v
+				end
+			end
+		else
+			table.insert(keep, c)
+		end
+	end
+	if #picks == 0 then
+		return "Nenhuma caixa para abrir"
+	end
+	ad.list = keep
+	ad.n += #picks
+	s.stats.airdrops = (s.stats.airdrops or 0) + #picks
+	return nil, { rew = total, picks = picks }
 end
 
 -- ---------- Trégua de Natal ----------
@@ -8847,6 +8968,7 @@ slotsFolder.Parent = root
 local paradeDot: Frame? = nil -- aviso do desfile liberado (placa da tribuna)
 local updateXmas: (s: any) -> () -- definida mais abaixo (árvore de Natal)
 local updatePad: (s: any) -> () -- foguete na rampa do Centro Espacial
+local updateDrops: (s: any) -> () -- caixas da Ponte Aérea
 local launching = false
 local spaceDot: Frame? = nil
 City.onSlot = nil :: ((string) -> ())?
@@ -9194,6 +9316,7 @@ local natShown: any = nil
 function City.update(s)
 	updateXmas(s)
 	City.lastState = s
+	updateDrops(s)
 	if not launching then
 		updatePad(s)
 	end
@@ -9791,6 +9914,165 @@ function City.launch(i: number)
 	return dur
 end
 City.lastState = nil :: any
+
+-- ---------- Ponte Aérea: caixas de suprimentos de paraquedas ----------
+City.onDrop = nil :: ((id: number) -> ())?
+local function crateModel(parent: Instance, id: number, chute: boolean): (Model, Model?)
+	local m = Instance.new("Model")
+	m.Name = "Caixa" .. id
+	m:SetAttribute("Tap", "drop:" .. id)
+	local M = Enum.Material
+	B.box(m, 2.6, 2.2, 2.6, 0, 0, 0, "#8a6a3a", M.WoodPlanks)
+	for _, z in { -0.9, 0.9 } do
+		B.box(m, 2.7, 0.3, 0.3, 0, 0.3, z, "#5a4426", M.Wood)
+		B.box(m, 2.7, 0.3, 0.3, 0, 1.6, z, "#5a4426", M.Wood)
+	end
+	B.box(m, 0.5, 2.25, 2.7, 0, 0, 0, "#c9a45a", M.Fabric) -- cinta
+	B.box(m, 1.1, 0.06, 1.1, 0, 2.2, 0, "#f2efe6", M.SmoothPlastic) -- estrela pintada (quadro branco)
+	local c: Model? = nil
+	if chute then
+		-- paraquedas: copa em degraus, gomos alternados e cordas até a caixa
+		local cm = Instance.new("Model")
+		cm.Name = "Paraquedas"
+		local y0 = 9
+		B.cyl(cm, 8, 0.5, 0, y0, 0, "#e9e4d4", M.Fabric)
+		B.cyl(cm, 6.6, 0.6, 0, y0 + 0.5, 0, "#c8322b", M.Fabric)
+		B.cyl(cm, 4.6, 0.6, 0, y0 + 1.1, 0, "#e9e4d4", M.Fabric)
+		B.cyl(cm, 2.2, 0.5, 0, y0 + 1.7, 0, "#c8322b", M.Fabric)
+		for k = 0, 5 do
+			local a = k * math.pi / 3
+			local top = Vector3.new(math.cos(a) * 3.8, y0, math.sin(a) * 3.8)
+			local bot = Vector3.new(math.cos(a) * 1.1, 2.2, math.sin(a) * 1.1)
+			local mid = (top + bot) / 2
+			B.part(cm, Vector3.new(0.06, 0.06, (top - bot).Magnitude), CFrame.lookAt(mid, top), "#d8d4c8", M.SmoothPlastic)
+		end
+		cm.Parent = m
+		c = cm
+	end
+	m.WorldPivot = CFrame.new()
+	m.Parent = parent
+	return m, c
+end
+type DropView = { m: Model, sign: BillboardGui? }
+local dropViews: { [number]: DropView } = {}
+local dropsSeen = false
+local dropFolder = Instance.new("Folder")
+dropFolder.Name = "PonteAerea"
+dropFolder.Parent = root
+local function dropSign(v: DropView, id: number, anchorPart: BasePart)
+	local b = bill("DropSign", anchorPart, UDim2.fromOffset(46, 46), 4, false)
+	local btn = Instance.new("TextButton")
+	btn.Name = "Btn"
+	btn.Size = UDim2.fromScale(1, 1)
+	btn.BackgroundColor3 = Color3.fromHex("#3d5a80")
+	btn.Text = "📦"
+	btn.TextSize = 26
+	btn.Font = Enum.Font.GothamBold
+	local cr = Instance.new("UICorner")
+	cr.CornerRadius = UDim.new(1, 0)
+	cr.Parent = btn
+	local st = Instance.new("UIStroke")
+	st.Color = Color3.fromHex("#e9b949")
+	st.Thickness = 2
+	st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	st.Parent = btn
+	btn.Parent = b
+	btn.Activated:Connect(function()
+		if City.onDrop then
+			City.onDrop(id)
+		end
+	end)
+	TweenService:Create(b, TweenInfo.new(1.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { StudsOffsetWorldSpace = Vector3.new(0, 5.5, 0) }):Play()
+	v.sign = b
+end
+-- avião de carga cruzando a base; a caixa sai da porta e desce de paraquedas
+local function dropAnim(v: DropView, id: number, pos: Vector3, chute: Model?)
+	local m = v.m
+	local H = 70
+	local plane = B.plane(dropFolder, "#6b7a52")
+	local ph = Instance.new("Model")
+	ph.Name = "AviaoCarga"
+	plane.Parent = ph
+	plane:PivotTo(CFrame.new())
+	ph.WorldPivot = CFrame.new()
+	ph.Parent = dropFolder
+	local speed = 40
+	local fromX = pos.X - 220
+	Anim.once(ph, { Vector3.new(fromX, 0, pos.Z), Vector3.new(pos.X + 220, 0, pos.Z) }, speed, H, 0)
+	local reach = (pos.X - fromX) / speed
+	m:PivotTo(CFrame.new(pos.X, -500, pos.Z))
+	local t = 0
+	local fall = 6
+	local conn
+	conn = RunService.Heartbeat:Connect(function(dt: number)
+		t += math.min(dt, 0.1)
+		if not m.Parent then
+			conn:Disconnect()
+			return
+		end
+		local k = t - reach
+		if k < 0 then
+			return
+		end
+		local f = math.min(1, k / fall)
+		local y = H - 6 - (H - 6) * f
+		local sway = math.sin(k * 1.7) * 0.18 * (1 - f)
+		m:PivotTo(CFrame.new(pos.X + math.sin(k * 0.9) * 2 * (1 - f), y, pos.Z) * CFrame.Angles(sway, 0, sway * 0.6))
+		if f >= 1 then
+			conn:Disconnect()
+			-- pousou: o paraquedas murcha ao lado da caixa
+			if chute then
+				chute:Destroy()
+			end
+			local M = Enum.Material
+			local lay = B.part(m, Vector3.new(0.3, 5, 3.6), CFrame.new(pos.X + 3.4, 0.5, pos.Z) * CFrame.Angles(0, 0, math.pi / 2), "#e9e4d4", M.Fabric)
+			lay.Name = "Lona"
+			City.levelFx(pos + Vector3.new(0, 1, 0), false)
+			dropSign(v, id, m:FindFirstChildWhichIsA("BasePart") :: BasePart)
+			task.delay(8, function()
+				ph:Destroy()
+			end)
+		end
+	end)
+end
+updateDrops = function(s)
+	local ad = s.airdrop
+	if not ad then
+		return
+	end
+	local alive = {}
+	for _, c in ad.list do
+		alive[c.id] = true
+		if not dropViews[c.id] then
+			local pos = Scene.DROPS[c.spot] or Scene.DROPS[1]
+			local fresh = dropsSeen
+			local m, chute = crateModel(dropFolder, c.id, fresh)
+			local v: DropView = { m = m }
+			dropViews[c.id] = v
+			if fresh then
+				dropAnim(v, c.id, pos, chute)
+			else
+				m:PivotTo(CFrame.new(pos) * CFrame.Angles(0, (c.id * 1.3) % 6.28, 0))
+				local lay = B.part(m, Vector3.new(0.3, 5, 3.6), CFrame.new(pos + Vector3.new(3.4, 0.5, 0)) * CFrame.Angles(0, 0, math.pi / 2), "#e9e4d4", Enum.Material.Fabric)
+				lay.Name = "Lona"
+				dropSign(v, c.id, m:FindFirstChildWhichIsA("BasePart") :: BasePart)
+			end
+		end
+	end
+	for id, v in dropViews do
+		if not alive[id] then
+			-- aberta: some com brilho
+			local p = v.m:GetPivot().Position
+			City.levelFx(p + Vector3.new(0, 1.5, 0), false)
+			v.m:Destroy()
+			if v.sign then
+				v.sign:Destroy()
+			end
+			dropViews[id] = nil
+		end
+	end
+	dropsSeen = true
+end
 
 -- posição de um terreno (tutorial)
 function City.slotPos(id: string): Vector3?
@@ -11333,6 +11615,11 @@ end
 
 -- Centro Espacial (ao norte da muralha): plataforma de lançamento, torre de serviço, tanques e bunker de controle
 Scene.SPACE = Vector3.new(92, 0, -50)
+-- lugares de pouso das caixas da Ponte Aérea (chão livre dentro da muralha)
+Scene.DROPS = {
+	Vector3.new(28, 0, 14), Vector3.new(70, 0, 44), Vector3.new(43, 0, 98), Vector3.new(70, 0, 134), Vector3.new(70, 0, 152),
+	Vector3.new(115, 0, 29), Vector3.new(142, 0, 20), Vector3.new(151, 0, 100), Vector3.new(148, 0, 146), Vector3.new(118, 0, 158),
+}
 local function spaceport(root: Instance)
 	local m = Instance.new("Model")
 	m.Name = "CentroEspacial"
@@ -11991,6 +12278,11 @@ City.onParade = function()
 		Hud.handlers.parade()
 	end
 end
+City.onDrop = function(id: number)
+	if not Panels.isOpen() then
+		Panels.open("airdrop", "Ponte Aérea", Panels.airdropPanel, id)
+	end
+end
 Hud.handlers.space = function()
 	Panels.open("space", "Corrida Espacial", Panels.spacePanel)
 end
@@ -12115,6 +12407,8 @@ Cam.onTap = function(part, pos)
 		if id then
 			openObj(id)
 		end
+	elseif kind == "drop" and arg then
+		Panels.open("airdrop", "Ponte Aérea", Panels.airdropPanel, tonumber(arg))
 	elseif kind == "decor" and arg then
 		Panels.open("decor", "Decorações da base", Panels.decorPanel, tonumber(arg))
 	elseif t == "arena" then
@@ -12471,7 +12765,7 @@ local ON_ACT = {
 	claimQuest = "reward", claimDaily = "reward", claimDailyChest = "reward", claimAch = "fanfare", claimEvent = "fanfare",
 	claimMail = "reward", claimAllMail = "reward", claimGift = "reward", claimLogin = "reward", claimVipChest = "reward",
 	speedItem = "good", speedGems = "good", freeFinish = "good", heroXp = "good", starUp = "fanfare", talent = "good", equip = "build", recall = "march",
-	askHelp = "tab", joinAlliance = "fanfare", quiz = "tab", newsRead = "coin", parade = "fanfare", xmasGift = "fanfare", spaceLaunch = "fanfare", relicUp = "build", bossClaim = "coin", bossGlobal = "fanfare", wheel = "coin", passClaim = "coin", promote = "good", decorBuy = "fanfare", merchantBuy = "coin", merchantRefresh = "tab", arenaBuy = "coin", nationSet = "fanfare", skinBuy = "fanfare", skinWear = "tab", gearUp = "build", honorBuy = "coin", arenaRefresh = "tab", arenaClaim = "fanfare", decorPlace = "build", passBuyLevel = "good", claimCard = "coin",
+	askHelp = "tab", joinAlliance = "fanfare", quiz = "tab", newsRead = "coin", parade = "fanfare", xmasGift = "fanfare", spaceLaunch = "fanfare", airdropOpen = "coin", relicUp = "build", bossClaim = "coin", bossGlobal = "fanfare", wheel = "coin", passClaim = "coin", promote = "good", decorBuy = "fanfare", merchantBuy = "coin", merchantRefresh = "tab", arenaBuy = "coin", nationSet = "fanfare", skinBuy = "fanfare", skinWear = "tab", gearUp = "build", honorBuy = "coin", arenaRefresh = "tab", arenaClaim = "fanfare", decorPlace = "build", passBuyLevel = "good", claimCard = "coin",
 }
 
 local folder = Instance.new("SoundGroup")
@@ -15530,7 +15824,7 @@ end
 
 -- executa ação e redesenha
 -- ações cujo resgate abre a janela de recompensas
-local SHOW_REWARDS = { merchantBuy = true, newsRead = true, xmasGift = true, bossClaim = true, bossGlobal = true, claimLogin = true, claimVipChest = true, claimGift = true, claimAch = true, claimMail = true, claimAllMail = true,
+local SHOW_REWARDS = { merchantBuy = true, newsRead = true, xmasGift = true, airdropOpen = true, bossClaim = true, bossGlobal = true, claimLogin = true, claimVipChest = true, claimGift = true, claimAch = true, claimMail = true, claimAllMail = true,
 	claimDailyChest = true, claimEvent = true, claimCard = true, passClaim = true, arenaClaim = true, honorBuy = true }
 local function act(name: string, args: any?): (boolean, any)
 	local ok, res = Net.act(name, args)
@@ -16573,6 +16867,59 @@ function P.paradePanel(c, s, st)
 	end
 end
 
+-- porcentagem curta com vírgula (0,4%)
+local function pct(v: number): string
+	return (string.gsub(string.format("%.1f", v * 100), "%.0$", ""):gsub("%.", ",")) .. "%"
+end
+-- Ponte Aérea: caixas de suprimentos que caem de paraquedas na base
+function P.airdropPanel(c, s, st, id: number?)
+	local ad = s.airdrop or { list = {}, n = 0 }
+	local has = false
+	for _, cr in ad.list do
+		if cr.id == id then
+			has = true
+		end
+	end
+	local poster = K.card(c, Color3.fromHex("#e4e8ee"))
+	K.stroke(poster, Color3.fromHex("#3d5a80"), 3, 0)
+	K.label(poster, "✈️  PONTE AÉREA DE BERLIM  ·  1948–1949", 14, { Font = K.BOLD, TextColor3 = Color3.fromHex("#3d5a80") })
+	K.label(poster, Data.AIRDROP_TEXT, 14, { Font = Enum.Font.Merriweather, TextColor3 = Color3.fromHex("#2a2e36") })
+	local box = K.card(c, Color3.fromHex("#2e3326"))
+	K.stroke(box, K.C.gold, 1.5, 0.3)
+	local n = #ad.list
+	local nextTxt = n >= Data.AIRDROP_MAX and "chão cheio: abra caixas para chegarem mais" or ("próxima em " .. U.fmtTime(G.airdropNext(s)))
+	K.label(box, string.format("<b>📦 %d / %d caixas no chão</b>  ·  %s", n, Data.AIRDROP_MAX, nextTxt), 16)
+	K.label(box, "Um avião de carga solta uma caixa na base a cada 2 horas (a partir do QG " .. Data.AIRDROP_HQ .. "). Toque no 📦 sobre a caixa para abrir.  ·  " .. U.fmt(ad.n or 0) .. " já abertas", 13, { TextColor3 = K.C.khaki })
+	local row = K.row(box, 8)
+	if has then
+		local b1 = K.button(row, "📦  Abrir esta caixa", "gold", function()
+			act("airdropOpen", { id = id })
+		end)
+		K.tag("btn:airdropOne", b1)
+	end
+	local b2 = K.button(row, "Abrir todas (" .. n .. ")", has and "ghost" or "gold", function()
+		act("airdropOpen", {})
+	end)
+	K.tag("btn:airdropAll", b2)
+	if n == 0 then
+		K.disable(b2, "Nenhuma caixa no chão")
+	end
+	-- chances de cada conteúdo
+	K.label(c, "<b>Conteúdo possível</b>  ·  chances por caixa", 16, { Font = K.HEAD, TextColor3 = K.C.khaki })
+	local total = 0
+	for _, g in Data.AIRDROP_LOOT do
+		total += g.w
+	end
+	local lv = G.castle(s)
+	for _, g in Data.AIRDROP_LOOT do
+		local what = g.label
+		if g.perHq then
+			what = U.fmt(g.perHq * lv) .. " " .. g.label .. " (" .. U.fmt(g.perHq) .. " × QG)"
+		end
+		K.label(c, string.format("%s  %s  ·  <b>%s</b>", g.ic, what, pct(g.w / total)), 14, { TextColor3 = K.C.paper })
+	end
+end
+
 -- Corrida Espacial: marcos reais de 1957 a 1975, cada lançamento dá bônus permanente
 local function spaceBonusText(b: { [string]: number }): string
 	local parts = {}
@@ -16651,10 +16998,6 @@ function P.spacePanel(c, s, st)
 	end
 end
 
--- porcentagem curta com vírgula (0,4%)
-local function pct(v: number): string
-	return (string.gsub(string.format("%.1f", v * 100), "%.0$", ""):gsub("%.", ",")) .. "%"
-end
 -- vitrine animada: relíquia nova encontrada para o Museu de Guerra
 local relicQueue: { string } = {}
 function P.relicReveal(relicId: string)

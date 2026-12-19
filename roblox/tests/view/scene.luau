@@ -159,6 +159,23 @@ workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(214, 16, 82), Vector3
 dump("tribuna")
 workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(300, 34, 90), Vector3.new(246, 4, 128))
 dump("estadio_perto")
+-- Ponte Aérea: caixas no chão e uma caindo de paraquedas
+do
+	local Scene = require(scripts["Client/CityScene"])
+	s.airdrop.list = { { id = 1, spot = 2, at = 0 } }
+	push()
+	frames(1)
+	table.insert(s.airdrop.list, { id = 2, spot = 1, at = 0 })
+	push()
+	frames(100)
+	local p = Scene.DROPS[1]
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(26, 16, 40), p + Vector3.new(0, 12, 0))
+	dump("ponte_aerea")
+	frames(40)
+	local p2 = Scene.DROPS[2]
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p2 + Vector3.new(10, 7, 14), p2 + Vector3.new(0, 1.5, 0))
+	dump("caixa")
+end
 -- Centro Espacial ao norte da muralha: plataforma, torre, tanques e o foguete da próxima etapa
 do
 	local Scene = require(scripts["Client/CityScene"])

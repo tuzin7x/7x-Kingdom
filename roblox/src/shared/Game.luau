@@ -175,6 +175,7 @@ function G.migrate(s)
 	s.parade = s.parade or { day = -1, untilT = 0, n = 0 }
 	s.xmas = s.xmas or { day = -1, n = 0 }
 	s.space = s.space or { stage = 0 }
+	s.airdrop = s.airdrop or { last = G.now(), seq = 0, n = 0, list = {} }
 	s.wheel = s.wheel or { day = -1, free = false, paid = 0 }
 	s.pass = s.pass or { season = -1, xp = 0, prem = false, free = {}, paid = {} }
 	s.card = s.card or { last = -1, got = -1 }
@@ -2841,6 +2842,7 @@ function G.tick(s)
 	dailyReset(s)
 	G.bossEnsure(s)
 	G.rallyExpire(s)
+	G.airdropTick(s)
 	eventPower(s)
 	-- produção (guarda até 30 min no edifício)
 	for _, sl in Data.SLOTS do
@@ -4038,9 +4040,110 @@ A.spaceLaunch = function(s)
 		s.res[k] -= v
 	end
 	s.space.stage = i
+	s.stats.space = i
 	s.gems += nx.gems
 	emit(s, "🚀 Lançamento: " .. nx.name .. " (" .. nx.y .. ")! +" .. nx.gems .. " 💎", "good", nil, { t = "launch", i = i })
 	return nil, { rew = { gems = nx.gems } }
+end
+
+-- ---------- Ponte Aérea ----------
+-- gera as caixas que caíram desde a última visita (no máximo AIRDROP_MAX no chão)
+function G.airdropTick(s)
+	local ad = s.airdrop
+	if G.castle(s) < Data.AIRDROP_HQ then
+		ad.last = G.now()
+		return
+	end
+	local every = Data.AIRDROP_EVERY
+	while G.now() - ad.last >= every do
+		ad.last += every
+		if #ad.list < Data.AIRDROP_MAX then
+			-- lugar livre de pouso, escolhido pelo número da caixa
+			ad.seq += 1
+			local used = {}
+			for _, c in ad.list do
+				used[c.spot] = true
+			end
+			local spot = (ad.seq * 7) % Data.AIRDROP_SPOTS + 1
+			for _ = 1, Data.AIRDROP_SPOTS do
+				if not used[spot] then
+					break
+				end
+				spot = spot % Data.AIRDROP_SPOTS + 1
+			end
+			table.insert(ad.list, { id = ad.seq, spot = spot, at = ad.last })
+		end
+	end
+	if #ad.list >= Data.AIRDROP_MAX then
+		ad.last = math.max(ad.last, G.now() - every) -- relógio não acumula com o chão cheio
+	end
+end
+-- segundos até a próxima caixa
+function G.airdropNext(s): number
+	local ad = s.airdrop
+	return math.max(0, ad.last + Data.AIRDROP_EVERY - G.now())
+end
+local function airdropRoll(s)
+	local total = 0
+	for _, g in Data.AIRDROP_LOOT do
+		total += g.w
+	end
+	local x, pickI = math.random() * total, #Data.AIRDROP_LOOT
+	for i, g in Data.AIRDROP_LOOT do
+		x -= g.w
+		if x < 0 then
+			pickI = i
+			break
+		end
+	end
+	local g = Data.AIRDROP_LOOT[pickI]
+	local rew: any = {}
+	if g.res then
+		rew[g.res] = g.perHq * G.castle(s)
+	elseif g.item then
+		rew.items = { [g.item] = 1 }
+	elseif g.gems then
+		rew.gems = g.gems
+	end
+	return rew, pickI
+end
+-- abre uma caixa (id) ou todas (id = nil)
+A.airdropOpen = function(s, a)
+	G.airdropTick(s)
+	local ad = s.airdrop
+	local id = a and a.id
+	if id ~= nil and not isInt(id, 1, 1e9) then
+		return "Caixa inválida"
+	end
+	local total: any = {}
+	local picks = {}
+	local keep = {}
+	for _, c in ad.list do
+		if id == nil or c.id == id then
+			local rew, i = airdropRoll(s)
+			G.give(s, rew)
+			table.insert(picks, i)
+			for k, v in rew do
+				if k == "items" then
+					total.items = total.items or {}
+					for ik, iv in v do
+						total.items[ik] = (total.items[ik] or 0) + iv
+					end
+				else
+					total[k] = (total[k] or 0) + v
+				end
+			end
+		else
+			table.insert(keep, c)
+		end
+	end
+	if #picks == 0 then
+		return "Nenhuma caixa para abrir"
+	end
+	ad.list = keep
+	ad.n += #picks
+	s.stats.airdrops = (s.stats.airdrops or 0) + #picks
+	return nil, { rew = total, picks = picks }
 end
 
 -- ---------- Trégua de Natal ----------

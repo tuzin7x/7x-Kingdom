@@ -569,6 +569,13 @@ local screens = {
 		push()
 		Panels.open("space", "Corrida Espacial", Panels.spacePanel)
 	end },
+	{ "ponte_aerea", function()
+		s.b.hq.lvl = 9
+		s.airdrop.list = { { id = 4, spot = 2, at = 0 }, { id = 5, spot = 6, at = 0 } }
+		s.airdrop.n = 12
+		push()
+		Panels.open("airdrop", "Ponte Aérea", Panels.airdropPanel, 4)
+	end },
 	{ "desfile", function()
 		Panels.open("parade", "Desfile Militar", Panels.paradePanel)
 	end },

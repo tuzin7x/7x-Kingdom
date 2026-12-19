@@ -221,7 +221,7 @@ end
 
 -- executa ação e redesenha
 -- ações cujo resgate abre a janela de recompensas
-local SHOW_REWARDS = { merchantBuy = true, newsRead = true, xmasGift = true, bossClaim = true, bossGlobal = true, claimLogin = true, claimVipChest = true, claimGift = true, claimAch = true, claimMail = true, claimAllMail = true,
+local SHOW_REWARDS = { merchantBuy = true, newsRead = true, xmasGift = true, airdropOpen = true, bossClaim = true, bossGlobal = true, claimLogin = true, claimVipChest = true, claimGift = true, claimAch = true, claimMail = true, claimAllMail = true,
 	claimDailyChest = true, claimEvent = true, claimCard = true, passClaim = true, arenaClaim = true, honorBuy = true }
 local function act(name: string, args: any?): (boolean, any)
 	local ok, res = Net.act(name, args)
@@ -1264,6 +1264,59 @@ function P.paradePanel(c, s, st)
 	end
 end
 
+-- porcentagem curta com vírgula (0,4%)
+local function pct(v: number): string
+	return (string.gsub(string.format("%.1f", v * 100), "%.0$", ""):gsub("%.", ",")) .. "%"
+end
+-- Ponte Aérea: caixas de suprimentos que caem de paraquedas na base
+function P.airdropPanel(c, s, st, id: number?)
+	local ad = s.airdrop or { list = {}, n = 0 }
+	local has = false
+	for _, cr in ad.list do
+		if cr.id == id then
+			has = true
+		end
+	end
+	local poster = K.card(c, Color3.fromHex("#e4e8ee"))
+	K.stroke(poster, Color3.fromHex("#3d5a80"), 3, 0)
+	K.label(poster, "✈️  PONTE AÉREA DE BERLIM  ·  1948–1949", 14, { Font = K.BOLD, TextColor3 = Color3.fromHex("#3d5a80") })
+	K.label(poster, Data.AIRDROP_TEXT, 14, { Font = Enum.Font.Merriweather, TextColor3 = Color3.fromHex("#2a2e36") })
+	local box = K.card(c, Color3.fromHex("#2e3326"))
+	K.stroke(box, K.C.gold, 1.5, 0.3)
+	local n = #ad.list
+	local nextTxt = n >= Data.AIRDROP_MAX and "chão cheio: abra caixas para chegarem mais" or ("próxima em " .. U.fmtTime(G.airdropNext(s)))
+	K.label(box, string.format("<b>📦 %d / %d caixas no chão</b>  ·  %s", n, Data.AIRDROP_MAX, nextTxt), 16)
+	K.label(box, "Um avião de carga solta uma caixa na base a cada 2 horas (a partir do QG " .. Data.AIRDROP_HQ .. "). Toque no 📦 sobre a caixa para abrir.  ·  " .. U.fmt(ad.n or 0) .. " já abertas", 13, { TextColor3 = K.C.khaki })
+	local row = K.row(box, 8)
+	if has then
+		local b1 = K.button(row, "📦  Abrir esta caixa", "gold", function()
+			act("airdropOpen", { id = id })
+		end)
+		K.tag("btn:airdropOne", b1)
+	end
+	local b2 = K.button(row, "Abrir todas (" .. n .. ")", has and "ghost" or "gold", function()
+		act("airdropOpen", {})
+	end)
+	K.tag("btn:airdropAll", b2)
+	if n == 0 then
+		K.disable(b2, "Nenhuma caixa no chão")
+	end
+	-- chances de cada conteúdo
+	K.label(c, "<b>Conteúdo possível</b>  ·  chances por caixa", 16, { Font = K.HEAD, TextColor3 = K.C.khaki })
+	local total = 0
+	for _, g in Data.AIRDROP_LOOT do
+		total += g.w
+	end
+	local lv = G.castle(s)
+	for _, g in Data.AIRDROP_LOOT do
+		local what = g.label
+		if g.perHq then
+			what = U.fmt(g.perHq * lv) .. " " .. g.label .. " (" .. U.fmt(g.perHq) .. " × QG)"
+		end
+		K.label(c, string.format("%s  %s  ·  <b>%s</b>", g.ic, what, pct(g.w / total)), 14, { TextColor3 = K.C.paper })
+	end
+end
+
 -- Corrida Espacial: marcos reais de 1957 a 1975, cada lançamento dá bônus permanente
 local function spaceBonusText(b: { [string]: number }): string
 	local parts = {}
@@ -1342,10 +1395,6 @@ function P.spacePanel(c, s, st)
 	end
 end
 
--- porcentagem curta com vírgula (0,4%)
-local function pct(v: number): string
-	return (string.gsub(string.format("%.1f", v * 100), "%.0$", ""):gsub("%.", ",")) .. "%"
-end
 -- vitrine animada: relíquia nova encontrada para o Museu de Guerra
 local relicQueue: { string } = {}
 function P.relicReveal(relicId: string)

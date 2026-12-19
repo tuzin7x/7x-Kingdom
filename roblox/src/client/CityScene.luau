@@ -705,6 +705,11 @@ end
 
 -- Centro Espacial (ao norte da muralha): plataforma de lançamento, torre de serviço, tanques e bunker de controle
 Scene.SPACE = Vector3.new(92, 0, -50)
+-- lugares de pouso das caixas da Ponte Aérea (chão livre dentro da muralha)
+Scene.DROPS = {
+	Vector3.new(28, 0, 14), Vector3.new(70, 0, 44), Vector3.new(43, 0, 98), Vector3.new(70, 0, 134), Vector3.new(70, 0, 152),
+	Vector3.new(115, 0, 29), Vector3.new(142, 0, 20), Vector3.new(151, 0, 100), Vector3.new(148, 0, 146), Vector3.new(118, 0, 158),
+}
 local function spaceport(root: Instance)
 	local m = Instance.new("Model")
 	m.Name = "CentroEspacial"

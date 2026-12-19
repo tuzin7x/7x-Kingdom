@@ -233,6 +233,11 @@ City.onParade = function()
 		Hud.handlers.parade()
 	end
 end
+City.onDrop = function(id: number)
+	if not Panels.isOpen() then
+		Panels.open("airdrop", "Ponte Aérea", Panels.airdropPanel, id)
+	end
+end
 Hud.handlers.space = function()
 	Panels.open("space", "Corrida Espacial", Panels.spacePanel)
 end
@@ -357,6 +362,8 @@ Cam.onTap = function(part, pos)
 		if id then
 			openObj(id)
 		end
+	elseif kind == "drop" and arg then
+		Panels.open("airdrop", "Ponte Aérea", Panels.airdropPanel, tonumber(arg))
 	elseif kind == "decor" and arg then
 		Panels.open("decor", "Decorações da base", Panels.decorPanel, tonumber(arg))
 	elseif t == "arena" then
