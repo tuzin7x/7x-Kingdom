@@ -15925,7 +15925,7 @@ Cam.WORLD_ORIGIN = Vector3.new(3000, 0, 0)
 
 -- configuração por vista
 local VIEWS = {
-	city = { focus = Vector3.new(88, 0, 92), dist = 190, minD = 70, maxD = 330, yaw = math.rad(45), pitch = math.rad(52), lo = Vector3.new(-40, 0, -40), hi = Vector3.new(220, 0, 220) },
+	city = { focus = Vector3.new(88, 0, 92), dist = 165, minD = 60, maxD = 330, yaw = math.rad(45), pitch = math.rad(50), lo = Vector3.new(-40, 0, -40), hi = Vector3.new(220, 0, 220) },
 	world = { focus = Vector3.new(3360, 0, 360), dist = 175, minD = 90, maxD = 560, yaw = math.rad(0), pitch = math.rad(62), lo = Vector3.new(3000, 0, 0), hi = Vector3.new(3720, 0, 720) },
 }
 Cam.view = "city"
@@ -15955,8 +15955,8 @@ function Cam.getFocus(): Vector3
 	return V().focus
 end
 function Cam.fit(vw: number)
-	-- em telas estreitas, afasta um pouco a câmera da base
-	VIEWS.city.dist = math.clamp(190 * 900 / math.max(500, vw), 150, 260)
+	-- câmera mais perto (a base enche a tela, como nos jogos de estratégia); em telas estreitas, afasta um pouco
+	VIEWS.city.dist = math.clamp(160 * 900 / math.max(500, vw), 125, 230)
 end
 
 local function clampFocus(v)
@@ -16384,7 +16384,6 @@ local function rebuild(s, sl, v: SlotView, lvl: number, inQueue: boolean, unlock
 	end
 	m.Parent = slotsFolder
 	v.model = m
-	local topY = 8 + (sl.type == "hq" and 12 or 4)
 	if not unlocked then
 		local b = bill("Lock_" .. sl.id, anchor, UDim2.fromOffset(70, 26), 0)
 		local l = Instance.new("TextLabel")
@@ -16419,22 +16418,47 @@ local function rebuild(s, sl, v: SlotView, lvl: number, inQueue: boolean, unlock
 		v.sign = b
 	end
 	if lvl > 0 then
-		local b = bill("Lv_" .. sl.id, anchor, UDim2.fromOffset(30, 30), topY - 6)
+		-- selo de nível no pé do prédio: bandeirinha azul inclinada com o número (estilo dos jogos de estratégia)
+		local b = bill("Lv_" .. sl.id, anchor, UDim2.fromOffset(40, 28), -3.5)
+		b.StudsOffset = Vector3.new(math.min(w, d) * 0.42, 0, 0)
+		local f = Instance.new("Frame")
+		f.AnchorPoint = Vector2.new(0.5, 0.5)
+		f.Position = UDim2.fromScale(0.5, 0.5)
+		f.Size = UDim2.new(1, -6, 1, -6)
+		f.Rotation = -8
+		f.BackgroundColor3 = Color3.new(1, 1, 1)
+		f.BorderSizePixel = 0
+		f.Parent = b
+		local gr = Instance.new("UIGradient")
+		gr.Rotation = 90
+		gr.Color = ColorSequence.new(Color3.fromHex("#3f8ee0"), Color3.fromHex("#1d4f9a"))
+		gr.Parent = f
+		local cr = Instance.new("UICorner")
+		cr.CornerRadius = UDim.new(0, 4)
+		cr.Parent = f
+		local st = Instance.new("UIStroke")
+		st.Color = Color3.fromHex("#0d2244")
+		st.Thickness = 1.5
+		st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		st.Parent = f
+		-- faixa clara em cima (brilho)
+		local sh = Instance.new("Frame")
+		sh.Size = UDim2.new(1, -4, 0, 3)
+		sh.Position = UDim2.fromOffset(2, 2)
+		sh.BackgroundColor3 = Color3.fromHex("#9cc8ff")
+		sh.BackgroundTransparency = 0.35
+		sh.BorderSizePixel = 0
+		sh.Parent = f
 		local l = Instance.new("TextLabel")
 		l.Size = UDim2.fromScale(1, 1)
-		l.BackgroundColor3 = Color3.fromHex("#1d2117")
+		l.BackgroundTransparency = 1
 		l.Text = tostring(lvl)
-		l.TextColor3 = Color3.fromHex("#e9b949")
+		l.TextColor3 = Color3.new(1, 1, 1)
+		l.TextStrokeTransparency = 0.3
+		l.TextStrokeColor3 = Color3.fromHex("#0d2244")
 		l.Font = Enum.Font.Oswald
-		l.TextSize = 16
-		l.Parent = b
-		local cr = Instance.new("UICorner")
-		cr.CornerRadius = UDim.new(1, 0)
-		cr.Parent = l
-		local st = Instance.new("UIStroke")
-		st.Color = Color3.fromHex("#e9b949")
-		st.Thickness = 1.5
-		st.Parent = l
+		l.TextSize = 18
+		l.Parent = f
 		v.badge = b
 	end
 end
@@ -18879,22 +18903,31 @@ local GATE_Z = Scene.AVE_Z
 local function ground(m)
 	-- campo lá fora
 	B.part(m, Vector3.new(1800, 2, 1800), CFrame.new(88, -1.05, 88), "#6e8c3f", M.Grass)
-	-- chão de terra batida dentro da muralha, com manchas
-	B.part(m, Vector3.new(HI - LO, 0.4, HI - LO), CFrame.new(88, 0.2, 88), "#a3916a", M.Ground)
+	-- gramado verde e vivo dentro da muralha (como uma capital bem cuidada), com tons variados
+	B.part(m, Vector3.new(HI - LO, 0.4, HI - LO), CFrame.new(88, 0.2, 88), "#7fa84a", M.Grass)
 	local r = U.rng(5)
-	for _ = 1, 26 do
-		local dsz = 10 + r() * 20
-		local p = B.cyl(m, dsz, 0.42, 4 + r() * 168, 0, 4 + r() * 168, r() < 0.5 and "#9e8c65" or "#a69570", M.Ground)
+	for _ = 1, 34 do
+		local dsz = 10 + r() * 22
+		local k = r()
+		local p = B.cyl(m, dsz, 0.42, 4 + r() * 168, 0, 4 + r() * 168, k < 0.4 and "#86b050" or (k < 0.75 and "#76a044" or "#8fb85a"), M.Grass)
 		p.CastShadow = false
 	end
-	-- gramados
-	for _, g in { { 24, 150, 22 }, { 58, 152, 18 }, { 166, 126, 14 }, { 118, 16, 16 }, { 44, 20, 14 }, { 132, 150, 10 } } do
-		local p = B.cyl(m, g[3], 0.46, g[1], 0, g[2], "#7f9a4a", M.Grass)
+	-- terra batida só onde há trabalho pesado (fábricas, depósitos e campo de treino)
+	for _, d in { { 22, 52, 30 }, { 130, 92, 26 }, { 146, 128, 16 }, { 60, 102, 14 }, { 136, 86, 30 } } do
+		local p = B.cyl(m, d[3], 0.44, d[1], 0, d[2], "#b39c6e", M.Ground)
 		p.CastShadow = false
 	end
-	-- capim junto da muralha
-	for _, s in { { 88, 2, HI - LO, 6 }, { 88, 174, HI - LO, 6 }, { 2, 88, 6, HI - LO }, { 174, 88, 6, HI - LO } } do
-		B.part(m, Vector3.new(s[3], 0.44, s[4]), CFrame.new(s[1], 0.22, s[2]), "#7f8f4a", M.Grass)
+	-- canteiros de flores
+	for _, f in { { 70, 70 }, { 98, 98 }, { 70, 98 }, { 112, 40 }, { 40, 130 }, { 150, 150 }, { 160, 40 } } do
+		local bed = B.cyl(m, 5, 0.7, f[1], 0, f[2], "#6b4a32", M.Ground)
+		bed.CastShadow = false
+		for i = 0, 5 do
+			local a = i / 6 * math.pi * 2
+			local col = ({ "#e8524a", "#f2c94c", "#f4f1e8", "#d86fb0" })[i % 4 + 1]
+			local fl = B.ball(m, 0.9, f[1] + math.cos(a) * 1.4, 0.95, f[2] + math.sin(a) * 1.4, col, M.SmoothPlastic)
+			fl.CastShadow = false
+		end
+		B.ball(m, 1.6, f[1], 1.2, f[2], "#4f8a35", M.Grass)
 	end
 end
 
@@ -18938,32 +18971,58 @@ local function roads(m)
 	B.part(m, Vector3.new(4, 0.48, 6), CFrame.new(99, 0.44, 84), "#bfb8a6", M.Pavement)
 end
 
--- muralha de concreto com ameias, torres nos cantos e portão a leste
+-- muralha de pedra clara (arenito) com ameias, base de pedra, estandartes e torres redondas
+local STONE, STONE_DK, STONE_BASE = "#d9b382", "#c39a66", "#a8946f"
+local BANNER, TRIM = "#2e5b9e", "#e9b949"
 local function wallSeg(m, a: Vector3, b: Vector3)
 	local mid = (a + b) / 2
 	local len = (b - a).Magnitude
 	local cf = CFrame.lookAt(mid, b) -- comprimento ao longo de -Z
-	B.part(m, Vector3.new(2.6, 5.5, len), cf + Vector3.new(0, 2.75, 0), "#8f8a7c", M.Concrete)
-	B.part(m, Vector3.new(3.2, 0.6, len), cf + Vector3.new(0, 5.8, 0), "#77736a", M.Concrete)
+	-- base de pedra rústica, corpo de arenito e o caminho de ronda por cima
+	B.part(m, Vector3.new(5.2, 1.6, len), cf + Vector3.new(0, 0.8, 0), STONE_BASE, M.Cobblestone)
+	B.part(m, Vector3.new(4.2, 7, len), cf + Vector3.new(0, 3.5, 0), STONE, M.Sandstone)
+	B.part(m, Vector3.new(4.8, 0.7, len), cf + Vector3.new(0, 7.2, 0), STONE_DK, M.Sandstone)
+	-- ameias dos dois lados
 	local n = math.floor(len / 4)
 	for i = 0, n - 1 do
-		local p = B.part(m, Vector3.new(0.9, 1.3, 2), cf * CFrame.new(1, 6.7, -len / 2 + 2 + i * 4), "#8f8a7c", M.Concrete)
-		p.CastShadow = false
+		for _, side in { -1.9, 1.9 } do
+			local p = B.part(m, Vector3.new(1, 1.4, 2.2), cf * CFrame.new(side, 8.2, -len / 2 + 2 + i * 4), STONE, M.Sandstone)
+			p.CastShadow = false
+		end
+	end
+	-- estandartes azuis com borda dourada, pendurados dos dois lados
+	local nb = math.max(1, math.floor(len / 26))
+	for i = 1, nb do
+		local zz = -len / 2 + i * len / (nb + 1)
+		for _, side in { -1, 1 } do
+			local ban = B.part(m, Vector3.new(0.15, 4.2, 2.4), cf * CFrame.new(side * 2.2, 4.6, zz), BANNER, M.Fabric)
+			ban.CastShadow = false
+			local tr = B.part(m, Vector3.new(0.17, 0.35, 2.6), cf * CFrame.new(side * 2.22, 6.6, zz), TRIM, M.Metal)
+			tr.CastShadow = false
+			local em = B.part(m, Vector3.new(0.18, 1, 1), cf * CFrame.new(side * 2.24, 4.9, zz) * CFrame.Angles(math.rad(45), 0, 0), TRIM, M.SmoothPlastic)
+			em.CastShadow = false
+		end
 	end
 end
-local function tower(m, x, z)
-	B.cyl(m, 10, 11, x, 0, z, "#8a857a", M.Concrete)
-	B.cyl(m, 11.4, 1.2, x, 11, z, "#6f6b62", M.Concrete)
-	for i = 0, 7 do
-		local a = i / 8 * math.pi * 2
-		B.box(m, 1.6, 1.4, 1.6, x + math.cos(a) * 5, 12.2, z + math.sin(a) * 5, "#8a857a", M.Concrete, -a)
+local function tower(m, x, z, big: boolean?)
+	local d = big and 15 or 11
+	local h = big and 13 or 11
+	B.cyl(m, d + 1.6, 1.8, x, 0, z, STONE_BASE, M.Cobblestone)
+	B.cyl(m, d, h, x, 0, z, STONE, M.Sandstone)
+	B.cyl(m, d + 1.4, 1.2, x, h, z, STONE_DK, M.Sandstone)
+	local nc = big and 10 or 8
+	for i = 0, nc - 1 do
+		local a = i / nc * math.pi * 2
+		B.box(m, 1.8, 1.6, 1.8, x + math.cos(a) * (d / 2), h + 1.2, z + math.sin(a) * (d / 2), STONE, M.Sandstone, -a)
 	end
-	-- seteiras
+	-- seteiras e faixa azul
 	for i = 0, 3 do
 		local a = i / 4 * math.pi * 2 + math.pi / 4
-		B.box(m, 0.4, 0.5, 1.8, x + math.cos(a) * 5.05, 7, z + math.sin(a) * 5.05, "#1b1d1f", M.SmoothPlastic, -a)
+		B.box(m, 0.4, 1.2, 1.4, x + math.cos(a) * (d / 2 + 0.05), h * 0.55, z + math.sin(a) * (d / 2 + 0.05), "#2a241c", M.SmoothPlastic, -a)
 	end
-	B.natFlag(m, x, 12.2, z, 7, "#8b3a2b")
+	local band = B.cyl(m, d + 0.15, 0.8, x, h - 2.2, z, BANNER, M.Fabric)
+	band.CastShadow = false
+	B.natFlag(m, x, h + 1.2, z, 7, "#8b3a2b")
 end
 local function walls(m)
 	local g0, g1 = GATE_Z - 8, GATE_Z + 8
@@ -18978,15 +19037,23 @@ local function walls(m)
 		wallSeg(m, r[1], r[2])
 	end
 	for _, c in { { LO, LO }, { HI, LO }, { LO, HI }, { HI, HI } } do
-		tower(m, c[1], c[2])
+		tower(m, c[1], c[2], true)
+	end
+	-- torres no meio dos lances (menos no lado do portão)
+	local midP = (LO + HI) / 2
+	for _, c in { { midP, LO }, { midP, HI }, { LO, midP }, { HI, (g1 + HI) / 2 + 6 } } do
+		tower(m, c[1], c[2], false)
 	end
 	-- portão: duas torres quadradas, viga com o brasão e cancela listrada
 	for _, z in { g0 - 1.5, g1 + 1.5 } do
-		B.box(m, 7, 12, 5, HI, 0, z, "#8a857a", M.Concrete)
-		B.box(m, 7.8, 0.8, 5.8, HI, 12, z, "#6f6b62", M.Concrete)
+		B.box(m, 8.4, 1.6, 6.4, HI, 0, z, STONE_BASE, M.Cobblestone)
+		B.box(m, 7, 12, 5, HI, 0, z, STONE, M.Sandstone)
+		B.box(m, 7.8, 0.8, 5.8, HI, 12, z, STONE_DK, M.Sandstone)
+		local ban = B.part(m, Vector3.new(0.15, 5, 3), CFrame.new(HI + 3.58, 7, z), BANNER, M.Fabric)
+		ban.CastShadow = false
 		B.natFlag(m, HI, 12.8, z, 6, "#56603e")
 	end
-	B.box(m, 4, 2.2, g1 - g0 + 6, HI, 9.5, GATE_Z, "#77736a", M.Concrete)
+	B.box(m, 4, 2.2, g1 - g0 + 6, HI, 9.5, GATE_Z, STONE_DK, M.Sandstone)
 	B.box(m, 0.3, 1.6, 4, HI + 2.05, 9.8, GATE_Z, "#e9b949", M.Metal)
 	local bar = { parts = {}, base = {}, pivot = CFrame.new(HI - 4, 2.65, GATE_Z - 6.4) }
 	for i = 0, 5 do
@@ -21249,6 +21316,7 @@ local T: { [string]: string } = {
 	["  {}  Nv {}/{}  "] = "  {}  Lv {}/{}  ",
 	["  ·  <font color=\"#ffd76a\">⭐ casamata forte</font>"] = "  ·  <font color=\"#ffd76a\">⭐ strong bunker</font>",
 	["  ·  NOVO!"] = "  ·  NEW!",
+	["  ·  Toque para ir até lá"] = "  ·  Tap to go there",
 	["  ·  acaba em "] = "  ·  ends in ",
 	["  ·  chega em "] = "  ·  arrives in ",
 	["  ·  faltam "] = "  ·  left: ",
@@ -22374,14 +22442,13 @@ local T: { [string]: string } = {
 	["Charles de Gaulle"] = "Charles de Gaulle",
 	["Chat do Reino"] = "Kingdom Chat",
 	["Chefe do Estado-Maior do Exército dos EUA na Segunda Guerra; depois criou o Plano Marshall para reconstruir a Europa e ganhou o Nobel da Paz em 1953."] = "US Army Chief of Staff in World War II; later created the Marshall Plan to rebuild Europe and won the Nobel Peace Prize in 1953.",
+	["Chefão"] = "Boss",
 	["Chegue à liga %s"] = "Reach the %s league",
 	["Cheia"] = "Full",
 	["Cher Ami, o pombo-correio"] = "Cher Ami, the carrier pigeon",
 	["Chocolate do Halvorsen: 60 Diamantes"] = "Halvorsen's Chocolate: 60 Diamonds",
 	["Churchill assumiu em maio de 1940."] = "Churchill took office in May 1940.",
 	["Churchill no primeiro discurso como primeiro-ministro: só podia oferecer sangue, trabalho, lágrimas e suor"] = "Churchill in his first speech as prime minister: he could offer only blood, toil, tears and sweat",
-	["Churchill sobre os pilotos da Batalha da Inglaterra"] = "Churchill on the pilots of the Battle of Britain",
-	["Chuva"] = "Rain",
 }
 return T
 ]]></string>
@@ -22393,6 +22460,8 @@ return T
               <string name="Source"><![CDATA[--!strict
 -- Dicionário português → inglês (parte 2). Gerado a partir dos textos do jogo; veja Lang.luau.
 local T: { [string]: string } = {
+	["Churchill sobre os pilotos da Batalha da Inglaterra"] = "Churchill on the pilots of the Battle of Britain",
+	["Chuva"] = "Rain",
 	["Chuva de papel para a Apollo 11"] = "Ticker-tape parade for Apollo 11",
 	["Ciclone"] = "Cyclone",
 	["Cinco anos depois do atentado de Sarajevo, a Alemanha assina o tratado de paz no Palácio de Versalhes, na França."] = "Five years after the Sarajevo assassination, Germany signs the peace treaty at the Palace of Versailles, in France.",
@@ -23115,6 +23184,7 @@ local T: { [string]: string } = {
 	["Infantaria · Defesa"] = "Infantry · Defense",
 	["Infantaria · Equilíbrio"] = "Infantry · Balance",
 	["Infantaria · Resistência"] = "Infantry · Endurance",
+	["Inimigo"] = "Enemy",
 	["Inimigo derrotado"] = "Enemy defeated",
 	["Insistiu em manter o exército americano como força independente, sem dividi-lo entre britânicos e franceses."] = "He insisted on keeping the US Army as an independent force, not split between the British and French.",
 	["Instrutor"] = "Instructor",
@@ -23297,8 +23367,6 @@ local T: { [string]: string } = {
 	["Marcha não encontrada"] = "March not found",
 	["Marchas"] = "Marches",
 	["Marchas de coleta às vezes acham mapas"] = "Gathering marches sometimes find maps",
-	["Marchas simultâneas: <b>"] = "Simultaneous marches: <b>",
-	["Marchas simultâneas: <b>{}</b> · Poder: <b>{}</b>"] = "Simultaneous marches: <b>{}</b> · Power: <b>{}</b>",
 }
 return T
 ]]></string>
@@ -23310,6 +23378,8 @@ return T
               <string name="Source"><![CDATA[--!strict
 -- Dicionário português → inglês (parte 3). Gerado a partir dos textos do jogo; veja Lang.luau.
 local T: { [string]: string } = {
+	["Marchas simultâneas: <b>"] = "Simultaneous marches: <b>",
+	["Marchas simultâneas: <b>{}</b> · Poder: <b>{}</b>"] = "Simultaneous marches: <b>{}</b> · Power: <b>{}</b>",
 	["Marechal"] = "Marshal",
 	["Marechal de campo britânico; comandou o 8º Exército em El Alamein (1942)."] = "British field marshal; commanded the 8th Army at El Alamein (1942).",
 	["Marechal do Reino: "] = "Kingdom Marshal: ",
@@ -24114,6 +24184,7 @@ local T: { [string]: string } = {
 	["Senhor dos Mares"] = "Lord of the Seas",
 	["Sentinela"] = "Sentinel",
 	["Serviços secretos americanos e britânicos cavaram um túnel de quase 450 metros até as linhas telefônicas do lado soviético para ouvir as conversas."] = "American and British secret services dug a tunnel nearly 450 meters long to the phone lines on the Soviet side to listen in on calls.",
+	["Seu"] = "Yours",
 	["Seu Cessar-Fogo bloqueou o ataque de "] = "Your Ceasefire blocked the attack from ",
 	["Seu Cessar-Fogo bloqueou o ataque de {}."] = "Your Ceasefire blocked the attack from {}.",
 	["Seu ataque contra "] = "Your attack on ",
@@ -24143,6 +24214,7 @@ local T: { [string]: string } = {
 	["Some %d níveis de pesquisa"] = "Reach %d research levels in total",
 	["Stalingrado"] = "Stalingrad",
 	["Studio: ative 'Enable Studio Access to API Services' para salvar o progresso."] = "Studio: turn on 'Enable Studio Access to API Services' to save progress.",
+	["Sua Base"] = "Your Base",
 	["Sua aliança ["] = "Your alliance [",
 	["Sua aliança [{}] ainda não tem membros no top 100."] = "Your alliance [{}] has no members in the top 100 yet.",
 	["Sua aliança ainda não fincou bandeiras."] = "Your alliance hasn't planted any flags yet.",
@@ -24279,6 +24351,7 @@ local T: { [string]: string } = {
 	["Toque para fechar"] = "Tap to close",
 	["Toque para guardar"] = "Tap to store",
 	["Toque para guardar no Museu"] = "Tap to store in the Museum",
+	["Toque para ir até lá"] = "Tap to go there",
 	["Toque para pular"] = "Tap to skip",
 	["Tormenta"] = "Storm",
 	["Torneio das Nações"] = "Tournament of Nations",
@@ -24307,11 +24380,6 @@ local T: { [string]: string } = {
 	["Trem Blindado"] = "Armored Train",
 	["Trem Blindado atingido: "] = "Armored Train hit: ",
 	["Trem Blindado atingido: {} de dano!"] = "Armored Train hit: {} damage!",
-	["Trem Blindado · "] = "Armored Train · ",
-	["Trem Blindado · {} de dano"] = "Armored Train · {} damage",
-	["Treze Dias"] = "Thirteen Days",
-	["Tributo de hoje já coletado"] = "Today's tribute already collected",
-	["Tributo dos vilarejos libertados pronto"] = "Tribute from freed villages ready",
 }
 return T
 ]]></string>
@@ -24323,6 +24391,11 @@ return T
               <string name="Source"><![CDATA[--!strict
 -- Dicionário português → inglês (parte 4). Gerado a partir dos textos do jogo; veja Lang.luau.
 local T: { [string]: string } = {
+	["Trem Blindado · "] = "Armored Train · ",
+	["Trem Blindado · {} de dano"] = "Armored Train · {} damage",
+	["Treze Dias"] = "Thirteen Days",
+	["Tributo de hoje já coletado"] = "Today's tribute already collected",
+	["Tributo dos vilarejos libertados pronto"] = "Tribute from freed villages ready",
 	["Trilha premium: <b>"] = "Premium track: <b>",
 	["Trilha premium: <b>{} 💎</b>, {} Ordens de Convocação, {} Diários de Campanha e mais"] = "Premium track: <b>{} 💎</b>, {} Summon Orders, {} Campaign Journals and more",
 	["Trincheiras"] = "Trenches",
@@ -24448,6 +24521,7 @@ local T: { [string]: string } = {
 	["Vilarejos de verdade das duas guerras mundiais estão espalhados pelo mapa-múndi. Mande o avião de reconhecimento para libertar cada um: ele volta com suprimentos, e o vilarejo passa a mandar tributo todo dia."] = "Real villages from both world wars are spread across the world map. Send the scout plane to liberate each one: it returns with supplies, and the village sends tribute every day.",
 	["Vilarejos libertados: %s"] = "Villages liberated: %s",
 	["Visita"] = "Visit",
+	["Visão do Reino"] = "Kingdom Overview",
 	["Vitória"] = "Victory",
 	["Vitória britânica sobre as forças de Rommel no Norte da África."] = "British victory over Rommel's forces in North Africa.",
 	["Vitória contra "] = "Victory against ",
@@ -25240,6 +25314,7 @@ local T: { [string]: string } = {
 	["  Estágio "] = "  Fase ",
 	["  ·  <font color=\"#ffd76a\">⭐ casamata forte</font>"] = "  ·  <font color=\"#ffd76a\">⭐ casamata fuerte</font>",
 	["  ·  NOVO!"] = "  ·  ¡NUEVO!",
+	["  ·  Toque para ir até lá"] = "  ·  Toca para ir allí",
 	["  ·  acaba em "] = "  ·  termina en ",
 	["  ·  chega em "] = "  ·  llega en ",
 	["  ·  faltam "] = "  ·  faltan ",
@@ -26256,6 +26331,7 @@ local T: { [string]: string } = {
 	["Charles de Gaulle"] = "Charles de Gaulle",
 	["Chat do Reino"] = "Chat del Reino",
 	["Chefe do Estado-Maior do Exército dos EUA na Segunda Guerra; depois criou o Plano Marshall para reconstruir a Europa e ganhou o Nobel da Paz em 1953."] = "Jefe del Estado Mayor del Ejército de EE. UU. en la Segunda Guerra; después creó el Plan Marshall para reconstruir Europa y ganó el Nobel de la Paz en 1953.",
+	["Chefão"] = "Jefe",
 	["Chegue à liga %s"] = "Llega a la liga %s",
 	["Cheia"] = "Llena",
 	["Cher Ami, o pombo-correio"] = "Cher Ami, la paloma mensajera",
@@ -26264,8 +26340,6 @@ local T: { [string]: string } = {
 	["Churchill no primeiro discurso como primeiro-ministro: só podia oferecer sangue, trabalho, lágrimas e suor"] = "Churchill en su primer discurso como primer ministro: solo podía ofrecer sangre, trabajo, lágrimas y sudor",
 	["Churchill sobre os pilotos da Batalha da Inglaterra"] = "Churchill sobre los pilotos de la Batalla de Inglaterra",
 	["Chuva"] = "Lluvia",
-	["Chuva de papel para a Apollo 11"] = "Lluvia de papel para el Apolo 11",
-	["Ciclone"] = "Ciclón",
 }
 return T
 ]]></string>
@@ -26277,6 +26351,8 @@ return T
               <string name="Source"><![CDATA[--!strict
 -- Dicionário português → espanhol (parte 2). Gerado a partir dos textos do jogo; veja Lang.luau.
 local T: { [string]: string } = {
+	["Chuva de papel para a Apollo 11"] = "Lluvia de papel para el Apolo 11",
+	["Ciclone"] = "Ciclón",
 	["Cinco anos depois do atentado de Sarajevo, a Alemanha assina o tratado de paz no Palácio de Versalhes, na França."] = "Cinco años después del atentado de Sarajevo, Alemania firma el tratado de paz en el Palacio de Versalles, en Francia.",
 	["Ciência de Guerra"] = "Ciencia de Guerra",
 	["Cobra Fumante"] = "Cobra Fumadora",
@@ -26900,6 +26976,7 @@ local T: { [string]: string } = {
 	["Infantaria · Defesa"] = "Infantería · Defensa",
 	["Infantaria · Equilíbrio"] = "Infantería · Equilibrio",
 	["Infantaria · Resistência"] = "Infantería · Resistencia",
+	["Inimigo"] = "Enemigo",
 	["Inimigo derrotado"] = "Enemigo derrotado",
 	["Insistiu em manter o exército americano como força independente, sem dividi-lo entre britânicos e franceses."] = "Insistió en mantener al ejército estadounidense como fuerza independiente, sin dividirlo entre británicos y franceses.",
 	["Instrutor"] = "Instructor",
@@ -27806,6 +27883,7 @@ local T: { [string]: string } = {
 	["Senhor dos Mares"] = "Señor de los Mares",
 	["Sentinela"] = "Centinela",
 	["Serviços secretos americanos e britânicos cavaram um túnel de quase 450 metros até as linhas telefônicas do lado soviético para ouvir as conversas."] = "Los servicios secretos estadounidenses y británicos cavaron un túnel de casi 450 metros hasta las líneas telefónicas del lado soviético para escuchar las conversaciones.",
+	["Seu"] = "Tuyo",
 	["Seu Cessar-Fogo bloqueou o ataque de "] = "Tu Alto el Fuego bloqueó el ataque de ",
 	["Seu Cessar-Fogo bloqueou o ataque de {}."] = "Tu Alto el Fuego bloqueó el ataque de {}.",
 	["Seu ataque contra "] = "Tu ataque contra ",
@@ -27833,6 +27911,7 @@ local T: { [string]: string } = {
 	["Soldados enviados de reforço a aliados: %s"] = "Soldados enviados como refuerzo a aliados: %s",
 	["Some %d níveis de pesquisa"] = "Suma %d niveles de investigación",
 	["Studio: ative 'Enable Studio Access to API Services' para salvar o progresso."] = "Studio: activa 'Enable Studio Access to API Services' para guardar el progreso.",
+	["Sua Base"] = "Tu Base",
 	["Sua aliança ["] = "Tu alianza [",
 	["Sua aliança [{}] ainda não tem membros no top 100."] = "Tu alianza [{}] aún no tiene miembros en el top 100.",
 	["Sua aliança ainda não fincou bandeiras."] = "Tu alianza aún no ha colocado banderas.",
@@ -27956,6 +28035,7 @@ local T: { [string]: string } = {
 	["Toque para fechar"] = "Toca para cerrar",
 	["Toque para guardar"] = "Toca para guardar",
 	["Toque para guardar no Museu"] = "Toca para guardar en el Museo",
+	["Toque para ir até lá"] = "Toca para ir allí",
 	["Toque para pular"] = "Toca para saltar",
 	["Torneio das Nações"] = "Torneo de las Naciones",
 	["Total: <b>{} 💎</b> · +{} pontos VIP"] = "Total: <b>{} 💎</b> · +{} puntos VIP",
@@ -27973,7 +28053,6 @@ local T: { [string]: string } = {
 	["Treinar "] = "Entrenar ",
 	["Treinar {}"] = "Entrenar {}",
 	["Treine %s soldados"] = "Entrena %s soldados",
-	["Treine 30 tropas"] = "Entrena 30 tropas",
 }
 return T
 ]]></string>
@@ -27985,6 +28064,7 @@ return T
               <string name="Source"><![CDATA[--!strict
 -- Dicionário português → espanhol (parte 4). Gerado a partir dos textos do jogo; veja Lang.luau.
 local T: { [string]: string } = {
+	["Treine 30 tropas"] = "Entrena 30 tropas",
 	["Treine mais tropas para desfilar"] = "Entrena más tropas para desfilar",
 	["Treine tropas 2 vezes"] = "Entrena tropas 2 veces",
 	["Treine tropas. Tropas de nível mais alto valem mais pontos."] = "Entrena tropas. Las tropas de mayor nivel valen más puntos.",
@@ -28110,6 +28190,7 @@ local T: { [string]: string } = {
 	["Vilarejos"] = "Aldeas",
 	["Vilarejos de verdade das duas guerras mundiais estão espalhados pelo mapa-múndi. Mande o avião de reconhecimento para libertar cada um: ele volta com suprimentos, e o vilarejo passa a mandar tributo todo dia."] = "Aldeas reales de las dos guerras mundiales están repartidas por el mapa mundial. Envía el avión de reconocimiento para liberar cada una: vuelve con suministros, y la aldea empieza a enviar tributo todos los días.",
 	["Vilarejos libertados: %s"] = "Aldeas liberadas: %s",
+	["Visão do Reino"] = "Vista del Reino",
 	["Vitória"] = "Victoria",
 	["Vitória britânica sobre as forças de Rommel no Norte da África."] = "Victoria británica sobre las fuerzas de Rommel en el Norte de África.",
 	["Vitória contra "] = "¡Victoria contra ",
@@ -28955,6 +29036,7 @@ require(UI:WaitForChild("Social"))
 local AirUI = require(UI:WaitForChild("Air"))
 require(UI:WaitForChild("Forms"))
 local TitlesUI = require(UI:WaitForChild("Titles"))
+local OverviewUI = require(UI:WaitForChild("Overview"))
 local ReinfUI = require(UI:WaitForChild("Reinf"))
 local FlagsUI = require(UI:WaitForChild("Flags"))
 local TreasureUI = require(UI:WaitForChild("Treasure"))
@@ -29422,6 +29504,19 @@ Hud.handlers.miniTap = function(x: number, y: number)
 	local p = World.tilePos(x, y)
 	Cam.focus(p)
 	World.ping(p)
+end
+-- Visão do Reino (pergaminho com Fortes, Capital e vizinhos)
+Hud.handlers.overview = function()
+	if Net.s and Hud.root then
+		OverviewUI.open(Hud.root, Net.s, function(x: number, y: number)
+			if view ~= "world" then
+				setView("world")
+			end
+			local p = World.tilePos(x, y)
+			Cam.focus(p)
+			World.ping(p)
+		end)
+	end
 end
 Hud.handlers.focusHome = function()
 	if Net.s then
@@ -33880,6 +33975,7 @@ local xmasBtn, xmasDot
 local natFlag, natFlagB
 local toastsFrame, alertFrame, alertText, worldHud, coordsLabel
 local miniFrame: TextButton? = nil
+local miniScroll: TextButton? = nil
 local chatStrip: TextButton? = nil
 local chatText: TextLabel? = nil
 local chatDot: Frame? = nil
@@ -34233,6 +34329,17 @@ function H.init()
 			fire("miniTap", x, y)
 		end
 	end)
+	-- pergaminho: abre a Visão do Reino
+	local scroll = K.new("TextButton", { Name = "VisaoReino", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8 + MINI - 18, 1, -54 - MINI + 18), Size = UDim2.fromOffset(40, 40), BackgroundColor3 = Color3.fromHex("#2f6fb8"), Text = "📜", TextSize = 22, Font = K.BOLD, Visible = false, ZIndex = 5 }, root)
+	K.corner(scroll, 8)
+	K.stroke(scroll, K.C.gold, 2, 0)
+	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#4f95e0"), Color3.fromHex("#1f4f90")) }, scroll)
+	K.squish(scroll)
+	K.tag("hud:overview", scroll)
+	scroll.Activated:Connect(function()
+		fire("overview")
+	end)
+	miniScroll = scroll
 
 	-- alerta de ataque
 	alertFrame = K.new("TextButton", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 44), Size = UDim2.fromOffset(330, 34), BackgroundColor3 = K.C.red, Visible = false, Text = "", AutoButtonColor = true }, root)
@@ -34839,6 +34946,9 @@ function H.setView(v: string)
 	worldHud.Visible = v == "world"
 	if miniFrame then
 		miniFrame.Visible = v == "world"
+	end
+	if miniScroll then
+		miniScroll.Visible = v == "world"
 	end
 end
 -- minimapa: terreno em blocos de 4×4 casas e pontos para base, Fortes, vilarejos, chefão e outras nações
@@ -36844,6 +36954,270 @@ return M
             </Properties>
           </Item>
           <Item class="ModuleScript" referent="112">
+            <Properties>
+              <string name="Name">Overview</string>
+              <string name="Source"><![CDATA[-- 7x Kingdom — Visão do Reino: mapa de pergaminho com a sua base, a Capital, os quatro Fortes,
+-- o chefão do dia e as bases vizinhas. Tocar num ponto fecha o mapa e leva a câmera até lá.
+-- Só desenha o que o estado já trouxe do servidor; não decide nada.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Data = require(Shared:WaitForChild("Data"))
+local G = require(Shared:WaitForChild("Game"))
+local TweenService = game:GetService("TweenService")
+local K = require(script.Parent:WaitForChild("Kit"))
+
+local M = {}
+
+local INK = Color3.fromHex("#4a3216")
+local PAPER_HI = Color3.fromHex("#e8d3a4")
+local PAPER_LO = Color3.fromHex("#c9ac72")
+local EDGE = Color3.fromHex("#6b4a22")
+
+-- rosa dos ventos: oito pontas finas e um anel
+local function compass(parent: Instance, x: number, y: number, r: number)
+	local c = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, x, 0, y), Size = UDim2.fromOffset(r * 2, r * 2), BackgroundTransparency = 1, ZIndex = 132 }, parent)
+	for i = 0, 7 do
+		local long = i % 2 == 0
+		K.new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(long and 4 or 3, long and r * 2 or r * 1.3),
+			Rotation = i * 45, BackgroundColor3 = INK, BackgroundTransparency = long and 0.55 or 0.7, BorderSizePixel = 0, ZIndex = 132,
+		}, c)
+	end
+	local ring = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(r * 0.9, r * 0.9), BackgroundTransparency = 1, ZIndex = 132 }, c)
+	K.round(ring)
+	K.stroke(ring, INK, 2, 0.5)
+	K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -2), Size = UDim2.fromOffset(20, 16), BackgroundTransparency = 1, Text = "N", Font = K.HEAD, TextSize = 16, TextColor3 = INK, TextTransparency = 0.3, ZIndex = 132 }, c)
+end
+
+-- um marcador: ícone grande, nome embaixo e, se tiver, bandeirinha azul de nível
+local function marker(map: Frame, px: number, py: number, icon: string, size: number, name: string?, lvl: number?, flag: Color3?, onTap: () -> ())
+	local b = K.new("TextButton", {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(px, py), Size = UDim2.fromOffset(size + 12, size + 12),
+		BackgroundTransparency = 1, Text = "", AutoButtonColor = false, ZIndex = 134,
+	}, map)
+	-- sombra no papel
+	local sh = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, size * 0.38), Size = UDim2.fromOffset(size * 0.9, size * 0.28), BackgroundColor3 = INK, BackgroundTransparency = 0.75, ZIndex = 134 }, b)
+	K.round(sh)
+	K.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = icon, TextSize = size, Font = K.BOLD, TextColor3 = Color3.new(1, 1, 1), ZIndex = 135 }, b)
+	if flag then
+		local f = K.new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0.5, size * 0.15, 0.5, -size * 0.3), Size = UDim2.fromOffset(12, 8), BackgroundColor3 = flag, BorderSizePixel = 0, ZIndex = 136 }, b)
+		K.new("Frame", { AnchorPoint = Vector2.new(0, 0), Position = UDim2.fromOffset(-2, 0), Size = UDim2.fromOffset(2, 16), BackgroundColor3 = INK, BorderSizePixel = 0, ZIndex = 136 }, f)
+	end
+	if name then
+		K.new("TextLabel", {
+			AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, -4), Size = UDim2.fromOffset(150, 18), BackgroundTransparency = 1,
+			Text = name, Font = K.HEAD, TextSize = 15, TextColor3 = Color3.fromHex("#fff6dc"), TextStrokeColor3 = INK, TextStrokeTransparency = 0.1, ZIndex = 136,
+		}, b)
+	end
+	if lvl then
+		local t = K.new("TextLabel", {
+			AnchorPoint = Vector2.new(0, 0), Position = UDim2.new(1, -10, 0.5, 2), Size = UDim2.fromOffset(24, 16), Rotation = -8,
+			BackgroundColor3 = Color3.new(1, 1, 1), Text = tostring(lvl), Font = K.HEAD, TextSize = 12, TextColor3 = Color3.new(1, 1, 1),
+			TextStrokeTransparency = 0.4, ZIndex = 137,
+		}, b)
+		K.corner(t, 3)
+		K.stroke(t, Color3.fromHex("#0d2244"), 1.2, 0)
+		K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#3f8ee0"), Color3.fromHex("#1d4f9a")) }, t)
+	end
+	b.Activated:Connect(function()
+		if K.onPress then
+			K.onPress(b)
+		end
+		onTap()
+	end)
+	-- respira de leve
+	local sc = K.new("UIScale", { Scale = 1 }, b)
+	TweenService:Create(sc, TweenInfo.new(1.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Scale = 1.06 }):Play()
+	return b
+end
+
+-- cor da bandeira de quem manda no Forte
+local function owner(s, o): (Color3, string)
+	if o.owner == "you" then
+		return Color3.fromHex("#e9b949"), "Seu"
+	end
+	local kf = s.kforts
+	if kf and o.fid and kf[o.fid] and kf[o.fid] == s.alliance then
+		return Color3.fromHex("#4a8fe0"), "Aliança"
+	end
+	return Color3.fromHex("#c8322b"), "Inimigo"
+end
+
+function M.open(root: Instance, s, onGo: (number, number) -> ())
+	if not s or not s.world or not s.world.objs then
+		return nil
+	end
+	local old = root:FindFirstChild("Overview")
+	if old then
+		old:Destroy()
+	end
+	local ov = K.new("TextButton", { Name = "Overview", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromHex("#0b0d08"), BackgroundTransparency = 0.35, Text = "", AutoButtonColor = false, ZIndex = 130 }, root)
+	local function close()
+		K.tween(ov, 0.2, { BackgroundTransparency = 1 })
+		task.delay(0.2, function()
+			ov:Destroy()
+		end)
+	end
+	ov.Activated:Connect(close)
+
+	-- pergaminho
+	local paper = K.new("TextButton", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.5, 0.94), BackgroundColor3 = Color3.new(1, 1, 1), Text = "", AutoButtonColor = false, ZIndex = 131 }, ov)
+	K.new("UIAspectRatioConstraint", { AspectRatio = 1.15, DominantAxis = Enum.DominantAxis.Height }, paper)
+	K.corner(paper, 6)
+	K.stroke(paper, EDGE, 5, 0)
+	K.new("UIGradient", { Rotation = 35, Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, PAPER_LO), ColorSequenceKeypoint.new(0.3, PAPER_HI), ColorSequenceKeypoint.new(0.7, PAPER_HI), ColorSequenceKeypoint.new(1, PAPER_LO),
+	}) }, paper)
+	-- moldura interna e manchas do papel velho
+	local inner = K.new("Frame", { Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 1, -16), BackgroundTransparency = 1, ZIndex = 131 }, paper)
+	K.corner(inner, 4)
+	K.stroke(inner, EDGE, 1.5, 0.45)
+	-- manchas em posições fixas (sem sorteio: o mapa é sempre igual)
+	local BLOTS = { { 0.18, 0.3, 90 }, { 0.72, 0.22, 120 }, { 0.4, 0.62, 130 }, { 0.85, 0.7, 80 }, { 0.12, 0.82, 110 }, { 0.55, 0.88, 70 }, { 0.3, 0.12, 60 }, { 0.62, 0.45, 100 }, { 0.9, 0.4, 60 } }
+	for _, bl in BLOTS do
+		local sz = bl[3]
+		local blot = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(bl[1], bl[2]), Size = UDim2.fromOffset(sz, sz * 0.7), BackgroundColor3 = Color3.fromHex("#a88550"), BackgroundTransparency = 0.86, ZIndex = 131 }, paper)
+		K.round(blot)
+	end
+	-- linhas de rumo cruzando a rosa dos ventos (giram em volta do próprio centro)
+	for i = 0, 5 do
+		K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -60, 0, 72), Size = UDim2.new(2.6, 0, 0, 1), Rotation = 8 + i * 30, BackgroundColor3 = INK, BackgroundTransparency = 0.86, BorderSizePixel = 0, ZIndex = 131 }, paper)
+	end
+	paper.ClipsDescendants = true
+	compass(paper, -60, 72, 42)
+
+	K.new("TextLabel", { Position = UDim2.fromOffset(0, 12), Size = UDim2.new(1, 0, 0, 30), BackgroundTransparency = 1, Text = "Visão do Reino", Font = K.HEAD, TextSize = 26, TextColor3 = Color3.fromHex("#fff6dc"), TextStrokeColor3 = INK, TextStrokeTransparency = 0, ZIndex = 133 }, paper)
+
+	-- área útil do mapa (o mapa todo, D.MAP × D.MAP casas)
+	local map = K.new("Frame", { Position = UDim2.new(0.08, 0, 0, 48), Size = UDim2.new(0.84, 0, 1, -92), BackgroundTransparency = 1, ZIndex = 133 }, paper)
+	-- enquadra só a região que importa (base, Fortes, Capital, chefão) com uma folga
+	local n = Data.MAP
+	local h0 = s.world.home
+	local x0, y0, x1, y1 = h0.x, h0.y, h0.x, h0.y
+	for _, o in s.world.objs do
+		if o.k == "fort" or o.k == "boss" then
+			x0, y0, x1, y1 = math.min(x0, o.x), math.min(y0, o.y), math.max(x1, o.x), math.max(y1, o.y)
+		end
+	end
+	local span = math.max(x1 - x0, y1 - y0) + 10
+	local cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+	x0 = math.clamp(cx - span / 2, 0, math.max(0, n - span))
+	y0 = math.clamp(cy - span / 2, 0, math.max(0, n - span))
+	local function go(x: number, y: number)
+		close()
+		onGo(x, y)
+	end
+	local function inside(x: number, y: number): boolean
+		return x >= x0 and y >= y0 and x <= x0 + span and y <= y0 + span
+	end
+	-- posição no papel; empurra para o lado quem cairia em cima de um ponto já desenhado
+	local placed: { { number } } = {}
+	local function pos(x: number, y: number): (number, number)
+		local px = math.clamp((x + 0.5 - x0) / span, 0.05, 0.95)
+		local py = math.clamp((y + 0.5 - y0) / span, 0.05, 0.95)
+		for _ = 1, 6 do
+			local moved = false
+			for _, q in placed do
+				local dx, dy = px - q[1], py - q[2]
+				if math.abs(dx) < 0.12 and math.abs(dy) < 0.18 then
+					local sx = dx >= 0 and 1 or -1
+					px = math.clamp(q[1] + sx * 0.13, 0.05, 0.95)
+					if math.abs(px - q[1]) < 0.12 then
+						px = math.clamp(q[1] - sx * 0.13, 0.05, 0.95)
+					end
+					moved = true
+				end
+			end
+			if not moved then
+				break
+			end
+		end
+		table.insert(placed, { px, py })
+		return px, py
+	end
+
+	-- a sua base por cima de tudo
+	local h = s.world.home
+	local hx, hy = pos(h.x, h.y)
+	local hm = marker(map, hx, hy, "🏯", 40, "Sua Base", G.lvl(s, "hq"), Color3.fromHex("#e9b949"), function()
+		go(h.x, h.y)
+	end)
+	K.tag("btn:ov-home", hm)
+	-- Fortes e Capital antes do resto, para ficarem no lugar certo
+	local objs = table.clone(s.world.objs)
+	table.sort(objs, function(p, q)
+		return (p.k == "fort" and 0 or 1) < (q.k == "fort" and 0 or 1)
+	end)
+	for _, o in objs do
+		local x, y = o.x, o.y
+		if o.k == "fort" then
+			local px, py = pos(x, y)
+			local fo
+			for _, f in Data.FORTS do
+				if f.id == o.fid then
+					fo = f
+				end
+			end
+			local col = owner(s, o)
+			local m = marker(map, px, py, o.capital and "🏛️" or "🏰", o.capital and 40 or 30, fo and fo.name or "Forte", o.lvl, col, function()
+				go(x, y)
+			end)
+			K.tag("btn:ov-" .. tostring(o.fid), m)
+		elseif o.k == "boss" then
+			local px, py = pos(x, y)
+			marker(map, px, py, "💀", 22, "Chefão", o.lvl, nil, function()
+				go(x, y)
+			end)
+		elseif (o.k == "ai" or o.k == "pl") and inside(x, y) then
+			local px, py = math.clamp((x + 0.5 - x0) / span, 0.03, 0.97), math.clamp((y + 0.5 - y0) / span, 0.03, 0.97)
+			local ally = o.k == "pl" and o.tag ~= "" and o.tag == (s.alliance or "")
+			local d = K.new("TextButton", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(px, py), Size = UDim2.fromOffset(10, 10), BackgroundColor3 = ally and Color3.fromHex("#4a8fe0") or Color3.fromHex("#9a3a2a"), Text = "", AutoButtonColor = false, ZIndex = 134 }, map)
+			K.round(d)
+			K.stroke(d, INK, 1, 0.2)
+			d.Activated:Connect(function()
+				go(x, y)
+			end)
+		end
+	end
+
+	-- legenda (um rótulo por item, para a tradução achar cada palavra)
+	local leg = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.new(1, -40, 0, 16), BackgroundTransparency = 1, ZIndex = 133 }, paper)
+	local ll = K.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, leg)
+	ll.Name = "Lista"
+	local order = 0
+	local function item(col: string?, txt: string)
+		order += 1
+		if col then
+			local sq = K.new("Frame", { Size = UDim2.fromOffset(10, 10), BackgroundColor3 = Color3.fromHex(col), BorderSizePixel = 0, LayoutOrder = order, ZIndex = 133 }, leg)
+			K.stroke(sq, INK, 1, 0.3)
+			order += 1
+		end
+		K.new("TextLabel", { Size = UDim2.fromOffset(0, 16), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, Text = txt, Font = K.BOLD, TextSize = 12, TextColor3 = INK, LayoutOrder = order, ZIndex = 133 }, leg)
+	end
+	item("#e9b949", "Seu")
+	item("#4a8fe0", "Aliança")
+	item("#c8322b", "Inimigo")
+	item(nil, "  ·  Toque para ir até lá")
+
+	-- fechar
+	local x = K.new("TextButton", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.fromOffset(40, 40), Rotation = 45, BackgroundColor3 = Color3.fromHex("#c0504a"), Text = "", ZIndex = 140 }, ov)
+	K.corner(x, 6)
+	K.stroke(x, Color3.fromHex("#ffd9a0"), 2, 0)
+	K.new("TextLabel", { Size = UDim2.fromScale(1, 1), Rotation = -45, BackgroundTransparency = 1, Text = "✕", Font = K.HEAD, TextSize = 24, TextColor3 = Color3.fromHex("#ffe7b0"), ZIndex = 141 }, x)
+	K.tag("btn:ovClose", x)
+	x.Activated:Connect(close)
+
+	local sc = K.new("UIScale", { Scale = 0.85 }, paper)
+	K.tween(sc, 0.25, { Scale = 1 }, Enum.EasingStyle.Back)
+	return ov
+end
+
+return M
+]]></string>
+            </Properties>
+          </Item>
+          <Item class="ModuleScript" referent="113">
             <Properties>
               <string name="Name">Panels</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — painéis (janela central com rolagem) de todas as telas do jogo
@@ -40924,7 +41298,7 @@ return P
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="113">
+          <Item class="ModuleScript" referent="114">
             <Properties>
               <string name="Name">Portrait</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — retratos estilizados dos comandantes, feitos só com Frames
@@ -41076,7 +41450,7 @@ return P
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="114">
+          <Item class="ModuleScript" referent="115">
             <Properties>
               <string name="Name">Reinf</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Reforços da Aliança: o quadro de guarnição (quem defende sua base e onde estão as
@@ -41224,7 +41598,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="115">
+          <Item class="ModuleScript" referent="116">
             <Properties>
               <string name="Name">SeaHunt</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Caça aos Submarinos na interface: o painel (caçadas de hoje, recorde, regras e prêmios),
@@ -41439,7 +41813,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="116">
+          <Item class="ModuleScript" referent="117">
             <Properties>
               <string name="Name">Shop</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Loja (Robux): Diamantes, Ofertas do QG, VIP 0–15 e Campanha do Deserto (Lawrence)
@@ -42001,7 +42375,7 @@ return S
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="117">
+          <Item class="ModuleScript" referent="118">
             <Properties>
               <string name="Name">Social</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Roblox social: os Emblemas no Perfil e o convite para amigos jogarem junto
@@ -42064,7 +42438,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="118">
+          <Item class="ModuleScript" referent="119">
             <Properties>
               <string name="Name">Titles</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Títulos do Reino: o Gabinete do Marechal. Mostra quem domina a Capital, os quatro
@@ -42328,7 +42702,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="119">
+          <Item class="ModuleScript" referent="120">
             <Properties>
               <string name="Name">Treasure</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Caça ao Tesouro na interface: o mapa velho com o X, o andamento da expedição dos
@@ -42554,7 +42928,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="120">
+          <Item class="ModuleScript" referent="121">
             <Properties>
               <string name="Name">Workshop</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Oficina de Blindados na interface: a linha de montagem (Peças prontas, coletar,
@@ -42807,7 +43181,7 @@ return M
             </Properties>
           </Item>
         </Item>
-        <Item class="ModuleScript" referent="121">
+        <Item class="ModuleScript" referent="122">
           <Properties>
             <string name="Name">Units</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — modelos 3D das tropas por tipo e nível (frente para +X, apoiados em y = 0)
@@ -42931,7 +43305,7 @@ return Units
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="122">
+        <Item class="ModuleScript" referent="123">
           <Properties>
             <string name="Name">Vehicles</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — blindados da Oficina em 3D (Jipe Willys MB, Mark V, T-34, M48 Patton).
@@ -43188,7 +43562,7 @@ return V
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="123">
+        <Item class="ModuleScript" referent="124">
           <Properties>
             <string name="Name">Weather</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — clima (só visual, no cliente): céu limpo, nublado, chuva com relâmpagos ou neve.
@@ -43446,7 +43820,7 @@ return Weather
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="124">
+        <Item class="ModuleScript" referent="125">
           <Properties>
             <string name="Name">World</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — mapa-múndi 3D (Capital Central, 4 Fortes, nações rivais, recursos, inimigos e marchas)
@@ -45106,7 +45480,7 @@ return World
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="125">
+        <Item class="ModuleScript" referent="126">
           <Properties>
             <string name="Name">WorldDecor</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — cenário vivo do mapa-múndi: bosques, plantações com fardos de feno, cercas vivas,
@@ -45509,7 +45883,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="126">
+        <Item class="ModuleScript" referent="127">
           <Properties>
             <string name="Name">WorldDig</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Caça ao Tesouro no mapa-múndi: o X vermelho do esconderijo com o facho de luz na cor
@@ -45777,7 +46151,7 @@ end
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="127">
+  <Item class="Workspace" referent="128">
     <Properties>
       <string name="Name">Workspace</string>
       <float name="Gravity">196.2</float>

@@ -6,6 +6,7 @@ local T: { [string]: string } = {
 	["  Estágio "] = "  Fase ",
 	["  ·  <font color=\"#ffd76a\">⭐ casamata forte</font>"] = "  ·  <font color=\"#ffd76a\">⭐ casamata fuerte</font>",
 	["  ·  NOVO!"] = "  ·  ¡NUEVO!",
+	["  ·  Toque para ir até lá"] = "  ·  Toca para ir allí",
 	["  ·  acaba em "] = "  ·  termina en ",
 	["  ·  chega em "] = "  ·  llega en ",
 	["  ·  faltam "] = "  ·  faltan ",
@@ -1022,6 +1023,7 @@ local T: { [string]: string } = {
 	["Charles de Gaulle"] = "Charles de Gaulle",
 	["Chat do Reino"] = "Chat del Reino",
 	["Chefe do Estado-Maior do Exército dos EUA na Segunda Guerra; depois criou o Plano Marshall para reconstruir a Europa e ganhou o Nobel da Paz em 1953."] = "Jefe del Estado Mayor del Ejército de EE. UU. en la Segunda Guerra; después creó el Plan Marshall para reconstruir Europa y ganó el Nobel de la Paz en 1953.",
+	["Chefão"] = "Jefe",
 	["Chegue à liga %s"] = "Llega a la liga %s",
 	["Cheia"] = "Llena",
 	["Cher Ami, o pombo-correio"] = "Cher Ami, la paloma mensajera",
@@ -1030,7 +1032,5 @@ local T: { [string]: string } = {
 	["Churchill no primeiro discurso como primeiro-ministro: só podia oferecer sangue, trabalho, lágrimas e suor"] = "Churchill en su primer discurso como primer ministro: solo podía ofrecer sangre, trabajo, lágrimas y sudor",
 	["Churchill sobre os pilotos da Batalha da Inglaterra"] = "Churchill sobre los pilotos de la Batalla de Inglaterra",
 	["Chuva"] = "Lluvia",
-	["Chuva de papel para a Apollo 11"] = "Lluvia de papel para el Apolo 11",
-	["Ciclone"] = "Ciclón",
 }
 return T

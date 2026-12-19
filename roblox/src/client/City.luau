@@ -196,7 +196,6 @@ local function rebuild(s, sl, v: SlotView, lvl: number, inQueue: boolean, unlock
 	end
 	m.Parent = slotsFolder
 	v.model = m
-	local topY = 8 + (sl.type == "hq" and 12 or 4)
 	if not unlocked then
 		local b = bill("Lock_" .. sl.id, anchor, UDim2.fromOffset(70, 26), 0)
 		local l = Instance.new("TextLabel")
@@ -231,22 +230,47 @@ local function rebuild(s, sl, v: SlotView, lvl: number, inQueue: boolean, unlock
 		v.sign = b
 	end
 	if lvl > 0 then
-		local b = bill("Lv_" .. sl.id, anchor, UDim2.fromOffset(30, 30), topY - 6)
+		-- selo de nível no pé do prédio: bandeirinha azul inclinada com o número (estilo dos jogos de estratégia)
+		local b = bill("Lv_" .. sl.id, anchor, UDim2.fromOffset(40, 28), -3.5)
+		b.StudsOffset = Vector3.new(math.min(w, d) * 0.42, 0, 0)
+		local f = Instance.new("Frame")
+		f.AnchorPoint = Vector2.new(0.5, 0.5)
+		f.Position = UDim2.fromScale(0.5, 0.5)
+		f.Size = UDim2.new(1, -6, 1, -6)
+		f.Rotation = -8
+		f.BackgroundColor3 = Color3.new(1, 1, 1)
+		f.BorderSizePixel = 0
+		f.Parent = b
+		local gr = Instance.new("UIGradient")
+		gr.Rotation = 90
+		gr.Color = ColorSequence.new(Color3.fromHex("#3f8ee0"), Color3.fromHex("#1d4f9a"))
+		gr.Parent = f
+		local cr = Instance.new("UICorner")
+		cr.CornerRadius = UDim.new(0, 4)
+		cr.Parent = f
+		local st = Instance.new("UIStroke")
+		st.Color = Color3.fromHex("#0d2244")
+		st.Thickness = 1.5
+		st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		st.Parent = f
+		-- faixa clara em cima (brilho)
+		local sh = Instance.new("Frame")
+		sh.Size = UDim2.new(1, -4, 0, 3)
+		sh.Position = UDim2.fromOffset(2, 2)
+		sh.BackgroundColor3 = Color3.fromHex("#9cc8ff")
+		sh.BackgroundTransparency = 0.35
+		sh.BorderSizePixel = 0
+		sh.Parent = f
 		local l = Instance.new("TextLabel")
 		l.Size = UDim2.fromScale(1, 1)
-		l.BackgroundColor3 = Color3.fromHex("#1d2117")
+		l.BackgroundTransparency = 1
 		l.Text = tostring(lvl)
-		l.TextColor3 = Color3.fromHex("#e9b949")
+		l.TextColor3 = Color3.new(1, 1, 1)
+		l.TextStrokeTransparency = 0.3
+		l.TextStrokeColor3 = Color3.fromHex("#0d2244")
 		l.Font = Enum.Font.Oswald
-		l.TextSize = 16
-		l.Parent = b
-		local cr = Instance.new("UICorner")
-		cr.CornerRadius = UDim.new(1, 0)
-		cr.Parent = l
-		local st = Instance.new("UIStroke")
-		st.Color = Color3.fromHex("#e9b949")
-		st.Thickness = 1.5
-		st.Parent = l
+		l.TextSize = 18
+		l.Parent = f
 		v.badge = b
 	end
 end

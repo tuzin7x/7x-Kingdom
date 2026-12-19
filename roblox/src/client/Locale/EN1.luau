@@ -11,6 +11,7 @@ local T: { [string]: string } = {
 	["  {}  Nv {}/{}  "] = "  {}  Lv {}/{}  ",
 	["  ·  <font color=\"#ffd76a\">⭐ casamata forte</font>"] = "  ·  <font color=\"#ffd76a\">⭐ strong bunker</font>",
 	["  ·  NOVO!"] = "  ·  NEW!",
+	["  ·  Toque para ir até lá"] = "  ·  Tap to go there",
 	["  ·  acaba em "] = "  ·  ends in ",
 	["  ·  chega em "] = "  ·  arrives in ",
 	["  ·  faltam "] = "  ·  left: ",
@@ -1136,13 +1137,12 @@ local T: { [string]: string } = {
 	["Charles de Gaulle"] = "Charles de Gaulle",
 	["Chat do Reino"] = "Kingdom Chat",
 	["Chefe do Estado-Maior do Exército dos EUA na Segunda Guerra; depois criou o Plano Marshall para reconstruir a Europa e ganhou o Nobel da Paz em 1953."] = "US Army Chief of Staff in World War II; later created the Marshall Plan to rebuild Europe and won the Nobel Peace Prize in 1953.",
+	["Chefão"] = "Boss",
 	["Chegue à liga %s"] = "Reach the %s league",
 	["Cheia"] = "Full",
 	["Cher Ami, o pombo-correio"] = "Cher Ami, the carrier pigeon",
 	["Chocolate do Halvorsen: 60 Diamantes"] = "Halvorsen's Chocolate: 60 Diamonds",
 	["Churchill assumiu em maio de 1940."] = "Churchill took office in May 1940.",
 	["Churchill no primeiro discurso como primeiro-ministro: só podia oferecer sangue, trabalho, lágrimas e suor"] = "Churchill in his first speech as prime minister: he could offer only blood, toil, tears and sweat",
-	["Churchill sobre os pilotos da Batalha da Inglaterra"] = "Churchill on the pilots of the Battle of Britain",
-	["Chuva"] = "Rain",
 }
 return T

@@ -1,6 +1,8 @@
 --!strict
 -- Dicionário português → inglês (parte 2). Gerado a partir dos textos do jogo; veja Lang.luau.
 local T: { [string]: string } = {
+	["Churchill sobre os pilotos da Batalha da Inglaterra"] = "Churchill on the pilots of the Battle of Britain",
+	["Chuva"] = "Rain",
 	["Chuva de papel para a Apollo 11"] = "Ticker-tape parade for Apollo 11",
 	["Ciclone"] = "Cyclone",
 	["Cinco anos depois do atentado de Sarajevo, a Alemanha assina o tratado de paz no Palácio de Versalhes, na França."] = "Five years after the Sarajevo assassination, Germany signs the peace treaty at the Palace of Versailles, in France.",
@@ -723,6 +725,7 @@ local T: { [string]: string } = {
 	["Infantaria · Defesa"] = "Infantry · Defense",
 	["Infantaria · Equilíbrio"] = "Infantry · Balance",
 	["Infantaria · Resistência"] = "Infantry · Endurance",
+	["Inimigo"] = "Enemy",
 	["Inimigo derrotado"] = "Enemy defeated",
 	["Insistiu em manter o exército americano como força independente, sem dividi-lo entre britânicos e franceses."] = "He insisted on keeping the US Army as an independent force, not split between the British and French.",
 	["Instrutor"] = "Instructor",
@@ -905,7 +908,5 @@ local T: { [string]: string } = {
 	["Marcha não encontrada"] = "March not found",
 	["Marchas"] = "Marches",
 	["Marchas de coleta às vezes acham mapas"] = "Gathering marches sometimes find maps",
-	["Marchas simultâneas: <b>"] = "Simultaneous marches: <b>",
-	["Marchas simultâneas: <b>{}</b> · Poder: <b>{}</b>"] = "Simultaneous marches: <b>{}</b> · Power: <b>{}</b>",
 }
 return T

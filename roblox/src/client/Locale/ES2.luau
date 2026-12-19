@@ -1,6 +1,8 @@
 --!strict
 -- Dicionário português → espanhol (parte 2). Gerado a partir dos textos do jogo; veja Lang.luau.
 local T: { [string]: string } = {
+	["Chuva de papel para a Apollo 11"] = "Lluvia de papel para el Apolo 11",
+	["Ciclone"] = "Ciclón",
 	["Cinco anos depois do atentado de Sarajevo, a Alemanha assina o tratado de paz no Palácio de Versalhes, na França."] = "Cinco años después del atentado de Sarajevo, Alemania firma el tratado de paz en el Palacio de Versalles, en Francia.",
 	["Ciência de Guerra"] = "Ciencia de Guerra",
 	["Cobra Fumante"] = "Cobra Fumadora",
@@ -624,6 +626,7 @@ local T: { [string]: string } = {
 	["Infantaria · Defesa"] = "Infantería · Defensa",
 	["Infantaria · Equilíbrio"] = "Infantería · Equilibrio",
 	["Infantaria · Resistência"] = "Infantería · Resistencia",
+	["Inimigo"] = "Enemigo",
 	["Inimigo derrotado"] = "Enemigo derrotado",
 	["Insistiu em manter o exército americano como força independente, sem dividi-lo entre britânicos e franceses."] = "Insistió en mantener al ejército estadounidense como fuerza independiente, sin dividirlo entre británicos y franceses.",
 	["Instrutor"] = "Instructor",

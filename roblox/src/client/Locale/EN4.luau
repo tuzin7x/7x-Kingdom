@@ -1,6 +1,11 @@
 --!strict
 -- Dicionário português → inglês (parte 4). Gerado a partir dos textos do jogo; veja Lang.luau.
 local T: { [string]: string } = {
+	["Trem Blindado · "] = "Armored Train · ",
+	["Trem Blindado · {} de dano"] = "Armored Train · {} damage",
+	["Treze Dias"] = "Thirteen Days",
+	["Tributo de hoje já coletado"] = "Today's tribute already collected",
+	["Tributo dos vilarejos libertados pronto"] = "Tribute from freed villages ready",
 	["Trilha premium: <b>"] = "Premium track: <b>",
 	["Trilha premium: <b>{} 💎</b>, {} Ordens de Convocação, {} Diários de Campanha e mais"] = "Premium track: <b>{} 💎</b>, {} Summon Orders, {} Campaign Journals and more",
 	["Trincheiras"] = "Trenches",
@@ -126,6 +131,7 @@ local T: { [string]: string } = {
 	["Vilarejos de verdade das duas guerras mundiais estão espalhados pelo mapa-múndi. Mande o avião de reconhecimento para libertar cada um: ele volta com suprimentos, e o vilarejo passa a mandar tributo todo dia."] = "Real villages from both world wars are spread across the world map. Send the scout plane to liberate each one: it returns with supplies, and the village sends tribute every day.",
 	["Vilarejos libertados: %s"] = "Villages liberated: %s",
 	["Visita"] = "Visit",
+	["Visão do Reino"] = "Kingdom Overview",
 	["Vitória"] = "Victory",
 	["Vitória britânica sobre as forças de Rommel no Norte da África."] = "British victory over Rommel's forces in North Africa.",
 	["Vitória contra "] = "Victory against ",

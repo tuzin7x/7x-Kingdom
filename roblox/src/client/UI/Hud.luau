@@ -30,6 +30,7 @@ local xmasBtn, xmasDot
 local natFlag, natFlagB
 local toastsFrame, alertFrame, alertText, worldHud, coordsLabel
 local miniFrame: TextButton? = nil
+local miniScroll: TextButton? = nil
 local chatStrip: TextButton? = nil
 local chatText: TextLabel? = nil
 local chatDot: Frame? = nil
@@ -383,6 +384,17 @@ function H.init()
 			fire("miniTap", x, y)
 		end
 	end)
+	-- pergaminho: abre a Visão do Reino
+	local scroll = K.new("TextButton", { Name = "VisaoReino", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8 + MINI - 18, 1, -54 - MINI + 18), Size = UDim2.fromOffset(40, 40), BackgroundColor3 = Color3.fromHex("#2f6fb8"), Text = "📜", TextSize = 22, Font = K.BOLD, Visible = false, ZIndex = 5 }, root)
+	K.corner(scroll, 8)
+	K.stroke(scroll, K.C.gold, 2, 0)
+	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#4f95e0"), Color3.fromHex("#1f4f90")) }, scroll)
+	K.squish(scroll)
+	K.tag("hud:overview", scroll)
+	scroll.Activated:Connect(function()
+		fire("overview")
+	end)
+	miniScroll = scroll
 
 	-- alerta de ataque
 	alertFrame = K.new("TextButton", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 44), Size = UDim2.fromOffset(330, 34), BackgroundColor3 = K.C.red, Visible = false, Text = "", AutoButtonColor = true }, root)
@@ -989,6 +1001,9 @@ function H.setView(v: string)
 	worldHud.Visible = v == "world"
 	if miniFrame then
 		miniFrame.Visible = v == "world"
+	end
+	if miniScroll then
+		miniScroll.Visible = v == "world"
 	end
 end
 -- minimapa: terreno em blocos de 4×4 casas e pontos para base, Fortes, vilarejos, chefão e outras nações

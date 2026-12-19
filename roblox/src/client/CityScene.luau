@@ -19,22 +19,31 @@ local GATE_Z = Scene.AVE_Z
 local function ground(m)
 	-- campo lá fora
 	B.part(m, Vector3.new(1800, 2, 1800), CFrame.new(88, -1.05, 88), "#6e8c3f", M.Grass)
-	-- chão de terra batida dentro da muralha, com manchas
-	B.part(m, Vector3.new(HI - LO, 0.4, HI - LO), CFrame.new(88, 0.2, 88), "#a3916a", M.Ground)
+	-- gramado verde e vivo dentro da muralha (como uma capital bem cuidada), com tons variados
+	B.part(m, Vector3.new(HI - LO, 0.4, HI - LO), CFrame.new(88, 0.2, 88), "#7fa84a", M.Grass)
 	local r = U.rng(5)
-	for _ = 1, 26 do
-		local dsz = 10 + r() * 20
-		local p = B.cyl(m, dsz, 0.42, 4 + r() * 168, 0, 4 + r() * 168, r() < 0.5 and "#9e8c65" or "#a69570", M.Ground)
+	for _ = 1, 34 do
+		local dsz = 10 + r() * 22
+		local k = r()
+		local p = B.cyl(m, dsz, 0.42, 4 + r() * 168, 0, 4 + r() * 168, k < 0.4 and "#86b050" or (k < 0.75 and "#76a044" or "#8fb85a"), M.Grass)
 		p.CastShadow = false
 	end
-	-- gramados
-	for _, g in { { 24, 150, 22 }, { 58, 152, 18 }, { 166, 126, 14 }, { 118, 16, 16 }, { 44, 20, 14 }, { 132, 150, 10 } } do
-		local p = B.cyl(m, g[3], 0.46, g[1], 0, g[2], "#7f9a4a", M.Grass)
+	-- terra batida só onde há trabalho pesado (fábricas, depósitos e campo de treino)
+	for _, d in { { 22, 52, 30 }, { 130, 92, 26 }, { 146, 128, 16 }, { 60, 102, 14 }, { 136, 86, 30 } } do
+		local p = B.cyl(m, d[3], 0.44, d[1], 0, d[2], "#b39c6e", M.Ground)
 		p.CastShadow = false
 	end
-	-- capim junto da muralha
-	for _, s in { { 88, 2, HI - LO, 6 }, { 88, 174, HI - LO, 6 }, { 2, 88, 6, HI - LO }, { 174, 88, 6, HI - LO } } do
-		B.part(m, Vector3.new(s[3], 0.44, s[4]), CFrame.new(s[1], 0.22, s[2]), "#7f8f4a", M.Grass)
+	-- canteiros de flores
+	for _, f in { { 70, 70 }, { 98, 98 }, { 70, 98 }, { 112, 40 }, { 40, 130 }, { 150, 150 }, { 160, 40 } } do
+		local bed = B.cyl(m, 5, 0.7, f[1], 0, f[2], "#6b4a32", M.Ground)
+		bed.CastShadow = false
+		for i = 0, 5 do
+			local a = i / 6 * math.pi * 2
+			local col = ({ "#e8524a", "#f2c94c", "#f4f1e8", "#d86fb0" })[i % 4 + 1]
+			local fl = B.ball(m, 0.9, f[1] + math.cos(a) * 1.4, 0.95, f[2] + math.sin(a) * 1.4, col, M.SmoothPlastic)
+			fl.CastShadow = false
+		end
+		B.ball(m, 1.6, f[1], 1.2, f[2], "#4f8a35", M.Grass)
 	end
 end
 
@@ -78,32 +87,58 @@ local function roads(m)
 	B.part(m, Vector3.new(4, 0.48, 6), CFrame.new(99, 0.44, 84), "#bfb8a6", M.Pavement)
 end
 
--- muralha de concreto com ameias, torres nos cantos e portão a leste
+-- muralha de pedra clara (arenito) com ameias, base de pedra, estandartes e torres redondas
+local STONE, STONE_DK, STONE_BASE = "#d9b382", "#c39a66", "#a8946f"
+local BANNER, TRIM = "#2e5b9e", "#e9b949"
 local function wallSeg(m, a: Vector3, b: Vector3)
 	local mid = (a + b) / 2
 	local len = (b - a).Magnitude
 	local cf = CFrame.lookAt(mid, b) -- comprimento ao longo de -Z
-	B.part(m, Vector3.new(2.6, 5.5, len), cf + Vector3.new(0, 2.75, 0), "#8f8a7c", M.Concrete)
-	B.part(m, Vector3.new(3.2, 0.6, len), cf + Vector3.new(0, 5.8, 0), "#77736a", M.Concrete)
+	-- base de pedra rústica, corpo de arenito e o caminho de ronda por cima
+	B.part(m, Vector3.new(5.2, 1.6, len), cf + Vector3.new(0, 0.8, 0), STONE_BASE, M.Cobblestone)
+	B.part(m, Vector3.new(4.2, 7, len), cf + Vector3.new(0, 3.5, 0), STONE, M.Sandstone)
+	B.part(m, Vector3.new(4.8, 0.7, len), cf + Vector3.new(0, 7.2, 0), STONE_DK, M.Sandstone)
+	-- ameias dos dois lados
 	local n = math.floor(len / 4)
 	for i = 0, n - 1 do
-		local p = B.part(m, Vector3.new(0.9, 1.3, 2), cf * CFrame.new(1, 6.7, -len / 2 + 2 + i * 4), "#8f8a7c", M.Concrete)
-		p.CastShadow = false
+		for _, side in { -1.9, 1.9 } do
+			local p = B.part(m, Vector3.new(1, 1.4, 2.2), cf * CFrame.new(side, 8.2, -len / 2 + 2 + i * 4), STONE, M.Sandstone)
+			p.CastShadow = false
+		end
+	end
+	-- estandartes azuis com borda dourada, pendurados dos dois lados
+	local nb = math.max(1, math.floor(len / 26))
+	for i = 1, nb do
+		local zz = -len / 2 + i * len / (nb + 1)
+		for _, side in { -1, 1 } do
+			local ban = B.part(m, Vector3.new(0.15, 4.2, 2.4), cf * CFrame.new(side * 2.2, 4.6, zz), BANNER, M.Fabric)
+			ban.CastShadow = false
+			local tr = B.part(m, Vector3.new(0.17, 0.35, 2.6), cf * CFrame.new(side * 2.22, 6.6, zz), TRIM, M.Metal)
+			tr.CastShadow = false
+			local em = B.part(m, Vector3.new(0.18, 1, 1), cf * CFrame.new(side * 2.24, 4.9, zz) * CFrame.Angles(math.rad(45), 0, 0), TRIM, M.SmoothPlastic)
+			em.CastShadow = false
+		end
 	end
 end
-local function tower(m, x, z)
-	B.cyl(m, 10, 11, x, 0, z, "#8a857a", M.Concrete)
-	B.cyl(m, 11.4, 1.2, x, 11, z, "#6f6b62", M.Concrete)
-	for i = 0, 7 do
-		local a = i / 8 * math.pi * 2
-		B.box(m, 1.6, 1.4, 1.6, x + math.cos(a) * 5, 12.2, z + math.sin(a) * 5, "#8a857a", M.Concrete, -a)
+local function tower(m, x, z, big: boolean?)
+	local d = big and 15 or 11
+	local h = big and 13 or 11
+	B.cyl(m, d + 1.6, 1.8, x, 0, z, STONE_BASE, M.Cobblestone)
+	B.cyl(m, d, h, x, 0, z, STONE, M.Sandstone)
+	B.cyl(m, d + 1.4, 1.2, x, h, z, STONE_DK, M.Sandstone)
+	local nc = big and 10 or 8
+	for i = 0, nc - 1 do
+		local a = i / nc * math.pi * 2
+		B.box(m, 1.8, 1.6, 1.8, x + math.cos(a) * (d / 2), h + 1.2, z + math.sin(a) * (d / 2), STONE, M.Sandstone, -a)
 	end
-	-- seteiras
+	-- seteiras e faixa azul
 	for i = 0, 3 do
 		local a = i / 4 * math.pi * 2 + math.pi / 4
-		B.box(m, 0.4, 0.5, 1.8, x + math.cos(a) * 5.05, 7, z + math.sin(a) * 5.05, "#1b1d1f", M.SmoothPlastic, -a)
+		B.box(m, 0.4, 1.2, 1.4, x + math.cos(a) * (d / 2 + 0.05), h * 0.55, z + math.sin(a) * (d / 2 + 0.05), "#2a241c", M.SmoothPlastic, -a)
 	end
-	B.natFlag(m, x, 12.2, z, 7, "#8b3a2b")
+	local band = B.cyl(m, d + 0.15, 0.8, x, h - 2.2, z, BANNER, M.Fabric)
+	band.CastShadow = false
+	B.natFlag(m, x, h + 1.2, z, 7, "#8b3a2b")
 end
 local function walls(m)
 	local g0, g1 = GATE_Z - 8, GATE_Z + 8
@@ -118,15 +153,23 @@ local function walls(m)
 		wallSeg(m, r[1], r[2])
 	end
 	for _, c in { { LO, LO }, { HI, LO }, { LO, HI }, { HI, HI } } do
-		tower(m, c[1], c[2])
+		tower(m, c[1], c[2], true)
+	end
+	-- torres no meio dos lances (menos no lado do portão)
+	local midP = (LO + HI) / 2
+	for _, c in { { midP, LO }, { midP, HI }, { LO, midP }, { HI, (g1 + HI) / 2 + 6 } } do
+		tower(m, c[1], c[2], false)
 	end
 	-- portão: duas torres quadradas, viga com o brasão e cancela listrada
 	for _, z in { g0 - 1.5, g1 + 1.5 } do
-		B.box(m, 7, 12, 5, HI, 0, z, "#8a857a", M.Concrete)
-		B.box(m, 7.8, 0.8, 5.8, HI, 12, z, "#6f6b62", M.Concrete)
+		B.box(m, 8.4, 1.6, 6.4, HI, 0, z, STONE_BASE, M.Cobblestone)
+		B.box(m, 7, 12, 5, HI, 0, z, STONE, M.Sandstone)
+		B.box(m, 7.8, 0.8, 5.8, HI, 12, z, STONE_DK, M.Sandstone)
+		local ban = B.part(m, Vector3.new(0.15, 5, 3), CFrame.new(HI + 3.58, 7, z), BANNER, M.Fabric)
+		ban.CastShadow = false
 		B.natFlag(m, HI, 12.8, z, 6, "#56603e")
 	end
-	B.box(m, 4, 2.2, g1 - g0 + 6, HI, 9.5, GATE_Z, "#77736a", M.Concrete)
+	B.box(m, 4, 2.2, g1 - g0 + 6, HI, 9.5, GATE_Z, STONE_DK, M.Sandstone)
 	B.box(m, 0.3, 1.6, 4, HI + 2.05, 9.8, GATE_Z, "#e9b949", M.Metal)
 	local bar = { parts = {}, base = {}, pivot = CFrame.new(HI - 4, 2.65, GATE_Z - 6.4) }
 	for i = 0, 5 do

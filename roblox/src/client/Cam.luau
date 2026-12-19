@@ -10,7 +10,7 @@ Cam.WORLD_ORIGIN = Vector3.new(3000, 0, 0)
 
 -- configuração por vista
 local VIEWS = {
-	city = { focus = Vector3.new(88, 0, 92), dist = 190, minD = 70, maxD = 330, yaw = math.rad(45), pitch = math.rad(52), lo = Vector3.new(-40, 0, -40), hi = Vector3.new(220, 0, 220) },
+	city = { focus = Vector3.new(88, 0, 92), dist = 165, minD = 60, maxD = 330, yaw = math.rad(45), pitch = math.rad(50), lo = Vector3.new(-40, 0, -40), hi = Vector3.new(220, 0, 220) },
 	world = { focus = Vector3.new(3360, 0, 360), dist = 175, minD = 90, maxD = 560, yaw = math.rad(0), pitch = math.rad(62), lo = Vector3.new(3000, 0, 0), hi = Vector3.new(3720, 0, 720) },
 }
 Cam.view = "city"
@@ -40,8 +40,8 @@ function Cam.getFocus(): Vector3
 	return V().focus
 end
 function Cam.fit(vw: number)
-	-- em telas estreitas, afasta um pouco a câmera da base
-	VIEWS.city.dist = math.clamp(190 * 900 / math.max(500, vw), 150, 260)
+	-- câmera mais perto (a base enche a tela, como nos jogos de estratégia); em telas estreitas, afasta um pouco
+	VIEWS.city.dist = math.clamp(160 * 900 / math.max(500, vw), 125, 230)
 end
 
 local function clampFocus(v)

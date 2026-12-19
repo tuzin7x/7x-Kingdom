@@ -88,6 +88,21 @@ local function dump(view)
 end
 dump("city")
 do
+	-- como a câmera do jogo mostra a base num celular deitado (844 de largura)
+	local camKeep = workspace.CurrentCamera.CFrame
+	local fovKeep = workspace.CurrentCamera.FieldOfView
+	local yaw, pitch, dist = math.rad(45), math.rad(50), 160 * 900 / 844
+	local focus = Vector3.new(88, 0, 92)
+	local dir = Vector3.new(math.sin(yaw) * math.cos(pitch), math.sin(pitch), math.cos(yaw) * math.cos(pitch))
+	workspace.CurrentCamera.FieldOfView = 40
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(focus + dir * dist, focus)
+	dump("jogo")
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(focus + dir * 95 + Vector3.new(-10, 0, -10), focus + Vector3.new(-10, 0, -10))
+	dump("jogo_perto")
+	workspace.CurrentCamera.CFrame = camKeep
+	workspace.CurrentCamera.FieldOfView = fovKeep
+end
+do
 	local camKeep = workspace.CurrentCamera.CFrame
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(196, 17, 54), Vector3.new(180, 12.5, 64))
 	dump("portao")

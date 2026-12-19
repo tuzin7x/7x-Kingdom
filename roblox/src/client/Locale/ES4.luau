@@ -1,6 +1,7 @@
 --!strict
 -- Dicionário português → espanhol (parte 4). Gerado a partir dos textos do jogo; veja Lang.luau.
 local T: { [string]: string } = {
+	["Treine 30 tropas"] = "Entrena 30 tropas",
 	["Treine mais tropas para desfilar"] = "Entrena más tropas para desfilar",
 	["Treine tropas 2 vezes"] = "Entrena tropas 2 veces",
 	["Treine tropas. Tropas de nível mais alto valem mais pontos."] = "Entrena tropas. Las tropas de mayor nivel valen más puntos.",
@@ -126,6 +127,7 @@ local T: { [string]: string } = {
 	["Vilarejos"] = "Aldeas",
 	["Vilarejos de verdade das duas guerras mundiais estão espalhados pelo mapa-múndi. Mande o avião de reconhecimento para libertar cada um: ele volta com suprimentos, e o vilarejo passa a mandar tributo todo dia."] = "Aldeas reales de las dos guerras mundiales están repartidas por el mapa mundial. Envía el avión de reconocimiento para liberar cada una: vuelve con suministros, y la aldea empieza a enviar tributo todos los días.",
 	["Vilarejos libertados: %s"] = "Aldeas liberadas: %s",
+	["Visão do Reino"] = "Vista del Reino",
 	["Vitória"] = "Victoria",
 	["Vitória britânica sobre as forças de Rommel no Norte da África."] = "Victoria británica sobre las fuerzas de Rommel en el Norte de África.",
 	["Vitória contra "] = "¡Victoria contra ",

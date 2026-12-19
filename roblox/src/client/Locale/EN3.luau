@@ -1,6 +1,8 @@
 --!strict
 -- Dicionário português → inglês (parte 3). Gerado a partir dos textos do jogo; veja Lang.luau.
 local T: { [string]: string } = {
+	["Marchas simultâneas: <b>"] = "Simultaneous marches: <b>",
+	["Marchas simultâneas: <b>{}</b> · Poder: <b>{}</b>"] = "Simultaneous marches: <b>{}</b> · Power: <b>{}</b>",
 	["Marechal"] = "Marshal",
 	["Marechal de campo britânico; comandou o 8º Exército em El Alamein (1942)."] = "British field marshal; commanded the 8th Army at El Alamein (1942).",
 	["Marechal do Reino: "] = "Kingdom Marshal: ",
@@ -805,6 +807,7 @@ local T: { [string]: string } = {
 	["Senhor dos Mares"] = "Lord of the Seas",
 	["Sentinela"] = "Sentinel",
 	["Serviços secretos americanos e britânicos cavaram um túnel de quase 450 metros até as linhas telefônicas do lado soviético para ouvir as conversas."] = "American and British secret services dug a tunnel nearly 450 meters long to the phone lines on the Soviet side to listen in on calls.",
+	["Seu"] = "Yours",
 	["Seu Cessar-Fogo bloqueou o ataque de "] = "Your Ceasefire blocked the attack from ",
 	["Seu Cessar-Fogo bloqueou o ataque de {}."] = "Your Ceasefire blocked the attack from {}.",
 	["Seu ataque contra "] = "Your attack on ",
@@ -834,6 +837,7 @@ local T: { [string]: string } = {
 	["Some %d níveis de pesquisa"] = "Reach %d research levels in total",
 	["Stalingrado"] = "Stalingrad",
 	["Studio: ative 'Enable Studio Access to API Services' para salvar o progresso."] = "Studio: turn on 'Enable Studio Access to API Services' to save progress.",
+	["Sua Base"] = "Your Base",
 	["Sua aliança ["] = "Your alliance [",
 	["Sua aliança [{}] ainda não tem membros no top 100."] = "Your alliance [{}] has no members in the top 100 yet.",
 	["Sua aliança ainda não fincou bandeiras."] = "Your alliance hasn't planted any flags yet.",
@@ -970,6 +974,7 @@ local T: { [string]: string } = {
 	["Toque para fechar"] = "Tap to close",
 	["Toque para guardar"] = "Tap to store",
 	["Toque para guardar no Museu"] = "Tap to store in the Museum",
+	["Toque para ir até lá"] = "Tap to go there",
 	["Toque para pular"] = "Tap to skip",
 	["Tormenta"] = "Storm",
 	["Torneio das Nações"] = "Tournament of Nations",
@@ -998,10 +1003,5 @@ local T: { [string]: string } = {
 	["Trem Blindado"] = "Armored Train",
 	["Trem Blindado atingido: "] = "Armored Train hit: ",
 	["Trem Blindado atingido: {} de dano!"] = "Armored Train hit: {} damage!",
-	["Trem Blindado · "] = "Armored Train · ",
-	["Trem Blindado · {} de dano"] = "Armored Train · {} damage",
-	["Treze Dias"] = "Thirteen Days",
-	["Tributo de hoje já coletado"] = "Today's tribute already collected",
-	["Tributo dos vilarejos libertados pronto"] = "Tribute from freed villages ready",
 }
 return T

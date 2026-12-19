@@ -143,6 +143,7 @@ require(UI:WaitForChild("Social"))
 local AirUI = require(UI:WaitForChild("Air"))
 require(UI:WaitForChild("Forms"))
 local TitlesUI = require(UI:WaitForChild("Titles"))
+local OverviewUI = require(UI:WaitForChild("Overview"))
 local ReinfUI = require(UI:WaitForChild("Reinf"))
 local FlagsUI = require(UI:WaitForChild("Flags"))
 local TreasureUI = require(UI:WaitForChild("Treasure"))
@@ -610,6 +611,19 @@ Hud.handlers.miniTap = function(x: number, y: number)
 	local p = World.tilePos(x, y)
 	Cam.focus(p)
 	World.ping(p)
+end
+-- Visão do Reino (pergaminho com Fortes, Capital e vizinhos)
+Hud.handlers.overview = function()
+	if Net.s and Hud.root then
+		OverviewUI.open(Hud.root, Net.s, function(x: number, y: number)
+			if view ~= "world" then
+				setView("world")
+			end
+			local p = World.tilePos(x, y)
+			Cam.focus(p)
+			World.ping(p)
+		end)
+	end
 end
 Hud.handlers.focusHome = function()
 	if Net.s then

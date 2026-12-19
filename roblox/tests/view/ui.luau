@@ -404,7 +404,7 @@ local screens = {
 		Panels.open("mascots", "Mascotes de Guerra", Panels.mascotPanel)
 		Panels.cur.st.sel = "reckless"
 		Panels.refresh()
-		for _, d in game:GetService("Players").LocalPlayer.PlayerGui:GetDescendants() do
+		for _, d in game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui"):GetDescendants() do
 			if d:IsA("ScrollingFrame") and d.Parent and d.Parent.Name == "Sheet" then
 				d.CanvasPosition = Vector2.new(0, 220)
 			end
@@ -419,7 +419,7 @@ local screens = {
 	end },
 	{ "museu_vitrines", function()
 		Panels.open("museum", "Museu de Guerra", Panels.museumPanel)
-		for _, d in game:GetService("Players").LocalPlayer.PlayerGui:GetDescendants() do
+		for _, d in game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui"):GetDescendants() do
 			if d:IsA("ScrollingFrame") and d.Parent and d.Parent.Name == "Sheet" then
 				d.CanvasPosition = Vector2.new(0, 300)
 			end
@@ -451,7 +451,7 @@ local screens = {
 			end
 		end
 		Panels.open("obj", "Trem", Panels.objPanel, bid)
-		for _, d in game:GetService("Players").LocalPlayer.PlayerGui:GetDescendants() do
+		for _, d in game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui"):GetDescendants() do
 			if d:IsA("ScrollingFrame") and d.Parent and d.Parent.Name == "Sheet" then
 				d.CanvasPosition = Vector2.new(0, 330)
 			end
@@ -738,7 +738,7 @@ local screens = {
 		H.shop("pass")
 		Panels.cur.st.passX = 300
 		Panels.refresh()
-		for _, d in game:GetService("Players").LocalPlayer.PlayerGui:GetDescendants() do
+		for _, d in game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui"):GetDescendants() do
 			if d:IsA("ScrollingFrame") and d.Parent and d.Parent.Name == "Sheet" then
 				d.CanvasPosition = Vector2.new(0, 400)
 			end
@@ -759,7 +759,7 @@ local screens = {
 		H.campaign()
 		Panels.cur.st.pick = { pi = 2, si = 6 }
 		Panels.refresh()
-		for _, d in game:GetService("Players").LocalPlayer.PlayerGui:GetDescendants() do
+		for _, d in game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui"):GetDescendants() do
 			if d:IsA("ScrollingFrame") and d.Parent and d.Parent.Name == "Sheet" then
 				d.CanvasPosition = Vector2.new(0, 330)
 			end
@@ -804,7 +804,7 @@ local screens = {
 		Panels.replay({ tl = r.tl, mix = r.mix, win = r.win, me = s.heroes[1].id, foe = "Ivan Konev", foeHero = "konev" })
 		frames(4)
 		-- a animação de entrada não roda no renderizador: põe o cut-in na posição final
-		for _, d in game:GetService("Players").LocalPlayer.PlayerGui:GetDescendants() do
+		for _, d in game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui"):GetDescendants() do
 			if d.Name == "CutIn" then
 				d.Position = UDim2.new(d.AnchorPoint.X, 0, d.Position.Y.Scale, 0)
 			end
@@ -1143,6 +1143,60 @@ local screens = {
 		push()
 		Panels.open("guard", "Comandante da Guarnição", require(scripts["Client/UI/Guard"]).panel)
 	end },
+	{ "selos", function()
+		-- os selos de nível ficam em BillboardGuis no 3D; aqui são copiados para a tela só para conferir o visual
+		local box = Instance.new("Frame")
+		box.Name = "Selos"
+		box.Position = UDim2.fromOffset(300, 120)
+		box.Size = UDim2.fromOffset(260, 120)
+		box.BackgroundColor3 = Color3.fromHex("#7fa84a")
+		box.Parent = Hud.root
+		local n = 0
+		local all = {}
+		for _, d in game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui"):GetDescendants() do
+			table.insert(all, d)
+		end
+		for _, d in all do
+			if d:IsA("BillboardGui") and string.sub(d.Name, 1, 3) == "Lv_" and n < 6 then
+				local f
+				for _, c in d:GetChildren() do
+					if c:IsA("Frame") then
+						f = c
+					end
+				end
+				if f then
+					local holder = Instance.new("Frame")
+					holder.BackgroundTransparency = 1
+					holder.Size = d.Size
+					holder.Position = UDim2.fromOffset(10 + (n % 3) * 80, 14 + math.floor(n / 3) * 50)
+					holder.Parent = box
+					f.Parent = holder
+					n += 1
+				end
+			end
+		end
+		if n == 0 then
+			local bb = 0
+			for _, d in all do
+				if d:IsA("BillboardGui") then
+					bb += 1
+				end
+			end
+			print("SELOS: nenhum selo; descendentes", #all, "billboards", bb)
+		end
+	end },
+	{ "reino", function()
+		H.toggleView()
+		frames(2)
+		for _, o in s.world.objs do
+			if o.k == "fort" and o.fid == "fortL" then
+				o.owner = "you"
+			end
+		end
+		require(scripts["Client/UI/Overview"]).open(Hud.root, s, function() end)
+		frames(3)
+		H.toggleView()
+	end },
 	{ "titulos", function()
 		local G = require(scripts["Shared/Game"])
 		s.b.hq.lvl = 10
@@ -1338,7 +1392,7 @@ end
 for _, sc in screens do
 	if want(sc[1]) then
 		clean(true)
-		for _, nm in { "Revelacao", "Replay", "Intro", "LangPicker" } do
+		for _, nm in { "Revelacao", "Replay", "Intro", "LangPicker", "Overview", "Selos" } do
 			local old = Hud.root:FindFirstChild(nm)
 			if old then
 				old:Destroy()
@@ -1347,9 +1401,14 @@ for _, sc in screens do
 		local okk, err = pcall(sc[2])
 		if not okk then
 			report(sc[1] .. ": " .. tostring(err))
+			print("ERRO TELA " .. sc[1] .. ": " .. tostring(err))
 		end
 		dump(sc[1])
 	end
+end
+local ovOld = Hud.root:FindFirstChild("Overview")
+if ovOld then
+	ovOld:Destroy()
 end
 H.toggleView()
 frames(4)
