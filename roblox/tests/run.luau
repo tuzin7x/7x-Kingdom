@@ -944,6 +944,39 @@ do
 	ok(ar.tickets == Data.ARENA_TICKETS and ar.bought == 0, "dia novo: 5 lutas de novo")
 end
 
+-- Arena com jogadores reais (lista do servidor) e aviso ao defensor
+do
+	local me = G.newState("Desafiante", 777)
+	local rival = G.newState("Rival", 888)
+	for _, st in { me, rival } do
+		st.b.hq.lvl = 5
+	end
+	local card = G.card(rival)
+	ok(type(card.ar) == "table" and card.ar.hero ~= nil and next(card.ar.troops) ~= nil, "cartão público leva a defesa da Arena")
+	me._arenaPool = { card, { uid = 999, name = "Quebrado", ar = { troops = { xyz9 = 5 }, hero = "nada" } } }
+	G.arenaCheck(me)
+	me.arena.seed += 1
+	local opps = G.arenaOpps(me)
+	me._arenaPool = nil
+	local real
+	for _, o in opps do
+		if o.real then
+			real = o
+		end
+	end
+	ok(real ~= nil and real.uid == 888 and real.name == "Rival", "jogador real entra como adversário (cartão inválido ignorado)")
+	ok(#opps == 3, "continua com 3 adversários")
+	local idx = table.find(opps, real)
+	local err, res = G.act(me, "arenaFight", { i = idx, hero = me.heroes[1].id })
+	ok(err == nil and res ~= nil, "luta contra jogador real")
+	local evt = me._out and me._out[#me._out]
+	ok(evt and evt.kind == "arenaDef" and evt.to == 888, "defensor recebe aviso")
+	local nRep = #rival.reports
+	G.applyInbox(rival, evt)
+	ok(#rival.reports == nRep + 1 and rival.arena.pts == Data.ARENA_START, "defensor ganha relatório e não perde pontos")
+	ok(G.card(G.newState("Novato", 5)).ar == false, "QG baixo: sem defesa de Arena")
+end
+
 -- configurações (abertura e clima)
 do
 	local st = G.newState("Config")

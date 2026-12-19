@@ -2056,6 +2056,10 @@ function P.arenaPanel(c, s, st)
 		local heroDef = Data.heroById(o.hero)
 		local em = K.emblem(card, o.tag, 26, { Position = UDim2.fromOffset(8, 26) })
 		em.ZIndex = 3
+		if o.real then
+			local rb = K.new("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 26), Size = UDim2.fromOffset(74, 18), BackgroundColor3 = K.C.blue, Font = K.BOLD, TextSize = 11, TextColor3 = K.C.paper, Text = "👤 JOGADOR", ZIndex = 3 }, card)
+			K.corner(rb, 5)
+		end
 		K.new("TextLabel", { Position = UDim2.fromOffset(6, 100), Size = UDim2.new(1, -12, 0, 20), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 17, TextColor3 = K.C.paper, TextScaled = true, Text = "[" .. o.tag .. "] " .. o.name }, card)
 		K.new("TextLabel", { Position = UDim2.fromOffset(6, 120), Size = UDim2.new(1, -12, 0, 16), BackgroundTransparency = 1, Font = K.BODY, TextSize = 12, TextColor3 = K.C.khaki, TextScaled = true,
 			Text = (heroDef and heroDef.name or o.hero) .. " · Nv " .. o.lvl .. (o.stars > 0 and (" · " .. string.rep("★", o.stars)) or "") }, card)
@@ -2102,13 +2106,34 @@ function P.arenaPanel(c, s, st)
 		K.new("TextLabel", { Position = UDim2.fromOffset(52, 28), Size = UDim2.fromOffset(150, 18), BackgroundTransparency = 1, Font = K.BODY, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = K.C.khaki, Text = l.min > 0 and (U.fmt(l.min) .. "+ pontos") or "início" }, row)
 		K.new("TextLabel", { Position = UDim2.fromOffset(206, 0), Size = UDim2.new(1, -214, 1, 0), BackgroundTransparency = 1, Font = K.BODY, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true, TextColor3 = K.C.paper, Text = K.rewardText(l.season) }, row)
 	end
+	-- ranking semanal (todos os servidores)
+	local rk = s.arRank
+	if rk and rk.wk == ar.week and #rk.list > 0 then
+		K.h(c, "Ranking da semana", 17)
+		for i, e in rk.list do
+			if i > 10 then
+				break
+			end
+			local mine = e.uid == s.uid
+			local row = K.frame(c, { BackgroundColor3 = mine and Color3.fromHex("#4a3a14") or (i % 2 == 0 and Color3.fromHex("#2a3122") or Color3.fromHex("#313a27")), Size = UDim2.new(1, 0, 0, 30) })
+			K.corner(row, 6)
+			local medal = ({ "🥇", "🥈", "🥉" })[i] or ("#" .. i)
+			K.new("TextLabel", { Position = UDim2.fromOffset(8, 0), Size = UDim2.fromOffset(44, 30), BackgroundTransparency = 1, Font = K.BOLD, TextSize = i <= 3 and 20 or 15, TextColor3 = K.C.khaki, Text = medal }, row)
+			K.new("TextLabel", { Position = UDim2.fromOffset(56, 0), Size = UDim2.new(1, -200, 1, 0), BackgroundTransparency = 1, Font = mine and K.BOLD or K.BODY, TextSize = 15, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = K.C.paper, Text = tostring(e.name) }, row)
+			local el = Data.LEAGUES[Data.league(e.pts)]
+			K.new("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 0), Size = UDim2.fromOffset(140, 30), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 15, TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = K.hex(el.color):Lerp(Color3.new(1, 1, 1), 0.3), Text = el.icon .. " " .. U.fmt(e.pts) }, row)
+		end
+		if rk.me and rk.me > 10 then
+			K.label(c, "Sua posição: #" .. rk.me, 14, { TextColor3 = K.C.gold })
+		end
+	end
 	if #ar.log > 0 then
 		K.h(c, "Últimas lutas", 17)
 		for _, e in ar.log do
 			K.label(c, string.format("%s %s  <b>%+d</b>", e.win and "✅" or "❌", e.foe, e.d), 14)
 		end
 	end
-	K.label(c, "Os adversários são comandantes gerados com força parecida com a sua. Vencer dá Ouro e XP ao comandante; perder só tira pontos.", 12, { TextColor3 = K.C.dim })
+	K.label(c, "Os adversários são jogadores reais (👤) ou comandantes gerados, sempre com força parecida com a sua. Sua defesa é o comandante de maior liderança. Vencer dá Ouro e XP ao comandante; perder só tira pontos.", 12, { TextColor3 = K.C.dim })
 end
 
 -- ======================================================================

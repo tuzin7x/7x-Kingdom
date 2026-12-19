@@ -1753,6 +1753,7 @@ function G.card(s)
 		hero = best and { id = best.id, lvl = best.lvl, stars = best.stars, talents = U.copy(best.talents), gear = U.copy(best.gear) } or false,
 		mods = mods, stash = G.lootable(s), shield = G.pvpShield(s), seen = G.now(),
 		ev = s.event and { wk = s.event.wk, pts = s.event.pts } or false,
+		ar = G.arenaCard(s),
 	}
 end
 -- coloca no seu mapa as bases de outros jogadores (lista de cartões)
@@ -1829,6 +1830,10 @@ function G.applyInbox(s, ev)
 	elseif ev.kind == "scouted" then
 		emit(s, "👁 " .. tostring(ev.fromName) .. (ev.fromTag ~= "" and (" [" .. tostring(ev.fromTag) .. "]") or "") .. " espionou sua base!", "bad")
 		report(s, { title = "Sua base foi espionada", win = false, lines = { "Espião: " .. tostring(ev.fromName) .. (ev.fromTag ~= "" and (" [" .. tostring(ev.fromTag) .. "]") or ""), "Ele viu suas tropas e recursos. Um ataque pode vir em breve: reforce a defesa ou ative um escudo." }, loot = {} })
+	elseif ev.kind == "arenaDef" then
+		local who = tostring(ev.fromName) .. ((type(ev.fromTag) == "string" and ev.fromTag ~= "") and (" [" .. ev.fromTag .. "]") or "")
+		emit(s, "🏟️ " .. who .. (ev.win and " venceu sua defesa na Arena." or " perdeu para sua defesa na Arena!"), ev.win and "bad" or "good")
+		report(s, { title = "Arena · " .. (ev.win and "Defesa derrotada" or "Defesa vitoriosa"), win = not ev.win, lines = { "Desafiante: " .. who, "Sua defesa na Arena é o comandante de maior liderança, com as tropas simuladas. Ninguém perde soldados nem pontos ao defender." }, loot = {} })
 	elseif ev.kind == "mail" then
 		G.mail(s, tostring(ev.title or "Mensagem"), tostring(ev.text or ""), ev.rew or nil)
 	elseif G.inboxHandlers and G.inboxHandlers[ev.kind] then
@@ -2966,6 +2971,52 @@ local function bestHero(s)
 	end
 	return best
 end
+-- defesa na Arena que outros jogadores enfrentam (vai no cartão público)
+function G.arenaCard(s)
+	if not s.arena or G.castle(s) < 3 then
+		return false
+	end
+	local hd = bestHero(s)
+	if not hd then
+		return false
+	end
+	return {
+		wk = s.arena.week, pts = s.arena.pts, hero = hd.id, lvl = hd.lvl, stars = hd.stars,
+		talents = U.copy(hd.talents), gear = U.copy(hd.gear), troops = G.campArmy(s, hd), mods = battleMods(s),
+	}
+end
+-- troca um adversário gerado por um jogador real de força parecida (lista do servidor em s._arenaPool)
+local function realOpp(s, rnd, i: number, myPow: number, used)
+	local pool = s._arenaPool
+	if type(pool) ~= "table" or myPow <= 0 then
+		return nil
+	end
+	local lo, hi = ({ 0.55, 0.92, 1.08 })[i], ({ 0.95, 1.1, 1.6 })[i]
+	local cands = {}
+	for _, c in pool do
+		local a = type(c) == "table" and c.ar
+		local tr = type(a) == "table" and cleanTroops(a.troops)
+		if tr and next(tr) and type(c.uid) == "number" and c.uid ~= s.uid and not used[c.uid] and type(a.hero) == "string" and Data.heroById(a.hero) then
+			local r = G.arenaPower({ troops = tr, lvl = tonumber(a.lvl) or 1, stars = tonumber(a.stars) or 0 }) / myPow
+			if r >= lo and r <= hi then
+				table.insert(cands, c)
+			end
+		end
+	end
+	if #cands == 0 then
+		return nil
+	end
+	local c = cands[1 + math.floor(rnd() * #cands)]
+	local a = c.ar
+	used[c.uid] = true
+	return {
+		name = tostring(c.name), tag = type(c.tag) == "string" and c.tag ~= "" and c.tag or "—", hero = a.hero,
+		lvl = math.clamp(tonumber(a.lvl) or 1, 1, 99), stars = math.clamp(tonumber(a.stars) or 0, 0, 5),
+		pts = a.wk == s.arena.week and math.max(0, tonumber(a.pts) or Data.ARENA_START) or Data.ARENA_START,
+		diff = i, troops = cleanTroops(a.troops) or {}, real = true, uid = c.uid,
+		talents = type(a.talents) == "table" and a.talents or {}, gear = type(a.gear) == "table" and a.gear or {}, mods = type(a.mods) == "table" and a.mods or {},
+	}
+end
 -- gera (e guarda) os 3 adversários da rodada atual
 function G.arenaOpps(s)
 	local ar = G.arenaCheck(s)
@@ -2984,7 +3035,14 @@ function G.arenaOpps(s)
 		end
 	end
 	local out = {}
+	local myPow = hd and G.arenaPower({ troops = base, lvl = lvl, stars = stars }) or 0
+	local used = {}
 	for i, df in Data.ARENA_DIFF do
+		local real = realOpp(s, rnd, i, myPow, used)
+		if real then
+			table.insert(out, real)
+			continue
+		end
 		local pts = math.max(0, ar.pts + math.floor((i - 2) * 60 + (rnd() - 0.5) * 80))
 		local mult = df.mult * (0.96 + rnd() * 0.08)
 		local troops = {}
@@ -3029,7 +3087,15 @@ A.arenaFight = function(s, a)
 	end
 	local o = G.arenaOpps(s)[a.i]
 	ar.tickets -= 1
-	local r = G.battle({ troops = G.campArmy(s, hd), hero = hd, mods = battleMods(s) }, { troops = o.troops, hero = { id = o.hero, lvl = o.lvl, stars = o.stars, talents = {}, gear = {} }, mods = battleMods(s) })
+	local foeMods = battleMods(s)
+	if o.real then
+		foeMods = { atk = tonumber(o.mods.atk) or 0, def = tonumber(o.mods.def) or 0, hp = tonumber(o.mods.hp) or 0 }
+	end
+	local r = G.battle({ troops = G.campArmy(s, hd), hero = hd, mods = battleMods(s) }, { troops = o.troops, hero = { id = o.hero, lvl = o.lvl, stars = o.stars, talents = o.talents or {}, gear = o.gear or {} }, mods = foeMods })
+	if o.real and type(o.uid) == "number" then
+		s._out = s._out or {}
+		table.insert(s._out, { kind = "arenaDef", to = o.uid, fromName = s.name, fromTag = s.alliance or "", win = r.win, at = G.now() })
+	end
 	local df = Data.ARENA_DIFF[o.diff]
 	local delta
 	if r.win then

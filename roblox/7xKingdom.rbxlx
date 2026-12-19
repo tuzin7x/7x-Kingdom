@@ -2646,6 +2646,7 @@ function G.card(s)
 		hero = best and { id = best.id, lvl = best.lvl, stars = best.stars, talents = U.copy(best.talents), gear = U.copy(best.gear) } or false,
 		mods = mods, stash = G.lootable(s), shield = G.pvpShield(s), seen = G.now(),
 		ev = s.event and { wk = s.event.wk, pts = s.event.pts } or false,
+		ar = G.arenaCard(s),
 	}
 end
 -- coloca no seu mapa as bases de outros jogadores (lista de cartões)
@@ -2722,6 +2723,10 @@ function G.applyInbox(s, ev)
 	elseif ev.kind == "scouted" then
 		emit(s, "👁 " .. tostring(ev.fromName) .. (ev.fromTag ~= "" and (" [" .. tostring(ev.fromTag) .. "]") or "") .. " espionou sua base!", "bad")
 		report(s, { title = "Sua base foi espionada", win = false, lines = { "Espião: " .. tostring(ev.fromName) .. (ev.fromTag ~= "" and (" [" .. tostring(ev.fromTag) .. "]") or ""), "Ele viu suas tropas e recursos. Um ataque pode vir em breve: reforce a defesa ou ative um escudo." }, loot = {} })
+	elseif ev.kind == "arenaDef" then
+		local who = tostring(ev.fromName) .. ((type(ev.fromTag) == "string" and ev.fromTag ~= "") and (" [" .. ev.fromTag .. "]") or "")
+		emit(s, "🏟️ " .. who .. (ev.win and " venceu sua defesa na Arena." or " perdeu para sua defesa na Arena!"), ev.win and "bad" or "good")
+		report(s, { title = "Arena · " .. (ev.win and "Defesa derrotada" or "Defesa vitoriosa"), win = not ev.win, lines = { "Desafiante: " .. who, "Sua defesa na Arena é o comandante de maior liderança, com as tropas simuladas. Ninguém perde soldados nem pontos ao defender." }, loot = {} })
 	elseif ev.kind == "mail" then
 		G.mail(s, tostring(ev.title or "Mensagem"), tostring(ev.text or ""), ev.rew or nil)
 	elseif G.inboxHandlers and G.inboxHandlers[ev.kind] then
@@ -3859,6 +3864,52 @@ local function bestHero(s)
 	end
 	return best
 end
+-- defesa na Arena que outros jogadores enfrentam (vai no cartão público)
+function G.arenaCard(s)
+	if not s.arena or G.castle(s) < 3 then
+		return false
+	end
+	local hd = bestHero(s)
+	if not hd then
+		return false
+	end
+	return {
+		wk = s.arena.week, pts = s.arena.pts, hero = hd.id, lvl = hd.lvl, stars = hd.stars,
+		talents = U.copy(hd.talents), gear = U.copy(hd.gear), troops = G.campArmy(s, hd), mods = battleMods(s),
+	}
+end
+-- troca um adversário gerado por um jogador real de força parecida (lista do servidor em s._arenaPool)
+local function realOpp(s, rnd, i: number, myPow: number, used)
+	local pool = s._arenaPool
+	if type(pool) ~= "table" or myPow <= 0 then
+		return nil
+	end
+	local lo, hi = ({ 0.55, 0.92, 1.08 })[i], ({ 0.95, 1.1, 1.6 })[i]
+	local cands = {}
+	for _, c in pool do
+		local a = type(c) == "table" and c.ar
+		local tr = type(a) == "table" and cleanTroops(a.troops)
+		if tr and next(tr) and type(c.uid) == "number" and c.uid ~= s.uid and not used[c.uid] and type(a.hero) == "string" and Data.heroById(a.hero) then
+			local r = G.arenaPower({ troops = tr, lvl = tonumber(a.lvl) or 1, stars = tonumber(a.stars) or 0 }) / myPow
+			if r >= lo and r <= hi then
+				table.insert(cands, c)
+			end
+		end
+	end
+	if #cands == 0 then
+		return nil
+	end
+	local c = cands[1 + math.floor(rnd() * #cands)]
+	local a = c.ar
+	used[c.uid] = true
+	return {
+		name = tostring(c.name), tag = type(c.tag) == "string" and c.tag ~= "" and c.tag or "—", hero = a.hero,
+		lvl = math.clamp(tonumber(a.lvl) or 1, 1, 99), stars = math.clamp(tonumber(a.stars) or 0, 0, 5),
+		pts = a.wk == s.arena.week and math.max(0, tonumber(a.pts) or Data.ARENA_START) or Data.ARENA_START,
+		diff = i, troops = cleanTroops(a.troops) or {}, real = true, uid = c.uid,
+		talents = type(a.talents) == "table" and a.talents or {}, gear = type(a.gear) == "table" and a.gear or {}, mods = type(a.mods) == "table" and a.mods or {},
+	}
+end
 -- gera (e guarda) os 3 adversários da rodada atual
 function G.arenaOpps(s)
 	local ar = G.arenaCheck(s)
@@ -3877,7 +3928,14 @@ function G.arenaOpps(s)
 		end
 	end
 	local out = {}
+	local myPow = hd and G.arenaPower({ troops = base, lvl = lvl, stars = stars }) or 0
+	local used = {}
 	for i, df in Data.ARENA_DIFF do
+		local real = realOpp(s, rnd, i, myPow, used)
+		if real then
+			table.insert(out, real)
+			continue
+		end
 		local pts = math.max(0, ar.pts + math.floor((i - 2) * 60 + (rnd() - 0.5) * 80))
 		local mult = df.mult * (0.96 + rnd() * 0.08)
 		local troops = {}
@@ -3922,7 +3980,15 @@ A.arenaFight = function(s, a)
 	end
 	local o = G.arenaOpps(s)[a.i]
 	ar.tickets -= 1
-	local r = G.battle({ troops = G.campArmy(s, hd), hero = hd, mods = battleMods(s) }, { troops = o.troops, hero = { id = o.hero, lvl = o.lvl, stars = o.stars, talents = {}, gear = {} }, mods = battleMods(s) })
+	local foeMods = battleMods(s)
+	if o.real then
+		foeMods = { atk = tonumber(o.mods.atk) or 0, def = tonumber(o.mods.def) or 0, hp = tonumber(o.mods.hp) or 0 }
+	end
+	local r = G.battle({ troops = G.campArmy(s, hd), hero = hd, mods = battleMods(s) }, { troops = o.troops, hero = { id = o.hero, lvl = o.lvl, stars = o.stars, talents = o.talents or {}, gear = o.gear or {} }, mods = foeMods })
+	if o.real and type(o.uid) == "number" then
+		s._out = s._out or {}
+		table.insert(s._out, { kind = "arenaDef", to = o.uid, fromName = s.name, fromTag = s.alliance or "", win = r.win, at = G.now() })
+	end
 	local df = Data.ARENA_DIFF[o.diff]
 	local delta
 	if r.win then
@@ -5765,6 +5831,7 @@ local localCards: { [number]: any } = {} -- jogadores deste servidor (sempre fre
 local cardCache: { [number]: { card: any, at: number } } = {}
 local rank = { list = {}, at = -999 }
 local evRank = { wk = -1, list = {}, at = -999 }
+local arRank = { wk = -1, list = {}, at = -999 } -- ranking semanal da Arena
 local evPos: { [number]: { [number]: number } } = {} -- semana -> uid -> posição final (para o prêmio)
 local active = { uids = {} :: { number }, at = -999 }
 local names: { [number]: string } = {}
@@ -5797,6 +5864,9 @@ function Kingdom.publish(uid: number, card)
 		activeODS:SetAsync(tostring(uid), math.floor(os.time() / 60))
 		if type(card.ev) == "table" and card.ev.pts > 0 then
 			DataStoreService:GetOrderedDataStore("7x_ev_" .. card.ev.wk):SetAsync(tostring(uid), math.floor(card.ev.pts))
+		end
+		if type(card.ar) == "table" and type(card.ar.wk) == "number" and card.ar.wk >= 0 then
+			DataStoreService:GetOrderedDataStore("7x_ar_" .. card.ar.wk):SetAsync(tostring(uid), math.floor(card.ar.pts))
 		end
 	end)
 	if not okc then
@@ -5912,9 +5982,9 @@ local function fillNames(list)
 		e.name = names[e.uid] or ("Comandante " .. e.uid)
 	end
 end
-local function topOfWeek(wk: number)
+local function topOfWeek(wk: number, prefix: string?): { any }
 	local list = {}
-	local page = DataStoreService:GetOrderedDataStore("7x_ev_" .. wk):GetSortedAsync(false, 100):GetCurrentPage()
+	local page = DataStoreService:GetOrderedDataStore((prefix or "7x_ev_") .. wk):GetSortedAsync(false, 100):GetCurrentPage()
 	for _, e in page do
 		local uid = tonumber(e.key)
 		if uid then
@@ -5964,7 +6034,7 @@ function Kingdom.evPosition(uid: number, wk: number): (boolean, number?)
 		return true, nil
 	end
 	if not evPos[wk] then
-		local oke, list = pcall(topOfWeek, wk)
+		local oke, list = pcall(topOfWeek, wk, "7x_ev_")
 		if not oke then
 			warnOnce(tostring(list))
 			return false
@@ -5976,6 +6046,72 @@ function Kingdom.evPosition(uid: number, wk: number): (boolean, number?)
 		evPos[wk] = m
 	end
 	return true, evPos[wk][uid]
+end
+
+-- ---------- Arena: ranking semanal e adversários reais ----------
+local function refreshArRank(wk: number)
+	if not Kingdom.available or (arRank.wk == wk and os.clock() - arRank.at < RANK_EVERY) then
+		return
+	end
+	arRank.at = os.clock()
+	local oka, err = pcall(function()
+		local list = topOfWeek(wk, "7x_ar_")
+		fillNames(list)
+		arRank.wk, arRank.list = wk, list
+	end)
+	if not oka then
+		warnOnce(tostring(err))
+		return
+	end
+	-- traz os cartões dos primeiros colocados: viram adversários reais na Arena
+	for i, e in arRank.list do
+		if i > 24 then
+			break
+		end
+		getCard(e.uid)
+	end
+end
+function Kingdom.arRankFor(uid: number, wk: number)
+	local list = arRank.wk == wk and arRank.list or {}
+	if #list == 0 then
+		list = {}
+		for u, c in localCards do
+			if type(c.ar) == "table" and c.ar.wk == wk then
+				table.insert(list, { uid = u, name = c.name, pts = c.ar.pts })
+			end
+		end
+		table.sort(list, function(a, b)
+			return a.pts > b.pts
+		end)
+	end
+	local me = false
+	for i, e in list do
+		if e.uid == uid then
+			me = i
+		end
+	end
+	local top = {}
+	for i = 1, math.min(#list, 20) do
+		top[i] = list[i]
+	end
+	return { wk = wk, list = top, me = me }
+end
+-- cartões com defesa de Arena que este servidor já conhece (não espera o DataStore)
+function Kingdom.arenaPool(uid: number)
+	local out, seen = {}, {}
+	for u, c in localCards do
+		if u ~= uid and type(c.ar) == "table" then
+			table.insert(out, c)
+			seen[u] = true
+		end
+	end
+	for u, e in cardCache do
+		local c = e.card
+		if u ~= uid and not seen[u] and type(c) == "table" and type(c.ar) == "table" then
+			table.insert(out, c)
+		end
+	end
+	return out
 end
 
 -- ---------- bases rivais ----------
@@ -6092,10 +6228,13 @@ Kingdom.subscribe("inbox", function(data)
 end)
 
 -- manutenção periódica (chamada pelo laço do servidor)
-function Kingdom.step(wk: number?)
+function Kingdom.step(wk: number?, arWk: number?)
 	task.spawn(refreshRank)
 	if wk then
 		task.spawn(refreshEvRank, wk)
+	end
+	if arWk then
+		task.spawn(refreshArRank, arWk)
 	end
 	task.spawn(refreshActive)
 end
@@ -6185,6 +6324,7 @@ local function snapshot(sess: Session, withWorld: boolean)
 		out.world.objs = s.world.objs
 		out.rank = Kingdom.rankFor(sess.uid)
 		out.evRank = Kingdom.evRankFor(sess.uid, G.weekNum())
+		out.arRank = Kingdom.arRankFor(sess.uid, G.arenaWeek())
 	end
 	out.serverTime = workspace:GetServerTimeNow()
 	out.studio = RunService:IsStudio()
@@ -6204,6 +6344,12 @@ local function push(player: Player, force: boolean?)
 	if withWorld then
 		sess.sentWorld = wv
 		sess.sentWorldAt = now
+	end
+	-- adversários da Arena gerados aqui (com jogadores reais), antes do cliente vê-los
+	if s.arena then
+		s._arenaPool = Kingdom.arenaPool(sess.uid)
+		pcall(G.arenaOpps, s)
+		s._arenaPool = nil
 	end
 	local ev = s._ev
 	s._ev = nil
@@ -6290,7 +6436,9 @@ ActionRF.OnServerInvoke = function(player: Player, name: any, args: any)
 	if type(name) ~= "string" then
 		return "Inválido", nil
 	end
+	sess.s._arenaPool = Kingdom.arenaPool(sess.uid)
 	local ok, err, res = pcall(G.act, sess.s, name, args)
+	sess.s._arenaPool = nil
 	if not ok then
 		warn("[7x] erro na ação " .. name .. ": " .. tostring(err))
 		return "Erro inesperado", nil
@@ -6480,7 +6628,7 @@ Alliance.init({
 task.spawn(function()
 	while true do
 		task.wait(1)
-		Kingdom.step(G.weekNum())
+		Kingdom.step(G.weekNum(), G.arenaWeek())
 		for player, sess in sessions do
 			if sess.ready then
 				local ok, err = pcall(G.tick, sess.s)
@@ -14484,6 +14632,10 @@ function P.arenaPanel(c, s, st)
 		local heroDef = Data.heroById(o.hero)
 		local em = K.emblem(card, o.tag, 26, { Position = UDim2.fromOffset(8, 26) })
 		em.ZIndex = 3
+		if o.real then
+			local rb = K.new("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 26), Size = UDim2.fromOffset(74, 18), BackgroundColor3 = K.C.blue, Font = K.BOLD, TextSize = 11, TextColor3 = K.C.paper, Text = "👤 JOGADOR", ZIndex = 3 }, card)
+			K.corner(rb, 5)
+		end
 		K.new("TextLabel", { Position = UDim2.fromOffset(6, 100), Size = UDim2.new(1, -12, 0, 20), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 17, TextColor3 = K.C.paper, TextScaled = true, Text = "[" .. o.tag .. "] " .. o.name }, card)
 		K.new("TextLabel", { Position = UDim2.fromOffset(6, 120), Size = UDim2.new(1, -12, 0, 16), BackgroundTransparency = 1, Font = K.BODY, TextSize = 12, TextColor3 = K.C.khaki, TextScaled = true,
 			Text = (heroDef and heroDef.name or o.hero) .. " · Nv " .. o.lvl .. (o.stars > 0 and (" · " .. string.rep("★", o.stars)) or "") }, card)
@@ -14530,13 +14682,34 @@ function P.arenaPanel(c, s, st)
 		K.new("TextLabel", { Position = UDim2.fromOffset(52, 28), Size = UDim2.fromOffset(150, 18), BackgroundTransparency = 1, Font = K.BODY, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = K.C.khaki, Text = l.min > 0 and (U.fmt(l.min) .. "+ pontos") or "início" }, row)
 		K.new("TextLabel", { Position = UDim2.fromOffset(206, 0), Size = UDim2.new(1, -214, 1, 0), BackgroundTransparency = 1, Font = K.BODY, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true, TextColor3 = K.C.paper, Text = K.rewardText(l.season) }, row)
 	end
+	-- ranking semanal (todos os servidores)
+	local rk = s.arRank
+	if rk and rk.wk == ar.week and #rk.list > 0 then
+		K.h(c, "Ranking da semana", 17)
+		for i, e in rk.list do
+			if i > 10 then
+				break
+			end
+			local mine = e.uid == s.uid
+			local row = K.frame(c, { BackgroundColor3 = mine and Color3.fromHex("#4a3a14") or (i % 2 == 0 and Color3.fromHex("#2a3122") or Color3.fromHex("#313a27")), Size = UDim2.new(1, 0, 0, 30) })
+			K.corner(row, 6)
+			local medal = ({ "🥇", "🥈", "🥉" })[i] or ("#" .. i)
+			K.new("TextLabel", { Position = UDim2.fromOffset(8, 0), Size = UDim2.fromOffset(44, 30), BackgroundTransparency = 1, Font = K.BOLD, TextSize = i <= 3 and 20 or 15, TextColor3 = K.C.khaki, Text = medal }, row)
+			K.new("TextLabel", { Position = UDim2.fromOffset(56, 0), Size = UDim2.new(1, -200, 1, 0), BackgroundTransparency = 1, Font = mine and K.BOLD or K.BODY, TextSize = 15, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = K.C.paper, Text = tostring(e.name) }, row)
+			local el = Data.LEAGUES[Data.league(e.pts)]
+			K.new("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 0), Size = UDim2.fromOffset(140, 30), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 15, TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = K.hex(el.color):Lerp(Color3.new(1, 1, 1), 0.3), Text = el.icon .. " " .. U.fmt(e.pts) }, row)
+		end
+		if rk.me and rk.me > 10 then
+			K.label(c, "Sua posição: #" .. rk.me, 14, { TextColor3 = K.C.gold })
+		end
+	end
 	if #ar.log > 0 then
 		K.h(c, "Últimas lutas", 17)
 		for _, e in ar.log do
 			K.label(c, string.format("%s %s  <b>%+d</b>", e.win and "✅" or "❌", e.foe, e.d), 14)
 		end
 	end
-	K.label(c, "Os adversários são comandantes gerados com força parecida com a sua. Vencer dá Ouro e XP ao comandante; perder só tira pontos.", 12, { TextColor3 = K.C.dim })
+	K.label(c, "Os adversários são jogadores reais (👤) ou comandantes gerados, sempre com força parecida com a sua. Sua defesa é o comandante de maior liderança. Vencer dá Ouro e XP ao comandante; perder só tira pontos.", 12, { TextColor3 = K.C.dim })
 end
 
 -- ======================================================================

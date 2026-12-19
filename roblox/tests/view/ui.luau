@@ -226,6 +226,10 @@ local screens = {
 		Panels.open("arena", "Arena de Guerra", Panels.arenaPanel)
 	end },
 	{ "arena_lutas", function()
+		G.arenaCheck(s)
+		local o = G.arenaOpps(s)[2]
+		o.real, o.name, o.tag = true, "Bia_Fortaleza", "ACO"
+		s.arRank = { wk = s.arena.week, me = 4, list = { { uid = 1, name = "Kaiser77", pts = 2140 }, { uid = 2, name = "Marechal_Lu", pts = 1890 }, { uid = 3, name = "TanqueDePapel", pts = 1505 }, { uid = s.uid, name = s.name, pts = 1312 }, { uid = 5, name = "Bia_Fortaleza", pts = 1290 } } }
 		push()
 		Panels.open("arena", "Arena de Guerra", Panels.arenaPanel)
 		Panels.cur.st.result = { win = true, foe = "Major Trovão", rounds = 9, delta = 34, rewards = { gold = 2750 }, xp = 4000 }
@@ -233,6 +237,15 @@ local screens = {
 		for _, d in Hud.root:GetDescendants() do
 			if rawget(d, "_c") == "ScrollingFrame" and d.Parent and d.Parent.Name == "Sheet" then
 				d.CanvasPosition = Vector2.new(0, 330)
+			end
+		end
+	end },
+	{ "arena_ranking", function()
+		push()
+		Panels.open("arena", "Arena de Guerra", Panels.arenaPanel)
+		for _, d in Hud.root:GetDescendants() do
+			if rawget(d, "_c") == "ScrollingFrame" and d.Parent and d.Parent.Name == "Sheet" then
+				d.CanvasPosition = Vector2.new(0, 1000)
 			end
 		end
 	end },

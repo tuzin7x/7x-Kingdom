@@ -31,6 +31,7 @@ local localCards: { [number]: any } = {} -- jogadores deste servidor (sempre fre
 local cardCache: { [number]: { card: any, at: number } } = {}
 local rank = { list = {}, at = -999 }
 local evRank = { wk = -1, list = {}, at = -999 }
+local arRank = { wk = -1, list = {}, at = -999 } -- ranking semanal da Arena
 local evPos: { [number]: { [number]: number } } = {} -- semana -> uid -> posição final (para o prêmio)
 local active = { uids = {} :: { number }, at = -999 }
 local names: { [number]: string } = {}
@@ -63,6 +64,9 @@ function Kingdom.publish(uid: number, card)
 		activeODS:SetAsync(tostring(uid), math.floor(os.time() / 60))
 		if type(card.ev) == "table" and card.ev.pts > 0 then
 			DataStoreService:GetOrderedDataStore("7x_ev_" .. card.ev.wk):SetAsync(tostring(uid), math.floor(card.ev.pts))
+		end
+		if type(card.ar) == "table" and type(card.ar.wk) == "number" and card.ar.wk >= 0 then
+			DataStoreService:GetOrderedDataStore("7x_ar_" .. card.ar.wk):SetAsync(tostring(uid), math.floor(card.ar.pts))
 		end
 	end)
 	if not okc then
@@ -178,9 +182,9 @@ local function fillNames(list)
 		e.name = names[e.uid] or ("Comandante " .. e.uid)
 	end
 end
-local function topOfWeek(wk: number)
+local function topOfWeek(wk: number, prefix: string?): { any }
 	local list = {}
-	local page = DataStoreService:GetOrderedDataStore("7x_ev_" .. wk):GetSortedAsync(false, 100):GetCurrentPage()
+	local page = DataStoreService:GetOrderedDataStore((prefix or "7x_ev_") .. wk):GetSortedAsync(false, 100):GetCurrentPage()
 	for _, e in page do
 		local uid = tonumber(e.key)
 		if uid then
@@ -230,7 +234,7 @@ function Kingdom.evPosition(uid: number, wk: number): (boolean, number?)
 		return true, nil
 	end
 	if not evPos[wk] then
-		local oke, list = pcall(topOfWeek, wk)
+		local oke, list = pcall(topOfWeek, wk, "7x_ev_")
 		if not oke then
 			warnOnce(tostring(list))
 			return false
@@ -242,6 +246,72 @@ function Kingdom.evPosition(uid: number, wk: number): (boolean, number?)
 		evPos[wk] = m
 	end
 	return true, evPos[wk][uid]
+end
+
+-- ---------- Arena: ranking semanal e adversários reais ----------
+local function refreshArRank(wk: number)
+	if not Kingdom.available or (arRank.wk == wk and os.clock() - arRank.at < RANK_EVERY) then
+		return
+	end
+	arRank.at = os.clock()
+	local oka, err = pcall(function()
+		local list = topOfWeek(wk, "7x_ar_")
+		fillNames(list)
+		arRank.wk, arRank.list = wk, list
+	end)
+	if not oka then
+		warnOnce(tostring(err))
+		return
+	end
+	-- traz os cartões dos primeiros colocados: viram adversários reais na Arena
+	for i, e in arRank.list do
+		if i > 24 then
+			break
+		end
+		getCard(e.uid)
+	end
+end
+function Kingdom.arRankFor(uid: number, wk: number)
+	local list = arRank.wk == wk and arRank.list or {}
+	if #list == 0 then
+		list = {}
+		for u, c in localCards do
+			if type(c.ar) == "table" and c.ar.wk == wk then
+				table.insert(list, { uid = u, name = c.name, pts = c.ar.pts })
+			end
+		end
+		table.sort(list, function(a, b)
+			return a.pts > b.pts
+		end)
+	end
+	local me = false
+	for i, e in list do
+		if e.uid == uid then
+			me = i
+		end
+	end
+	local top = {}
+	for i = 1, math.min(#list, 20) do
+		top[i] = list[i]
+	end
+	return { wk = wk, list = top, me = me }
+end
+-- cartões com defesa de Arena que este servidor já conhece (não espera o DataStore)
+function Kingdom.arenaPool(uid: number)
+	local out, seen = {}, {}
+	for u, c in localCards do
+		if u ~= uid and type(c.ar) == "table" then
+			table.insert(out, c)
+			seen[u] = true
+		end
+	end
+	for u, e in cardCache do
+		local c = e.card
+		if u ~= uid and not seen[u] and type(c) == "table" and type(c.ar) == "table" then
+			table.insert(out, c)
+		end
+	end
+	return out
 end
 
 -- ---------- bases rivais ----------
@@ -358,10 +428,13 @@ Kingdom.subscribe("inbox", function(data)
 end)
 
 -- manutenção periódica (chamada pelo laço do servidor)
-function Kingdom.step(wk: number?)
+function Kingdom.step(wk: number?, arWk: number?)
 	task.spawn(refreshRank)
 	if wk then
 		task.spawn(refreshEvRank, wk)
+	end
+	if arWk then
+		task.spawn(refreshArRank, arWk)
 	end
 	task.spawn(refreshActive)
 end

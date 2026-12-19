@@ -75,6 +75,7 @@ local function snapshot(sess: Session, withWorld: boolean)
 		out.world.objs = s.world.objs
 		out.rank = Kingdom.rankFor(sess.uid)
 		out.evRank = Kingdom.evRankFor(sess.uid, G.weekNum())
+		out.arRank = Kingdom.arRankFor(sess.uid, G.arenaWeek())
 	end
 	out.serverTime = workspace:GetServerTimeNow()
 	out.studio = RunService:IsStudio()
@@ -94,6 +95,12 @@ local function push(player: Player, force: boolean?)
 	if withWorld then
 		sess.sentWorld = wv
 		sess.sentWorldAt = now
+	end
+	-- adversários da Arena gerados aqui (com jogadores reais), antes do cliente vê-los
+	if s.arena then
+		s._arenaPool = Kingdom.arenaPool(sess.uid)
+		pcall(G.arenaOpps, s)
+		s._arenaPool = nil
 	end
 	local ev = s._ev
 	s._ev = nil
@@ -180,7 +187,9 @@ ActionRF.OnServerInvoke = function(player: Player, name: any, args: any)
 	if type(name) ~= "string" then
 		return "Inválido", nil
 	end
+	sess.s._arenaPool = Kingdom.arenaPool(sess.uid)
 	local ok, err, res = pcall(G.act, sess.s, name, args)
+	sess.s._arenaPool = nil
 	if not ok then
 		warn("[7x] erro na ação " .. name .. ": " .. tostring(err))
 		return "Erro inesperado", nil
@@ -370,7 +379,7 @@ Alliance.init({
 task.spawn(function()
 	while true do
 		task.wait(1)
-		Kingdom.step(G.weekNum())
+		Kingdom.step(G.weekNum(), G.arenaWeek())
 		for player, sess in sessions do
 			if sess.ready then
 				local ok, err = pcall(G.tick, sess.s)
