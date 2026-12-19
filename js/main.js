@@ -19,6 +19,10 @@
     document.querySelector('#nav-view .ic').innerHTML = '<svg class="svgi" viewBox="0 0 24 24">' + (v === 'world' ? '<path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-6h6v6"/>' : '<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/>') + '</svg>';
   };
   G.centerWorld = (x, y) => { cams.world.x = (x + 0.5) * G.WT; cams.world.y = (y + 0.5) * G.WT; };
+  // mundo → tela (px CSS) e foco suave da câmera
+  G.toScreen = (wx, wy) => { const c = cams[G.view]; return { x: (wx - c.x) * c.z + W / 2, y: (wy - c.y) * c.z + H / 2 }; };
+  let goal = null;
+  G.focus = (wx, wy) => { goal = { x: wx, y: wy, v: G.view }; };
 
   // ---------- entrada ----------
   const ptrs = new Map();
@@ -33,6 +37,7 @@
   }
   cv.addEventListener('pointerdown', e => {
     cv.setPointerCapture(e.pointerId);
+    goal = null;
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (ptrs.size === 1) { drag = { x: e.clientX, y: e.clientY, cx: cam().x, cy: cam().y }; moved = 0; }
     if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: cam().z }; drag = null; moved = 99; }
@@ -105,6 +110,11 @@
       G.drawWorld(ctx, s, t, v);
       document.getElementById('coords').textContent = 'X ' + Math.floor(c.x / G.WT) + ' · Y ' + Math.floor(c.y / G.WT);
     }
+    if (goal && goal.v === G.view) {
+      c.x += (goal.x - c.x) * 0.12; c.y += (goal.y - c.y) * 0.12;
+      if (Math.hypot(goal.x - c.x, goal.y - c.y) < 2) goal = null;
+    }
+    G.guideFrame && G.guideFrame();
     // eventos → avisos
     if (G.events.length) {
       const evs = G.events.splice(0);

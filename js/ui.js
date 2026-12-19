@@ -41,8 +41,10 @@
   function open(title, html, fn, arg) {
     $('mtitle').textContent = title; $('mbody').innerHTML = html; $('modal').hidden = false;
     ui.cur = fn ? { fn, arg } : null;
+    ui.curName = fn ? fn.name : 'static';
+    G.sfx && G.sfx('open');
   }
-  function close() { $('modal').hidden = true; ui.cur = null; }
+  function close() { $('modal').hidden = true; ui.cur = null; ui.curName = null; }
   ui.refresh = () => { if (ui.cur) { const sc = $('mbody').scrollTop; ui.cur.fn(ui.cur.arg); $('mbody').scrollTop = sc; } };
   ui.close = close;
   ui.toast = function (msg, kind) {

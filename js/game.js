@@ -36,8 +36,21 @@
     for (const sl of G.SLOTS) if (sl.start) s.b[sl.id] = { lvl: sl.start, acc: 0 };
     s.b.farm1.acc = 400; s.b.steel1.acc = 400;
     s.world = genWorld(s, Math.floor(Math.random() * 1e9));
-    return s;
+    return G.migrate(s);
   }
+
+  // Preenche campos novos em saves antigos (nunca apaga progresso)
+  G.migrate = function (s) {
+    s.settings = Object.assign({ sound: true, music: true, tutorial: true }, s.settings || {});
+    s.storySeen = s.storySeen || 0;
+    s.daily = s.daily || { day: '', streak: 0, loginClaimed: false, prog: {}, done: [] };
+    s.daily.prog = s.daily.prog || {}; s.daily.done = s.daily.done || [];
+    s.event = s.event || null;
+    s.scouted = s.scouted || {};
+    for (const h of s.heroes) h.talents = h.talents || { atk: 0, def: 0, log: 0 };
+    s.stats = Object.assign({ collected: 0, trained: 0, kills: 0, gathers: 0, pvpWins: 0, bossKills: 0, built: 0, gathered: 0 }, s.stats);
+    return s;
+  };
 
   // ---------- Mundo ----------
   G.terrain = null;
@@ -564,7 +577,7 @@
   G.load = function (data) {
     let s = data && data.v ? data : null;
     if (!s) { try { const raw = localStorage.getItem(SAVE_KEY); if (raw) s = JSON.parse(raw); } catch (e) { s = null; } }
-    if (s && s.world) { G.buildTerrain(s.world.seed); return s; }
+    if (s && s.world) { G.buildTerrain(s.world.seed); return G.migrate(s); }
     return newState();
   };
   G.reset = function () { try { localStorage.removeItem(SAVE_KEY); } catch (e) { } return newState(); };
