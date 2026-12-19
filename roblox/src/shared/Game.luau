@@ -5267,5 +5267,7 @@ local Atw = if script then require(script.Parent.Atw) else require("./Atw")
 Atw(G)
 local Guard = if script then require(script.Parent.Guard) else require("./Guard")
 Guard(G)
+local Bonds = if script then require(script.Parent.Bonds) else require("./Bonds")
+Bonds(G)
 
 return G

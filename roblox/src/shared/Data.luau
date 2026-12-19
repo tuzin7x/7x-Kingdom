@@ -1493,4 +1493,29 @@ D.RALLY_GARRISON = 1.35 -- Forte tomado por uma aliança fica mais forte
 -- ---------- Comandante da Guarnição: quem defende a base (escolhido pelo jogador) ----------
 D.GUARD_XP = 60 -- XP por nível do QG a cada ataque repelido
 
+-- ---------- Títulos de Guerra (no Banco Nacional): aplica Ouro e resgata com juros ----------
+D.BOND_HQ = 5
+D.BOND_MIN = 500
+D.BOND_SLOTS = 3
+D.BOND_VIP = 0.03 -- +3% nos juros por nível VIP
+D.BONDS = {
+	{ id = "b1", name = "Título de 1 dia", days = 1, rate = 0.05, color = "#5a7a4a" },
+	{ id = "b3", name = "Título de 3 dias", days = 3, rate = 0.18, color = "#3d5a80" },
+	{ id = "b7", name = "Título da Vitória (7 dias)", days = 7, rate = 0.5, color = "#8a6d1b" },
+}
+D.BOND_BY_ID = {}
+for _, b in D.BONDS do
+	D.BOND_BY_ID[b.id] = b
+end
+function D.bondCap(hq: number): number -- total aplicado de uma vez
+	return 2000 * hq
+end
+D.BOND_FACTS = {
+	"Nos Estados Unidos, cerca de 85 milhões de pessoas compraram Bônus de Guerra (War Bonds) entre 1941 e 1946.",
+	"No Brasil, as Obrigações de Guerra foram criadas em 1942 para ajudar a pagar o esforço de guerra.",
+	"No Reino Unido, cidades inteiras juntavam poupança nas \"Semanas do Navio de Guerra\" (1941–1942) para \"adotar\" um navio da Marinha.",
+	"No Canadá, os Empréstimos da Vitória (Victory Loans) de 1941 a 1945 reuniram bilhões de dólares em títulos.",
+	"Cartazes, artistas de cinema e turnês pelo país eram usados para convencer as pessoas a comprar títulos.",
+}
+
 return D

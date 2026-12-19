@@ -87,6 +87,7 @@ As faixas de preço seguem as dos jogos do gênero: US$ 0,99 ≈ 80 R$, 4,99 ≈
 | Mapa por setores | 72×72 com a **Capital** no centro, **4 Fortes** e anéis de bases e recursos. Estradas de terra, trincheiras, crateras, vilarejos, postes de telégrafo e nuvens que passam fazendo sombra. Marchas curtas (5 a 30 s), com linha até o destino; a coluna mostra a mistura real de tropas (soldados, canhões rebocados e tanques). Minimapa no canto com o terreno, a sua base, Fortes, vilarejos, o chefão e outras nações; um toque leva a câmera até lá |
 | Mapa-múndi vivo | Bosques com árvores de vários tons, plantações de trigo e feno com fardos e cercas vivas em volta dos vilarejos, sítios isolados com casa e celeiro, moinhos de vento com as pás girando, carcaças de tanques queimados (algumas ainda fumegando), casas em ruínas, arame farpado diante dos Fortes e três aviões de patrulha dando voltas sobre o continente |
 | Comandante da Guarnição | Nas Fortificações (ou na tela de qualquer comandante, botão "🛡️ Defender a base") você escolhe quem defende a base contra as nações rivais e contra ataques de outros jogadores. O escolhido usa os bônus e a habilidade dele e ganha XP a cada ataque repelido (60 × nível do QG); se estiver fora numa marcha, defende o comandante livre mais forte. Sem escolha, fica no automático |
+| Títulos de Guerra | No Banco Nacional (QG 5+) ou na Central de Atividades: aplique Ouro em títulos de 1 dia (+5%), 3 dias (+18%) ou 7 dias (+50%), com +3% nos juros por nível VIP. Até 3 títulos ao mesmo tempo e limite de 2.000 × nível do QG aplicados. Cofre 3D com as barras de ouro crescendo, cartaz de época e um fato histórico real sobre os títulos de guerra (EUA, Brasil, Reino Unido, Canadá) |
 | Espionagem | Batedores (jipe com antena) revelam tropas, comandante e recursos de um alvo por 15 min. Custa ouro, no máximo 2 ao mesmo tempo; o jogador espionado recebe aviso. Sem espionar, o alvo mostra "?" |
 | Território | Capturar um Forte ou a Capital dá um bônus de território por 2 h, além de Diamantes e uma peça de equipamento |
 | Transferência de Base | Toque num lugar vazio do mapa-múndi: abre um radar 15 × 15 com o terreno e tudo o que há por perto (Fortes, nações rivais, jogadores, inimigos, recursos) e mostra o espaço que a base ocupa. Dá para levar a base inteira para lá: a primeira vez é grátis com QG abaixo de 6, depois usa o item Transferência de Base (loja) ou 1.000 diamantes. Precisa de terreno firme 5 × 5 livre e de todas as marchas em casa; o servidor confere tudo |
@@ -171,6 +172,7 @@ src/shared/Ops.luau           regras das Operações Especiais
 src/shared/Hub.luau           lista da Central de Atividades (status e bolinha de cada sistema)
 src/shared/Atw.luau           Muralha do Atlântico (torre de 40 casamatas)
 src/shared/Guard.luau         Comandante da Guarnição (quem defende a base)
+src/shared/Bonds.luau         Títulos de Guerra (Ouro aplicado com juros)
 src/shared/AllyGift.luau      Presentes da Aliança (compra de um membro → caixa para todos)
 src/shared/Herald.luau        avisos do Estado-Maior para o Chat do Reino (lendário, QG 10/15/20/25, Corrida Espacial, Forte tomado)
 src/shared/Mines.luau         Sapadores: campo minado conferido no servidor (as minas ficam em s._mines, fora do que vai ao cliente)
@@ -209,7 +211,7 @@ Com o [Luau](https://github.com/luau-lang/luau/releases) instalado:
 
 ```bash
 cd roblox
-luau tests/run.luau          # 985 testes da lógica do jogo
+luau tests/run.luau          # 1006 testes da lógica do jogo
 tests/smoke/run.sh           # interface: abre todos os painéis e clica em todos os botões num Roblox simulado
 ```
 

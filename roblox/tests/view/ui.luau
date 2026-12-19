@@ -808,6 +808,35 @@ local screens = {
 		push()
 		Panels.open("guard", "Comandante da Guarnição", require(scripts["Client/UI/Guard"]).panel)
 	end },
+	{ "titulos", function()
+		local G = require(scripts["Shared/Game"])
+		s.b.hq.lvl = 10
+		s.res.gold = 26000
+		local now = G.now()
+		s.bonds = { seq = 3, earned = 4200, list = {
+			{ id = 2, kind = "b7", amt = 8000, rate = 0.5, start = now - 3 * 86400, done = now + 4 * 86400 },
+			{ id = 3, kind = "b1", amt = 2000, rate = 0.05, start = now - 86400 - 60, done = now - 60 },
+		} }
+		push()
+		Panels.open("bonds", "Títulos de Guerra", require(scripts["Client/UI/Bonds"]).panel)
+	end },
+	{ "titulos_lista", function()
+		local G = require(scripts["Shared/Game"])
+		s.b.hq.lvl = 10
+		s.res.gold = 26000
+		local now = G.now()
+		s.bonds = { seq = 3, earned = 4200, list = {
+			{ id = 2, kind = "b7", amt = 8000, rate = 0.5, start = now - 3 * 86400, done = now + 4 * 86400 },
+			{ id = 3, kind = "b1", amt = 2000, rate = 0.05, start = now - 86400 - 60, done = now - 60 },
+		} }
+		push()
+		Panels.open("bonds", "Títulos de Guerra", require(scripts["Client/UI/Bonds"]).panel)
+		for _, d in Hud.root:GetDescendants() do
+			if rawget(d, "_c") == "ScrollingFrame" and d.Parent and d.Parent.Name == "Sheet" then
+				d.CanvasPosition = Vector2.new(0, 230)
+			end
+		end
+	end },
 	{ "novos_recursos", function()
 		s.b.hq.lvl = 2
 		push()

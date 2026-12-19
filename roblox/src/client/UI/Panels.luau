@@ -244,7 +244,7 @@ end
 
 -- executa ação e redesenha
 -- ações cujo resgate abre a janela de recompensas
-local SHOW_REWARDS = { merchantBuy = true, newsRead = true, xmasGift = true, airdropOpen = true, cipherSolve = true, convoyClaim = true, histGift = true, villageTribute = true, morseSend = true, agiftOpen = true, minesOpen = true, minesStop = true, mascotPlay = true, opClaim = true, bossClaim = true, bossGlobal = true, claimLogin = true, claimVipChest = true, claimGift = true, claimAch = true, claimMail = true, claimAllMail = true,
+local SHOW_REWARDS = { bondCash = true, merchantBuy = true, newsRead = true, xmasGift = true, airdropOpen = true, cipherSolve = true, convoyClaim = true, histGift = true, villageTribute = true, morseSend = true, agiftOpen = true, minesOpen = true, minesStop = true, mascotPlay = true, opClaim = true, bossClaim = true, bossGlobal = true, claimLogin = true, claimVipChest = true, claimGift = true, claimAch = true, claimMail = true, claimAllMail = true,
 	claimDailyChest = true, claimEvent = true, claimCard = true, passClaim = true, arenaClaim = true, honorBuy = true }
 local function act(name: string, args: any?): (boolean, any)
 	local ok, res = Net.act(name, args)
@@ -365,6 +365,12 @@ function P.slotPanel(c, s, st, id: string)
 			K.button(info, "Aliança", "gold", function()
 				P.open("alliance", "Aliança", P.hooks.alliance or P.alliancePanel)
 			end)
+		elseif sl.type == "mint" then
+			K.tag("btn:bonds-open", K.button(info, "📜 Títulos de Guerra", "gold", function()
+				if P.hooks.bonds then
+					P.hooks.bonds()
+				end
+			end))
 		elseif sl.type == "depot" then
 			K.label(info, "Protege <b>" .. U.fmt(Data.protectCap(lvl)) .. "</b> de cada recurso contra saques.", 15)
 		elseif sl.type == "defense" then

@@ -1944,6 +1944,56 @@ do
 	ok(G.act(st, "setGuard", { hero = false }) == nil and st.guard == nil, "volta ao automático")
 	G.now = realNow
 end
+-- Títulos de Guerra
+do
+	local realNow = G.now
+	local t = 9.1e8
+	G.now = function()
+		return t
+	end
+	local st = G.newState("Banco", 1942)
+	st.res.gold = 100000
+	ok(G.act(st, "bondBuy", { kind = "b1", amt = 1000 }) ~= nil, "títulos fechados antes do QG 5")
+	st.b.hq.lvl = 5
+	ok(G.act(st, "bondBuy", { kind = "x", amt = 1000 }) ~= nil, "título inválido recusado")
+	ok(G.act(st, "bondBuy", { kind = "b1", amt = 100 }) ~= nil, "abaixo do mínimo recusado")
+	ok(G.act(st, "bondBuy", { kind = "b1", amt = Data.bondCap(5) + 1 }) ~= nil, "acima do limite do banco recusado")
+	local vip = G.vipLevel(st)
+	ok(G.act(st, "bondBuy", { kind = "b1", amt = 2000 }) == nil and st.res.gold == 98000, "compra título e desconta o Ouro")
+	ok(math.abs(st.bonds.list[1].rate - 0.05 * (1 + Data.BOND_VIP * vip)) < 1e-9, "juros do título com bônus VIP")
+	ok(G.act(st, "bondBuy", { kind = "b7", amt = 3000 }) == nil, "compra título de 7 dias")
+	ok(G.bondRoom(st) == Data.bondCap(5) - 5000, "limite desconta o que está aplicado")
+	ok(G.act(st, "bondCash", { id = 1 }) ~= nil, "não resgata antes de vencer")
+	ok(G.bondsReady(st) == 0, "nada vencido ainda")
+	t += 86400
+	ok(G.bondsReady(st) == 1, "título de 1 dia venceu")
+	local hub = nil
+	for _, a in G.activities(st) do
+		if a.id == "bonds" then
+			hub = a
+		end
+	end
+	ok(hub and hub.ready, "Central de Atividades avisa título vencido")
+	local away = false
+	for _, w in G.awayList(st) do
+		if w.go == "bonds" then
+			away = true
+		end
+	end
+	ok(away, "relatório de volta avisa título vencido")
+	local g0 = st.res.gold
+	local err, res = G.act(st, "bondCash", { id = 0 })
+	ok(err == nil and res.rew.gold == 2000 + math.floor(2000 * 0.05 * (1 + Data.BOND_VIP * vip)), "resgata com juros")
+	ok(st.res.gold == g0 + res.rew.gold and #st.bonds.list == 1, "Ouro volta e o título sai da lista")
+	ok(G.act(st, "bondCash", { id = 0 }) ~= nil, "título de 7 dias ainda rendendo")
+	st.bonds.list[1].amt = 1
+	ok(G.act(st, "bondBuy", { kind = "b3", amt = 500 }) == nil and G.act(st, "bondBuy", { kind = "b3", amt = 500 }) == nil, "até 3 títulos ao mesmo tempo")
+	ok(G.act(st, "bondBuy", { kind = "b3", amt = 500 }) ~= nil, "quarto título recusado")
+	t += 7 * 86400
+	err, res = G.act(st, "bondCash", { id = 0 })
+	ok(err == nil and #st.bonds.list == 0 and st.stats.bondsCashed == 4, "resgatar todos de uma vez")
+	G.now = realNow
+end
 -- Telégrafo Morse
 do
 	local realNow = G.now
