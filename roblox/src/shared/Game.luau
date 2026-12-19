@@ -5302,5 +5302,7 @@ local Forms = if script then require(script.Parent.Forms) else require("./Forms"
 Forms(G)
 local Titles = if script then require(script.Parent.Titles) else require("./Titles")
 Titles(G)
+local Radar = if script then require(script.Parent.Radar) else require("./Radar")
+Radar(G)
 
 return G

@@ -309,6 +309,30 @@ do
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(246, 20, 88), Vector3.new(198, 3, 60))
 	dump("desfile")
 end
+-- alerta de ataque: sirenes nas torres e soldados na muralha
+do
+	local City = require(scripts["Client/City"])
+	local t0 = G.now()
+	table.insert(s.incoming, { id = 99001, pl = true, uid = 77, name = "Kowalski", tag = "FRN", troops = { inf2 = 4000 }, start = t0, arrive = t0 + 60, x = s.world.home.x + 9, y = s.world.home.y - 7 })
+	push()
+	City.update(s)
+	frames(4)
+	local gz = require(scripts["Client/CityScene"]).AVE_Z
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(212, 20, gz + 58), Vector3.new(178, 8, gz + 14))
+	dump("alerta_base")
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(236, 34, 214), Vector3.new(170, 6, 140))
+	local L = game:GetService("Lighting")
+	local h, st = require(scripts["Client/Sky"]).at(0.86)
+	local keep = { L.ClockTime, L.Ambient, L.OutdoorAmbient, L.Brightness }
+	L.ClockTime, L.Ambient, L.OutdoorAmbient, L.Brightness = h, st.amb, st.out, st.bright
+	require(scripts["Client/Build3D"]).setNight(true)
+	dump("alerta_noite")
+	L.ClockTime, L.Ambient, L.OutdoorAmbient, L.Brightness = keep[1], keep[2], keep[3], keep[4]
+	require(scripts["Client/Build3D"]).setNight(false)
+	table.remove(s.incoming)
+	push()
+	City.update(s)
+end
 workspace.CurrentCamera.CFrame = camSave
 -- a base de noite e no pôr do sol (ciclo de dia e noite)
 local Sky = require(scripts["Client/Sky"])

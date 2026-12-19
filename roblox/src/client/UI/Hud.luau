@@ -745,7 +745,9 @@ function H.tickTimers()
 	alertFrame.Visible = #s.incoming > 0
 	if #s.incoming > 0 then
 		local inc = s.incoming[1]
-		alertText.Text = "⚠ " .. inc.name .. " ataca em " .. U.fmtTime(inc.arrive - now) .. " · toque para Cessar-Fogo"
+		local who = inc.pl and ("🚨 " .. inc.name .. ((inc.tag and inc.tag ~= "") and (" [" .. inc.tag .. "]") or "")) or ("⚠ " .. inc.name)
+		local more = #s.incoming > 1 and (" (+" .. (#s.incoming - 1) .. ")") or ""
+		alertText.Text = who .. " ataca em " .. U.fmtTime(math.max(0, inc.arrive - now)) .. more .. " · toque para Cessar-Fogo"
 	end
 end
 

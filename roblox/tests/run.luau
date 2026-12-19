@@ -363,8 +363,15 @@ do
 		adv(1)
 		G.tick(A)
 	end
-	ok(A._out and #A._out == 1 and A._out[1].to == 2002, "evento de ataque gerado para o defensor")
-	local ev = A._out[1]
+	local ev, radarEv
+	for _, e in A._out or {} do
+		if e.kind == "attacked" then
+			ev = e
+		elseif e.kind == "plIncoming" then
+			radarEv = e
+		end
+	end
+	ok(ev and ev.to == 2002 and radarEv and radarEv.to == 2002 and #A._out == 2, "evento de ataque (e o aviso do radar) gerados para o defensor")
 	ok(ev.win == true and (ev.loot.food or 0) > 0, "atacante venceu e saqueou")
 	local f0 = Bs.res.food
 	G.applyInbox(Bs, ev)
@@ -2357,6 +2364,115 @@ do
 	st._titles.list.industria.exp = G.now() - 1
 	ok(G.myTitle(st) == nil and G.terr(st, "prod") == t0, "nomeação vencida não vale mais")
 	ok(G.saveCopy(st)._titles == nil, "títulos não são salvos")
+end
+
+-- Radar de Alerta: ataque de jogador real avisado antes, escudo a tempo e recuo
+do
+	local At = G.newState("Atacante", 5001)
+	local Df = G.newState("Defensor", 5002)
+	for _, st in { At, Df } do
+		for _, sl in Data.SLOTS do
+			st.b[sl.id] = st.b[sl.id] or { lvl = 0, acc = 0 }
+			st.b[sl.id].lvl = math.max(st.b[sl.id].lvl, 6)
+		end
+		st.shieldUntil = 0
+	end
+	At.troops.inf1 = 5000
+	Df.troops = { inf1 = 20 }
+	Df.res.food = 400000
+	G.setRivals(At, { G.card(Df) })
+	G.setRivals(Df, { G.card(At) })
+	local tgt
+	for _, o in At.world.objs do
+		if o.k == "pl" then
+			tgt = o
+		end
+	end
+	tgt.shield = 0
+	local hero = At.heroes[1].id
+	ok(G.act(At, "march", { target = tgt.id, hero = hero, troops = { inf1 = 300 }, type = "attack" }) == nil, "ataque enviado")
+	local m = At.marches[#At.marches]
+	local alert = At._out and At._out[1]
+	ok(alert and alert.kind == "plIncoming" and alert.to == 5002 and alert.arrive == m.arrive and alert.n == 300 and m.radar == 5002, "radar do defensor é avisado com a hora da chegada")
+	At._out = nil
+	G.applyInbox(Df, alert)
+	local inc = G.plIncoming(Df)
+	ok(#inc == 1 and inc[1].name == "Atacante" and inc[1].troops.inf1 == 300, "alerta aparece para o defensor")
+	local rv
+	for _, o in Df.world.objs do
+		if o.k == "pl" and o.uid == 5001 then
+			rv = o
+		end
+	end
+	ok(rv and inc[1].x == rv.x and inc[1].y == rv.y, "a coluna sai da base do atacante no mapa do defensor")
+	ok(Df._ev and Df._ev[#Df._ev].fx and Df._ev[#Df._ev].fx.t == "radar", "sirene no cliente")
+	G.tick(Df)
+	ok(#G.plIncoming(Df) == 1 and Df.reports[1] == nil, "alerta de jogador não vira batalha contra a IA")
+	G.applyInbox(Df, alert)
+	ok(#G.plIncoming(Df) == 2, "dois avisos de marchas diferentes ficam na lista")
+	table.remove(Df.incoming)
+	-- escudo a tempo
+	Df.items.shield = 1
+	ok(G.act(Df, "useItem", { item = "shield" }) == nil, "Cessar-Fogo ativado")
+	local sh = Df._out and Df._out[1]
+	ok(sh and sh.kind == "plShield" and sh.to == 5001 and sh.untilT == Df.shieldUntil and #Df._out == 1, "atacante é avisado do escudo (uma vez só)")
+	Df._out = nil
+	G.applyInbox(At, sh)
+	ok(tgt.shield == Df.shieldUntil, "a base alvo aparece protegida para o atacante")
+	G.setRivals(At, { (function()
+		local c = G.card(Df)
+		c.shield = 0 -- cópia pública ainda antiga
+		return c
+	end)() })
+	G.tick(At)
+	local tgt2
+	for _, o in At.world.objs do
+		if o.k == "pl" then
+			tgt2 = o
+		end
+	end
+	ok(tgt2.shield == Df.shieldUntil, "o escudo avisado vale mesmo com a cópia antiga")
+	for _ = 1, 60 do
+		adv(1)
+		G.tick(At)
+	end
+	local hit = false
+	for _, e in At._out or {} do
+		if e.kind == "attacked" then
+			hit = true
+		end
+	end
+	ok(not hit, "o ataque encontra o escudo e volta")
+	-- recuo apaga o alerta
+	Df.shieldUntil = 0
+	At.plShield = nil
+	At._out = nil
+	for _ = 1, 120 do
+		adv(1)
+		G.tick(At)
+	end
+	tgt2.shield = 0
+	ok(G.act(At, "march", { target = tgt2.id, hero = hero, troops = { inf1 = 100 }, type = "attack" }) == nil, "novo ataque")
+	local m2 = At.marches[#At.marches]
+	G.applyInbox(Df, At._out[1])
+	At._out = nil
+	ok(#G.plIncoming(Df) == 1, "novo alerta")
+	ok(G.act(At, "recall", { id = m2.id }) == nil, "atacante chama a marcha de volta")
+	local cancel = At._out and At._out[1]
+	ok(cancel and cancel.kind == "plCancel" and cancel.mid == m2.id, "aviso de recuo enviado")
+	G.applyInbox(Df, cancel)
+	ok(#G.plIncoming(Df) == 0, "alerta some quando o atacante recua")
+	-- chegada: o relatório do ataque tira o alerta
+	G.applyInbox(Df, { kind = "plIncoming", from = 5001, fromName = "Atacante", fromTag = "", mid = 99, start = G.now(), arrive = G.now() + 30, n = 10, troops = { inf1 = 10 } })
+	G.applyInbox(Df, { kind = "attacked", from = 5001, fromName = "Atacante", fromTag = "", win = false, loot = {}, lost = {}, killed = {}, at = G.now() })
+	ok(#G.plIncoming(Df) == 0, "o ataque chegou: alerta sai")
+	G.applyInbox(Df, { kind = "plIncoming", from = 5001, fromName = "X", arrive = G.now() - 5 })
+	G.applyInbox(Df, { kind = "plIncoming", from = "x", arrive = G.now() + 5 })
+	ok(#G.plIncoming(Df) == 0, "avisos vencidos ou inválidos ignorados")
+	G.applyInbox(Df, { kind = "plIncoming", from = 5001, fromName = "Atacante", fromTag = "", mid = 98, start = G.now(), arrive = G.now() + 10, n = 10, troops = {} })
+	adv(Data.RADAR_GRACE + 11)
+	G.tick(Df)
+	ok(#G.plIncoming(Df) == 0, "alerta antigo expira sozinho")
 end
 
 -- Telégrafo Morse

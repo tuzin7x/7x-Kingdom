@@ -2614,6 +2614,8 @@ D.TITLE_BY_ID = {}
 for _, t in D.TITLES do
 	D.TITLE_BY_ID[t.id] = t
 end
+D.RADAR_MAX = 8 -- alertas de ataques de jogadores ao mesmo tempo
+D.RADAR_GRACE = 20 -- segundos que o alerta fica depois da chegada (até o relatório chegar)
 D.TITLE_HOURS = 24 -- quanto dura uma nomeação
 D.TITLE_CD = 3600 -- espera para trocar o mesmo cargo
 
@@ -8123,6 +8125,8 @@ local Forms = if script then require(script.Parent.Forms) else require("./Forms"
 Forms(G)
 local Titles = if script then require(script.Parent.Titles) else require("./Titles")
 Titles(G)
+local Radar = if script then require(script.Parent.Radar) else require("./Radar")
+Radar(G)
 
 return G
 ]]></string>
@@ -9035,6 +9039,219 @@ return P
       </Item>
       <Item class="ModuleScript" referent="28">
         <Properties>
+          <string name="Name">Radar</string>
+          <string name="Source"><![CDATA[-- 7x Kingdom — Radar de Alerta: quando outro comandante marcha contra a sua base, o radar avisa
+-- antes da chegada (coluna vermelha no mapa, sirene e contagem no topo da tela). Dá tempo de ativar
+-- um Cessar-Fogo: o escudo é avisado na hora ao atacante, que encontra a base protegida e volta.
+-- Se o atacante chama a marcha de volta, o alerta some. Tudo passa pelo servidor (s._out → inbox).
+local Data = if script then require(script.Parent.Data) else require("./Data")
+
+return function(G: any)
+	local A = G.actions
+
+	local function findObj(s, id)
+		for _, o in s.world.objs or {} do
+			if o.id == id then
+				return o
+			end
+		end
+		return nil
+	end
+	local function plObjOf(s, uid)
+		for _, o in s.world.objs or {} do
+			if o.k == "pl" and o.uid == uid then
+				return o
+			end
+		end
+		return nil
+	end
+	local function total(troops): number
+		local n = 0
+		for _, v in troops or {} do
+			n += v
+		end
+		return n
+	end
+
+	-- alertas de jogadores reais a caminho (dentro de s.incoming, marcados com pl = true)
+	function G.plIncoming(s)
+		local out = {}
+		for _, inc in s.incoming or {} do
+			if inc.pl then
+				table.insert(out, inc)
+			end
+		end
+		return out
+	end
+
+	-- atacante: marcha de ataque contra a base de um jogador real avisa o radar dele
+	local baseMarch = A.march
+	A.march = function(s, a)
+		local err, res = baseMarch(s, a)
+		if err then
+			return err, res
+		end
+		local m = s.marches[#s.marches]
+		local o = m and findObj(s, m.target)
+		if m and o and o.k == "pl" and type(o.uid) == "number" and m.type == "attack" then
+			m.radar = o.uid
+			s._out = s._out or {}
+			table.insert(s._out, {
+				kind = "plIncoming", to = o.uid, from = s.uid, fromName = s.name, fromTag = s.alliance or "",
+				mid = m.id, start = m.start, arrive = m.arrive, n = total(m.troops), troops = m.troops,
+			})
+		end
+		return err, res
+	end
+
+	-- atacante: chamou a marcha de volta antes de chegar → o alerta do outro lado some
+	local baseRecall = A.recall
+	A.recall = function(s, a)
+		local m
+		for _, x in s.marches do
+			if type(a) == "table" and x.id == a.id then
+				m = x
+			end
+		end
+		local uid, phase = m and m.radar, m and m.phase
+		local err, res = baseRecall(s, a)
+		if not err and uid and phase == "out" then
+			s._out = s._out or {}
+			table.insert(s._out, { kind = "plCancel", to = uid, from = s.uid, mid = m.id })
+		end
+		return err, res
+	end
+
+	-- defensor: Cessar-Fogo com ataques a caminho → cada atacante fica sabendo do escudo
+	local baseUse = A.useItem
+	A.useItem = function(s, a)
+		local before = s.shieldUntil or 0
+		local pending = G.plIncoming(s)
+		local err, res = baseUse(s, a)
+		if not err and (s.shieldUntil or 0) > before then
+			local sent = {}
+			for _, inc in pending do
+				if inc.arrive > G.now() and not sent[inc.uid] then
+					sent[inc.uid] = true
+					s._out = s._out or {}
+					table.insert(s._out, { kind = "plShield", to = inc.uid, from = s.uid, untilT = s.shieldUntil })
+				end
+			end
+		end
+		return err, res
+	end
+
+	-- defensor: o alerta chega
+	G.inboxHandlers.plIncoming = function(s, ev)
+		if type(ev.from) ~= "number" or type(ev.arrive) ~= "number" or ev.arrive <= G.now() then
+			return
+		end
+		local o = plObjOf(s, ev.from)
+		local h = s.world.home
+		local x, y = o and o.x or h.x + 9, o and o.y or h.y - 7
+		local list = G.plIncoming(s)
+		if #list >= Data.RADAR_MAX then
+			return
+		end
+		local name = tostring(ev.fromName or "?")
+		local tag = type(ev.fromTag) == "string" and ev.fromTag or ""
+		local troops = {}
+		for k, v in type(ev.troops) == "table" and ev.troops or {} do
+			if type(k) == "string" and type(v) == "number" then
+				troops[k] = math.max(0, math.floor(v))
+			end
+		end
+		table.insert(s.incoming, {
+			id = s.seq, pl = true, uid = ev.from, mid = ev.mid, name = name, tag = tag, troops = troops,
+			start = math.min(G.now(), tonumber(ev.start) or G.now()), arrive = ev.arrive, x = x, y = y,
+		})
+		s.seq += 1
+		local left = math.max(1, math.floor(ev.arrive - G.now()))
+		G.emit(s, "🚨 Radar: " .. name .. (tag ~= "" and (" [" .. tag .. "]") or "") .. " marcha contra sua base com " .. tostring(math.floor(tonumber(ev.n) or 0)) .. " soldados! Chega em " .. left .. " s. Ative um Cessar-Fogo ou reforce a defesa.", "bad", nil, { t = "radar" })
+		s.stats.radar = (s.stats.radar or 0) + 1
+	end
+	G.inboxHandlers.plCancel = function(s, ev)
+		for i = #s.incoming, 1, -1 do
+			local inc = s.incoming[i]
+			if inc.pl and inc.uid == ev.from and (ev.mid == nil or inc.mid == ev.mid) then
+				table.remove(s.incoming, i)
+				G.emit(s, "📡 Radar: " .. inc.name .. " recuou a marcha.", "good")
+			end
+		end
+	end
+	-- atacante: a base alvo ativou escudo
+	G.inboxHandlers.plShield = function(s, ev)
+		if type(ev.from) ~= "number" or type(ev.untilT) ~= "number" then
+			return
+		end
+		local untilT: number = ev.untilT
+		s.plShield = s.plShield or {}
+		s.plShield[tostring(ev.from)] = untilT
+		local o = plObjOf(s, ev.from)
+		if o then
+			o.shield = math.max(tonumber(o.shield) or 0, untilT)
+		end
+	end
+
+	-- o ataque chegou de verdade: tira o alerta daquele atacante
+	local baseInbox = G.applyInbox
+	G.applyInbox = function(s, ev)
+		if type(ev) == "table" and ev.kind == "attacked" then
+			for i = #s.incoming, 1, -1 do
+				local inc = s.incoming[i]
+				if inc.pl and inc.uid == ev.from then
+					table.remove(s.incoming, i)
+					break
+				end
+			end
+		end
+		return baseInbox(s, ev)
+	end
+
+	-- escudos avisados valem mesmo se a cópia pública da base ainda não atualizou
+	local function applyShields(s)
+		if not s.plShield then
+			return
+		end
+		local now = G.now()
+		for key, t in s.plShield do
+			if t <= now then
+				s.plShield[key] = nil
+			else
+				local o = plObjOf(s, tonumber(key))
+				if o then
+					o.shield = math.max(o.shield or 0, t)
+				end
+			end
+		end
+	end
+	-- os alertas de jogadores não são batalhas contra a IA: saem da fila antes do tick e voltam
+	-- depois, até a hora da chegada (mais uma folga para o relatório do ataque chegar)
+	local baseTick = G.tick
+	G.tick = function(s, ...)
+		applyShields(s)
+		local held = {}
+		for i = #s.incoming, 1, -1 do
+			if s.incoming[i].pl then
+				table.insert(held, 1, table.remove(s.incoming, i))
+			end
+		end
+		local r = table.pack(baseTick(s, ...))
+		local now = G.now()
+		for _, inc in held do
+			if inc.arrive + Data.RADAR_GRACE > now and not (G.shielded(s) and inc.arrive <= now) then
+				table.insert(s.incoming, inc)
+			end
+		end
+		applyShields(s)
+		return table.unpack(r, 1, r.n)
+	end
+end
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="29">
+        <Properties>
           <string name="Name">Titles</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Títulos do Reino (lógica pura): o líder da aliança que domina a Capital Central
 -- (o Marechal do Reino) nomeia ministros por 24 h, cada cargo com um bônus. Quem guarda e confere
@@ -9125,7 +9342,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="29">
+      <Item class="ModuleScript" referent="30">
         <Properties>
           <string name="Name">Util</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — utilidades compartilhadas (formatação, tabelas, RNG com semente)
@@ -9229,7 +9446,7 @@ return U
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="30">
+      <Item class="ModuleScript" referent="31">
         <Properties>
           <string name="Name">Visit</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — visitas a bases de outros jogadores (lógica pura, chamada pelo Game).
@@ -9358,15 +9575,15 @@ end
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="31">
+  <Item class="ServerScriptService" referent="32">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="32">
+    <Item class="Folder" referent="33">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="ModuleScript" referent="33">
+      <Item class="ModuleScript" referent="34">
         <Properties>
           <string name="Name">Alliance</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — alianças de jogadores (valem em todos os servidores)
@@ -10564,7 +10781,7 @@ return A
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="34">
+      <Item class="ModuleScript" referent="35">
         <Properties>
           <string name="Name">Badges</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — entrega dos Emblemas do Roblox (BadgeService) e o placar da lista de jogadores
@@ -10637,7 +10854,7 @@ return B
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="35">
+      <Item class="ModuleScript" referent="36">
         <Properties>
           <string name="Name">Chronicle</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Crônica da Guerra no servidor: um registro global no DataStore com a etapa atual e o
@@ -10751,7 +10968,7 @@ return C
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="36">
+      <Item class="ModuleScript" referent="37">
         <Properties>
           <string name="Name">Kingdom</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — reino compartilhado entre todos os servidores:
@@ -11261,7 +11478,7 @@ return Kingdom
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="37">
+      <Item class="Script" referent="38">
         <Properties>
           <string name="Name">Main</string>
           <token name="RunContext">0</token>
@@ -11724,7 +11941,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="38">
+      <Item class="ModuleScript" referent="39">
         <Properties>
           <string name="Name">Store</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — salvar e carregar o progresso no DataStore, com trava de sessão
@@ -11824,7 +12041,7 @@ return Store
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="39">
+      <Item class="ModuleScript" referent="40">
         <Properties>
           <string name="Name">Titles</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Títulos do Reino no servidor: um registro global no DataStore com quem ocupa cada
@@ -12001,29 +12218,29 @@ return T
       </Item>
     </Item>
   </Item>
-  <Item class="StarterGui" referent="40">
+  <Item class="StarterGui" referent="41">
     <Properties>
       <string name="Name">StarterGui</string>
       <bool name="ResetPlayerGuiOnSpawn">false</bool>
       <token name="ScreenOrientation">2</token>
     </Properties>
   </Item>
-  <Item class="StarterPlayer" referent="41">
+  <Item class="StarterPlayer" referent="42">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <float name="CameraMaxZoomDistance">400</float>
       <token name="DevComputerMovementMode">3</token>
       <token name="DevTouchMovementMode">5</token>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="42">
+    <Item class="StarterPlayerScripts" referent="43">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="43">
+      <Item class="Folder" referent="44">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="44">
+        <Item class="ModuleScript" referent="45">
           <Properties>
             <string name="Name">AirFx</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Apoio Aéreo no mapa-múndi: três aviões em V saem da sua base, soltam bombas sobre o
@@ -12124,7 +12341,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="45">
+        <Item class="ModuleScript" referent="46">
           <Properties>
             <string name="Name">Anim</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — animações das peças 3D (bandeiras, radares, bombas de petróleo, guindastes, veículos)
@@ -12294,7 +12511,7 @@ return Anim
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="46">
+        <Item class="ModuleScript" referent="47">
           <Properties>
             <string name="Name">Build3D</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — peças 3D reutilizáveis (caixas, cilindros, telhados, tanques, soldados, bandeiras)
@@ -12606,7 +12823,7 @@ return B
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="47">
+        <Item class="ModuleScript" referent="48">
           <Properties>
             <string name="Name">Cam</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — câmera de estratégia (vista de cima): arrastar, pinça/roda para zoom, toque para selecionar
@@ -12863,7 +13080,7 @@ return Cam
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="48">
+        <Item class="ModuleScript" referent="49">
           <Properties>
             <string name="Name">City</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — base 3D do jogador (montada no cliente a partir do estado)
@@ -12883,6 +13100,7 @@ local Units = require(script.Parent:WaitForChild("Units"))
 local Decor = require(script.Parent:WaitForChild("Decor"))
 local Pets = require(script.Parent:WaitForChild("Pets"))
 local Heli = require(script.Parent:WaitForChild("Heli"))
+local Siren = require(script.Parent:WaitForChild("Siren"))
 
 local City = {}
 local C = 8 -- studs por célula da grade
@@ -13303,6 +13521,7 @@ function City.update(s)
 	updateDecor(s)
 	Pets.update(root, s)
 	Heli.update(root, s)
+	Siren.update(root, s, Scene.AVE_Z)
 	-- bandeiras da base nas cores da nação escolhida
 	if s.nation ~= natShown then
 		natShown = s.nation
@@ -14848,7 +15067,7 @@ return City
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="49">
+        <Item class="ModuleScript" referent="50">
           <Properties>
             <string name="Name">CityBuild</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — modelos 3D dos edifícios da base.
@@ -15490,7 +15709,7 @@ return BUILD
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="50">
+        <Item class="ModuleScript" referent="51">
           <Properties>
             <string name="Name">CityScene</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — cenário fixo da base: muralha com torres e portão, avenidas, praça do QG,
@@ -16451,7 +16670,7 @@ return Scene
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="51">
+        <Item class="ModuleScript" referent="52">
           <Properties>
             <string name="Name">Decor</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — modelos 3D das decorações da base (cada uma cabe num quadrado de ~7 studs)
@@ -16626,7 +16845,7 @@ return Decor
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="52">
+        <Item class="ModuleScript" referent="53">
           <Properties>
             <string name="Name">Figure</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — estátua 3D de um comandante (a partir do mesmo "look" dos retratos)
@@ -16800,7 +17019,7 @@ return Figure
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="53">
+        <Item class="ModuleScript" referent="54">
           <Properties>
             <string name="Name">Heli</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — helicóptero das Operações Especiais no heliponto da base.
@@ -16987,7 +17206,7 @@ return Heli
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="54">
+        <Item class="LocalScript" referent="55">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — cliente: liga câmera, base 3D, mapa, HUD, painéis, loja e tutorial.
@@ -17884,7 +18103,7 @@ end)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="55">
+        <Item class="ModuleScript" referent="56">
           <Properties>
             <string name="Name">Net</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — rede do cliente: recebe o estado do servidor e pede ações.
@@ -18025,7 +18244,7 @@ return Net
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="56">
+        <Item class="ModuleScript" referent="57">
           <Properties>
             <string name="Name">Pets</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Mascotes de Guerra em 3D: cão, gato, cavalo e urso montados com peças,
@@ -18331,7 +18550,7 @@ return Pets
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="57">
+        <Item class="ModuleScript" referent="58">
           <Properties>
             <string name="Name">Range</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Campo de Tiro de Artilharia em 3D (cenário próprio, longe da base)
@@ -18578,7 +18797,7 @@ return Range
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="58">
+        <Item class="ModuleScript" referent="59">
           <Properties>
             <string name="Name">Sfx</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — efeitos sonoros e música
@@ -18742,7 +18961,86 @@ return Sfx
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="59">
+        <Item class="ModuleScript" referent="60">
+          <Properties>
+            <string name="Name">Siren</string>
+            <string name="Source"><![CDATA[-- 7x Kingdom — alerta na base: quando o radar vê uma ofensiva a caminho (IA ou outro comandante),
+-- sirenes giratórias vermelhas acendem no alto das quatro torres e soldados sobem na muralha,
+-- olhando para fora. Some quando não há mais ataque a caminho.
+local B = require(script.Parent:WaitForChild("Build3D"))
+local Anim = require(script.Parent:WaitForChild("Anim"))
+
+local Siren = {}
+local M = Enum.Material
+local LO, HI = -4, 180 -- muralha (igual ao CityScene)
+local TOP = 12.2 -- topo das torres
+local WALL = 6.1 -- topo da muralha
+local model: Model? = nil
+local on = false
+
+local function build(gateZ: number): Model
+	local m = Instance.new("Model")
+	m.Name = "AlertaDeAtaque"
+	for i, c in { { LO, LO }, { HI, LO }, { LO, HI }, { HI, HI } } do
+		local x, z = c[1] + (c[1] == LO and 2.6 or -2.6), c[2] + (c[2] == LO and 2.6 or -2.6)
+		B.cyl(m, 0.5, 2.6, x, TOP, z, "#3a3d40", M.Metal)
+		B.box(m, 1.6, 0.4, 1.6, x, TOP + 2.6, z, "#2a2c2e", M.Metal)
+		local lamp = B.ball(m, 1.3, x, TOP + 3.5, z, "#ff2a1a", M.Neon)
+		lamp.CastShadow = false
+		local light = Instance.new("PointLight")
+		light.Color = Color3.fromHex("#ff3a2a")
+		light.Range = 26
+		light.Brightness = 3
+		light.Parent = lamp
+		-- facho giratório (dois lados) e a corneta da sirene
+		local pivot = CFrame.new(x, TOP + 3.5, z)
+		for side = 0, 1 do
+			local beam = B.part(m, Vector3.new(16, 1.6, 1.6), pivot * CFrame.Angles(0, side * math.pi, 0) * CFrame.new(8.4, 0, 0), "#ff4a3a", M.Neon, Enum.PartType.Cylinder)
+			beam.Transparency = 0.62
+			beam.CastShadow = false
+			local off = pivot:ToObjectSpace(beam.CFrame)
+			Anim.add(beam, function(t: number)
+				return pivot * CFrame.Angles(0, t * 3.2 + i, 0) * off
+			end)
+		end
+		B.cylH(m, 0.9, 1.4, CFrame.new(x, TOP + 2.1, z + 0.9) * CFrame.Angles(0, math.pi / 2, 0), "#9a9c9e", M.Metal)
+	end
+	-- soldados na muralha leste (a do portão) e na norte, olhando para fora
+	for _, dz in { -40, -32, -24, -16, 16, 24, 32, 40 } do
+		local p = Vector3.new(HI - 0.4, WALL, gateZ + dz)
+		B.soldier(m, CFrame.lookAt(p, p + Vector3.new(1, 0, 0)), "#4a5a32")
+	end
+	for _, x in { 30, 60, 90, 120, 150 } do
+		local p = Vector3.new(x, WALL, LO + 0.4)
+		B.soldier(m, CFrame.lookAt(p, p + Vector3.new(0, 0, -1)), "#4a5a32")
+	end
+	return m
+end
+
+function Siren.active(s): boolean
+	return s ~= nil and type(s.incoming) == "table" and #s.incoming > 0
+end
+
+function Siren.update(root: Instance, s, gateZ: number)
+	local want = Siren.active(s)
+	if want and not model then
+		model = build(gateZ)
+	end
+	if model and want ~= on then
+		model.Parent = want and root or nil
+	end
+	on = want
+end
+
+function Siren.isOn(): boolean
+	return on
+end
+
+return Siren
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="61">
           <Properties>
             <string name="Name">Sky</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — ciclo de dia e noite suave (só visual, no cliente)
@@ -18860,11 +19158,11 @@ return Sky
 ]]></string>
           </Properties>
         </Item>
-        <Item class="Folder" referent="60">
+        <Item class="Folder" referent="62">
           <Properties>
             <string name="Name">UI</string>
           </Properties>
-          <Item class="ModuleScript" referent="61">
+          <Item class="ModuleScript" referent="63">
             <Properties>
               <string name="Name">Air</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Apoio Aéreo: botão de bombardeio na janela do acampamento inimigo e o atalho da
@@ -18914,7 +19212,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="62">
+          <Item class="ModuleScript" referent="64">
             <Properties>
               <string name="Name">Ally</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — painel da aliança de jogadores: geral, membros, ajuda, chat e ataque em grupo
@@ -19586,7 +19884,7 @@ return A
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="63">
+          <Item class="ModuleScript" referent="65">
             <Properties>
               <string name="Name">Atw</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Muralha do Atlântico: painel da torre de 40 casamatas (a luta é resolvida no servidor)
@@ -19794,7 +20092,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="64">
+          <Item class="ModuleScript" referent="66">
             <Properties>
               <string name="Name">Bonds</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Títulos de Guerra: cofre 3D do Banco Nacional, cartaz de época, os três títulos
@@ -19986,7 +20284,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="65">
+          <Item class="ModuleScript" referent="67">
             <Properties>
               <string name="Name">Chat</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Chat do Reino: mensagens de todos os servidores e avisos do Estado-Maior.
@@ -20170,7 +20468,7 @@ return C
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="66">
+          <Item class="ModuleScript" referent="68">
             <Properties>
               <string name="Name">Chron</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Crônica da Guerra: linha do tempo das 8 etapas, etapa atual com o progresso de todos
@@ -20281,7 +20579,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="67">
+          <Item class="ModuleScript" referent="69">
             <Properties>
               <string name="Name">Codes</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Códigos de Resgate: um bilhete de racionamento para digitar o código e a lista dos já
@@ -20390,7 +20688,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="68">
+          <Item class="ModuleScript" referent="70">
             <Properties>
               <string name="Name">Featured</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Convocação Especial: faixa no topo do recrutamento com o comandante lendário da semana
@@ -20524,7 +20822,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="69">
+          <Item class="ModuleScript" referent="71">
             <Properties>
               <string name="Name">Forms</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Formações de combate: escolha na marcha de ataque, com o bônus e a história de cada uma.
@@ -20562,7 +20860,7 @@ return {}
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="70">
+          <Item class="ModuleScript" referent="72">
             <Properties>
               <string name="Name">Guard</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Comandante da Guarnição: cartão nas Fortificações, botão na tela do comandante e
@@ -20668,7 +20966,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="71">
+          <Item class="ModuleScript" referent="73">
             <Properties>
               <string name="Name">Guide</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — tutorial: seta que mostra onde tocar para cumprir cada missão inicial
@@ -20888,7 +21186,7 @@ return Guide
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="72">
+          <Item class="ModuleScript" referent="74">
             <Properties>
               <string name="Name">Hud</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — HUD: perfil, recursos, filas, missão, atalhos (Loja, Ofertas, VIP, Campanha, Login), menu e avisos
@@ -21638,7 +21936,9 @@ function H.tickTimers()
 	alertFrame.Visible = #s.incoming > 0
 	if #s.incoming > 0 then
 		local inc = s.incoming[1]
-		alertText.Text = "⚠ " .. inc.name .. " ataca em " .. U.fmtTime(inc.arrive - now) .. " · toque para Cessar-Fogo"
+		local who = inc.pl and ("🚨 " .. inc.name .. ((inc.tag and inc.tag ~= "") and (" [" .. inc.tag .. "]") or "")) or ("⚠ " .. inc.name)
+		local more = #s.incoming > 1 and (" (+" .. (#s.incoming - 1) .. ")") or ""
+		alertText.Text = who .. " ataca em " .. U.fmtTime(math.max(0, inc.arrive - now)) .. more .. " · toque para Cessar-Fogo"
 	end
 end
 
@@ -21918,7 +22218,7 @@ return H
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="73">
+          <Item class="ModuleScript" referent="75">
             <Properties>
               <string name="Name">Kit</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — kit de interface (cores, fontes e componentes reutilizáveis)
@@ -22299,7 +22599,7 @@ return K
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="74">
+          <Item class="ModuleScript" referent="76">
             <Properties>
               <string name="Name">Missions</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — missões (principal, diárias, conquistas), correio e ranking
@@ -23345,7 +23645,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="75">
+          <Item class="ModuleScript" referent="77">
             <Properties>
               <string name="Name">Panels</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — painéis (janela central com rolagem) de todas as telas do jogo
@@ -27345,7 +27645,7 @@ return P
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="76">
+          <Item class="ModuleScript" referent="78">
             <Properties>
               <string name="Name">Portrait</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — retratos estilizados dos comandantes, feitos só com Frames
@@ -27497,7 +27797,7 @@ return P
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="77">
+          <Item class="ModuleScript" referent="79">
             <Properties>
               <string name="Name">Shop</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Loja (Robux): Diamantes, Ofertas do QG, VIP 0–15 e Campanha do Deserto (Lawrence)
@@ -27986,7 +28286,7 @@ return S
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="78">
+          <Item class="ModuleScript" referent="80">
             <Properties>
               <string name="Name">Social</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Roblox social: os Emblemas no Perfil e o convite para amigos jogarem junto
@@ -28049,7 +28349,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="79">
+          <Item class="ModuleScript" referent="81">
             <Properties>
               <string name="Name">Titles</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Títulos do Reino: o Gabinete do Marechal. Mostra quem domina a Capital, os quatro
@@ -28314,7 +28614,7 @@ return M
             </Properties>
           </Item>
         </Item>
-        <Item class="ModuleScript" referent="80">
+        <Item class="ModuleScript" referent="82">
           <Properties>
             <string name="Name">Units</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — modelos 3D das tropas por tipo e nível (frente para +X, apoiados em y = 0)
@@ -28438,7 +28738,7 @@ return Units
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="81">
+        <Item class="ModuleScript" referent="83">
           <Properties>
             <string name="Name">Weather</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — clima (só visual, no cliente): céu limpo, nublado, chuva com relâmpagos ou neve.
@@ -28696,7 +28996,7 @@ return Weather
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="82">
+        <Item class="ModuleScript" referent="84">
           <Properties>
             <string name="Name">World</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — mapa-múndi 3D (Capital Central, 4 Fortes, nações rivais, recursos, inimigos e marchas)
@@ -29964,7 +30264,7 @@ return World
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="83">
+        <Item class="ModuleScript" referent="85">
           <Properties>
             <string name="Name">WorldDecor</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — cenário vivo do mapa-múndi: bosques, plantações com fardos de feno, cercas vivas,
@@ -30236,7 +30536,7 @@ end
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="84">
+  <Item class="Workspace" referent="86">
     <Properties>
       <string name="Name">Workspace</string>
       <float name="Gravity">196.2</float>

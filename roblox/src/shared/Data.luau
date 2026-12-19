@@ -1662,6 +1662,8 @@ D.TITLE_BY_ID = {}
 for _, t in D.TITLES do
 	D.TITLE_BY_ID[t.id] = t
 end
+D.RADAR_MAX = 8 -- alertas de ataques de jogadores ao mesmo tempo
+D.RADAR_GRACE = 20 -- segundos que o alerta fica depois da chegada (até o relatório chegar)
 D.TITLE_HOURS = 24 -- quanto dura uma nomeação
 D.TITLE_CD = 3600 -- espera para trocar o mesmo cargo
 
