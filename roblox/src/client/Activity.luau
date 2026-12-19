@@ -31,7 +31,7 @@ local function ambulance(): Model
 	B.box(m, 2.0, 0.7, 0.1, 0, 1.6, -3.12, "#2c3e4e", M.Glass)
 	for _, s in { Vector3.new(0.12, 1.2, 0.4), Vector3.new(0.12, 0.4, 1.2) } do
 		for _, sx in { -1.22, 1.22 } do
-			B.part(m, s, CFrame.new(sx, 1.8, 0.4), "#d9332b", M.SmoothPlastic)
+			B.part(m, s, CFrame.new(sx, 1.8, 0.4), "#2f9a4c", M.SmoothPlastic)
 		end
 	end
 	local siren = B.box(m, 0.9, 0.3, 0.5, 0, 2.8, -0.6, "#ff3a2a", M.Neon)

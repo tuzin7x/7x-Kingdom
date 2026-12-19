@@ -101,10 +101,10 @@ def predio_hospital():
         janelas("janela", bx + 1.9, bx + bw / 2 - 0.5, yf, zj, 2, 0.9, 1.2, vidro)
         janelas("janela", by - bd / 2 + 0.6, by + bd / 2 - 0.6, bx + bw / 2 + 0.04, zj, 3, 0.9, 1.2, vidro, eixo="y")
         janelas("janela", by - bd / 2 + 0.6, by + bd / 2 - 0.6, bx - bw / 2 - 0.04, zj, 3, 0.9, 1.2, vidro, eixo="y")
-    # cruz vermelha no telhado sobre um disco branco (visível de cima)
+    # cruz verde de saúde no telhado sobre um disco branco (a cruz vermelha é símbolo protegido) (visível de cima)
     zt = z0 + bh + 0.5
     coluna("disco", bx - 0.6, by + 0.2, zt, 2.4, 0.1, branco, 24, bevel=0)
-    cruz("cruz_teto", bx - 0.6, by + 0.2, zt + 0.15, 3.3, 0.1, vermelho)
+    cruz("cruz_teto", bx - 0.6, by + 0.2, zt + 0.15, 3.3, 0.1, verde)
     # caixa-d'água e aparelhos no telhado
     for i, dx in enumerate((-0.5, 0.5)):
         coluna("caixa_agua_pe", bx + 3.0 + dx, by + 1.6, zt, 0.08, 1.0, escuro, 6, bevel=0)
@@ -119,7 +119,7 @@ def predio_hospital():
     telhado("entrada_telhado", ex, ey, z0 + 3.3, 4.2, 2.8, 1.7, vermelho, rz=0.0, beiral=0.2)
     # oitão da frente (triângulo branco embutido sob o telhado)
     telhado("oitao", ex, ey - 1.64, z0 + 3.3, 4.1, 0.08, 1.52, branco)
-    cruz("cruz_fachada", ex, ey - 1.72, z0 + 3.95, 1.0, 0.08, vermelho, plano="xz")
+    cruz("cruz_fachada", ex, ey - 1.72, z0 + 3.95, 1.0, 0.08, verde, plano="xz")
     caixa("porta", (ex, ey - 1.42, z0 + 1.15), (1.8, 0.1, 2.3), vidro, 0.02)
     caixa("porta_div", (ex, ey - 1.47, z0 + 1.15), (0.08, 0.06, 2.3), branco, 0.0)
     # marquise vermelha e degraus
@@ -145,15 +145,15 @@ def predio_hospital():
     caixa("amb_faixa", (ax, ay + 0.6, zr + 0.6), (1.95, 2.65, 0.25), vermelho, 0.02)
     for sx in (-1, 1):
         # cruz nas laterais do baú
-        caixa("amb_cruz", (ax + sx * 0.97, ay + 0.6, zr + 1.3), (0.04, 0.7, 0.23), vermelho, 0.0)
-        caixa("amb_cruz", (ax + sx * 0.97, ay + 0.6, zr + 1.3), (0.04, 0.23, 0.7), vermelho, 0.0)
+        caixa("amb_cruz", (ax + sx * 0.97, ay + 0.6, zr + 1.3), (0.04, 0.7, 0.23), verde, 0.0)
+        caixa("amb_cruz", (ax + sx * 0.97, ay + 0.6, zr + 1.3), (0.04, 0.23, 0.7), verde, 0.0)
         caixa("amb_farol", (ax + sx * 0.6, ay - 2.11, zr + 0.45), (0.3, 0.05, 0.2), lencol, 0.0)
         for sy in (-1.3, 1.1):
             roda("amb_roda", ax + sx * 0.85, ay + sy, z0 + 0.4, 0.4, 0.3, escuro)
     caixa("amb_sirene", (ax, ay - 1.15, zr + 1.4), (0.7, 0.3, 0.2), vermelho, 0.05)
     caixa("amb_para_choque", (ax, ay - 2.12, zr + 0.1), (1.8, 0.1, 0.2), escuro, 0.03)
 
-    # barracas de campanha à esquerda, com cruz vermelha sobre quadrado branco no teto
+    # barracas de campanha à esquerda, com cruz verde sobre quadrado branco no teto
     for ty in (-3.9, 0.9):
         tx = -4.7
         bloco("barraca_base", tx, ty, z0, 3.2, 4.0, 0.08, lona, 0.0)
@@ -168,8 +168,8 @@ def predio_hospital():
             px = tx + sx * 0.84
             nx, nz = sx * math.sin(ang), math.cos(ang)
             caixa("barraca_selo", (px + nx * 0.03, ty, z0 + 1.66 + nz * 0.03), (0.9, 1.1, 0.04), lencol, 0.0, rot=rot)
-            caixa("barraca_cruz", (px + nx * 0.06, ty, z0 + 1.66 + nz * 0.06), (0.24, 0.75, 0.04), vermelho, 0.0, rot=rot)
-            caixa("barraca_cruz", (px + nx * 0.065, ty, z0 + 1.66 + nz * 0.065), (0.75, 0.24, 0.04), vermelho, 0.0, rot=rot)
+            caixa("barraca_cruz", (px + nx * 0.06, ty, z0 + 1.66 + nz * 0.06), (0.24, 0.75, 0.04), verde, 0.0, rot=rot)
+            caixa("barraca_cruz", (px + nx * 0.065, ty, z0 + 1.66 + nz * 0.065), (0.75, 0.24, 0.04), verde, 0.0, rot=rot)
         for sy in (-1, 1):
             coluna("estaca", tx, ty + sy * 2.05, z0, 0.06, 2.6, escuro, 6, bevel=0)
 
@@ -181,8 +181,8 @@ def predio_hospital():
     # caixas de suprimento com cruz
     for (cx, cy) in ((-6.0, 3.9), (-5.2, 3.9)):
         bloco("caixa_med", cx, cy + 0.4, z0, 0.7, 0.7, 0.6, branco, 0.04)
-        caixa("caixa_med_cruz", (cx, cy + 0.04, z0 + 0.3), (0.35, 0.02, 0.12), vermelho, 0.0)
-        caixa("caixa_med_cruz", (cx, cy + 0.04, z0 + 0.3), (0.12, 0.02, 0.35), vermelho, 0.0)
+        caixa("caixa_med_cruz", (cx, cy + 0.04, z0 + 0.3), (0.35, 0.02, 0.12), verde, 0.0)
+        caixa("caixa_med_cruz", (cx, cy + 0.04, z0 + 0.3), (0.12, 0.02, 0.35), verde, 0.0)
 
     # jardim: sebes no fundo e arbustos
     sebe(0.6, 6.3, 11.6, 0.9, verde)

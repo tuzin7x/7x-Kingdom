@@ -731,21 +731,21 @@ BUILD.hospital = function(m, x, z, w, d, lvl)
 		windowRow(m, x + bw * 0.3, bz, bd / 2 + 0.08, bw * 0.3, y, 2, 0, 1.1, 1.3, "#d0ccc0")
 		windowRow(m, x, bz, bw / 2 + 0.08, bd * 0.75, y, 3, math.pi / 2, 1.1, 1.3, "#d0ccc0")
 	end
-	-- cruz vermelha no telhado (sobre círculo branco a partir do estágio 4)
+	-- cruz verde de saúde no telhado (a cruz vermelha é símbolo protegido), sobre círculo branco a partir do estágio 4
 	if t >= 4 then
 		B.cyl(m, 7, 0.2, x, top, bz, "#fbfbf8", M.SmoothPlastic)
 	end
 	for _, sz in { Vector3.new(5, 0.3, 1.5), Vector3.new(1.5, 0.3, 5) } do
-		local p = B.part(m, sz, CFrame.new(x, top + 0.2, bz), "#d9332b", M.SmoothPlastic)
+		local p = B.part(m, sz, CFrame.new(x, top + 0.2, bz), "#2f9a4c", M.SmoothPlastic)
 		p.CastShadow = false
 	end
-	-- pavilhão de entrada com oitão vermelho e cruz
+	-- pavilhão de entrada com oitão vermelho e cruz verde
 	local ex, ez = x - bw * 0.02, bz + bd / 2 + 1.4
 	local eh = fh + 1
 	B.box(m, 4.4, eh, 2.8, ex, 1.1, ez, "#f4f2ec", M.Concrete)
 	B.roof(m, 3.2, 5, ex, 1.1 + eh, ez, 1.8, "#f4f2ec", P.red, math.pi / 2)
 	for _, sz in { Vector3.new(1.6, 0.5, 0.15), Vector3.new(0.5, 1.6, 0.15) } do
-		local p = B.part(m, sz, CFrame.new(ex, 1.1 + eh + 0.7, ez + 1.62), "#d9332b", M.SmoothPlastic)
+		local p = B.part(m, sz, CFrame.new(ex, 1.1 + eh + 0.7, ez + 1.62), "#2f9a4c", M.SmoothPlastic)
 		p.CastShadow = false
 	end
 	door(m, CFrame.new(ex, 1.1, ez + 1.42), 2, 2.4, "#8fb3c9", P.white)
