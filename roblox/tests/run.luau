@@ -3146,6 +3146,62 @@ do
 	ok(hub and hub.open and hub.ready, "Caça aos Submarinos na Central de Atividades")
 end
 
+-- Idioma: Português / English
+do
+	local s = G.newState("Lang", 77)
+	ok(s.settings.lang == nil, "idioma começa sem escolha (o cliente pergunta)")
+	ok(act(s, "setting", { key = "lang", value = "en" }) == nil and s.settings.lang == "en", "escolhe inglês")
+	ok(act(s, "setting", { key = "lang", value = "pt" }) == nil and s.settings.lang == "pt", "volta ao português")
+	ok(act(s, "setting", { key = "lang", value = "es" }) ~= nil and s.settings.lang == "pt", "idioma desconhecido recusado")
+	ok(act(s, "setting", { key = "lang", value = true }) ~= nil, "idioma precisa ser texto")
+	-- tradutor do cliente
+	local L = require("../src/client/Lang")
+	L.setDict({
+		["Coletar"] = "Collect",
+		["Ouro"] = "Gold",
+		["Nível {}"] = "Level {}",
+		["Você recebeu {} de {}"] = "You got {} of {}",
+		["Oficina de Blindados"] = "Armor Workshop",
+		["Precisa do QG {}"] = "Requires HQ {}",
+		["º lugar"] = "º place",
+		[" de "] = " of ",
+	})
+	ok(L.t("Coletar") == "Coletar", "em português nada muda")
+	L.lang = "en"
+	ok(L.t("Coletar") == "Collect", "texto exato")
+	ok(L.t("  Coletar ") == "  Collect ", "espaços nas pontas")
+	ok(L.t("Nível 7") == "Level 7", "modelo com número")
+	ok(L.t("Você recebeu 500 de Ouro") == "You got 500 of Gold", "modelo traduz os pedaços: " .. L.t("Você recebeu 500 de Ouro"))
+	ok(L.t("Nível 3\nColetar") == "Level 3\nCollect", "várias linhas")
+	ok(L.t("🛠️ Oficina de Blindados · Nível 2") == "🛠️ Armor Workshop · Level 2", "partes com ponto: " .. L.t("🛠️ Oficina de Blindados · Nível 2"))
+	ok(L.t("Ourives") == "Ourives", "não troca pedaço no meio de palavra")
+	ok(L.t("1.234") == "1,234" and L.t("42,5K") == "42.5K" and L.t("2,5×") == "2.5×", "números no jeito inglês: " .. L.t("42,5K"))
+	ok(L.t("1.234.567 Ouro") == "1,234,567 Gold", "milhares em inglês: " .. L.t("1.234.567 Ouro"))
+	ok(L.t("Comandante123") == "Comandante123", "nome desconhecido fica igual")
+	ok(L.t("Mascarenhas de Moraes") == "Mascarenhas de Moraes", "pedaço curto não troca dentro de nomes")
+	ok(L.t("Ouro: 2º lugar") == "Gold: 2nd place", "ordinal em inglês: " .. L.t("Ouro: 2º lugar"))
+	ok(L.t("13º lugar") == "13th place" and L.t("21º lugar") == "21st place", "ordinais 13th e 21st")
+	L.lang = "pt"
+	-- o dicionário de verdade: todo modelo tem os mesmos marcadores {} que o original
+	local bad, total = 0, 0
+	for _, f in { "EN1", "EN2", "EN3", "EN4", "EN5", "EN6" } do
+		local okReq, part = pcall(require, "../src/client/Locale/" .. f)
+		if okReq and type(part) == "table" then
+			for pt, en in part do
+				total += 1
+				local _, a = string.gsub(pt, "{}", "")
+				local _, b = string.gsub(en, "{}", "")
+				if a ~= b then
+					bad += 1
+					print("marcadores diferentes: " .. pt)
+				end
+			end
+		end
+	end
+	ok(total > 3000, "dicionário inglês carregado: " .. total)
+	ok(bad == 0, "marcadores {} iguais nas traduções")
+end
+
 -- Telégrafo Morse
 do
 	local realNow = G.now

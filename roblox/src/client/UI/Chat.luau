@@ -6,6 +6,7 @@ local G = require(Shared:WaitForChild("Game"))
 local K = require(script.Parent:WaitForChild("Kit"))
 local Panels = require(script.Parent:WaitForChild("Panels"))
 local Net = require(script.Parent.Parent:WaitForChild("Net"))
+local Lang = require(script.Parent.Parent:WaitForChild("Lang"))
 
 local C = {}
 C.msgs = {} :: { any }
@@ -105,7 +106,8 @@ local function bubble(c, m)
 	K.list(b, 1)
 	local tag = m.tag and ('<font color="#c9a24a">[' .. m.tag .. "]</font> ") or ""
 	K.label(b, string.format('%s<font color="%s"><b>%s</b></font>  <font color="#8f9a7a">%s</font>', tag, mine and "#e9b949" or "#9cc8ff", m.name or "?", os.date("%H:%M", m.t or 0)), 12)
-	K.label(b, m.text, 15, { RichText = false })
+	-- o que o jogador escreveu nunca é traduzido
+	Lang.keep(K.label(b, m.text, 15, { RichText = false }))
 end
 
 function C.panel(c, s, st)

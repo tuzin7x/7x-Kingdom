@@ -181,7 +181,7 @@ local H = Hud.handlers
 local function clean(banners: boolean)
 	Panels.close()
 	for _, d in Hud.root:GetDescendants() do
-		if d.Name == "Intro" or (banners and d.Name == "Banner") or (rawget(d, "_c") == "TextLabel" and d.ZIndex == 51) then
+		if d.Name == "Intro" or d.Name == "LangPicker" or (banners and d.Name == "Banner") or (rawget(d, "_c") == "TextLabel" and d.ZIndex == 51) then
 			d:Destroy()
 		end
 	end
@@ -307,6 +307,43 @@ local screens = {
 		local g = string.rep(".", 64)
 		g = "##" .. string.sub(g, 3, 20) .. "ooxo" .. string.sub(g, 25)
 		bar.update(g, 9, 1)
+	end },
+	-- idioma: tela da primeira entrada e o jogo em inglês
+	{ "idioma", function()
+		Hud.langPicker("pt", function() end)
+	end },
+	{ "en_hud", function()
+		require(scripts["Client/Lang"]).set("en")
+		clean(true)
+	end },
+	{ "en_loja", function()
+		require(scripts["Client/Lang"]).set("en")
+		H.shop()
+	end },
+	{ "en_oficina", function()
+		require(scripts["Client/Lang"]).set("en")
+		require(scripts["Client/UI/Workshop"]).open()
+	end },
+	{ "en_atividades", function()
+		require(scripts["Client/Lang"]).set("en")
+		Panels.open("hub", "Atividades", Panels.hubPanel)
+	end },
+	{ "en_comandantes", function()
+		require(scripts["Client/Lang"]).set("en")
+		H.heroes()
+	end },
+	{ "en_perfil", function()
+		require(scripts["Client/Lang"]).set("en")
+		H.profile()
+		for _, d in Hud.root:GetDescendants() do
+			if rawget(d, "_c") == "ScrollingFrame" and d.Parent and d.Parent.Name == "Sheet" then
+				d.CanvasPosition = Vector2.new(0, 1000)
+			end
+		end
+	end },
+	{ "en_volta_pt", function()
+		require(scripts["Client/Lang"]).set("pt")
+		H.shop()
 	end },
 	{ "atividades_inicio", function()
 		s.b.hq.lvl = 3
@@ -1276,7 +1313,7 @@ end
 for _, sc in screens do
 	if want(sc[1]) then
 		clean(true)
-		for _, nm in { "Revelacao", "Replay", "Intro" } do
+		for _, nm in { "Revelacao", "Replay", "Intro", "LangPicker" } do
 			local old = Hud.root:FindFirstChild(nm)
 			if old then
 				old:Destroy()

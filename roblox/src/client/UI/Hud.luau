@@ -461,6 +461,56 @@ function H.introTitle(cityName: string?, dur: number?)
 	return close
 end
 
+-- primeira entrada: escolher o idioma (textos bilíngues, nunca traduzidos)
+function H.langPicker(current: string, onPick: (string) -> ())
+	if not root then
+		return
+	end
+	local function keep(class: string, props: { [string]: any }, parent: Instance): any
+		local o = Instance.new(class)
+		o:SetAttribute("NoTr", true)
+		for k, v in props do
+			(o :: any)[k] = v
+		end
+		o.Parent = parent
+		return o
+	end
+	local ov = K.new("TextButton", { Name = "LangPicker", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromHex("#0b0d08"), BackgroundTransparency = 0.25, Text = "", AutoButtonColor = false, ZIndex = 120 }, root)
+	local box = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(500, 250), BackgroundColor3 = K.C.olive2, ZIndex = 121 }, ov)
+	K.corner(box, 16)
+	K.stroke(box, K.C.gold, 2, 0.1)
+	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#4a5436"), Color3.fromHex("#262c1c")) }, box)
+	keep("TextLabel", { Position = UDim2.fromOffset(0, 18), Size = UDim2.new(1, 0, 0, 40), BackgroundTransparency = 1, Text = "🌐  Idioma  ·  Language", Font = K.HEAD, TextSize = 32, TextColor3 = K.C.gold, TextStrokeTransparency = 0.5, ZIndex = 122 }, box)
+	keep("TextLabel", { Position = UDim2.fromOffset(0, 60), Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1, Text = "Escolha o idioma do jogo  ·  Choose the game language", Font = K.BODY, TextSize = 15, TextColor3 = K.C.paper, ZIndex = 122 }, box)
+	local opts = { { "pt", "🇧🇷", "Português" }, { "en", "🇺🇸", "English" } }
+	for i, o in opts do
+		local on = o[1] == current
+		local b = keep("TextButton", {
+			AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(i == 1 and 0.27 or 0.73, 0, 0, 100), Size = UDim2.fromOffset(200, 120),
+			BackgroundColor3 = on and Color3.fromHex("#6b5a22") or Color3.fromHex("#2a3122"), Text = "", AutoButtonColor = true, ZIndex = 122,
+		}, box)
+		K.corner(b, 14)
+		K.stroke(b, on and K.C.gold or Color3.fromHex("#5a6444"), on and 3 or 2, 0)
+		keep("TextLabel", { Position = UDim2.fromOffset(0, 10), Size = UDim2.new(1, 0, 0, 56), BackgroundTransparency = 1, Text = o[2], TextSize = 48, Font = K.BOLD, TextColor3 = Color3.new(1, 1, 1), ZIndex = 123 }, b)
+		keep("TextLabel", { Position = UDim2.fromOffset(0, 72), Size = UDim2.new(1, 0, 0, 34), BackgroundTransparency = 1, Text = o[3], TextSize = 24, Font = K.HEAD, TextColor3 = on and K.C.gold or K.C.paper, ZIndex = 123 }, b)
+		K.tag("btn:pickLang-" .. o[1], b)
+		b.Activated:Connect(function()
+			if K.onPress then
+				K.onPress(b)
+			end
+			onPick(o[1])
+			K.tween(box, 0.2, { Size = UDim2.fromOffset(450, 225) })
+			K.tween(ov, 0.25, { BackgroundTransparency = 1 })
+			task.delay(0.25, function()
+				ov:Destroy()
+			end)
+		end)
+	end
+	local sc = K.new("UIScale", { Scale = 0.85 }, box)
+	K.tween(sc, 0.3, { Scale = 1 })
+	return ov
+end
+
 function H.toast(msg: string, kind: string?)
 	if not toastsFrame then
 		return

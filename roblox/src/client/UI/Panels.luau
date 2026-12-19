@@ -9,6 +9,7 @@ local G = require(Shared:WaitForChild("Game"))
 local K = require(script.Parent:WaitForChild("Kit"))
 local Portrait = require(script.Parent:WaitForChild("Portrait"))
 local Net = require(script.Parent.Parent:WaitForChild("Net"))
+local Lang = require(script.Parent.Parent:WaitForChild("Lang"))
 local CityBuild = require(script.Parent.Parent:WaitForChild("CityBuild"))
 local Figure = require(script.Parent.Parent:WaitForChild("Figure"))
 local B3 = require(script.Parent.Parent:WaitForChild("Build3D"))
@@ -4016,6 +4017,22 @@ function P.profilePanel(c, s)
 			K.corner(l, 8)
 			K.pad(l, 12, 0)
 		end
+	end
+	-- idioma: português ou inglês (os nomes dos idiomas ficam sempre no original)
+	local lh = K.h(c, "🌐 Idioma · Language", 18)
+	Lang.keep(lh)
+	local lr = K.row(c, 10)
+	for _, lg in { { "pt", "🇧🇷  Português" }, { "en", "🇺🇸  English" } } do
+		local cur = (s.settings.lang or Lang.lang) == lg[1]
+		local b = K.button(lr, (cur and "✔  " or "") .. lg[2], cur and "gold" or "ghost", function()
+			if cur then
+				return
+			end
+			Lang.set(lg[1])
+			act("setting", { key = "lang", value = lg[1] })
+		end, { TextSize = 16, Size = UDim2.fromOffset(190, 42), AutomaticSize = Enum.AutomaticSize.None })
+		Lang.keep(b)
+		K.tag("btn:lang-" .. lg[1], b)
 	end
 	-- configurações com interruptores
 	K.h(c, "Configurações", 18)

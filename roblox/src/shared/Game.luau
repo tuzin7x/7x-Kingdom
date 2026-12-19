@@ -3918,6 +3918,14 @@ A.delMail = function(s, a)
 	return nil
 end
 A.setting = function(s, a)
+	-- idioma da interface: português ou inglês (a tradução é feita no cliente)
+	if a.key == "lang" then
+		if a.value ~= "pt" and a.value ~= "en" then
+			return "Inválido"
+		end
+		s.settings.lang = a.value
+		return nil
+	end
 	if not (a.key == "sound" or a.key == "music" or a.key == "tutorial" or a.key == "daynight" or a.key == "weather" or a.key == "intro" or a.key == "fx") or type(a.value) ~= "boolean" then
 		return "Inválido"
 	end

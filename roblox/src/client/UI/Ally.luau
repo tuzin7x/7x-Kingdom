@@ -7,6 +7,7 @@ local G = require(Shared:WaitForChild("Game"))
 local K = require(script.Parent:WaitForChild("Kit"))
 local Panels = require(script.Parent:WaitForChild("Panels"))
 local Portrait = require(script.Parent:WaitForChild("Portrait"))
+local Lang = require(script.Parent.Parent:WaitForChild("Lang"))
 local Net = require(script.Parent.Parent:WaitForChild("Net"))
 
 local A = {}
@@ -398,7 +399,7 @@ local function chatTab(c, s, st)
 		if m.sys then
 			K.label(box, string.format('<font color="#9be07a"><i>%s · %s</i></font>', m.text, os.date("%H:%M", m.t or 0)), 14)
 		else
-			K.label(box, string.format('<font color="%s"><b>%s</b></font> <font color="#8f9a7a">%s</font>\n%s', mine and "#e9b949" or "#9cc8ff", m.name, os.date("%H:%M", m.t or 0), m.text), 15)
+			Lang.keep(K.label(box, string.format('<font color="%s"><b>%s</b></font> <font color="#8f9a7a">%s</font>\n%s', mine and "#e9b949" or "#9cc8ff", m.name, os.date("%H:%M", m.t or 0), m.text), 15))
 		end
 	end
 	if cache.chatOk == false then

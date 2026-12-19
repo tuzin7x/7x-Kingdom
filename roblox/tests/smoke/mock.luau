@@ -280,7 +280,7 @@ local Enum = setmetatable({}, {
 -- instâncias
 local GUI = { Frame = true, TextLabel = true, TextButton = true, ImageLabel = true, ImageButton = true, ScrollingFrame = true, TextBox = true, CanvasGroup = true, ViewportFrame = true }
 local BUTTON = { TextButton = true, ImageButton = true }
-local SIGNALS = { Activated = true, MouseButton1Click = true, Changed = true, OnClientEvent = true, OnServerEvent = true, Event = true, FocusLost = true, InputBegan = true, InputEnded = true, InputChanged = true, MouseEnter = true, MouseLeave = true, Completed = true, RenderStepped = true, Heartbeat = true, Stepped = true, TouchPinch = true, TouchStarted = true, PlayerAdded = true, PlayerRemoving = true, TextBoxFocusReleased = true }
+local SIGNALS = { Activated = true, MouseButton1Click = true, Changed = true, OnClientEvent = true, OnServerEvent = true, Event = true, FocusLost = true, InputBegan = true, InputEnded = true, InputChanged = true, MouseEnter = true, MouseLeave = true, Completed = true, RenderStepped = true, Heartbeat = true, Stepped = true, TouchPinch = true, TouchStarted = true, DescendantAdded = true, PlayerAdded = true, PlayerRemoving = true, TextBoxFocusReleased = true }
 local DEFAULTS = {
 	Visible = true, Enabled = true, AbsoluteSize = Vector2.new(120, 36), AbsolutePosition = Vector2.new(10, 200),
 	Text = "", CanvasPosition = Vector2.zero, BackgroundTransparency = 0, TextTransparency = 0, LayoutOrder = 0,
@@ -336,6 +336,22 @@ Inst.__newindex = function(o, k, v)
 		if v ~= nil then
 			assert(getmetatable(v) == Inst, "Parent precisa ser instância")
 			table.insert(rawget(v, "_kids"), o)
+		end
+	end
+	if k == "Parent" and v ~= nil then
+		-- DescendantAdded nos ancestrais (para o próprio objeto e tudo dentro dele)
+		rawget(o, "_p").Parent = v
+		local anc = v
+		local list = nil
+		while anc do
+			local sg = rawget(rawget(anc, "_p"), "DescendantAdded")
+			if sg then
+				list = list or { o, table.unpack(o:GetDescendants()) }
+				for _, d in list do
+					sg:Fire(d)
+				end
+			end
+			anc = rawget(anc, "_p").Parent
 		end
 	end
 	if type(v) == "number" and v ~= v then
@@ -616,6 +632,7 @@ Players.LocalPlayer = lp
 local pg = newInst("PlayerGui", "PlayerGui")
 pg.Parent = lp
 game:GetService("GuiService").SelectedObject = nil
+game:GetService("LocalizationService").RobloxLocaleId = "pt-br"
 
 task = {}
 local sleeping = {}

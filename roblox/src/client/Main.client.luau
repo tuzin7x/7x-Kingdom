@@ -12,6 +12,15 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Data = require(Shared:WaitForChild("Data"))
 local G = require(Shared:WaitForChild("Game"))
 
+-- idioma: português ou inglês. Começa pelo idioma da conta Roblox até o jogador escolher;
+-- todo texto da tela (e das placas 3D) passa pelo tradutor quando muda.
+local Lang = require(script.Parent:WaitForChild("Lang"))
+pcall(function()
+	Lang.set(Lang.guess(game:GetService("LocalizationService").RobloxLocaleId))
+end)
+Lang.watch(playerGui)
+Lang.watch(workspace)
+
 -- relógio do servidor (mesmo tempo para todos)
 G.now = function(): number
 	return workspace:GetServerTimeNow()
@@ -714,7 +723,11 @@ local nationAsked = false
 local storyShownFor = 0
 local lastIncoming = 0
 local fxOn: boolean? = nil
+local langAsked = false
 Net.on(function(s, events)
+	if s.settings.lang and s.settings.lang ~= Lang.lang then
+		Lang.set(s.settings.lang)
+	end
 	Sfx.apply(s.settings)
 	Sky.setEnabled(s.settings.daynight ~= false)
 	Weather.setEnabled(s.settings.weather ~= false)
@@ -955,6 +968,14 @@ Net.on(function(s, events)
 				if not Panels.isOpen() then
 					Panels.open("welcome", "Bem-vindo de volta", Panels.welcomePanel)
 				end
+			end)
+		end
+		-- primeira vez no jogo: escolher o idioma (dá para trocar depois em Configurações)
+		if s.settings.lang == nil and not langAsked then
+			langAsked = true
+			Hud.langPicker(Lang.lang, function(lg: string)
+				Lang.set(lg)
+				Net.act("setting", { key = "lang", value = lg })
 			end)
 		end
 		if s.studio and not s.saving then
