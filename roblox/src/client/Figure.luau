@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Data = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Data"))
 local B = require(script.Parent:WaitForChild("Build3D"))
+local Flag = require(script.Parent:WaitForChild("Flag"))
 
 local Figure = {}
 local M = Enum.Material
@@ -33,9 +34,18 @@ function Figure.build(parent: Instance, heroId: string, skinId: string?): Model
 	-- estandarte da era atrás
 	B.cyl(m, 0.12, 7.2, -1.4, y0, -1.1, "#c9c9c9", M.Metal)
 	B.ball(m, 0.3, -1.4, y0 + 7.3, -1.1, "#e9b949", M.Metal)
-	local fl = B.part(m, Vector3.new(2.2, 1.5, 0.08), CFrame.new(-0.25, y0 + 6.3, -1.1), era, M.Fabric)
-	fl.CastShadow = false
-	B.part(m, Vector3.new(0.5, 0.5, 0.1), CFrame.new(-0.25, y0 + 6.3, -1.05) * CFrame.Angles(0, 0, math.pi / 4), "#e9b949", M.Metal)
+	-- comandantes das 5 nações jogáveis levam a bandeira oficial do país; os demais, o estandarte da era
+	local nid = Flag.fromCountry(h.from)
+	if nid then
+		local fh = 2.3 / Flag.ratio(nid)
+		local fl = B.part(m, Vector3.new(2.3, fh, 0.08), CFrame.new(-0.2, y0 + 7.05 - fh / 2, -1.1), Flag.main(nid), M.Fabric)
+		fl.CastShadow = false
+		Flag.cloth(fl, nid, 0, 1, true)
+	else
+		local fl = B.part(m, Vector3.new(2.2, 1.5, 0.08), CFrame.new(-0.25, y0 + 6.3, -1.1), era, M.Fabric)
+		fl.CastShadow = false
+		B.part(m, Vector3.new(0.5, 0.5, 0.1), CFrame.new(-0.25, y0 + 6.3, -1.05) * CFrame.Angles(0, 0, math.pi / 4), "#e9b949", M.Metal)
+	end
 
 	local uni = L.uniform
 	local trousers = L.suit and darker(uni, 0.1) or darker(uni, 0.15)

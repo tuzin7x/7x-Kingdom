@@ -31,6 +31,16 @@ function Flag.ratio(nid: string): number
 	local sp = SPEC[nid]
 	return sp and sp.w / sp.h or 1.5
 end
+-- país do campo "from" de um comandante ("Brasil · 1883–1968") → nação jogável, se for uma delas
+local COUNTRY = { ["Brasil"] = "br", ["Estados Unidos"] = "us", ["União Soviética"] = "su", ["Reino Unido"] = "uk", ["França"] = "fr" }
+function Flag.fromCountry(from: string?): string?
+	if type(from) ~= "string" then
+		return nil
+	end
+	local country = string.match(from, "^(.-)%s*·") or from
+	return COUNTRY[country]
+end
+
 function Flag.main(nid: string): Color3
 	local sp = SPEC[nid]
 	return Color3.fromHex(sp and sp.main or "#8b3a2b")
@@ -394,6 +404,19 @@ function Flag.cloth(part: BasePart, nid: string, x0: number?, x1: number?, flip:
 		faces, wide = { Enum.NormalId.Front, Enum.NormalId.Back }, sz.X
 	end
 	local A = (wide / (b - a)) / sz.Y
+	-- com a imagem oficial enviada e a bandeira inteira na peça: Decal (mais leve e aparece também em ViewportFrame)
+	local id = ImageIds["bandeira_" .. nid]
+	if id and id > 0 and a <= 0 and b >= 1 then
+		for _, face in faces do
+			local dc = Instance.new("Decal")
+			dc.Name = "BandeiraGui"
+			dc.Face = face
+			dc.Texture = "rbxassetid://" .. id
+			dc.Parent = part
+		end
+		part.Color = Flag.main(nid)
+		return
+	end
 	for i, face in faces do
 		local sg = Instance.new("SurfaceGui")
 		sg.Name = "BandeiraGui"
