@@ -1897,6 +1897,7 @@ D.ACHIEVEMENTS = {
 	{ id = "reinf", name = "Escudo Aliado", text = "Soldados enviados de reforço a aliados: %s", stat = "reinfSent", tiers = { 500, 5000, 30000, 150000 }, gems = { 20, 60, 150, 400 } },
 	{ id = "flags", name = "Desbravador", text = "Bandeiras de território fincadas: %s", stat = "flags", tiers = { 1, 5, 20, 60 }, gems = { 20, 60, 150, 400 } },
 	{ id = "digs", name = "Caçador de Tesouros", text = "Esconderijos abertos pelos sapadores: %s", stat = "digs", tiers = { 1, 10, 40, 150 }, gems = { 20, 60, 150, 400 } },
+	{ id = "nwar", name = "Patriota", text = "Pontos de guerra somados para a sua nação: %s", stat = "nwPts", tiers = { 1000, 10000, 50000, 200000 }, gems = { 20, 60, 150, 400 } },
 	{ id = "radar", name = "Sentinela", text = "Ataques de outros comandantes vistos pelo radar: %s", stat = "radar", tiers = { 1, 10, 40, 120 }, gems = { 20, 50, 120, 300 } },
 	{ id = "codes", name = "Mensageiro", text = "Códigos de Resgate usados: %s", stat = "codes", tiers = { 1, 3, 6, 10 }, gems = { 10, 30, 60, 120 } },
 	{ id = "morse", name = "Telegrafista", text = "Mensagens transmitidas em Morse: %s", stat = "morse", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
@@ -2194,6 +2195,7 @@ D.UNLOCKS = {
 	{ hq = 6, ic = "✈️", name = "Apoio Aéreo", text = "Bombardeie um acampamento inimigo antes do ataque e abata parte das tropas.", go = "air" },
 	{ hq = 6, ic = "📡", name = "Radar de Alerta", text = "Veja ataques de outros comandantes a caminho e ative o Cessar-Fogo a tempo.", go = "none" },
 	{ hq = 6, ic = "🪖", name = "Reforços da Aliança", text = "Com a Embaixada, aliados mandam tropas para defender sua base (e você a deles).", go = "reinf" },
+	{ hq = 3, ic = "🌍", name = "Guerra das Nações", text = "Toda semana as nações disputam pontos de guerra somados em todos os servidores: baús e prêmio pela colocação.", go = "nwar" },
 	{ hq = 4, ic = "🗺️", name = "Caça ao Tesouro", text = "Mapas do Esconderijo marcam um X no mapa-múndi: mande os sapadores cavar e abra o baú.", go = "treasure" },
 	{ hq = 6, ic = "🚩", name = "Território da Aliança", text = "Oficiais fincam bandeiras no mapa-múndi: bases dentro do território coletam e defendem melhor.", go = "flags" },
 	{ hq = 8, ic = "🚀", name = "Corrida Espacial", text = "Lance o Sputnik e siga até a Apollo–Soyuz.", go = "space" },
@@ -2683,6 +2685,28 @@ D.DIG_LOOT = {
 		{ w = 25, label = "Aceleração 8 h", ic = "⏩", item = "sp480", n = 1 },
 		{ w = 20, label = "Ouro", ic = "🪙", res = "gold", perHq = 12000 },
 	},
+}
+
+-- Guerra das Nações: disputa semanal entre as nações, somando os pontos de todos os servidores
+D.NW_HQ = 3
+D.NW_MIN = 300 -- pontos na semana para receber o prêmio da colocação da nação
+-- pontos por atividade (uma ação = uma vez o valor)
+D.NW_PTS = { kill = 30, pvp = 60, rally = 80, camp = 20, gather = 10, build = 15, train = 10, research = 15, recruit = 10, mini = 5, quiz = 5, scout = 5, heal = 3, help = 2, collect = 1 }
+D.NW_PTS_NAME = { kill = "Inimigo derrotado", pvp = "Vitória contra comandante", rally = "Ataque em grupo", camp = "Fase da Campanha / Arena", gather = "Marcha de coleta", build = "Obra iniciada", train = "Treino de tropas", research = "Pesquisa", recruit = "Convocação", mini = "Minijogo do dia", quiz = "Quiz da Academia", scout = "Reconhecimento", heal = "Hospital", help = "Ajuda na aliança", collect = "Coleta na base" }
+-- baús pessoais da semana
+D.NW_CHESTS = {
+	{ pts = 300, rew = { food = 20000, steel = 10000 } },
+	{ pts = 1200, rew = { gold = 15000, items = { sp60 = 2 } } },
+	{ pts = 3000, rew = { gems = 150, items = { token = 1 } } },
+	{ pts = 7000, rew = { gems = 300, items = { sp480 = 1 } } },
+}
+-- prêmio pela colocação da sua nação na semana que passou
+D.NW_RANK_REW = {
+	{ gems = 500, items = { token = 3 } },
+	{ gems = 350, items = { token = 2 } },
+	{ gems = 250, items = { token = 1 } },
+	{ gems = 150, items = { sp60 = 3 } },
+	{ gems = 100, items = { sp60 = 2 } },
 }
 
 return D
@@ -5510,7 +5534,7 @@ end
 function G.saveCopy(s)
 	local out = {}
 	for k, v in s do
-		if k ~= "_ev" and k ~= "_out" and k ~= "_rid" and k ~= "rank" and k ~= "kforts" and k ~= "_chron" and k ~= "_titles" and k ~= "_flags" then
+		if k ~= "_ev" and k ~= "_out" and k ~= "_rid" and k ~= "rank" and k ~= "kforts" and k ~= "_chron" and k ~= "_titles" and k ~= "_flags" and k ~= "_nwar" then
 			out[k] = v
 		end
 	end
@@ -8358,6 +8382,8 @@ local Flags = if script then require(script.Parent.Flags) else require("./Flags"
 Flags(G)
 local Treasure = if script then require(script.Parent.Treasure) else require("./Treasure")
 Treasure(G)
+local NationWar = if script then require(script.Parent.NationWar) else require("./NationWar")
+NationWar(G)
 
 return G
 ]]></string>
@@ -8950,6 +8976,173 @@ end
       </Item>
       <Item class="ModuleScript" referent="27">
         <Properties>
+          <string name="Name">NationWar</string>
+          <string name="Source"><![CDATA[-- 7x Kingdom — Guerra das Nações (lógica pura): cada semana as nações disputam quem soma mais pontos
+-- de guerra, com as atividades de todos os jogadores de todos os servidores. Quem tem nação junta
+-- pontos para ela (e para os seus baús da semana); na semana seguinte, quem fez o mínimo recebe o
+-- prêmio da colocação da sua nação. O placar global vem do servidor (server/NationWar.luau) e fica
+-- em s._nwar, que não é salvo nem vem do cliente.
+local Data = if script then require(script.Parent.Data) else require("./Data")
+
+return function(G: any)
+	local A = G.actions
+	local emit = G.emit
+
+	-- estado da semana (vira sozinho na segunda 00:00 UTC, guardando o resultado da semana anterior)
+	local function st(s)
+		local w = G.weekNum()
+		local d = s.nw
+		if type(d) ~= "table" then
+			d = { week = w, pts = 0, pend = 0, chests = {}, last = false, claimed = -1 }
+			s.nw = d
+		end
+		if d.week ~= w then
+			if (d.pts or 0) > 0 and s.nation then
+				d.last = { week = d.week, pts = d.pts, nation = s.nation }
+			elseif not d.last or d.last.week ~= w - 1 then
+				d.last = false
+			end
+			d.week, d.pts, d.pend, d.chests = w, 0, 0, {}
+		end
+		return d
+	end
+	G.nwState = st
+
+	-- o servidor coloca o placar no estado: { week, t = { br = n, ... }, prev = { week, t } }
+	function G.setNationWar(s, v)
+		s._nwar = type(v) == "table" and v or nil
+	end
+	-- classificação: lista { id, pts } da maior para a menor (empate: ordem da lista de nações)
+	function G.nwRank(t)
+		local list = {}
+		for i, na in Data.NATIONS do
+			table.insert(list, { id = na.id, pts = (type(t) == "table" and tonumber(t[na.id])) or 0, i = i })
+		end
+		table.sort(list, function(a, b)
+			if a.pts ~= b.pts then
+				return a.pts > b.pts
+			end
+			return a.i < b.i
+		end)
+		return list
+	end
+	function G.nwPlace(t, id: string): number
+		for i, e in G.nwRank(t) do
+			if e.id == id then
+				return i
+			end
+		end
+		return #Data.NATIONS
+	end
+
+	-- toda atividade contada nas missões também soma pontos de guerra
+	local baseTrack = G.track
+	G.track = function(s, key: string, n: number?)
+		baseTrack(s, key, n)
+		local per = Data.NW_PTS[key]
+		if per and s.nation and G.castle(s) >= Data.NW_HQ then
+			local add = math.floor(per * (n or 1) + 0.5)
+			if add > 0 then
+				local d = st(s)
+				d.pts += add
+				d.pend = (d.pend or 0) + add
+				s.stats.nwPts = (s.stats.nwPts or 0) + add
+			end
+		end
+	end
+	-- o servidor recolhe os pontos ainda não somados no placar global
+	function G.nwTake(s): (string?, number, number)
+		local d = st(s)
+		local n = d.pend or 0
+		d.pend = 0
+		if n <= 0 or not s.nation then
+			return nil, 0, d.week
+		end
+		return s.nation, n, d.week
+	end
+
+	-- baús pessoais da semana
+	A.nwChest = function(s, a)
+		local i = tonumber(a.i)
+		local c = i and Data.NW_CHESTS[i]
+		if not c or i ~= math.floor(i) then
+			return "Inválido"
+		end
+		local d = st(s)
+		local key = tostring(i) -- chave em texto: lista esparsa não grava no DataStore
+		if d.chests[key] then
+			return "Baú já aberto"
+		end
+		if d.pts < c.pts then
+			return "Faltam pontos de guerra"
+		end
+		d.chests[key] = true
+		G.give(s, c.rew)
+		emit(s, "🎖️ Baú da Guerra das Nações aberto!", "good")
+		return nil, { rew = c.rew }
+	end
+
+	-- prêmio da semana passada, pela colocação da sua nação
+	function G.nwClaimable(s): (number?, string?)
+		local d = st(s)
+		local last = d.last
+		local prev = s._nwar and s._nwar.prev
+		if not last or not prev or prev.week ~= last.week or d.claimed == last.week then
+			return nil, nil
+		end
+		if (last.pts or 0) < Data.NW_MIN then
+			return nil, "Você fez " .. tostring(last.pts) .. " pontos (mínimo " .. Data.NW_MIN .. ")"
+		end
+		return G.nwPlace(prev.t, last.nation), nil
+	end
+	A.nwClaim = function(s)
+		local place, why = G.nwClaimable(s)
+		if not place then
+			return why or "Nada para receber agora"
+		end
+		local d = st(s)
+		local rew = Data.NW_RANK_REW[place] or Data.NW_RANK_REW[#Data.NW_RANK_REW]
+		d.claimed = d.last.week
+		G.give(s, rew)
+		local na = Data.NATION_BY_ID[d.last.nation]
+		emit(s, string.format("🏅 Guerra das Nações: %s ficou em %dº lugar na semana! Prêmio recebido.", na and na.name or "?", place), "good", place == 1 and "win" or nil)
+		return nil, { rew = rew, place = place }
+	end
+
+	-- Central de Atividades
+	local baseAct = G.activities
+	G.activities = function(s)
+		local list = baseAct(s)
+		local open = G.castle(s) >= Data.NW_HQ
+		local d = st(s)
+		local ready = false
+		if open then
+			for i, c in Data.NW_CHESTS do
+				if not d.chests[tostring(i)] and d.pts >= c.pts then
+					ready = true
+				end
+			end
+			if G.nwClaimable(s) then
+				ready = true
+			end
+		end
+		local text
+		if not s.nation then
+			text = "Escolha uma nação para lutar por ela"
+		else
+			local na = Data.NATION_BY_ID[s.nation]
+			local place = s._nwar and G.nwPlace(s._nwar.t, s.nation)
+			text = string.format("%s%s · seus pontos: %d", na and na.name or "?", place and (" em " .. place .. "º") or "", d.pts)
+		end
+		table.insert(list, { id = "nwar", ic = "🌍", name = "Guerra das Nações", hq = Data.NW_HQ, open = open, ready = ready, text = text })
+		return list
+	end
+end
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="28">
+        <Properties>
           <string name="Name">Ops</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Operações Especiais (lógica pura, chamada pelo Game: registra as funções e as ações)
 -- Três missões históricas por dia; um comandante parado vai e volta depois do tempo.
@@ -9126,7 +9319,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="28">
+      <Item class="ModuleScript" referent="29">
         <Properties>
           <string name="Name">Products</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — catálogo de compras com Robux (Developer Products)
@@ -9268,7 +9461,7 @@ return P
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="29">
+      <Item class="ModuleScript" referent="30">
         <Properties>
           <string name="Name">Radar</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Radar de Alerta: quando outro comandante marcha contra a sua base, o radar avisa
@@ -9481,7 +9674,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="30">
+      <Item class="ModuleScript" referent="31">
         <Properties>
           <string name="Name">Reinf</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Reforços da Aliança (lógica pura): um membro manda tropas para guarnecer a base de
@@ -9815,7 +10008,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="31">
+      <Item class="ModuleScript" referent="32">
         <Properties>
           <string name="Name">Titles</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Títulos do Reino (lógica pura): o líder da aliança que domina a Capital Central
@@ -9907,7 +10100,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="32">
+      <Item class="ModuleScript" referent="33">
         <Properties>
           <string name="Name">Treasure</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Caça ao Tesouro (lógica pura): um mapa de esconderijo revela um ponto de escavação
@@ -10188,7 +10381,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="33">
+      <Item class="ModuleScript" referent="34">
         <Properties>
           <string name="Name">Util</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — utilidades compartilhadas (formatação, tabelas, RNG com semente)
@@ -10292,7 +10485,7 @@ return U
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="34">
+      <Item class="ModuleScript" referent="35">
         <Properties>
           <string name="Name">Visit</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — visitas a bases de outros jogadores (lógica pura, chamada pelo Game).
@@ -10421,15 +10614,15 @@ end
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="35">
+  <Item class="ServerScriptService" referent="36">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="36">
+    <Item class="Folder" referent="37">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="ModuleScript" referent="37">
+      <Item class="ModuleScript" referent="38">
         <Properties>
           <string name="Name">Alliance</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — alianças de jogadores (valem em todos os servidores)
@@ -11686,7 +11879,7 @@ return A
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="38">
+      <Item class="ModuleScript" referent="39">
         <Properties>
           <string name="Name">Badges</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — entrega dos Emblemas do Roblox (BadgeService) e o placar da lista de jogadores
@@ -11759,7 +11952,7 @@ return B
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="39">
+      <Item class="ModuleScript" referent="40">
         <Properties>
           <string name="Name">Chronicle</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Crônica da Guerra no servidor: um registro global no DataStore com a etapa atual e o
@@ -11873,7 +12066,7 @@ return C
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="40">
+      <Item class="ModuleScript" referent="41">
         <Properties>
           <string name="Name">Flags</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Território da Aliança no servidor: o registro global das bandeiras no DataStore.
@@ -12063,7 +12256,7 @@ return F
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="41">
+      <Item class="ModuleScript" referent="42">
         <Properties>
           <string name="Name">Kingdom</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — reino compartilhado entre todos os servidores:
@@ -12573,7 +12766,7 @@ return Kingdom
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="42">
+      <Item class="Script" referent="43">
         <Properties>
           <string name="Name">Main</string>
           <token name="RunContext">0</token>
@@ -12594,6 +12787,7 @@ local Kingdom = require(script.Parent:WaitForChild("Kingdom"))
 local Badges = require(script.Parent:WaitForChild("Badges"))
 local Titles = require(script.Parent:WaitForChild("Titles"))
 local Flags = require(script.Parent:WaitForChild("Flags"))
+local NationWar = require(script.Parent:WaitForChild("NationWar"))
 local Alliance = require(script.Parent:WaitForChild("Alliance"))
 local Chronicle = require(script.Parent:WaitForChild("Chronicle"))
 task.spawn(Chronicle.init)
@@ -12725,6 +12919,7 @@ local function onJoin(player: Player)
 	pcall(Badges.leaderstats, player, s)
 	pcall(G.setTitles, s, Titles.view())
 	pcall(G.setFlags, s, Flags.view())
+	NationWar.apply(s)
 	if not Store.available then
 		G.emit(s, "Modo de teste: o progresso não está sendo salvo (DataStore desligado no Studio).", "bad")
 	end
@@ -12737,6 +12932,7 @@ local function onLeave(player: Player)
 	if sess and sess.ready then
 		G.tick(sess.s)
 		pcall(Chronicle.track, sess.s, sess.chronBase)
+		pcall(NationWar.collect, sess.s)
 		Store.save(player.UserId, sess.s, true)
 		Kingdom.publish(player.UserId, G.card(sess.s))
 		Kingdom.removeLocal(player.UserId)
@@ -12753,6 +12949,7 @@ Players.PlayerRemoving:Connect(onLeave)
 game:BindToClose(function()
 	local threads = {}
 	table.insert(threads, task.spawn(Chronicle.flush))
+	table.insert(threads, task.spawn(NationWar.flush))
 	for p, sess in sessions do
 		table.insert(threads, task.spawn(function()
 			G.tick(sess.s)
@@ -12954,6 +13151,8 @@ local function sync(player: Player, sess: Session)
 		pcall(G.setTitles, sess.s, Titles.view())
 		Flags.refresh()
 		pcall(G.setFlags, sess.s, Flags.view())
+		NationWar.refresh()
+		NationWar.apply(sess.s)
 	end)
 	task.spawn(function()
 		if Badges.step(sess.uid, sess.s) > 0 then
@@ -13031,6 +13230,7 @@ task.spawn(function()
 		task.wait(1)
 		Kingdom.step(G.weekNum(), G.arenaWeek(), G.dayNum())
 		Chronicle.step()
+		NationWar.step()
 		for player, sess in sessions do
 			if sess.ready then
 				local ok, err = pcall(G.tick, sess.s)
@@ -13039,6 +13239,7 @@ task.spawn(function()
 				end
 				flushOut(sess)
 				pcall(Chronicle.track, sess.s, sess.chronBase)
+				pcall(NationWar.collect, sess.s)
 				if os.clock() - sess.lastSync > 30 then
 					sync(player, sess)
 				end
@@ -13055,7 +13256,169 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="43">
+      <Item class="ModuleScript" referent="44">
+        <Properties>
+          <string name="Name">NationWar</string>
+          <string name="Source"><![CDATA[-- 7x Kingdom — Guerra das Nações no servidor: o placar global da semana no DataStore (uma chave por
+-- semana). Cada servidor recolhe os pontos dos seus jogadores (G.nwTake) e soma no registro a cada
+-- minuto com UpdateAsync, sem perder o que os outros servidores gravaram. A semana anterior fica
+-- guardada para o prêmio de colocação. Sem DataStore (Studio desligado), funciona só na memória.
+local DataStoreService = game:GetService("DataStoreService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local G = require(Shared:WaitForChild("Game"))
+local Data = require(Shared:WaitForChild("Data"))
+
+local N = {}
+local FLUSH_EVERY = 60
+local ds = nil
+local cur = { week = -1, t = {} }
+local prev = { week = -1, t = {} }
+local pending: { [number]: { [string]: number } } = {}
+local lastFlush = -1e9
+local busy = false
+N.clock = os.clock
+
+local function store()
+	if ds == nil then
+		local ok, v = pcall(function()
+			return DataStoreService:GetDataStore("7x_nwar_v1")
+		end)
+		ds = ok and v or false
+	end
+	return ds
+end
+local function clean(v): { [string]: number }
+	local out = {}
+	if type(v) == "table" then
+		for _, na in Data.NATIONS do
+			local n = tonumber(v[na.id])
+			if n and n > 0 then
+				out[na.id] = math.floor(n)
+			end
+		end
+	end
+	return out
+end
+local function read(week: number): { [string]: number }?
+	local d = store()
+	if not d then
+		return nil
+	end
+	local ok, v = pcall(function()
+		return d:GetAsync("w" .. week)
+	end)
+	if ok then
+		return clean(v)
+	end
+	return nil
+end
+
+-- semana virou: a atual passa a ser a anterior e lê as duas do registro
+local function roll()
+	local w = G.weekNum()
+	if cur.week == w then
+		return
+	end
+	if cur.week == w - 1 then
+		prev = { week = cur.week, t = cur.t }
+	else
+		prev = { week = w - 1, t = read(w - 1) or {} }
+	end
+	cur = { week = w, t = read(w) or {} }
+end
+
+function N.view()
+	roll()
+	return { week = cur.week, t = cur.t, prev = prev }
+end
+function N.apply(s)
+	pcall(G.setNationWar, s, N.view())
+end
+
+-- pontos do jogador ainda não somados: já aparecem aqui e vão para o global no próximo envio
+function N.collect(s)
+	local nation, n, week = G.nwTake(s)
+	if not nation or n <= 0 then
+		return
+	end
+	roll()
+	local p = pending[week] or {}
+	pending[week] = p
+	p[nation] = (p[nation] or 0) + n
+	if week == cur.week then
+		cur.t[nation] = (cur.t[nation] or 0) + n
+	end
+	s._nwar = N.view()
+end
+
+function N.flush()
+	if busy then
+		return
+	end
+	busy = true
+	local all = pending
+	pending = {}
+	local d = store()
+	for week, p in all do
+		if d then
+			local ok, res = pcall(function()
+				return d:UpdateAsync("w" .. week, function(old)
+					local rec = clean(old)
+					for na, n in p do
+						rec[na] = (rec[na] or 0) + n
+					end
+					return rec
+				end)
+			end)
+			if ok and type(res) == "table" then
+				if week == cur.week then
+					cur.t = clean(res)
+				elseif week == prev.week then
+					prev.t = clean(res)
+				end
+			elseif week >= G.weekNum() - 1 then
+				-- não gravou: tenta de novo no próximo envio
+				local back = pending[week] or {}
+				pending[week] = back
+				for na, n in p do
+					back[na] = (back[na] or 0) + n
+				end
+			end
+		end
+	end
+	busy = false
+end
+
+-- a cada segundo, pelo relógio do jogo
+function N.step()
+	roll()
+	if N.clock() - lastFlush >= FLUSH_EVERY then
+		lastFlush = N.clock()
+		task.spawn(N.flush)
+	end
+end
+
+-- relê o placar (para ver o que os outros servidores somaram)
+function N.refresh()
+	local w = G.weekNum()
+	roll()
+	local t = read(w)
+	if t then
+		-- o que ainda está pendente aqui continua contando
+		local p = pending[w] or {}
+		for na, n in p do
+			t[na] = (t[na] or 0) + n
+		end
+		cur.t = t
+	end
+end
+
+return N
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="45">
         <Properties>
           <string name="Name">Store</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — salvar e carregar o progresso no DataStore, com trava de sessão
@@ -13155,7 +13518,7 @@ return Store
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="44">
+      <Item class="ModuleScript" referent="46">
         <Properties>
           <string name="Name">Titles</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Títulos do Reino no servidor: um registro global no DataStore com quem ocupa cada
@@ -13332,29 +13695,29 @@ return T
       </Item>
     </Item>
   </Item>
-  <Item class="StarterGui" referent="45">
+  <Item class="StarterGui" referent="47">
     <Properties>
       <string name="Name">StarterGui</string>
       <bool name="ResetPlayerGuiOnSpawn">false</bool>
       <token name="ScreenOrientation">2</token>
     </Properties>
   </Item>
-  <Item class="StarterPlayer" referent="46">
+  <Item class="StarterPlayer" referent="48">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <float name="CameraMaxZoomDistance">400</float>
       <token name="DevComputerMovementMode">3</token>
       <token name="DevTouchMovementMode">5</token>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="47">
+    <Item class="StarterPlayerScripts" referent="49">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="48">
+      <Item class="Folder" referent="50">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="49">
+        <Item class="ModuleScript" referent="51">
           <Properties>
             <string name="Name">Activity</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — a base trabalhando: cenas que aparecem só enquanto a tarefa corre.
@@ -13592,7 +13955,7 @@ return Act
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="50">
+        <Item class="ModuleScript" referent="52">
           <Properties>
             <string name="Name">AirFx</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Apoio Aéreo no mapa-múndi: três aviões em V saem da sua base, soltam bombas sobre o
@@ -13693,7 +14056,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="51">
+        <Item class="ModuleScript" referent="53">
           <Properties>
             <string name="Name">Anim</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — animações das peças 3D (bandeiras, radares, bombas de petróleo, guindastes, veículos)
@@ -13871,7 +14234,7 @@ return Anim
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="52">
+        <Item class="ModuleScript" referent="54">
           <Properties>
             <string name="Name">Build3D</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — peças 3D reutilizáveis (caixas, cilindros, telhados, tanques, soldados, bandeiras)
@@ -14183,7 +14546,7 @@ return B
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="53">
+        <Item class="ModuleScript" referent="55">
           <Properties>
             <string name="Name">Cam</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — câmera de estratégia (vista de cima): arrastar, pinça/roda para zoom, toque para selecionar
@@ -14440,7 +14803,7 @@ return Cam
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="54">
+        <Item class="ModuleScript" referent="56">
           <Properties>
             <string name="Name">City</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — base 3D do jogador (montada no cliente a partir do estado)
@@ -16429,7 +16792,7 @@ return City
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="55">
+        <Item class="ModuleScript" referent="57">
           <Properties>
             <string name="Name">CityBuild</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — modelos 3D dos edifícios da base.
@@ -17071,7 +17434,7 @@ return BUILD
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="56">
+        <Item class="ModuleScript" referent="58">
           <Properties>
             <string name="Name">CityScene</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — cenário fixo da base: muralha com torres e portão, avenidas, praça do QG,
@@ -18032,7 +18395,7 @@ return Scene
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="57">
+        <Item class="ModuleScript" referent="59">
           <Properties>
             <string name="Name">Decor</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — modelos 3D das decorações da base (cada uma cabe num quadrado de ~7 studs)
@@ -18207,7 +18570,7 @@ return Decor
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="58">
+        <Item class="ModuleScript" referent="60">
           <Properties>
             <string name="Name">Figure</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — estátua 3D de um comandante (a partir do mesmo "look" dos retratos)
@@ -18381,7 +18744,7 @@ return Figure
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="59">
+        <Item class="ModuleScript" referent="61">
           <Properties>
             <string name="Name">Heli</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — helicóptero das Operações Especiais no heliponto da base.
@@ -18568,7 +18931,7 @@ return Heli
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="60">
+        <Item class="LocalScript" referent="62">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — cliente: liga câmera, base 3D, mapa, HUD, painéis, loja e tutorial.
@@ -18709,6 +19072,7 @@ local TitlesUI = require(UI:WaitForChild("Titles"))
 local ReinfUI = require(UI:WaitForChild("Reinf"))
 local FlagsUI = require(UI:WaitForChild("Flags"))
 local TreasureUI = require(UI:WaitForChild("Treasure"))
+local NationWarUI = require(UI:WaitForChild("NationWar"))
 
 -- ---------- tela de carregamento ----------
 
@@ -19017,6 +19381,10 @@ end
 -- Caça ao Tesouro
 Hud.handlers.treasure = function()
 	TreasureUI.open()
+end
+-- Guerra das Nações
+Hud.handlers.nwar = function()
+	NationWarUI.open()
 end
 Panels.hooks.focusTile = function(x: number, y: number)
 	Panels.close()
@@ -19508,7 +19876,7 @@ end)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="61">
+        <Item class="ModuleScript" referent="63">
           <Properties>
             <string name="Name">Net</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — rede do cliente: recebe o estado do servidor e pede ações.
@@ -19649,7 +20017,7 @@ return Net
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="62">
+        <Item class="ModuleScript" referent="64">
           <Properties>
             <string name="Name">Pets</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Mascotes de Guerra em 3D: cão, gato, cavalo e urso montados com peças,
@@ -19955,7 +20323,7 @@ return Pets
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="63">
+        <Item class="ModuleScript" referent="65">
           <Properties>
             <string name="Name">Range</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Campo de Tiro de Artilharia em 3D (cenário próprio, longe da base)
@@ -20202,7 +20570,7 @@ return Range
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="64">
+        <Item class="ModuleScript" referent="66">
           <Properties>
             <string name="Name">Sfx</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — efeitos sonoros e música
@@ -20246,7 +20614,7 @@ local ON_ACT = {
 	claimQuest = "reward", claimDaily = "reward", claimDailyChest = "reward", claimAch = "fanfare", claimEvent = "fanfare",
 	claimMail = "reward", claimAllMail = "reward", claimGift = "reward", claimLogin = "reward", claimVipChest = "reward",
 	speedItem = "good", speedGems = "good", freeFinish = "good", heroXp = "good", starUp = "fanfare", talent = "good", equip = "build", recall = "march",
-	askHelp = "tab", joinAlliance = "fanfare", quiz = "tab", newsRead = "coin", parade = "fanfare", xmasGift = "fanfare", spaceLaunch = "fanfare", airdropOpen = "coin", extinguish = "good", cipherSolve = "fanfare", convoySend = "march", convoyClaim = "coin", histGift = "fanfare", villageScout = "march", villageTribute = "coin", rangeFire = "tab", morseSend = "fanfare", minesNew = "march", agiftOpen = "fanfare", atwFight = "cannon", minesOpen = "drill", minesStop = "coin", mascotAdopt = "fanfare", mascotFeed = "build", mascotSet = "tab", mascotPlay = "coin", opStart = "march", opClaim = "fanfare", salute = "fanfare", relicUp = "build", bossClaim = "coin", bossGlobal = "fanfare", wheel = "coin", passClaim = "coin", promote = "good", decorBuy = "fanfare", merchantBuy = "coin", merchantRefresh = "tab", arenaBuy = "coin", nationSet = "fanfare", skinBuy = "fanfare", skinWear = "tab", gearUp = "build", honorBuy = "coin", arenaRefresh = "tab", arenaClaim = "fanfare", decorPlace = "build", passBuyLevel = "good", claimCard = "coin", digFree = "reward", digOpen = "tab", digSend = "march", digRush = "good", digDrop = "tab",
+	askHelp = "tab", joinAlliance = "fanfare", quiz = "tab", newsRead = "coin", parade = "fanfare", xmasGift = "fanfare", spaceLaunch = "fanfare", airdropOpen = "coin", extinguish = "good", cipherSolve = "fanfare", convoySend = "march", convoyClaim = "coin", histGift = "fanfare", villageScout = "march", villageTribute = "coin", rangeFire = "tab", morseSend = "fanfare", minesNew = "march", agiftOpen = "fanfare", atwFight = "cannon", minesOpen = "drill", minesStop = "coin", mascotAdopt = "fanfare", mascotFeed = "build", mascotSet = "tab", mascotPlay = "coin", opStart = "march", opClaim = "fanfare", salute = "fanfare", relicUp = "build", bossClaim = "coin", bossGlobal = "fanfare", wheel = "coin", passClaim = "coin", promote = "good", decorBuy = "fanfare", merchantBuy = "coin", merchantRefresh = "tab", arenaBuy = "coin", nationSet = "fanfare", skinBuy = "fanfare", skinWear = "tab", gearUp = "build", honorBuy = "coin", arenaRefresh = "tab", arenaClaim = "fanfare", decorPlace = "build", passBuyLevel = "good", claimCard = "coin", digFree = "reward", digOpen = "tab", digSend = "march", digRush = "good", digDrop = "tab", nwChest = "fanfare", nwClaim = "fanfare",
 }
 
 local folder = Instance.new("SoundGroup")
@@ -20366,7 +20734,7 @@ return Sfx
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="65">
+        <Item class="ModuleScript" referent="67">
           <Properties>
             <string name="Name">Siren</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — alerta na base: quando o radar vê uma ofensiva a caminho (IA ou outro comandante),
@@ -20445,7 +20813,7 @@ return Siren
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="66">
+        <Item class="ModuleScript" referent="68">
           <Properties>
             <string name="Name">Sky</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — ciclo de dia e noite suave (só visual, no cliente)
@@ -20563,11 +20931,11 @@ return Sky
 ]]></string>
           </Properties>
         </Item>
-        <Item class="Folder" referent="67">
+        <Item class="Folder" referent="69">
           <Properties>
             <string name="Name">UI</string>
           </Properties>
-          <Item class="ModuleScript" referent="68">
+          <Item class="ModuleScript" referent="70">
             <Properties>
               <string name="Name">Air</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Apoio Aéreo: botão de bombardeio na janela do acampamento inimigo e o atalho da
@@ -20617,7 +20985,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="69">
+          <Item class="ModuleScript" referent="71">
             <Properties>
               <string name="Name">Ally</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — painel da aliança de jogadores: geral, membros, ajuda, chat e ataque em grupo
@@ -21295,7 +21663,7 @@ return A
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="70">
+          <Item class="ModuleScript" referent="72">
             <Properties>
               <string name="Name">Atw</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Muralha do Atlântico: painel da torre de 40 casamatas (a luta é resolvida no servidor)
@@ -21503,7 +21871,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="71">
+          <Item class="ModuleScript" referent="73">
             <Properties>
               <string name="Name">Bonds</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Títulos de Guerra: cofre 3D do Banco Nacional, cartaz de época, os três títulos
@@ -21695,7 +22063,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="72">
+          <Item class="ModuleScript" referent="74">
             <Properties>
               <string name="Name">Chat</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Chat do Reino: mensagens de todos os servidores e avisos do Estado-Maior.
@@ -21879,7 +22247,7 @@ return C
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="73">
+          <Item class="ModuleScript" referent="75">
             <Properties>
               <string name="Name">Chron</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Crônica da Guerra: linha do tempo das 8 etapas, etapa atual com o progresso de todos
@@ -21990,7 +22358,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="74">
+          <Item class="ModuleScript" referent="76">
             <Properties>
               <string name="Name">Codes</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Códigos de Resgate: um bilhete de racionamento para digitar o código e a lista dos já
@@ -22099,7 +22467,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="75">
+          <Item class="ModuleScript" referent="77">
             <Properties>
               <string name="Name">Featured</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Convocação Especial: faixa no topo do recrutamento com o comandante lendário da semana
@@ -22233,7 +22601,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="76">
+          <Item class="ModuleScript" referent="78">
             <Properties>
               <string name="Name">Flags</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Território da Aliança na interface: o cartão "🚩 Território" no painel de cada lugar
@@ -22384,7 +22752,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="77">
+          <Item class="ModuleScript" referent="79">
             <Properties>
               <string name="Name">Forms</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Formações de combate: escolha na marcha de ataque, com o bônus e a história de cada uma.
@@ -22422,7 +22790,7 @@ return {}
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="78">
+          <Item class="ModuleScript" referent="80">
             <Properties>
               <string name="Name">Guard</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Comandante da Guarnição: cartão nas Fortificações, botão na tela do comandante e
@@ -22528,7 +22896,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="79">
+          <Item class="ModuleScript" referent="81">
             <Properties>
               <string name="Name">Guide</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — tutorial: seta que mostra onde tocar para cumprir cada missão inicial
@@ -22748,7 +23116,7 @@ return Guide
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="80">
+          <Item class="ModuleScript" referent="82">
             <Properties>
               <string name="Name">Hud</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — HUD: perfil, recursos, filas, missão, atalhos (Loja, Ofertas, VIP, Campanha, Login), menu e avisos
@@ -23780,7 +24148,7 @@ return H
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="81">
+          <Item class="ModuleScript" referent="83">
             <Properties>
               <string name="Name">Kit</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — kit de interface (cores, fontes e componentes reutilizáveis)
@@ -24161,7 +24529,7 @@ return K
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="82">
+          <Item class="ModuleScript" referent="84">
             <Properties>
               <string name="Name">Missions</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — missões (principal, diárias, conquistas), correio e ranking
@@ -24335,7 +24703,7 @@ local function dailyTab(c, s, st)
 	end
 end
 
-local ACH_ICON = { hq = "🏛️", power = "💪", built = "🏗️", trained = "🪖", kills = "⚔️", gathers = "🚚", camp = "🗺️", forts = "🏰", heroes = "🎖️", research = "🔬", bossDmg = "🚂", parades = "🎺", arenaWins = "🏟️", league = "🏆", bossKills = "🛡️", pvpWins = "🏴", bonds = "📜", chron = "📖", guard = "🛡️", mines = "💣", atw = "🏰", morse = "📡", ciphers = "🔐", airdrops = "📦", space = "🚀", ops = "🚁", air = "✈️", assist = "📦", codes = "🎟️", reinf = "🪖", radar = "📡", flags = "🚩", digs = "🗺️" }
+local ACH_ICON = { hq = "🏛️", power = "💪", built = "🏗️", trained = "🪖", kills = "⚔️", gathers = "🚚", camp = "🗺️", forts = "🏰", heroes = "🎖️", research = "🔬", bossDmg = "🚂", parades = "🎺", arenaWins = "🏟️", league = "🏆", bossKills = "🛡️", pvpWins = "🏴", bonds = "📜", chron = "📖", guard = "🛡️", mines = "💣", atw = "🏰", morse = "📡", ciphers = "🔐", airdrops = "📦", space = "🚀", ops = "🚁", air = "✈️", assist = "📦", codes = "🎟️", reinf = "🪖", radar = "📡", flags = "🚩", digs = "🗺️", nwar = "🌍" }
 local function achTab(c, s)
 	K.label(c, "Conquistas valem para sempre. Cada degrau dá Diamantes.", 14, { TextColor3 = K.C.khaki })
 	local list = table.clone(Data.ACHIEVEMENTS)
@@ -25207,7 +25575,188 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="83">
+          <Item class="ModuleScript" referent="85">
+            <Properties>
+              <string name="Name">NationWar</string>
+              <string name="Source"><![CDATA[-- 7x Kingdom — Guerra das Nações na interface: o placar global da semana (barras nas cores de cada
+-- nação), a sua contribuição com os baús da semana, o prêmio da semana passada e a tabela de pontos.
+-- Pontos, placar e prêmios são do servidor (server/NationWar.luau e as ações nwChest/nwClaim).
+local TweenService = game:GetService("TweenService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Data = require(Shared:WaitForChild("Data"))
+local U = require(Shared:WaitForChild("Util"))
+local G = require(Shared:WaitForChild("Game"))
+local K = require(script.Parent:WaitForChild("Kit"))
+local Panels = require(script.Parent:WaitForChild("Panels"))
+
+local M = {}
+local MEDAL = { "🥇", "🥈", "🥉", "4º", "5º" }
+
+local function rewText(rew): string
+	local parts = {}
+	for _, r in { "gems", "gold", "food", "steel", "oil" } do
+		if rew[r] then
+			table.insert(parts, U.fmt(rew[r]) .. " " .. (r == "gems" and "💎" or Data.RES_ICON[r]))
+		end
+	end
+	for it, n in rew.items or {} do
+		local def = Data.ITEMS[it]
+		table.insert(parts, tostring(n) .. "× " .. (def and def.name or it))
+	end
+	return table.concat(parts, " · ")
+end
+local function weekLeft(): number
+	return (G.weekNum() + 1) * 604800 - 3 * 86400 - G.now()
+end
+
+-- placar: uma faixa por nação, com a bandeira em duas cores e a barra crescendo
+local function board(c, s)
+	local v = s._nwar
+	local card = K.card(c, Color3.fromHex("#1d232b"))
+	K.stroke(card, K.C.gold, 1.5, 0.3)
+	K.label(card, string.format("<b>🌍 Placar da semana</b>  ·  todos os servidores  ·  termina em %s", U.fmtTime(math.max(0, weekLeft()))), 16, { TextColor3 = K.C.gold })
+	local rank = G.nwRank(v and v.t or {})
+	local top = math.max(1, rank[1].pts)
+	for i, e in rank do
+		local na = Data.NATION_BY_ID[e.id]
+		local mine = s.nation == e.id
+		local row = K.frame(card, { Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = Color3.fromHex(mine and "#26364a" or "#161b21") })
+		K.corner(row, 8)
+		if mine then
+			K.stroke(row, Color3.fromHex("#8fc0ff"), 1.5, 0.1)
+		end
+		K.new("TextLabel", { Position = UDim2.fromOffset(6, 0), Size = UDim2.fromOffset(34, 34), BackgroundTransparency = 1, Font = K.HEAD, TextSize = i <= 3 and 22 or 16, TextColor3 = K.C.paper, Text = MEDAL[i] }, row)
+		-- bandeira
+		local flag = K.new("Frame", { Position = UDim2.fromOffset(44, 7), Size = UDim2.fromOffset(30, 20), BackgroundColor3 = Color3.fromHex(na.c1), BorderSizePixel = 0 }, row)
+		K.corner(flag, 3)
+		K.new("Frame", { Position = UDim2.fromScale(0, 0.5), Size = UDim2.fromScale(1, 0.5), BackgroundColor3 = Color3.fromHex(na.c2), BorderSizePixel = 0 }, flag)
+		K.new("TextLabel", { Position = UDim2.fromOffset(82, 0), Size = UDim2.fromOffset(150, 34), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 14, TextColor3 = K.C.paper, TextXAlignment = Enum.TextXAlignment.Left, Text = na.name .. (mine and " (sua)" or "") }, row)
+		local track = K.new("Frame", { Position = UDim2.fromOffset(236, 9), Size = UDim2.new(1, -350, 0, 16), BackgroundColor3 = Color3.fromHex("#0e1216") }, row)
+		K.corner(track, 8)
+		local fill = K.new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.new(1, 1, 1) }, track)
+		K.corner(fill, 8)
+		K.new("UIGradient", { Color = ColorSequence.new(Color3.fromHex(na.c1), Color3.fromHex(na.c2)) }, fill)
+		TweenService:Create(fill, TweenInfo.new(0.7 + i * 0.08, Enum.EasingStyle.Quart), { Size = UDim2.fromScale(math.max(0.02, e.pts / top), 1) }):Play()
+		K.new("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 0), Size = UDim2.fromOffset(104, 34), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 15, TextColor3 = K.C.gold, TextXAlignment = Enum.TextXAlignment.Right, Text = U.fmt(e.pts) }, row)
+	end
+	if not v then
+		K.label(card, "O placar chega do servidor em alguns segundos.", 13, { TextColor3 = K.C.dim })
+	end
+end
+
+-- sua contribuição: trilha com os quatro baús
+local function chests(c, s, d)
+	local card = K.card(c, Color3.fromHex("#2e3326"))
+	K.stroke(card, K.C.gold, 1.2, 0.4)
+	K.label(card, string.format("<b>🎖️ Seus pontos de guerra:</b> %s  ·  baús da semana", U.fmt(d.pts)), 16)
+	-- baús espaçados por igual; a barra anda por trechos entre um baú e o seguinte
+	local NC = #Data.NW_CHESTS
+	local function xAt(i: number): number
+		return (i - 0.5) / NC
+	end
+	local prog = 0
+	local prevPts, prevX = 0, 0
+	for i, ch in Data.NW_CHESTS do
+		if d.pts >= ch.pts then
+			prog = xAt(i)
+		else
+			prog = prevX + (xAt(i) - prevX) * math.clamp((d.pts - prevPts) / (ch.pts - prevPts), 0, 1)
+			break
+		end
+		prevPts, prevX = ch.pts, xAt(i)
+	end
+	if d.pts >= Data.NW_CHESTS[NC].pts then
+		prog = 1
+	end
+	local lane = K.frame(card, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 96) })
+	local track = K.new("Frame", { Position = UDim2.new(0, 0, 0, 16), Size = UDim2.new(1, 0, 0, 10), BackgroundColor3 = Color3.fromHex("#14180f") }, lane)
+	K.corner(track, 5)
+	local fill = K.new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = K.C.gold }, track)
+	K.corner(fill, 5)
+	TweenService:Create(fill, TweenInfo.new(0.8, Enum.EasingStyle.Quart), { Size = UDim2.fromScale(prog, 1) }):Play()
+	for i, ch in Data.NW_CHESTS do
+		local f = xAt(i)
+		local got = d.chests[tostring(i)]
+		local can = not got and d.pts >= ch.pts
+		local holder = K.frame(lane, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(f, 0, 0, 0), Size = UDim2.new(1 / NC, -10, 0, 96), BackgroundTransparency = 1 })
+		local ic = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(40, 40), BackgroundColor3 = Color3.fromHex(got and "#3a4a2a" or (can and "#e9b949" or "#3a3f33")), Font = K.HEAD, TextSize = 24, Text = got and "✔" or "🎁" }, holder)
+		K.round(ic)
+		K.stroke(ic, K.C.gold, 1.5, can and 0 or 0.6)
+		if can then
+			K.pop(ic, 0.1, 0.4)
+		end
+		K.new("TextLabel", { Position = UDim2.fromOffset(0, 42), Size = UDim2.new(1, 0, 0, 16), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 12, TextColor3 = K.C.khaki, Text = U.fmt(ch.pts) .. " pts" }, holder)
+		if can then
+			K.tag("btn:nw-chest-" .. i, K.button(holder, "Abrir", "gold", function()
+				Panels.act("nwChest", { i = i })
+			end, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 60), Size = UDim2.fromOffset(84, 28), TextSize = 12 }))
+		else
+			K.new("TextLabel", { Position = UDim2.fromOffset(0, 58), Size = UDim2.new(1, 0, 0, 30), BackgroundTransparency = 1, Font = K.BODY, TextSize = 11, TextWrapped = true, TextColor3 = K.C.dim, Text = rewText(ch.rew) }, holder)
+		end
+	end
+end
+
+function M.panel(c, s)
+	local d = G.nwState(s)
+	if not s.nation then
+		local card = K.card(c, Color3.fromHex("#3a2a20"))
+		K.label(card, "<b>Você ainda não tem nação.</b> Escolha uma para que os seus pontos de guerra contem para ela.", 15)
+		K.button(card, "🏳️  Escolher nação", "gold", function()
+			Panels.open("nation", "Nação", Panels.nationPanel)
+		end)
+	end
+	board(c, s)
+	chests(c, s, d)
+	-- semana passada
+	local place, why = G.nwClaimable(s)
+	if place or why or (d.last and d.claimed == d.last.week) then
+		local card = K.card(c, Color3.fromHex("#2a2418"))
+		K.stroke(card, K.C.gold, 1.2, 0.3)
+		local na = d.last and Data.NATION_BY_ID[d.last.nation]
+		if place then
+			local rew = Data.NW_RANK_REW[place]
+			K.label(card, string.format("<b>🏅 Semana passada:</b> %s ficou em %dº lugar %s · você fez %s pontos", na and na.name or "?", place, place <= 3 and MEDAL[place] or "", U.fmt(d.last.pts)), 15)
+			K.label(card, "Prêmio: " .. rewText(rew), 14, { TextColor3 = K.C.khaki })
+			K.tag("btn:nw-claim", K.button(card, "🏅  Receber o prêmio", "gold", function()
+				Panels.act("nwClaim")
+			end))
+		elseif why then
+			K.label(card, "<b>🏅 Semana passada:</b> " .. why .. ". Faça pelo menos " .. Data.NW_MIN .. " pontos nesta semana para ganhar o prêmio da colocação.", 14, { TextColor3 = K.C.khaki })
+		else
+			K.label(card, "<b>🏅 Semana passada:</b> prêmio recebido.", 14, { TextColor3 = Color3.fromHex("#9be37a") })
+		end
+	end
+	-- prêmios e pontos
+	local info = K.card(c, Color3.fromHex("#1d2117"))
+	K.label(info, "<b>Prêmios pela colocação da sua nação</b> (na semana seguinte, para quem fez " .. Data.NW_MIN .. "+ pontos):", 14)
+	for i, rew in Data.NW_RANK_REW do
+		K.label(info, MEDAL[i] .. "  " .. rewText(rew), 13, { TextColor3 = K.C.khaki })
+	end
+	K.label(info, "<b>Pontos por atividade</b>", 14)
+	local keys = {}
+	for k in Data.NW_PTS do
+		table.insert(keys, k)
+	end
+	table.sort(keys, function(a, b)
+		return Data.NW_PTS[a] > Data.NW_PTS[b]
+	end)
+	local parts = {}
+	for _, k in keys do
+		table.insert(parts, (Data.NW_PTS_NAME[k] or k) .. " <b>" .. Data.NW_PTS[k] .. "</b>")
+	end
+	K.label(info, table.concat(parts, "  ·  "), 13, { TextColor3 = K.C.dim })
+end
+
+function M.open()
+	Panels.open("nwar", "Guerra das Nações", M.panel)
+end
+
+return M
+]]></string>
+            </Properties>
+          </Item>
+          <Item class="ModuleScript" referent="86">
             <Properties>
               <string name="Name">Panels</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — painéis (janela central com rolagem) de todas as telas do jogo
@@ -29224,7 +29773,7 @@ return P
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="84">
+          <Item class="ModuleScript" referent="87">
             <Properties>
               <string name="Name">Portrait</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — retratos estilizados dos comandantes, feitos só com Frames
@@ -29376,7 +29925,7 @@ return P
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="85">
+          <Item class="ModuleScript" referent="88">
             <Properties>
               <string name="Name">Reinf</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Reforços da Aliança: o quadro de guarnição (quem defende sua base e onde estão as
@@ -29524,7 +30073,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="86">
+          <Item class="ModuleScript" referent="89">
             <Properties>
               <string name="Name">Shop</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Loja (Robux): Diamantes, Ofertas do QG, VIP 0–15 e Campanha do Deserto (Lawrence)
@@ -30013,7 +30562,7 @@ return S
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="87">
+          <Item class="ModuleScript" referent="90">
             <Properties>
               <string name="Name">Social</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Roblox social: os Emblemas no Perfil e o convite para amigos jogarem junto
@@ -30076,7 +30625,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="88">
+          <Item class="ModuleScript" referent="91">
             <Properties>
               <string name="Name">Titles</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Títulos do Reino: o Gabinete do Marechal. Mostra quem domina a Capital, os quatro
@@ -30340,7 +30889,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="89">
+          <Item class="ModuleScript" referent="92">
             <Properties>
               <string name="Name">Treasure</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Caça ao Tesouro na interface: o mapa velho com o X, o andamento da expedição dos
@@ -30567,7 +31116,7 @@ return M
             </Properties>
           </Item>
         </Item>
-        <Item class="ModuleScript" referent="90">
+        <Item class="ModuleScript" referent="93">
           <Properties>
             <string name="Name">Units</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — modelos 3D das tropas por tipo e nível (frente para +X, apoiados em y = 0)
@@ -30691,7 +31240,7 @@ return Units
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="91">
+        <Item class="ModuleScript" referent="94">
           <Properties>
             <string name="Name">Weather</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — clima (só visual, no cliente): céu limpo, nublado, chuva com relâmpagos ou neve.
@@ -30949,7 +31498,7 @@ return Weather
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="92">
+        <Item class="ModuleScript" referent="95">
           <Properties>
             <string name="Name">World</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — mapa-múndi 3D (Capital Central, 4 Fortes, nações rivais, recursos, inimigos e marchas)
@@ -32403,7 +32952,7 @@ return World
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="93">
+        <Item class="ModuleScript" referent="96">
           <Properties>
             <string name="Name">WorldDecor</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — cenário vivo do mapa-múndi: bosques, plantações com fardos de feno, cercas vivas,
@@ -32672,7 +33221,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="94">
+        <Item class="ModuleScript" referent="97">
           <Properties>
             <string name="Name">WorldDig</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Caça ao Tesouro no mapa-múndi: o X vermelho do esconderijo com o facho de luz na cor
@@ -32937,7 +33486,7 @@ end
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="95">
+  <Item class="Workspace" referent="98">
     <Properties>
       <string name="Name">Workspace</string>
       <float name="Gravity">196.2</float>

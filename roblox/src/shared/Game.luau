@@ -2462,7 +2462,7 @@ end
 function G.saveCopy(s)
 	local out = {}
 	for k, v in s do
-		if k ~= "_ev" and k ~= "_out" and k ~= "_rid" and k ~= "rank" and k ~= "kforts" and k ~= "_chron" and k ~= "_titles" and k ~= "_flags" then
+		if k ~= "_ev" and k ~= "_out" and k ~= "_rid" and k ~= "rank" and k ~= "kforts" and k ~= "_chron" and k ~= "_titles" and k ~= "_flags" and k ~= "_nwar" then
 			out[k] = v
 		end
 	end
@@ -5310,5 +5310,7 @@ local Flags = if script then require(script.Parent.Flags) else require("./Flags"
 Flags(G)
 local Treasure = if script then require(script.Parent.Treasure) else require("./Treasure")
 Treasure(G)
+local NationWar = if script then require(script.Parent.NationWar) else require("./NationWar")
+NationWar(G)
 
 return G

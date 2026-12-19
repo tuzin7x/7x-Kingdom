@@ -2693,6 +2693,59 @@ do
 	ok(hub ~= nil and hub.open, "Caça ao Tesouro na Central de Atividades")
 end
 
+-- Guerra das Nações
+do
+	local ns = G.newState("Patriota", 7501)
+	G.tick(ns)
+	G.track(ns, "kill", 3)
+	ok(G.nwState(ns).pts == 0, "sem nação e sem QG, sem pontos de guerra")
+	ns.b.hq.lvl = Data.NW_HQ
+	ns.nation = "br"
+	G.track(ns, "kill", 3)
+	G.track(ns, "build")
+	local d = G.nwState(ns)
+	ok(d.pts == 3 * Data.NW_PTS.kill + Data.NW_PTS.build and d.pend == d.pts, "atividades somam pontos de guerra")
+	local na, n, wk = G.nwTake(ns)
+	ok(na == "br" and n == d.pts and wk == G.weekNum() and d.pend == 0, "o servidor recolhe os pontos pendentes")
+	ok(select(2, G.nwTake(ns)) == 0, "recolher de novo não dá nada")
+	-- baús
+	ok(act(ns, "nwChest", { i = 1 }) ~= nil, "baú sem pontos suficientes recusa")
+	d.pts = Data.NW_CHESTS[2].pts
+	local gems0 = ns.gems
+	ok(act(ns, "nwChest", { i = 1 }) == nil and act(ns, "nwChest", { i = 2 }) == nil, "abre os baús alcançados")
+	ok(act(ns, "nwChest", { i = 2 }) ~= nil and act(ns, "nwChest", { i = 3 }) ~= nil and act(ns, "nwChest", { i = 9 }) ~= nil, "baú repetido, longe ou inexistente recusa")
+	ok(ns.gems == gems0 and d.chests["1"] and d.chests["2"], "baús guardados por chave de texto")
+	-- classificação
+	local r = G.nwRank({ br = 50, us = 900, su = 900, fr = 10 })
+	ok(r[1].id == "us" and r[2].id == "su" and r[3].id == "br" and r[5].id == "uk", "classificação com empate pela ordem das nações")
+	ok(G.nwPlace({ br = 50, us = 900 }, "br") == 2, "colocação da nação")
+	-- semana vira: resultado guardado e prêmio pela colocação
+	local pts = d.pts
+	adv(7 * 86400)
+	d = G.nwState(ns)
+	ok(d.pts == 0 and d.last and d.last.pts == pts and d.last.nation == "br" and next(d.chests) == nil, "semana nova guarda o resultado da anterior")
+	ok(act(ns, "nwClaim") ~= nil, "sem o placar do servidor não recebe")
+	ns._nwar = { week = G.weekNum(), t = {}, prev = { week = d.last.week, t = { br = 5000, us = 3000 } } }
+	gems0 = ns.gems
+	local e, res = act(ns, "nwClaim")
+	ok(e == nil and res.place == 1 and ns.gems == gems0 + Data.NW_RANK_REW[1].gems, "prêmio do 1º lugar (" .. tostring(e) .. ")")
+	ok(act(ns, "nwClaim") ~= nil, "prêmio da semana só uma vez")
+	-- abaixo do mínimo não recebe
+	d.last = { week = d.last.week, pts = Data.NW_MIN - 1, nation = "br" }
+	d.claimed = -1
+	ok(act(ns, "nwClaim") ~= nil, "abaixo do mínimo de pontos não recebe")
+	-- placar falso vindo do cliente não é salvo
+	ok(G.saveCopy(ns)._nwar == nil, "placar global não vai para o save")
+	local hub
+	for _, h in G.activities(ns) do
+		if h.id == "nwar" then
+			hub = h
+		end
+	end
+	ok(hub and hub.open, "Guerra das Nações na Central de Atividades")
+	ok(jsonSafe(G.saveCopy(ns), "s"), "estado da guerra grava no DataStore")
+end
+
 -- Telégrafo Morse
 do
 	local realNow = G.now
@@ -2731,7 +2784,7 @@ do
 end
 -- avisos de recursos novos por nível do QG
 do
-	local hqs = { range = Data.RANGE_HQ, morse = Data.MORSE_HQ, airdrop = Data.AIRDROP_HQ, boss = Data.BOSS_HQ, villages = Data.VIL_HQ, parade = Data.PARADE_HQ, convoy = Data.CONVOY_HQ, chron = Data.CHRON_HQ, bonds = Data.BOND_HQ, air = Data.AIR_HQ, alliance = Data.ASSIST_HQ, reinf = Data.REINF_HQ, flags = Data.FLAG_HQ, treasure = Data.DIG_HQ }
+	local hqs = { range = Data.RANGE_HQ, morse = Data.MORSE_HQ, airdrop = Data.AIRDROP_HQ, boss = Data.BOSS_HQ, villages = Data.VIL_HQ, parade = Data.PARADE_HQ, convoy = Data.CONVOY_HQ, chron = Data.CHRON_HQ, bonds = Data.BOND_HQ, air = Data.AIR_HQ, alliance = Data.ASSIST_HQ, reinf = Data.REINF_HQ, flags = Data.FLAG_HQ, treasure = Data.DIG_HQ, nwar = Data.NW_HQ }
 	local good = true
 	for _, u in Data.UNLOCKS do
 		local want = hqs[u.tab or u.go]

@@ -15,6 +15,7 @@ local Kingdom = require(script.Parent:WaitForChild("Kingdom"))
 local Badges = require(script.Parent:WaitForChild("Badges"))
 local Titles = require(script.Parent:WaitForChild("Titles"))
 local Flags = require(script.Parent:WaitForChild("Flags"))
+local NationWar = require(script.Parent:WaitForChild("NationWar"))
 local Alliance = require(script.Parent:WaitForChild("Alliance"))
 local Chronicle = require(script.Parent:WaitForChild("Chronicle"))
 task.spawn(Chronicle.init)
@@ -146,6 +147,7 @@ local function onJoin(player: Player)
 	pcall(Badges.leaderstats, player, s)
 	pcall(G.setTitles, s, Titles.view())
 	pcall(G.setFlags, s, Flags.view())
+	NationWar.apply(s)
 	if not Store.available then
 		G.emit(s, "Modo de teste: o progresso não está sendo salvo (DataStore desligado no Studio).", "bad")
 	end
@@ -158,6 +160,7 @@ local function onLeave(player: Player)
 	if sess and sess.ready then
 		G.tick(sess.s)
 		pcall(Chronicle.track, sess.s, sess.chronBase)
+		pcall(NationWar.collect, sess.s)
 		Store.save(player.UserId, sess.s, true)
 		Kingdom.publish(player.UserId, G.card(sess.s))
 		Kingdom.removeLocal(player.UserId)
@@ -174,6 +177,7 @@ Players.PlayerRemoving:Connect(onLeave)
 game:BindToClose(function()
 	local threads = {}
 	table.insert(threads, task.spawn(Chronicle.flush))
+	table.insert(threads, task.spawn(NationWar.flush))
 	for p, sess in sessions do
 		table.insert(threads, task.spawn(function()
 			G.tick(sess.s)
@@ -375,6 +379,8 @@ local function sync(player: Player, sess: Session)
 		pcall(G.setTitles, sess.s, Titles.view())
 		Flags.refresh()
 		pcall(G.setFlags, sess.s, Flags.view())
+		NationWar.refresh()
+		NationWar.apply(sess.s)
 	end)
 	task.spawn(function()
 		if Badges.step(sess.uid, sess.s) > 0 then
@@ -452,6 +458,7 @@ task.spawn(function()
 		task.wait(1)
 		Kingdom.step(G.weekNum(), G.arenaWeek(), G.dayNum())
 		Chronicle.step()
+		NationWar.step()
 		for player, sess in sessions do
 			if sess.ready then
 				local ok, err = pcall(G.tick, sess.s)
@@ -460,6 +467,7 @@ task.spawn(function()
 				end
 				flushOut(sess)
 				pcall(Chronicle.track, sess.s, sess.chronBase)
+				pcall(NationWar.collect, sess.s)
 				if os.clock() - sess.lastSync > 30 then
 					sync(player, sess)
 				end

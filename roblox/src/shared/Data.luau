@@ -945,6 +945,7 @@ D.ACHIEVEMENTS = {
 	{ id = "reinf", name = "Escudo Aliado", text = "Soldados enviados de reforço a aliados: %s", stat = "reinfSent", tiers = { 500, 5000, 30000, 150000 }, gems = { 20, 60, 150, 400 } },
 	{ id = "flags", name = "Desbravador", text = "Bandeiras de território fincadas: %s", stat = "flags", tiers = { 1, 5, 20, 60 }, gems = { 20, 60, 150, 400 } },
 	{ id = "digs", name = "Caçador de Tesouros", text = "Esconderijos abertos pelos sapadores: %s", stat = "digs", tiers = { 1, 10, 40, 150 }, gems = { 20, 60, 150, 400 } },
+	{ id = "nwar", name = "Patriota", text = "Pontos de guerra somados para a sua nação: %s", stat = "nwPts", tiers = { 1000, 10000, 50000, 200000 }, gems = { 20, 60, 150, 400 } },
 	{ id = "radar", name = "Sentinela", text = "Ataques de outros comandantes vistos pelo radar: %s", stat = "radar", tiers = { 1, 10, 40, 120 }, gems = { 20, 50, 120, 300 } },
 	{ id = "codes", name = "Mensageiro", text = "Códigos de Resgate usados: %s", stat = "codes", tiers = { 1, 3, 6, 10 }, gems = { 10, 30, 60, 120 } },
 	{ id = "morse", name = "Telegrafista", text = "Mensagens transmitidas em Morse: %s", stat = "morse", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
@@ -1242,6 +1243,7 @@ D.UNLOCKS = {
 	{ hq = 6, ic = "✈️", name = "Apoio Aéreo", text = "Bombardeie um acampamento inimigo antes do ataque e abata parte das tropas.", go = "air" },
 	{ hq = 6, ic = "📡", name = "Radar de Alerta", text = "Veja ataques de outros comandantes a caminho e ative o Cessar-Fogo a tempo.", go = "none" },
 	{ hq = 6, ic = "🪖", name = "Reforços da Aliança", text = "Com a Embaixada, aliados mandam tropas para defender sua base (e você a deles).", go = "reinf" },
+	{ hq = 3, ic = "🌍", name = "Guerra das Nações", text = "Toda semana as nações disputam pontos de guerra somados em todos os servidores: baús e prêmio pela colocação.", go = "nwar" },
 	{ hq = 4, ic = "🗺️", name = "Caça ao Tesouro", text = "Mapas do Esconderijo marcam um X no mapa-múndi: mande os sapadores cavar e abra o baú.", go = "treasure" },
 	{ hq = 6, ic = "🚩", name = "Território da Aliança", text = "Oficiais fincam bandeiras no mapa-múndi: bases dentro do território coletam e defendem melhor.", go = "flags" },
 	{ hq = 8, ic = "🚀", name = "Corrida Espacial", text = "Lance o Sputnik e siga até a Apollo–Soyuz.", go = "space" },
@@ -1731,6 +1733,28 @@ D.DIG_LOOT = {
 		{ w = 25, label = "Aceleração 8 h", ic = "⏩", item = "sp480", n = 1 },
 		{ w = 20, label = "Ouro", ic = "🪙", res = "gold", perHq = 12000 },
 	},
+}
+
+-- Guerra das Nações: disputa semanal entre as nações, somando os pontos de todos os servidores
+D.NW_HQ = 3
+D.NW_MIN = 300 -- pontos na semana para receber o prêmio da colocação da nação
+-- pontos por atividade (uma ação = uma vez o valor)
+D.NW_PTS = { kill = 30, pvp = 60, rally = 80, camp = 20, gather = 10, build = 15, train = 10, research = 15, recruit = 10, mini = 5, quiz = 5, scout = 5, heal = 3, help = 2, collect = 1 }
+D.NW_PTS_NAME = { kill = "Inimigo derrotado", pvp = "Vitória contra comandante", rally = "Ataque em grupo", camp = "Fase da Campanha / Arena", gather = "Marcha de coleta", build = "Obra iniciada", train = "Treino de tropas", research = "Pesquisa", recruit = "Convocação", mini = "Minijogo do dia", quiz = "Quiz da Academia", scout = "Reconhecimento", heal = "Hospital", help = "Ajuda na aliança", collect = "Coleta na base" }
+-- baús pessoais da semana
+D.NW_CHESTS = {
+	{ pts = 300, rew = { food = 20000, steel = 10000 } },
+	{ pts = 1200, rew = { gold = 15000, items = { sp60 = 2 } } },
+	{ pts = 3000, rew = { gems = 150, items = { token = 1 } } },
+	{ pts = 7000, rew = { gems = 300, items = { sp480 = 1 } } },
+}
+-- prêmio pela colocação da sua nação na semana que passou
+D.NW_RANK_REW = {
+	{ gems = 500, items = { token = 3 } },
+	{ gems = 350, items = { token = 2 } },
+	{ gems = 250, items = { token = 1 } },
+	{ gems = 150, items = { sp60 = 3 } },
+	{ gems = 100, items = { sp60 = 2 } },
 }
 
 return D

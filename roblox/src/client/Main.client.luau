@@ -136,6 +136,7 @@ local TitlesUI = require(UI:WaitForChild("Titles"))
 local ReinfUI = require(UI:WaitForChild("Reinf"))
 local FlagsUI = require(UI:WaitForChild("Flags"))
 local TreasureUI = require(UI:WaitForChild("Treasure"))
+local NationWarUI = require(UI:WaitForChild("NationWar"))
 
 -- ---------- tela de carregamento ----------
 
@@ -444,6 +445,10 @@ end
 -- Caça ao Tesouro
 Hud.handlers.treasure = function()
 	TreasureUI.open()
+end
+-- Guerra das Nações
+Hud.handlers.nwar = function()
+	NationWarUI.open()
 end
 Panels.hooks.focusTile = function(x: number, y: number)
 	Panels.close()

@@ -765,6 +765,30 @@ local screens = {
 	{ "tesouro_baú", function()
 		require(scripts["Client/UI/Treasure"]).reveal(Hud.root, 3, "💎", "400 Diamantes")
 	end },
+	{ "guerra_nacoes", function()
+		s.b.hq.lvl = math.max(s.b.hq.lvl, Data.NW_HQ)
+		s.nation = "br"
+		local d = G.nwState(s)
+		d.pts = 3480
+		d.chests = { ["1"] = true }
+		d.last = { week = G.weekNum() - 1, pts = 2150, nation = "br" }
+		d.claimed = -1
+		push()
+		require(scripts["Client/UI/NationWar"]).open()
+	end },
+	{ "guerra_nacoes_baus", function()
+		s.nation = "br"
+		s.b.hq.lvl = math.max(s.b.hq.lvl, Data.NW_HQ)
+		local d = G.nwState(s)
+		d.pts, d.chests = 3480, { ["1"] = true }
+		push()
+		require(scripts["Client/UI/NationWar"]).open()
+		for _, d in Hud.root:GetDescendants() do
+			if rawget(d, "_c") == "ScrollingFrame" and d.Parent and d.Parent.Name == "Sheet" then
+				d.CanvasPosition = Vector2.new(0, 250)
+			end
+		end
+	end },
 	{ "natal", function()
 		Panels.open("xmas", "Trégua de Natal", Panels.xmasPanel)
 	end },

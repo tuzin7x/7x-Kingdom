@@ -336,6 +336,35 @@ local fid = Flags.view()[1].id
 ok(Flags.remove(b, { id = fid }) ~= nil, "membro comum não recolhe")
 ok(Flags.remove(a, { id = fid }) == nil and #Flags.view() == 0 and #G.flagList(b.s) == 0, "oficial recolhe a bandeira")
 
+-- Guerra das Nações: pontos dos jogadores somam no placar global da semana
+local NW = require(scripts["Server/NationWar"])
+a.s.nation, b.s.nation, c.s.nation = "br", "br", "su"
+for _, se in { a, b, c } do
+	se.s.b.hq.lvl = math.max(se.s.b.hq.lvl, Data.NW_HQ)
+	G.nwState(se.s)
+end
+G.track(a.s, "kill", 2)
+G.track(b.s, "build", 1)
+G.track(c.s, "pvp", 1)
+for _, se in { a, b, c } do
+	NW.collect(se.s)
+end
+local v = NW.view()
+ok(v.t.br == 2 * Data.NW_PTS.kill + Data.NW_PTS.build and v.t.su == Data.NW_PTS.pvp, "placar soma os pontos de cada nação")
+ok(a.s.nw.pend == 0 and a.s.nw.pts == 2 * Data.NW_PTS.kill, "pontos recolhidos e guardados no jogador")
+NW.flush()
+local wk = "w" .. G.weekNum()
+ok(store[wk] and store[wk].br == v.t.br and store[wk].su == v.t.su, "placar gravado no registro global")
+NW.collect(a.s)
+NW.flush()
+ok(store[wk].br == v.t.br, "nada em dobro quando não há pontos novos")
+-- outro servidor somou ao mesmo tempo
+store[wk].us = 999
+NW.refresh()
+ok(NW.view().t.us == 999 and NW.view().t.br == store[wk].br, "relê o que os outros servidores somaram")
+NW.apply(c.s)
+ok(c.s._nwar and c.s._nwar.week == G.weekNum() and c.s._nwar.prev ~= nil, "jogador recebe o placar e a semana anterior")
+
 print(oks .. " ok, " .. fails .. " falhas (servidor)")
 if fails > 0 then
 	error("falhas no teste do servidor")

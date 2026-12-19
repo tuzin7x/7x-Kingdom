@@ -96,6 +96,7 @@ As faixas de preço seguem as dos jogos do gênero: US$ 0,99 ≈ 80 R$, 4,99 ≈
 | Comandante da Guarnição | Nas Fortificações (ou na tela de qualquer comandante, botão "🛡️ Defender a base") você escolhe quem defende a base contra as nações rivais e contra ataques de outros jogadores. O escolhido usa os bônus e a habilidade dele e ganha XP a cada ataque repelido (60 × nível do QG); se estiver fora numa marcha, defende o comandante livre mais forte. Sem escolha, fica no automático. O defensor aparece em 3D sobre o portão da muralha, entre sacos de areia e uma flâmula (toque nele para trocar) |
 | Títulos de Guerra | No Banco Nacional (QG 5+) ou na Central de Atividades: aplique Ouro em títulos de 1 dia (+5%), 3 dias (+18%) ou 7 dias (+50%), com +3% nos juros por nível VIP. Até 3 títulos ao mesmo tempo e limite de 2.000 × nível do QG aplicados. Cofre 3D com as barras de ouro crescendo, cartaz de época e um fato histórico real sobre os títulos de guerra (EUA, Brasil, Reino Unido, Canadá) |
 | Crônica da Guerra | Metas coletivas de **todos os jogadores de todos os servidores** (como o Monumento do Rise of Kingdoms), na Central de Atividades a partir do QG 2: 8 etapas por temporada (Mobilização Geral, Esforço de Guerra, Limpeza do Front, Ofensiva de Verão, Torneio das Nações, Assalto aos Fortes, Produção Total, Rumo à Vitória), cada uma com até 3 dias. O progresso soma tropas treinadas, edifícios melhorados, inimigos derrotados, fases da Campanha, vitórias na Arena ou Fortes capturados, conforme a etapa. Meta batida = prêmio para todos; a tela mostra a linha do tempo, o progresso global, a sua contribuição e os prêmios liberados. A cada temporada as metas crescem 50%. O registro global fica num DataStore e cada servidor grava a soma dos seus jogadores a cada minuto (UpdateAsync, sem perder o que os outros gravaram) |
+| Guerra das Nações | Disputa semanal entre Brasil, Estados Unidos, União Soviética, Reino Unido e França (QG 3, com nação escolhida). Cada atividade soma pontos de guerra para a sua nação: ataque em grupo 80, vitória contra comandante 60, inimigo derrotado 30, Campanha/Arena 20, obras e pesquisas 15, treinos, coletas e convocações 10, e assim por diante. O placar soma todos os servidores (DataStore com uma chave por semana, gravado a cada minuto com UpdateAsync) e aparece em barras nas cores de cada nação. Quatro baús pessoais na semana (300 a 7.000 pontos) e, na semana seguinte, quem fez 300+ pontos recebe o prêmio da colocação da nação (de 500 💎 + 3 Ordens de Convocação no 1º a 100 💎 no 5º). O placar vem só do servidor e não é salvo |
 | Convocação Especial | No topo da tela de recrutamento: a cada semana um comandante lendário fica em destaque (Stalin, Churchill, Kennedy e Khrushchev em rodízio), em 3D sobre um pedestal dourado com raios. Chances mostradas no painel: Lendário 3% (o destaque é metade disso, 1,5%), Épico 12%, Raro 30%, Comum 55%; o destaque sai **garantido** no 30º recrutamento sem ele (a garantia zera na troca de semana). 1× por 150 💎 ou 10× por 1.350 💎 (10 pelo preço de 9), com a grade de resultados e a revelação animada do melhor comandante. Sorteio no servidor |
 | Jazidas de Diamantes | A partir do QG 4 surgem no mapa-múndi até 3 jazidas (uma nova a cada 10 min): rocha de basalto com cristais azuis brilhando, lampião aceso e acampamento de garimpo. Coleta como qualquer recurso (taxa menor); a carga volta como 💎 Diamantes. Nível 3 perto da base rende mais. Surgimento e coleta no servidor |
 | Códigos de Resgate | Botão **🎟️ Códigos** no Perfil abre um bilhete da Intendência para digitar o código (espaços, traços e acentos não importam). Cada código vale uma vez por conta; alguns pedem nível do QG e os de datas históricas só valem no mês da data (Vitória na Europa, Dia D, Pouso na Lua, Armistício, Queda do Muro, Trégua de Natal), voltando todo ano. Cinco erros seguidos pedem 1 minuto de espera. Lista dos resgatados com a história de cada código. Conferido no servidor |
@@ -207,6 +208,7 @@ src/shared/Radar.luau         Radar de Alerta: aviso de ataques de jogadores rea
 src/shared/Reinf.luau         Reforços da Aliança: guarnição em bases de aliados, baixas divididas, volta e dispensa
 src/shared/Flags.luau         Território da Aliança: bandeiras no mapa, raio, limites e bônus de quem está dentro
 src/shared/Treasure.luau      Caça ao Tesouro: mapas, sorteio do esconderijo, expedição dos sapadores e prêmios
+src/shared/NationWar.luau     Guerra das Nações: pontos de guerra, baús da semana e prêmio pela colocação
 src/shared/AllyGift.luau      Presentes da Aliança (compra de um membro → caixa para todos)
 src/shared/Herald.luau        avisos do Estado-Maior para o Chat do Reino (lendário, QG 10/15/20/25, Corrida Espacial, Forte tomado)
 src/shared/Mines.luau         Sapadores: campo minado conferido no servidor (as minas ficam em s._mines, fora do que vai ao cliente)
@@ -220,6 +222,7 @@ src/server/Alliance.luau      alianças: membros, chat, ajuda, ataque em grupo, 
 src/server/Chronicle.luau     Crônica da Guerra: registro global no DataStore, somado por todos os servidores
 src/server/Titles.luau        Títulos do Reino: registro global no DataStore, só o Marechal nomeia
 src/server/Flags.luau         Território da Aliança: registro global das bandeiras, só oficiais fincam e recolhem
+src/server/NationWar.luau     Guerra das Nações: placar global da semana somado de todos os servidores
 src/server/Badges.luau        entrega dos Emblemas (BadgeService) e placar (leaderstats)
 src/client/Main.client.luau   liga tudo no cliente
 src/client/Net.luau           recebe o estado e pede ações ao servidor
@@ -252,7 +255,7 @@ Com o [Luau](https://github.com/luau-lang/luau/releases) instalado:
 
 ```bash
 cd roblox
-luau tests/run.luau          # 1232 testes da lógica do jogo
+luau tests/run.luau          # 1252 testes da lógica do jogo
 tests/smoke/run.sh           # interface: abre todos os painéis e clica em todos os botões num Roblox simulado
 ```
 

@@ -59,6 +59,10 @@ local function push()
 	if s._titles == nil then
 		s._titles = { marshal = { uid = s.uid, name = s.name, tag = "ACO" }, list = {} }
 	end
+	-- Guerra das Nações: placar de exemplo (no jogo vem do servidor)
+	if s._nwar == nil then
+		s._nwar = { week = G.weekNum(), t = { br = 182400, us = 214900, su = 199300, uk = 120800, fr = 98700 }, prev = { week = G.weekNum() - 1, t = { br = 301000, us = 288000, su = 310500, uk = 190000, fr = 150000 } } }
+	end
 	local snap = {}
 	for k, v in s do
 		if k ~= "receipts" and k ~= "_ev" and k ~= "_out" and k ~= "_rid" then
