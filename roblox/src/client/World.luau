@@ -47,7 +47,7 @@ pcall(function()
 	terrain.WaterWaveSpeed = 6
 	terrain.WaterReflectance = 0.4
 end)
-local MAX_TREES = 240
+local MAX_TREES = 300
 
 local function buildTerrain(seed: number)
 	local old = root:FindFirstChild("Terreno")
@@ -102,6 +102,114 @@ local function buildTerrain(seed: number)
 				end
 			end
 			x = x2 + 1
+		end
+	end
+	-- ---------- detalhes do continente (quase tudo em terreno: não pesa no celular) ----------
+	local rnd = U.rng(seed + 77)
+	local function tileT(x: number, y: number): number
+		local row = grid[y]
+		local cell = row and row[x]
+		return cell and cell.t or 3
+	end
+	local function onLand(px: number, pz: number): boolean
+		local tx, ty = math.floor((px - O.X) / WT), math.floor((pz - O.Z) / WT)
+		local t = tileT(tx, ty)
+		return t == 0 or t == 1 or t == 2
+	end
+	-- estradas de terra: Capital → Fortes → borda do mapa, com postes de telégrafo
+	local function road(a: Vector3, b: Vector3, poles: boolean)
+		local d = b - a
+		local len = d.Magnitude
+		local steps = math.max(1, math.floor(len / 12))
+		for i = 0, steps - 1 do
+			local p1 = a + d * (i / steps)
+			local p2 = a + d * ((i + 1) / steps)
+			local mid = (p1 + p2) / 2
+			if onLand(mid.X, mid.Z) then
+				terrain:FillBlock(CFrame.lookAt(Vector3.new(mid.X, -1.9, mid.Z), Vector3.new(p2.X, -1.9, p2.Z)), Vector3.new(5, 4.2, (p2 - p1).Magnitude + 1), Enum.Material.Ground)
+				if poles and i % 3 == 1 then
+					local side = d.Unit:Cross(Vector3.yAxis) * 4.5
+					local pp = mid + side
+					B.cyl(m, 0.35, 6, pp.X, 0, pp.Z, "#5a4128", Enum.Material.Wood)
+					B.box(m, 2, 0.25, 0.25, pp.X, 5.4, pp.Z, "#5a4128", Enum.Material.Wood, math.atan2(d.X, d.Z) + math.pi / 2)
+				end
+			end
+		end
+	end
+	local function fortPos(f): Vector3
+		return O + Vector3.new((N / 2 + f.dx + 0.5) * WT, 0, (N / 2 + f.dy + 0.5) * WT)
+	end
+	local cap = center + Vector3.new(WT / 2, 0, WT / 2)
+	for _, f in Data.FORTS do
+		if not f.capital then
+			local fp = fortPos(f)
+			road(cap, fp, true)
+			local dir = Vector3.new(f.dx, 0, f.dy).Unit
+			road(fp, fp + dir * (N / 2 - 15) * WT, false)
+		end
+	end
+	-- anel de estrada ligando os Fortes
+	local forts = {}
+	for _, f in Data.FORTS do
+		if not f.capital then
+			table.insert(forts, fortPos(f))
+		end
+	end
+	table.sort(forts, function(a, b)
+		return math.atan2(a.Z - cap.Z, a.X - cap.X) < math.atan2(b.Z - cap.Z, b.X - cap.X)
+	end)
+	for i = 1, #forts do
+		road(forts[i], forts[i % #forts + 1], false)
+	end
+	-- trincheiras em zigue-zague diante de cada Forte
+	for _, f in Data.FORTS do
+		if not f.capital then
+			local fp = fortPos(f)
+			local out = Vector3.new(f.dx, 0, f.dy).Unit
+			local side = out:Cross(Vector3.yAxis)
+			local base = fp - out * 32
+			for k = -3, 2 do
+				local a = base + side * (k * 9) + out * ((k % 2 == 0) and 2 or -2)
+				local b = base + side * ((k + 1) * 9) + out * ((k % 2 == 0) and -2 or 2)
+				local mid = (a + b) / 2
+				if onLand(mid.X, mid.Z) then
+					terrain:FillBlock(CFrame.lookAt(Vector3.new(mid.X, -2.2, mid.Z), Vector3.new(b.X, -2.2, b.Z)), Vector3.new(4, 4.6, (b - a).Magnitude + 1), Enum.Material.Mud)
+				end
+			end
+		end
+	end
+	-- crateras de artilharia espalhadas
+	local craters = 0
+	for _ = 1, 400 do
+		if craters >= 70 then
+			break
+		end
+		local x, y = math.floor(rnd() * N), math.floor(rnd() * N)
+		if tileT(x, y) == 0 then
+			local p = O + Vector3.new((x + rnd()) * WT, 0, (y + rnd()) * WT)
+			terrain:FillBall(Vector3.new(p.X, -2.6, p.Z), 2.8 + rnd() * 1.4, Enum.Material.Mud)
+			craters += 1
+		end
+	end
+	-- vilarejos: casinhas com telhado e uma cerca de campo
+	local villages = 0
+	local ROOFS = { "#8a3b2a", "#6b4a3a", "#5a5a52" }
+	for _ = 1, 300 do
+		if villages >= 12 then
+			break
+		end
+		local x, y = 4 + math.floor(rnd() * (N - 8)), 4 + math.floor(rnd() * (N - 8))
+		local dc = math.abs(x - N / 2) + math.abs(y - N / 2)
+		if dc > 22 and tileT(x, y) == 0 and tileT(x + 1, y) == 0 and tileT(x, y + 1) == 0 then
+			villages += 1
+			local p = O + Vector3.new((x + 0.5) * WT, 0, (y + 0.5) * WT)
+			for h = 0, 2 do
+				local hx, hz = p.X + (h - 1) * 5.5, p.Z + (h % 2) * 4
+				local rot = (h % 2) * math.pi / 2
+				B.box(m, 3.6, 2.6, 3, hx, 0, hz, "#d8c9a0", Enum.Material.Concrete, rot)
+				B.gable(m, 3.6, 3, hx, 2.6, hz, ROOFS[h + 1], Enum.Material.Slate, rot)
+			end
+			terrain:FillBlock(CFrame.new(p.X + 1, -2, p.Z + 10), Vector3.new(14, 4.3, 6), Enum.Material.LeafyGrass)
 		end
 	end
 	-- anéis dos setores (Capital e Fortes)
