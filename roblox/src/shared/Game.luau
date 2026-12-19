@@ -3918,9 +3918,9 @@ A.delMail = function(s, a)
 	return nil
 end
 A.setting = function(s, a)
-	-- idioma da interface: português ou inglês (a tradução é feita no cliente)
+	-- idioma da interface: português, inglês ou espanhol (a tradução é feita no cliente)
 	if a.key == "lang" then
-		if a.value ~= "pt" and a.value ~= "en" then
+		if a.value ~= "pt" and a.value ~= "en" and a.value ~= "es" then
 			return "Inválido"
 		end
 		s.settings.lang = a.value

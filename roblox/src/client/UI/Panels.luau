@@ -4022,7 +4022,7 @@ function P.profilePanel(c, s)
 	local lh = K.h(c, "🌐 Idioma · Language", 18)
 	Lang.keep(lh)
 	local lr = K.row(c, 10)
-	for _, lg in { { "pt", "🇧🇷  Português" }, { "en", "🇺🇸  English" } } do
+	for _, lg in { { "pt", "🇧🇷  Português" }, { "en", "🇺🇸  English" }, { "es", "🇪🇸  Español" } } do
 		local cur = (s.settings.lang or Lang.lang) == lg[1]
 		local b = K.button(lr, (cur and "✔  " or "") .. lg[2], cur and "gold" or "ghost", function()
 			if cur then

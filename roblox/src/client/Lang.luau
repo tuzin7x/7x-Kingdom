@@ -1,16 +1,17 @@
 --!strict
--- Idioma do jogo: Português (texto original do código) ou English.
+-- Idioma do jogo: Português (texto original do código), English ou Español.
 -- A tradução acontece só no cliente, na hora de mostrar: todo TextLabel/TextButton da tela
 -- (e as placas 3D com BillboardGui) passa por L.t quando o texto muda. Assim os textos que vêm
 -- do servidor (avisos, erros, recompensas) também saem traduzidos, sem mexer na lógica do jogo.
--- Dicionário em Locale/EN*.luau: { [português] = english }. "{}" marca um pedaço variável
+-- Dicionários em Locale/EN*.luau e Locale/ES*.luau: { [português] = tradução }. "{}" marca um pedaço variável
 -- (número, nome...) que é traduzido de novo por conta própria e reposto no mesmo lugar.
 local L = {}
 
-L.LANGS = { "pt", "en" }
-L.NAMES = { pt = "Português", en = "English" }
+L.LANGS = { "pt", "en", "es" }
+L.NAMES = { pt = "Português", en = "English", es = "Español" }
+L.FLAGS = { pt = "🇧🇷", en = "🇺🇸", es = "🇪🇸" }
 L.lang = "pt"
-L.loaded = false
+L.loaded = false -- o dicionário do idioma atual já está pronto?
 
 type Tmpl = { pat: string, key: string, lit: string, en: { string } }
 
@@ -19,6 +20,10 @@ local tmpls: { Tmpl } = {}
 local frags: { { string } } = {}
 local cache: { [string]: string } = {}
 local cacheN = 0
+local cacheLang = ""
+-- cada idioma guarda o seu dicionário já preparado
+type Pack = { exact: { [string]: string }, tmpls: { Tmpl }, frags: { { string } } }
+local packs: { [string]: Pack } = {}
 
 local function escapePat(s: string): string
 	return (string.gsub(s, "[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0"))
@@ -28,8 +33,8 @@ local function hasLetters(s: string): boolean
 	return string.find(s, "%a%a") ~= nil or string.find(s, "[\195]") ~= nil
 end
 
--- junta todos os módulos Locale/EN*.luau num só dicionário e separa: exatos, modelos com {} e pedaços
-function L.setDict(d: { [string]: string })
+-- prepara um dicionário (exatos, modelos com {} e pedaços) para um idioma; sem idioma = o atual
+function L.setDict(d: { [string]: string }, lang: string?)
 	exact, tmpls, frags, cache, cacheN = {}, {}, {}, {}, 0
 	for pt, en in d do
 		if type(pt) ~= "string" or type(en) ~= "string" then
@@ -72,14 +77,31 @@ function L.setDict(d: { [string]: string })
 		end
 		return a[1] < b[1]
 	end)
-	L.loaded = true
+	local lg = lang or (L.lang ~= "pt" and L.lang or "en")
+	packs[lg] = { exact = exact, tmpls = tmpls, frags = frags }
+	L.loaded = lg == L.lang
+end
+
+-- usa o dicionário do idioma atual (carrega os módulos Locale/<IDIOMA>*.luau na primeira vez)
+local function usePack(lang: string)
+	local pk = packs[lang]
+	if pk then
+		exact, tmpls, frags = pk.exact, pk.tmpls, pk.frags
+		L.loaded = true
+		return
+	end
+	L.loadLang(lang)
 end
 
 function L.load()
-	if L.loaded then
-		return
+	if L.lang ~= "pt" then
+		usePack(L.lang)
 	end
+end
+
+function L.loadLang(lang: string)
 	local d: { [string]: string } = {}
+	local prefix = string.upper(lang)
 	local folder = script.Parent:FindFirstChild("Locale")
 	if folder then
 		local kids = folder:GetChildren()
@@ -87,7 +109,7 @@ function L.load()
 			return a.Name < b.Name
 		end)
 		for _, m in kids do
-			if m:IsA("ModuleScript") then
+			if m:IsA("ModuleScript") and string.match(m.Name, "^" .. prefix .. "%d+$") then
 				local ok, part = pcall(require, m)
 				if ok and type(part) == "table" then
 					for k, v in part :: any do
@@ -97,7 +119,9 @@ function L.load()
 			end
 		end
 	end
-	L.setDict(d)
+	L.setDict(d, lang)
+	exact, tmpls, frags = packs[lang].exact, packs[lang].tmpls, packs[lang].frags
+	L.loaded = true
 end
 
 -- é letra (ASCII ou letra acentuada em UTF-8)? usado para não trocar pedaço no meio de palavra
@@ -237,6 +261,9 @@ function L.t(text: string): string
 	if L.lang == "pt" or type(text) ~= "string" or text == "" then
 		return text
 	end
+	if cacheLang ~= L.lang then
+		cache, cacheN, cacheLang = {}, 0, L.lang
+	end
 	local c = cache[text]
 	if c then
 		return c
@@ -245,8 +272,9 @@ function L.t(text: string): string
 		L.load()
 	end
 	local out = translate(text, 0)
-	-- números no jeito inglês: 3.000 → 3,000 e 42,5K → 42.5K
-	if string.find(out, "%d[%.,]%d") then
+	local en = L.lang == "en"
+	-- números no jeito inglês: 3.000 → 3,000 e 42,5K → 42.5K (espanhol escreve igual ao português)
+	if en and string.find(out, "%d[%.,]%d") then
 		out = string.gsub(out, "(%d),(%d)([KM%%×x])", "%1\0%2%3")
 		for _ = 1, 2 do
 			out = string.gsub(out, "(%d)%.(%d%d%d)%f[%D]", "%1,%2")
@@ -254,7 +282,7 @@ function L.t(text: string): string
 		out = string.gsub(out, "\0", ".")
 	end
 	-- números ordinais: "3º" vira "3rd"
-	if string.find(out, "\194[\186\170]") then
+	if en and string.find(out, "\194[\186\170]") then
 		out = string.gsub(out, "(%d+)\194[\186\170]", function(n: string): string
 			local v = tonumber(n) or 0
 			local suf = "th"
@@ -370,34 +398,39 @@ end
 
 -- troca o idioma e refaz os textos que já estão na tela
 function L.set(lang: string)
-	if lang ~= "pt" and lang ~= "en" then
+	if not L.NAMES[lang] then
 		return
 	end
 	if lang == L.lang then
 		return
 	end
 	L.lang = lang
+	L.loaded = false
 	cache, cacheN = {}, 0
+	if lang ~= "pt" then
+		usePack(lang)
+	end
+	-- volta cada texto ao original e traduz de novo no idioma novo
 	for o in all do
 		local any = o :: any
 		if o:IsA("TextBox") then
-			if lang == "pt" then
-				local orig = srcPh[o]
-				if orig and shownPh[o] == any.PlaceholderText then
-					shownPh[o] = nil
-					any.PlaceholderText = orig
-				end
-			else
+			local orig = srcPh[o]
+			if orig and shownPh[o] ~= nil and shownPh[o] == any.PlaceholderText then
+				shownPh[o] = nil
+				any.PlaceholderText = orig
+			end
+			if lang ~= "pt" then
 				applyPh(any)
 			end
-		elseif lang == "pt" then
+		else
 			local orig = src[o]
-			if orig and shown[o] == any.Text then
+			if orig and shown[o] ~= nil and shown[o] == any.Text then
 				shown[o] = nil
 				any.Text = orig
 			end
-		else
-			applyText(any)
+			if lang ~= "pt" then
+				applyText(any)
+			end
 		end
 	end
 	if L.onChange then
@@ -409,8 +442,9 @@ L.onChange = nil :: ((string) -> ())?
 -- palpite inicial pelo idioma da conta Roblox (até o jogador escolher)
 function L.guess(localeId: string?): string
 	local id = string.lower(localeId or "")
-	if string.sub(id, 1, 2) == "pt" then
-		return "pt"
+	local two = string.sub(id, 1, 2)
+	if two == "pt" or two == "es" then
+		return two
 	end
 	return "en"
 end

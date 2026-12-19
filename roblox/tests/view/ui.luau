@@ -341,6 +341,31 @@ local screens = {
 			end
 		end
 	end },
+	{ "es_hud", function()
+		require(scripts["Client/Lang"]).set("es")
+		clean(true)
+	end },
+	{ "es_loja", function()
+		require(scripts["Client/Lang"]).set("es")
+		H.shop()
+	end },
+	{ "es_atividades", function()
+		require(scripts["Client/Lang"]).set("es")
+		Panels.open("hub", "Atividades", Panels.hubPanel)
+	end },
+	{ "es_comandantes", function()
+		require(scripts["Client/Lang"]).set("es")
+		H.heroes()
+	end },
+	{ "es_perfil", function()
+		require(scripts["Client/Lang"]).set("es")
+		H.profile()
+		for _, d in Hud.root:GetDescendants() do
+			if rawget(d, "_c") == "ScrollingFrame" and d.Parent and d.Parent.Name == "Sheet" then
+				d.CanvasPosition = Vector2.new(0, 1000)
+			end
+		end
+	end },
 	{ "en_volta_pt", function()
 		require(scripts["Client/Lang"]).set("pt")
 		H.shop()

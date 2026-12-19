@@ -3152,7 +3152,9 @@ do
 	ok(s.settings.lang == nil, "idioma começa sem escolha (o cliente pergunta)")
 	ok(act(s, "setting", { key = "lang", value = "en" }) == nil and s.settings.lang == "en", "escolhe inglês")
 	ok(act(s, "setting", { key = "lang", value = "pt" }) == nil and s.settings.lang == "pt", "volta ao português")
-	ok(act(s, "setting", { key = "lang", value = "es" }) ~= nil and s.settings.lang == "pt", "idioma desconhecido recusado")
+	ok(act(s, "setting", { key = "lang", value = "es" }) == nil and s.settings.lang == "es", "escolhe espanhol")
+	ok(act(s, "setting", { key = "lang", value = "pt" }) == nil and s.settings.lang == "pt", "volta ao português de novo")
+	ok(act(s, "setting", { key = "lang", value = "fr" }) ~= nil and s.settings.lang == "pt", "idioma desconhecido recusado")
 	ok(act(s, "setting", { key = "lang", value = true }) ~= nil, "idioma precisa ser texto")
 	-- tradutor do cliente
 	local L = require("../src/client/Lang")
@@ -3181,14 +3183,28 @@ do
 	ok(L.t("Mascarenhas de Moraes") == "Mascarenhas de Moraes", "pedaço curto não troca dentro de nomes")
 	ok(L.t("Ouro: 2º lugar") == "Gold: 2nd place", "ordinal em inglês: " .. L.t("Ouro: 2º lugar"))
 	ok(L.t("13º lugar") == "13th place" and L.t("21º lugar") == "21st place", "ordinais 13th e 21st")
+	-- espanhol: outro dicionário, números como no português
+	L.setDict({ ["Coletar"] = "Recolectar", ["Nível {}"] = "Nivel {}", ["º lugar"] = "º lugar" }, "es")
+	L.lang = "es"
+	L.loaded = false
+	ok(L.t("Coletar") == "Recolectar" and L.t("Nível 1.500") == "Nivel 1.500", "espanhol: " .. L.t("Nível 1.500"))
+	ok(L.t("2º lugar") == "2º lugar", "espanhol mantém o ordinal")
+	L.lang = "en"
+	L.loaded = false
+	ok(L.t("Coletar") == "Collect", "inglês continua com o seu dicionário")
+	ok(L.guess("es-mx") == "es" and L.guess("pt-br") == "pt" and L.guess("en-us") == "en" and L.guess("fr-fr") == "en", "palpite pelo idioma da conta")
 	L.lang = "pt"
 	-- o dicionário de verdade: todo modelo tem os mesmos marcadores {} que o original
-	local bad, total = 0, 0
-	for _, f in { "EN1", "EN2", "EN3", "EN4", "EN5", "EN6" } do
+	local bad, total, totalEs = 0, 0, 0
+	for _, f in { "EN1", "EN2", "EN3", "EN4", "EN5", "EN6", "ES1", "ES2", "ES3", "ES4", "ES5", "ES6" } do
 		local okReq, part = pcall(require, "../src/client/Locale/" .. f)
 		if okReq and type(part) == "table" then
 			for pt, en in part do
-				total += 1
+				if string.sub(f, 1, 2) == "ES" then
+					totalEs += 1
+				else
+					total += 1
+				end
 				local _, a = string.gsub(pt, "{}", "")
 				local _, b = string.gsub(en, "{}", "")
 				if a ~= b then
@@ -3199,6 +3215,7 @@ do
 		end
 	end
 	ok(total > 3000, "dicionário inglês carregado: " .. total)
+	ok(totalEs > 3000, "dicionário espanhol carregado: " .. totalEs)
 	ok(bad == 0, "marcadores {} iguais nas traduções")
 end
 
