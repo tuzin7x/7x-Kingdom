@@ -268,15 +268,76 @@ function M.eventPanel(c, s, st, tab: string?)
 		K.label(c, "Próxima semana: " .. nxt.icon .. " <b>" .. nxt.name .. "</b> — " .. nxt.desc, 14, { TextColor3 = K.C.khaki })
 		return
 	end
-	-- baús por faixa de pontos
-	local last = Data.EVENT_TIERS[#Data.EVENT_TIERS].pts
-	K.bar(head, math.clamp(e.pts / last, 0, 1), K.C.gold, 12)
-	for i, tier in Data.EVENT_TIERS do
+	-- baús por faixa de pontos: trilha com baús igualmente espaçados
+	local tiers = Data.EVENT_TIERS
+	local nT = #tiers
+	local track = K.frame(c, { Size = UDim2.new(1, 0, 0, 118), BackgroundColor3 = Color3.fromHex("#1e2618") })
+	K.corner(track, 12)
+	K.stroke(track, Color3.fromHex("#4a5238"), 1, 0)
+	-- fração preenchida: cada trecho vale um baú
+	local frac = 0
+	local prev = 0
+	for _, tier in tiers do
+		if e.pts >= tier.pts then
+			frac += 1
+			prev = tier.pts
+		else
+			frac += math.clamp((e.pts - prev) / (tier.pts - prev), 0, 1)
+			break
+		end
+	end
+	local x0, x1 = 0.08, 0.92
+	local lineBg = K.new("Frame", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(x0, 0, 0, 46), Size = UDim2.new(x1 - x0, 0, 0, 10), BackgroundColor3 = Color3.fromHex("#0f140c") }, track)
+	K.corner(lineBg, 5)
+	local fill = K.new("Frame", { Size = UDim2.fromScale(frac / nT, 1), BackgroundColor3 = Color3.new(1, 1, 1) }, lineBg)
+	K.corner(fill, 5)
+	K.new("UIGradient", { Color = ColorSequence.new(Color3.fromHex("#b8862e"), K.C.gold) }, fill)
+	-- marcador "você"
+	local you = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(x0 + (x1 - x0) * frac / nT, 0, 0, 34), Size = UDim2.fromOffset(84, 20), BackgroundColor3 = K.C.gold, Font = K.BOLD, TextSize = 12, TextColor3 = K.C.ink, Text = "★ " .. U.fmt(e.pts), ZIndex = 3 }, track)
+	K.corner(you, 10)
+	if st.sel == nil then
+		for i in tiers do
+			if not e.got["t" .. i] then
+				st.sel = i
+				break
+			end
+		end
+		st.sel = st.sel or nT
+	end
+	for i, tier in tiers do
 		local got = e.got["t" .. i] == true
-		local state = got and "done" or (e.pts >= tier.pts and "ready" or "doing")
-		progressCard(c, "Baú " .. i, "", e.pts, tier.pts, tier.rew, state, function()
-			act("claimEvent", { i = i })
+		local ready = not got and e.pts >= tier.pts
+		local cx = x0 + (x1 - x0) * i / nT
+		local sz = 46 + i * 3
+		local node = K.new("TextButton", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(cx, 0, 0, 46), Size = UDim2.fromOffset(sz, sz), AutoButtonColor = true, ZIndex = 2,
+			BackgroundColor3 = got and Color3.fromHex("#3a4a2c") or (ready and K.C.green or Color3.fromHex("#2c3424")),
+			Text = got and "✔" or (i >= 4 and "💰" or "🎁"), TextSize = got and 22 or 24, Font = K.BOLD, TextColor3 = got and K.C.gold or K.C.paper }, track)
+		K.round(node)
+		K.stroke(node, st.sel == i and K.C.paper or (ready and Color3.fromHex("#ffd76a") or K.C.gold), st.sel == i and 3 or 2, (got or ready or st.sel == i) and 0 or 0.5)
+		if ready then
+			K.glow(node)
+		end
+		K.squish(node)
+		node.Activated:Connect(function()
+			st.sel = i
+			Panels.refresh()
 		end)
+		K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(cx, 0, 0, 78), Size = UDim2.fromOffset(110, 32), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 13, RichText = true,
+			TextColor3 = (got or ready) and K.C.gold or K.C.khaki, Text = "Baú " .. i .. '\n<font size="12">' .. U.fmt(tier.pts) .. " pts</font>" }, track)
+	end
+	-- detalhe do baú escolhido
+	local i = st.sel
+	local tier = tiers[i]
+	local got = e.got["t" .. i] == true
+	local ready = not got and e.pts >= tier.pts
+	local det = K.card(c, Color3.fromHex("#2c3424"))
+	K.label(det, string.format("<b>Baú %d</b> · %s", i, got and '<font color="#7fd17a">✔ já resgatado</font>' or (ready and '<font color="#ffd76a">pronto para abrir!</font>' or ("faltam " .. U.fmt(tier.pts - e.pts) .. " pontos"))), 17)
+	K.rewardTiles(det, tier.rew, 58)
+	if ready then
+		K.tag("btn:event-claim", K.button(det, "🎁 Resgatar baú " .. i, "green", function()
+			act("claimEvent", { i = i })
+			st.sel = nil
+		end))
 	end
 	K.h(c, "Como pontuar", 18)
 	for _, h in ev.how do
