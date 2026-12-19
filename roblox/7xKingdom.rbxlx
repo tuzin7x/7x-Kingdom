@@ -8341,6 +8341,44 @@ local function life(m)
 		-- em fila: cada soldado 2,2 studs à frente do anterior
 		Anim.path(s, loop, 4.5, 0.45, i * 2.2)
 	end
+	-- soldados andando pelas beiradas das avenidas (uniformes variados)
+	local walks = {
+		{ { 10, az - 3.4 }, { 94, az - 3.4 }, { 94, az + 3.4 }, { 10, az + 3.4 } },
+		{ { ax - 3.4, 10 }, { ax - 3.4, az - 6 }, { ax + 3.4, az - 6 }, { ax + 3.4, 10 } },
+		{ { ax - 3.4, az + 6 }, { ax - 3.4, 170 }, { ax + 3.4, 170 }, { ax + 3.4, az + 6 } },
+		{ { 106, az - 3.4 }, { 170, az - 3.4 }, { 170, az + 3.4 }, { 106, az + 3.4 } },
+	}
+	local uniforms = { "#56603e", "#3d4630", "#2b3a55", "#6b5a3a", "#4f5a3a" }
+	for i, w in walks do
+		local pts = {}
+		for _, p in w do
+			table.insert(pts, Vector3.new(p[1], 0, p[2]))
+		end
+		for k = 0, 1 do
+			local sd = B.soldier(m, CFrame.new(), uniforms[(i + k) % #uniforms + 1])
+			Anim.path(sd, pts, 3 + k * 0.4, 0.45, k * 70 + i * 13)
+		end
+	end
+	-- bandos de pássaros circulando sobre o campo
+	for f, c in { { 250, 150, 70, 46 }, { -90, 40, 55, 52 } } do
+		local ring = {}
+		for k = 0, 15 do
+			local a = k / 16 * math.pi * 2 * (f == 1 and 1 or -1)
+			table.insert(ring, Vector3.new(c[1] + math.cos(a) * c[3], 0, c[2] + math.sin(a) * c[3]))
+		end
+		for b = 0, 4 do
+			local bird = Instance.new("Model")
+			bird.Name = "Passaro"
+			B.root(bird)
+			B.part(bird, Vector3.new(0.35, 0.3, 1), CFrame.new(), "#2a2a2a", M.SmoothPlastic).CastShadow = false
+			for _, sg in { -1, 1 } do
+				B.part(bird, Vector3.new(1.4, 0.08, 0.5), CFrame.new(sg * 0.7, 0.18, 0.05) * CFrame.Angles(0, 0, sg * math.rad(22)), "#2a2a2a", M.SmoothPlastic).CastShadow = false
+			end
+			bird.Parent = m
+			-- em "V": cada um um pouco atrás e mais alto/baixo
+			Anim.path(bird, ring, 11, c[4] + (b % 2) * 1.5 - b * 0.4, b * 3.2)
+		end
+	end
 	-- dupla de aviões de patrulha circulando bem acima da base
 	local ring = {}
 	for k = 0, 23 do
