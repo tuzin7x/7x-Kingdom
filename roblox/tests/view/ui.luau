@@ -666,7 +666,7 @@ local screens = {
 		H.profile()
 		for _, d in Hud.root:GetDescendants() do
 			if rawget(d, "_c") == "ScrollingFrame" and d.Parent and d.Parent.Name == "Sheet" then
-				d.CanvasPosition = Vector2.new(0, 340)
+				d.CanvasPosition = Vector2.new(0, 1000)
 			end
 		end
 	end },

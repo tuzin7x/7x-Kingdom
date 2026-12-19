@@ -3052,6 +3052,7 @@ do
 	local st = G.newState("Config")
 	ok(G.act(st, "setting", { key = "intro", value = false }) == nil and st.settings.intro == false, "desliga a abertura")
 	ok(G.act(st, "setting", { key = "weather", value = false }) == nil and st.settings.weather == false, "desliga o clima")
+	ok(G.act(st, "setting", { key = "fx", value = false }) == nil and st.settings.fx == false, "modo leve: desliga sombras e efeitos")
 	ok(G.act(st, "setting", { key = "hack", value = true }) ~= nil, "chave desconhecida recusada")
 	ok(G.act(st, "setting", { key = "intro", value = 1 }) ~= nil, "valor não booleano recusado")
 end

@@ -6755,7 +6755,7 @@ A.delMail = function(s, a)
 	return nil
 end
 A.setting = function(s, a)
-	if not (a.key == "sound" or a.key == "music" or a.key == "tutorial" or a.key == "daynight" or a.key == "weather" or a.key == "intro") or type(a.value) ~= "boolean" then
+	if not (a.key == "sound" or a.key == "music" or a.key == "tutorial" or a.key == "daynight" or a.key == "weather" or a.key == "intro" or a.key == "fx") or type(a.value) ~= "boolean" then
 		return "Inválido"
 	end
 	s.settings[a.key] = a.value
@@ -13062,14 +13062,22 @@ end
 
 local frame = 0
 local last = os.clock()
+local skipped = 0
+-- modo leve (celulares fracos): anima um quadro sim, outro não, sem perder o tempo dos veículos
+Anim.lite = false
 RunService.Heartbeat:Connect(function(step: number?)
 	if not Anim.enabled then
 		return
 	end
-	local now = os.clock()
-	local dt = math.min(step or (now - last), 0.1)
-	last = now
 	frame += 1
+	if Anim.lite and frame % 2 == 1 then
+		skipped += step or 0
+		return
+	end
+	local now = os.clock()
+	local dt = math.min((step or (now - last)) + skipped, 0.1)
+	skipped = 0
+	last = now
 	local check = frame % 30 == 0
 	for i = #list, 1, -1 do
 		local e = list[i]
@@ -17930,6 +17938,7 @@ local Net = require(script.Parent:WaitForChild("Net"))
 local Cam = require(script.Parent:WaitForChild("Cam"))
 local Scene = require(script.Parent:WaitForChild("CityScene"))
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
+local Anim = require(script.Parent:WaitForChild("Anim"))
 local Weather = require(script.Parent:WaitForChild("Weather"))
 local Sky = require(script.Parent:WaitForChild("Sky"))
 local City = require(script.Parent:WaitForChild("City"))
@@ -18474,10 +18483,21 @@ local lastCastle: number? = nil
 local nationAsked = false
 local storyShownFor = 0
 local lastIncoming = 0
+local fxOn: boolean? = nil
 Net.on(function(s, events)
 	Sfx.apply(s.settings)
 	Sky.setEnabled(s.settings.daynight ~= false)
 	Weather.setEnabled(s.settings.weather ~= false)
+	-- sombras e efeitos: desligados = modo leve para celulares mais fracos
+	local fx = s.settings.fx ~= false
+	if fx ~= fxOn then
+		fxOn = fx
+		game:GetService("Lighting").GlobalShadows = fx
+		pcall(function()
+			workspace.Terrain.Decoration = fx
+		end)
+		Anim.lite = not fx
+	end
 	if #s.incoming > lastIncoming then
 		Sfx.play("alarm")
 	end
@@ -28240,7 +28260,7 @@ function P.profilePanel(c, s)
 	-- configurações com interruptores
 	K.h(c, "Configurações", 18)
 	local cg = gridOf(c, 2, 48, 8)
-	for i, opt in { { "sound", "🔊 Efeitos sonoros" }, { "music", "🎵 Música" }, { "tutorial", "👉 Seta do tutorial" }, { "daynight", "🌗 Ciclo de dia e noite" }, { "weather", "🌧️ Clima (chuva e neve)" }, { "intro", "🎬 Abertura ao entrar" } } do
+	for i, opt in { { "sound", "🔊 Efeitos sonoros" }, { "music", "🎵 Música" }, { "tutorial", "👉 Seta do tutorial" }, { "daynight", "🌗 Ciclo de dia e noite" }, { "weather", "🌧️ Clima (chuva e neve)" }, { "intro", "🎬 Abertura ao entrar" }, { "fx", "✨ Sombras (celular lento: desligue)" } } do
 		local on = s.settings[opt[1]] ~= false
 		local row = K.new("TextButton", { LayoutOrder = i, BackgroundColor3 = K.C.olive2, Text = "", AutoButtonColor = true }, cg)
 		K.corner(row, 10)

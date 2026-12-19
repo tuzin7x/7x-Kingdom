@@ -3918,7 +3918,7 @@ A.delMail = function(s, a)
 	return nil
 end
 A.setting = function(s, a)
-	if not (a.key == "sound" or a.key == "music" or a.key == "tutorial" or a.key == "daynight" or a.key == "weather" or a.key == "intro") or type(a.value) ~= "boolean" then
+	if not (a.key == "sound" or a.key == "music" or a.key == "tutorial" or a.key == "daynight" or a.key == "weather" or a.key == "intro" or a.key == "fx") or type(a.value) ~= "boolean" then
 		return "Inválido"
 	end
 	s.settings[a.key] = a.value

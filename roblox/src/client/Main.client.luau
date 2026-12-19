@@ -96,6 +96,7 @@ local Net = require(script.Parent:WaitForChild("Net"))
 local Cam = require(script.Parent:WaitForChild("Cam"))
 local Scene = require(script.Parent:WaitForChild("CityScene"))
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
+local Anim = require(script.Parent:WaitForChild("Anim"))
 local Weather = require(script.Parent:WaitForChild("Weather"))
 local Sky = require(script.Parent:WaitForChild("Sky"))
 local City = require(script.Parent:WaitForChild("City"))
@@ -640,10 +641,21 @@ local lastCastle: number? = nil
 local nationAsked = false
 local storyShownFor = 0
 local lastIncoming = 0
+local fxOn: boolean? = nil
 Net.on(function(s, events)
 	Sfx.apply(s.settings)
 	Sky.setEnabled(s.settings.daynight ~= false)
 	Weather.setEnabled(s.settings.weather ~= false)
+	-- sombras e efeitos: desligados = modo leve para celulares mais fracos
+	local fx = s.settings.fx ~= false
+	if fx ~= fxOn then
+		fxOn = fx
+		game:GetService("Lighting").GlobalShadows = fx
+		pcall(function()
+			workspace.Terrain.Decoration = fx
+		end)
+		Anim.lite = not fx
+	end
 	if #s.incoming > lastIncoming then
 		Sfx.play("alarm")
 	end

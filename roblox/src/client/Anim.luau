@@ -95,14 +95,22 @@ end
 
 local frame = 0
 local last = os.clock()
+local skipped = 0
+-- modo leve (celulares fracos): anima um quadro sim, outro não, sem perder o tempo dos veículos
+Anim.lite = false
 RunService.Heartbeat:Connect(function(step: number?)
 	if not Anim.enabled then
 		return
 	end
-	local now = os.clock()
-	local dt = math.min(step or (now - last), 0.1)
-	last = now
 	frame += 1
+	if Anim.lite and frame % 2 == 1 then
+		skipped += step or 0
+		return
+	end
+	local now = os.clock()
+	local dt = math.min((step or (now - last)) + skipped, 0.1)
+	skipped = 0
+	last = now
 	local check = frame % 30 == 0
 	for i = #list, 1, -1 do
 		local e = list[i]
