@@ -1190,6 +1190,21 @@ D.MORSE_GOLD = 120 -- × nível do QG
 D.MORSE_HQ = 2
 D.MORSE_TEXT = "O código Morse, criado por Samuel Morse e Alfred Vail na década de 1830, troca cada letra por sinais curtos (pontos) e longos (traços). Nas duas guerras mundiais, telegrafistas transmitiam ordens e notícias por fio e por rádio; um bom operador mandava mais de 20 palavras por minuto. Navios usaram Morse até 1999."
 
+-- recursos que abrem em cada nível do QG (aviso ao subir de nível, com atalho)
+D.UNLOCKS = {
+	{ hq = 2, ic = "🎯", name = "Campo de Tiro de Artilharia", text = "3 tiros por dia: acerte ângulo e carga contra o vento.", go = "quests", tab = "range" },
+	{ hq = 2, ic = "📡", name = "Telégrafo Morse", text = "Transmita a palavra do dia em pontos e traços.", go = "quests", tab = "morse" },
+	{ hq = 2, ic = "🔐", name = "Sala de Criptografia", text = "Gire o rotor e decifre a mensagem do dia.", go = "quests", tab = "cipher" },
+	{ hq = 3, ic = "📦", name = "Ponte Aérea", text = "Um avião solta uma caixa de suprimentos na base a cada 2 horas.", go = "airdrop" },
+	{ hq = 3, ic = "🏟️", name = "Arena de Guerra", text = "Duelos contra outros comandantes, com ranking semanal.", go = "arena" },
+	{ hq = 3, ic = "🚂", name = "Trem Blindado", text = "O chefão do dia: todo o reino ataca o mesmo trem.", go = "boss" },
+	{ hq = 4, ic = "🏘️", name = "Vilarejos", text = "Mande o avião de reconhecimento libertar vilarejos do mapa.", go = "villages" },
+	{ hq = 4, ic = "🎖️", name = "Desfile Militar", text = "Uma vez por dia, suas melhores tropas desfilam na avenida.", go = "parade" },
+	{ hq = 5, ic = "⚓", name = "Comboios do Atlântico", text = "Três navios levam carga por rotas com risco de U-boat.", go = "convoy" },
+	{ hq = 6, ic = "⚔️", name = "PvP", text = "Ataque bases de jogadores reais no mapa-múndi.", go = "none" },
+	{ hq = 8, ic = "🚀", name = "Corrida Espacial", text = "Lance o Sputnik e siga até a Apollo–Soyuz.", go = "space" },
+}
+
 -- ---------- Trégua de Natal (evento de fim de ano: 15/12 a 6/1, horário UTC) ----------
 D.XMAS_TEXT = "Na noite de 24 de dezembro de 1914, em vários trechos da frente ocidental, soldados britânicos e alemães pararam de atirar e cantaram canções de Natal. No dia seguinte, muitos saíram das trincheiras, trocaram presentes na terra de ninguém e enterraram seus mortos. Em alguns lugares houve até partidas de futebol. Os comandos dos dois lados proibiram novas tréguas nos anos seguintes."
 -- caixa de Natal diária (chances mostradas no painel)

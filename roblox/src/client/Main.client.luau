@@ -490,6 +490,7 @@ end
 
 -- ---------- estado vindo do servidor ----------
 local first = true
+local lastCastle: number? = nil
 local nationAsked = false
 local storyShownFor = 0
 local lastIncoming = 0
@@ -621,6 +622,26 @@ Net.on(function(s, events)
 			Sfx.play(last.kind == "bad" and "bad" or (last.kind == "good" and "good" or "tab"))
 		end
 	end
+	-- QG subiu durante a partida: mostra os recursos novos daquele nível
+	local castleNow = G.castle(s)
+	if lastCastle and castleNow > lastCastle then
+		for lv = lastCastle + 1, castleNow do
+			local has = false
+			for _, u in Data.UNLOCKS do
+				if u.hq == lv then
+					has = true
+				end
+			end
+			if has then
+				task.delay(3.5, function()
+					if not Panels.isOpen() then
+						Panels.open("unlocks", "Novos recursos", Panels.unlockPanel, lv)
+					end
+				end)
+			end
+		end
+	end
+	lastCastle = castleNow
 	if first then
 		first = false
 		Cam.fit(workspace.CurrentCamera.ViewportSize.X)

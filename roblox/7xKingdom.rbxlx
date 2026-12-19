@@ -1279,6 +1279,21 @@ D.MORSE_GOLD = 120 -- × nível do QG
 D.MORSE_HQ = 2
 D.MORSE_TEXT = "O código Morse, criado por Samuel Morse e Alfred Vail na década de 1830, troca cada letra por sinais curtos (pontos) e longos (traços). Nas duas guerras mundiais, telegrafistas transmitiam ordens e notícias por fio e por rádio; um bom operador mandava mais de 20 palavras por minuto. Navios usaram Morse até 1999."
 
+-- recursos que abrem em cada nível do QG (aviso ao subir de nível, com atalho)
+D.UNLOCKS = {
+	{ hq = 2, ic = "🎯", name = "Campo de Tiro de Artilharia", text = "3 tiros por dia: acerte ângulo e carga contra o vento.", go = "quests", tab = "range" },
+	{ hq = 2, ic = "📡", name = "Telégrafo Morse", text = "Transmita a palavra do dia em pontos e traços.", go = "quests", tab = "morse" },
+	{ hq = 2, ic = "🔐", name = "Sala de Criptografia", text = "Gire o rotor e decifre a mensagem do dia.", go = "quests", tab = "cipher" },
+	{ hq = 3, ic = "📦", name = "Ponte Aérea", text = "Um avião solta uma caixa de suprimentos na base a cada 2 horas.", go = "airdrop" },
+	{ hq = 3, ic = "🏟️", name = "Arena de Guerra", text = "Duelos contra outros comandantes, com ranking semanal.", go = "arena" },
+	{ hq = 3, ic = "🚂", name = "Trem Blindado", text = "O chefão do dia: todo o reino ataca o mesmo trem.", go = "boss" },
+	{ hq = 4, ic = "🏘️", name = "Vilarejos", text = "Mande o avião de reconhecimento libertar vilarejos do mapa.", go = "villages" },
+	{ hq = 4, ic = "🎖️", name = "Desfile Militar", text = "Uma vez por dia, suas melhores tropas desfilam na avenida.", go = "parade" },
+	{ hq = 5, ic = "⚓", name = "Comboios do Atlântico", text = "Três navios levam carga por rotas com risco de U-boat.", go = "convoy" },
+	{ hq = 6, ic = "⚔️", name = "PvP", text = "Ataque bases de jogadores reais no mapa-múndi.", go = "none" },
+	{ hq = 8, ic = "🚀", name = "Corrida Espacial", text = "Lance o Sputnik e siga até a Apollo–Soyuz.", go = "space" },
+}
+
 -- ---------- Trégua de Natal (evento de fim de ano: 15/12 a 6/1, horário UTC) ----------
 D.XMAS_TEXT = "Na noite de 24 de dezembro de 1914, em vários trechos da frente ocidental, soldados britânicos e alemães pararam de atirar e cantaram canções de Natal. No dia seguinte, muitos saíram das trincheiras, trocaram presentes na terra de ninguém e enterraram seus mortos. Em alguns lugares houve até partidas de futebol. Os comandos dos dois lados proibiram novas tréguas nos anos seguintes."
 -- caixa de Natal diária (chances mostradas no painel)
@@ -14031,6 +14046,7 @@ end
 
 -- ---------- estado vindo do servidor ----------
 local first = true
+local lastCastle: number? = nil
 local nationAsked = false
 local storyShownFor = 0
 local lastIncoming = 0
@@ -14162,6 +14178,26 @@ Net.on(function(s, events)
 			Sfx.play(last.kind == "bad" and "bad" or (last.kind == "good" and "good" or "tab"))
 		end
 	end
+	-- QG subiu durante a partida: mostra os recursos novos daquele nível
+	local castleNow = G.castle(s)
+	if lastCastle and castleNow > lastCastle then
+		for lv = lastCastle + 1, castleNow do
+			local has = false
+			for _, u in Data.UNLOCKS do
+				if u.hq == lv then
+					has = true
+				end
+			end
+			if has then
+				task.delay(3.5, function()
+					if not Panels.isOpen() then
+						Panels.open("unlocks", "Novos recursos", Panels.unlockPanel, lv)
+					end
+				end)
+			end
+		end
+	end
+	lastCastle = castleNow
 	if first then
 		first = false
 		Cam.fit(workspace.CurrentCamera.ViewportSize.X)
@@ -19486,6 +19522,32 @@ function P.welcomePanel(c, s, st)
 		P.close()
 	end)
 	K.tag("btn:awayOk", ok)
+end
+
+-- recursos novos ao subir o QG
+function P.unlockPanel(c, s, st, hq: number?)
+	local lv = hq or G.castle(s)
+	local head = K.card(c, Color3.fromHex("#2e3326"))
+	K.stroke(head, K.C.gold, 2, 0.1)
+	K.label(head, string.format("<b>🏰 QG nível %d!</b>  Novos recursos liberados:", lv), 18, { TextColor3 = K.C.gold })
+	for _, u in Data.UNLOCKS do
+		if u.hq == lv then
+			local card = K.card(c, Color3.fromHex("#30352a"))
+			local row = K.row(card, 8)
+			K.label(row, string.format("%s  <b>%s</b>\n%s", u.ic, u.name, u.text), 15, { TextColor3 = K.C.paper, Size = UDim2.new(1, -90, 0, 0) })
+			if u.go ~= "none" then
+				local b = K.button(row, "Ir ▶", "gold", function()
+					if P.hooks.go then
+						P.hooks.go(u.go, u.tab)
+					end
+				end)
+				K.tag("btn:unlock_" .. u.go .. (u.tab or ""), b)
+			end
+		end
+	end
+	K.button(c, "Continuar", "ghost", function()
+		P.close()
+	end)
 end
 
 -- Comboios do Atlântico: três navios, três rotas, risco de U-boat mostrado

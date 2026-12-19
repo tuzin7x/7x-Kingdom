@@ -1531,6 +1531,32 @@ function P.welcomePanel(c, s, st)
 	K.tag("btn:awayOk", ok)
 end
 
+-- recursos novos ao subir o QG
+function P.unlockPanel(c, s, st, hq: number?)
+	local lv = hq or G.castle(s)
+	local head = K.card(c, Color3.fromHex("#2e3326"))
+	K.stroke(head, K.C.gold, 2, 0.1)
+	K.label(head, string.format("<b>🏰 QG nível %d!</b>  Novos recursos liberados:", lv), 18, { TextColor3 = K.C.gold })
+	for _, u in Data.UNLOCKS do
+		if u.hq == lv then
+			local card = K.card(c, Color3.fromHex("#30352a"))
+			local row = K.row(card, 8)
+			K.label(row, string.format("%s  <b>%s</b>\n%s", u.ic, u.name, u.text), 15, { TextColor3 = K.C.paper, Size = UDim2.new(1, -90, 0, 0) })
+			if u.go ~= "none" then
+				local b = K.button(row, "Ir ▶", "gold", function()
+					if P.hooks.go then
+						P.hooks.go(u.go, u.tab)
+					end
+				end)
+				K.tag("btn:unlock_" .. u.go .. (u.tab or ""), b)
+			end
+		end
+	end
+	K.button(c, "Continuar", "ghost", function()
+		P.close()
+	end)
+end
+
 -- Comboios do Atlântico: três navios, três rotas, risco de U-boat mostrado
 function P.convoyPanel(c, s, st)
 	local lv = G.castle(s)

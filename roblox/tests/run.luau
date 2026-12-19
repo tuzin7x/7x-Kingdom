@@ -1481,6 +1481,19 @@ do
 	ok(G.morseReady(st) == 1, "palavra nova no dia seguinte")
 	G.now = realNow
 end
+-- avisos de recursos novos por nível do QG
+do
+	local hqs = { range = Data.RANGE_HQ, morse = Data.MORSE_HQ, airdrop = Data.AIRDROP_HQ, boss = Data.BOSS_HQ, villages = Data.VIL_HQ, parade = Data.PARADE_HQ, convoy = Data.CONVOY_HQ }
+	local good = true
+	for _, u in Data.UNLOCKS do
+		local want = hqs[u.tab or u.go]
+		if want and want ~= u.hq then
+			good = false
+			print("  aviso fora do nível: " .. u.name)
+		end
+	end
+	ok(good, "avisos de recurso novo batem com o nível que libera")
+end
 -- Sala de Criptografia
 do
 	ok(G.caesar("ABC XYZ", 3) == "DEF ABC", "cifra de César")

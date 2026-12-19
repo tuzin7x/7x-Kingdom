@@ -663,6 +663,11 @@ local screens = {
 		end
 		Panels.refresh()
 	end },
+	{ "novos_recursos", function()
+		s.b.hq.lvl = 2
+		push()
+		Panels.open("unlocks", "Novos recursos", Panels.unlockPanel, 2)
+	end },
 	{ "data_historica", function()
 		local G = require(scripts["Shared/Game"])
 		local t = os.time({ year = 2027, month = 2, day = 21, hour = 12 })
