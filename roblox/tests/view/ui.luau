@@ -749,6 +749,22 @@ local screens = {
 		push()
 		require(scripts["Client/UI/Flags"]).open()
 	end },
+	{ "tesouro", function()
+		s.b.hq.lvl = math.max(s.b.hq.lvl, Data.DIG_HQ)
+		local d = G.digState(s)
+		d.maps, d.site = 3, nil
+		G.act(s, "digOpen")
+		d.site.tier = 2
+		d.site.start = G.now() - 20
+		d.site.arrive = G.now() - 5
+		d.site.done = G.now() + 30
+		d.last = { tier = 1, label = "8.000 Comida", ic = "🌾", rew = { food = 8000 }, at = G.now() - 3600 }
+		push()
+		require(scripts["Client/UI/Treasure"]).open()
+	end },
+	{ "tesouro_baú", function()
+		require(scripts["Client/UI/Treasure"]).reveal(Hud.root, 3, "💎", "400 Diamantes")
+	end },
 	{ "natal", function()
 		Panels.open("xmas", "Trégua de Natal", Panels.xmasPanel)
 	end },

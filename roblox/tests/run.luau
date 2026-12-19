@@ -2600,6 +2600,99 @@ do
 	ok(G.saveCopy(fs)._flags == nil, "bandeiras não vão para o save")
 end
 
+-- Caça ao Tesouro
+do
+	local ts = G.newState("Arqueóloga", 7401)
+	G.tick(ts)
+	ok(act(ts, "digFree") ~= nil, "Caça ao Tesouro trancada antes do QG")
+	ts.b.hq.lvl = Data.DIG_HQ
+	ok(act(ts, "digOpen") ~= nil, "sem mapa não abre")
+	ok(act(ts, "digFree") == nil and ts.dig.maps == 1, "mapa grátis do dia")
+	ok(act(ts, "digFree") ~= nil, "só um mapa grátis por dia")
+	local e, r = act(ts, "digOpen")
+	ok(e == nil and ts.dig.maps == 0 and ts.dig.site ~= nil, "abrir o mapa marca o esconderijo (" .. tostring(e) .. ")")
+	local h = ts.world.home
+	local d = math.sqrt((r.x - h.x) ^ 2 + (r.y - h.y) ^ 2)
+	ok(d >= Data.DIG_DIST[1] - 1 and d <= Data.DIG_DIST[2] + 1 and G.walkable(ts.world.seed, r.x, r.y), "esconderijo em volta da base, em terra")
+	ok(G.digPhase(ts) == "ready", "esperando os sapadores")
+	ts.dig.maps = 1
+	ok(act(ts, "digOpen") ~= nil, "um esconderijo de cada vez")
+	ok(act(ts, "digSend") == nil and G.digPhase(ts) == "travel", "sapadores a caminho")
+	ok(act(ts, "digSend") ~= nil, "não manda duas vezes")
+	adv(G.digTravel(ts, r.x, r.y) + 1)
+	ok(G.digPhase(ts) == "dig", "chegaram e estão cavando")
+	local gems0, gold0, food0, steel0, oil0 = ts.gems, ts.res.gold, ts.res.food, ts.res.steel, ts.res.oil
+	adv(Data.DIG_SECS + 1)
+	G.tick(ts)
+	ok(ts.dig.site == nil and ts.dig.last ~= nil and ts.stats.digs == 1, "o esconderijo foi aberto no tique do servidor")
+	ok(ts.gems > gems0 or ts.res.gold > gold0 or ts.res.food > food0 or ts.res.steel > steel0 or ts.res.oil > oil0 or next(ts.dig.last.rew.items or {}) ~= nil, "o tesouro foi entregue")
+	-- chances somam 100% e toda linha dá alguma coisa
+	local sum = 0
+	for _, p in G.digOdds(Data.DIG_TIERS) do
+		sum += p
+	end
+	ok(math.abs(sum - 1) < 1e-9, "chances das qualidades somam 100%")
+	local allGood = true
+	for _, t in Data.DIG_LOOT do
+		local ss = 0
+		for _, p in G.digOdds(t) do
+			ss += p
+		end
+		allGood = allGood and math.abs(ss - 1) < 1e-9
+		for _, g in t do
+			local rw = G.digRew(ts, g)
+			allGood = allGood and next(rw) ~= nil
+			if g.item then
+				allGood = allGood and Data.ITEMS[g.item] ~= nil
+			end
+		end
+	end
+	ok(allGood and #Data.DIG_LOOT == #Data.DIG_TIERS, "tabelas do tesouro completas e com chances fechadas")
+	ok(G.digPick(Data.DIG_TIERS, 0).id == 1 and G.digPick(Data.DIG_TIERS, 0.999).id == 3, "sorteio pelas chances")
+	-- acelerar com diamantes
+	act(ts, "digOpen")
+	act(ts, "digSend")
+	ts.gems = Data.DIG_RUSH_GEMS
+	local e2 = act(ts, "digRush")
+	ok(e2 == nil and ts.gems <= Data.DIG_RUSH_GEMS * 0 + (ts.dig.last.rew.gems or 0) and ts.dig.site == nil and ts.stats.digs == 2, "terminar na hora com diamantes")
+	-- desistir
+	ts.dig.maps = 1
+	act(ts, "digOpen")
+	ok(act(ts, "digDrop") == nil and ts.dig.site == nil, "desistir do esconderijo")
+	-- novo dia: mapa grátis de novo
+	adv(86400)
+	ok(G.digFreeLeft(ts) == 1, "novo dia, novo mapa grátis")
+	-- coleta acha mapas, com limite por dia
+	ts.dig.maps = 0
+	local found = 0
+	ts.troops.inf1 = 100000
+	local node
+	for _, o in ts.world.objs do
+		if o.k == "node" then
+			node = o
+		end
+	end
+	local hid = ts.heroes[1] and ts.heroes[1].id or "mascarenhas"
+	for _ = 1, 60 do
+		local before = ts.dig.maps
+		ts.marches = {}
+		act(ts, "march", { target = node.id, hero = hid, troops = { inf1 = 10 }, type = "gather" })
+		if ts.dig.maps > before then
+			found += 1
+		end
+	end
+	ts.marches = {}
+	ok(found >= 1 and found <= Data.DIG_GATHER_DAY, "coletas acham mapas, com limite por dia (" .. found .. ")")
+	local list = G.activities(ts)
+	local hub
+	for _, a in list do
+		if a.id == "treasure" then
+			hub = a
+		end
+	end
+	ok(hub ~= nil and hub.open, "Caça ao Tesouro na Central de Atividades")
+end
+
 -- Telégrafo Morse
 do
 	local realNow = G.now
@@ -2638,7 +2731,7 @@ do
 end
 -- avisos de recursos novos por nível do QG
 do
-	local hqs = { range = Data.RANGE_HQ, morse = Data.MORSE_HQ, airdrop = Data.AIRDROP_HQ, boss = Data.BOSS_HQ, villages = Data.VIL_HQ, parade = Data.PARADE_HQ, convoy = Data.CONVOY_HQ, chron = Data.CHRON_HQ, bonds = Data.BOND_HQ, air = Data.AIR_HQ, alliance = Data.ASSIST_HQ, reinf = Data.REINF_HQ, flags = Data.FLAG_HQ }
+	local hqs = { range = Data.RANGE_HQ, morse = Data.MORSE_HQ, airdrop = Data.AIRDROP_HQ, boss = Data.BOSS_HQ, villages = Data.VIL_HQ, parade = Data.PARADE_HQ, convoy = Data.CONVOY_HQ, chron = Data.CHRON_HQ, bonds = Data.BOND_HQ, air = Data.AIR_HQ, alliance = Data.ASSIST_HQ, reinf = Data.REINF_HQ, flags = Data.FLAG_HQ, treasure = Data.DIG_HQ }
 	local good = true
 	for _, u in Data.UNLOCKS do
 		local want = hqs[u.tab or u.go]

@@ -5308,5 +5308,7 @@ local Reinf = if script then require(script.Parent.Reinf) else require("./Reinf"
 Reinf(G)
 local Flags = if script then require(script.Parent.Flags) else require("./Flags")
 Flags(G)
+local Treasure = if script then require(script.Parent.Treasure) else require("./Treasure")
+Treasure(G)
 
 return G

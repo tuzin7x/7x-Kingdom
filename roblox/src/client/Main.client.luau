@@ -135,6 +135,7 @@ require(UI:WaitForChild("Forms"))
 local TitlesUI = require(UI:WaitForChild("Titles"))
 local ReinfUI = require(UI:WaitForChild("Reinf"))
 local FlagsUI = require(UI:WaitForChild("Flags"))
+local TreasureUI = require(UI:WaitForChild("Treasure"))
 
 -- ---------- tela de carregamento ----------
 
@@ -440,6 +441,10 @@ end
 Hud.handlers.flags = function()
 	FlagsUI.open()
 end
+-- Caça ao Tesouro
+Hud.handlers.treasure = function()
+	TreasureUI.open()
+end
 Panels.hooks.focusTile = function(x: number, y: number)
 	Panels.close()
 	if view ~= "world" then
@@ -707,6 +712,13 @@ Net.on(function(s, events)
 			if e.fx and e.fx.t == "title" then
 				Sfx.play("fanfare")
 				TitlesUI.ceremony(Hud.root, e.fx.id, e.fx.by)
+			end
+			if e.fx and e.fx.t == "treasure" then
+				Sfx.play("fanfare")
+				if World.digReveal then
+					World.digReveal(e.fx.x, e.fx.y, e.fx.tier)
+				end
+				TreasureUI.reveal(Hud.root, e.fx.tier, e.fx.ic, e.fx.label)
 			end
 			if e.fx and e.fx.t == "relic" then
 				Panels.relicReveal(e.fx.id)

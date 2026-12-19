@@ -483,6 +483,37 @@ do
 	push()
 	frames(2)
 end
+-- Caça ao Tesouro: o X com o facho de luz, o jipe a caminho, a equipe cavando e o baú aberto
+do
+	s.b.hq.lvl = math.max(s.b.hq.lvl, G.Data.DIG_HQ)
+	local d = G.digState(s)
+	d.maps, d.site = 2, nil
+	G.act(s, "digOpen")
+	d.site.tier = 3
+	push()
+	frames(4)
+	local sp = World.tilePos(d.site.x, d.site.y)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(sp + Vector3.new(18, 16, 30), sp + Vector3.new(0, 5, 0))
+	dump("tesouro_x")
+	d.site.start, d.site.arrive, d.site.done = G.now() - 60, G.now() - 1, G.now() + 40
+	push()
+	frames(20)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(sp + Vector3.new(14, 12, 22), sp + Vector3.new(0, 2, 0))
+	dump("tesouro_cavando")
+	local tx, ty = d.site.x, d.site.y
+	d.site = nil
+	push()
+	frames(2)
+	World.digReveal(tx, ty, 3)
+	frames(2)
+	-- as animações usam o relógio real: espera a tampa abrir e as moedas voarem
+	local t0 = os.clock()
+	while os.clock() - t0 < 1.1 do
+	end
+	frames(2)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(sp + Vector3.new(10, 10, 18), sp + Vector3.new(0, 3, 0))
+	dump("tesouro_bau")
+end
 -- Trem Blindado (chefão do dia) de perto
 do
 	s.b.hq.lvl = math.max(s.b.hq.lvl, G.Data.BOSS_HQ)

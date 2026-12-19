@@ -944,6 +944,7 @@ D.ACHIEVEMENTS = {
 	{ id = "assist", name = "Intendente", text = "Remessas enviadas a membros da aliança: %s", stat = "assistSent", tiers = { 1, 10, 50, 150 }, gems = { 20, 60, 150, 400 } },
 	{ id = "reinf", name = "Escudo Aliado", text = "Soldados enviados de reforço a aliados: %s", stat = "reinfSent", tiers = { 500, 5000, 30000, 150000 }, gems = { 20, 60, 150, 400 } },
 	{ id = "flags", name = "Desbravador", text = "Bandeiras de território fincadas: %s", stat = "flags", tiers = { 1, 5, 20, 60 }, gems = { 20, 60, 150, 400 } },
+	{ id = "digs", name = "Caçador de Tesouros", text = "Esconderijos abertos pelos sapadores: %s", stat = "digs", tiers = { 1, 10, 40, 150 }, gems = { 20, 60, 150, 400 } },
 	{ id = "radar", name = "Sentinela", text = "Ataques de outros comandantes vistos pelo radar: %s", stat = "radar", tiers = { 1, 10, 40, 120 }, gems = { 20, 50, 120, 300 } },
 	{ id = "codes", name = "Mensageiro", text = "Códigos de Resgate usados: %s", stat = "codes", tiers = { 1, 3, 6, 10 }, gems = { 10, 30, 60, 120 } },
 	{ id = "morse", name = "Telegrafista", text = "Mensagens transmitidas em Morse: %s", stat = "morse", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
@@ -1241,6 +1242,7 @@ D.UNLOCKS = {
 	{ hq = 6, ic = "✈️", name = "Apoio Aéreo", text = "Bombardeie um acampamento inimigo antes do ataque e abata parte das tropas.", go = "air" },
 	{ hq = 6, ic = "📡", name = "Radar de Alerta", text = "Veja ataques de outros comandantes a caminho e ative o Cessar-Fogo a tempo.", go = "none" },
 	{ hq = 6, ic = "🪖", name = "Reforços da Aliança", text = "Com a Embaixada, aliados mandam tropas para defender sua base (e você a deles).", go = "reinf" },
+	{ hq = 4, ic = "🗺️", name = "Caça ao Tesouro", text = "Mapas do Esconderijo marcam um X no mapa-múndi: mande os sapadores cavar e abra o baú.", go = "treasure" },
 	{ hq = 6, ic = "🚩", name = "Território da Aliança", text = "Oficiais fincam bandeiras no mapa-múndi: bases dentro do território coletam e defendem melhor.", go = "flags" },
 	{ hq = 8, ic = "🚀", name = "Corrida Espacial", text = "Lance o Sputnik e siga até a Apollo–Soyuz.", go = "space" },
 }
@@ -1691,5 +1693,44 @@ D.RADAR_MAX = 8 -- alertas de ataques de jogadores ao mesmo tempo
 D.RADAR_GRACE = 20 -- segundos que o alerta fica depois da chegada (até o relatório chegar)
 D.TITLE_HOURS = 24 -- quanto dura uma nomeação
 D.TITLE_CD = 3600 -- espera para trocar o mesmo cargo
+
+-- Caça ao Tesouro: mapas de esconderijo mostram um ponto de escavação no mapa-múndi
+D.DIG_HQ = 4
+D.DIG_FREE_DAY = 1 -- mapa grátis por dia (Central de Atividades)
+D.DIG_GATHER_CHANCE = 0.2 -- chance de achar um mapa ao mandar uma marcha de coleta
+D.DIG_GATHER_DAY = 3 -- no máximo por dia vindos das coletas
+D.DIG_MAX_MAPS = 10 -- mapas guardados
+D.DIG_SECS = 40 -- tempo cavando no lugar
+D.DIG_RUSH_GEMS = 20 -- terminar a expedição na hora
+D.DIG_DIST = { 6, 16 } -- distância do esconderijo até a base (quadrados)
+-- qualidade do esconderijo revelado (chances mostradas no painel)
+D.DIG_TIERS = {
+	{ id = 1, name = "Caixote do Exército", ic = "📦", col = "#b9a77a", w = 70 },
+	{ id = 2, name = "Cofre de Campanha", ic = "🧰", col = "#5fa8e0", w = 25 },
+	{ id = 3, name = "Baú do Estado-Maior", ic = "👑", col = "#e9b949", w = 5 },
+}
+-- o que sai de cada esconderijo (chances dentro de cada qualidade)
+D.DIG_LOOT = {
+	{
+		{ w = 30, label = "Ouro", ic = "🪙", res = "gold", perHq = 1200 },
+		{ w = 25, label = "Comida", ic = "🌾", res = "food", perHq = 2000 },
+		{ w = 20, label = "Aço", ic = "🔩", res = "steel", perHq = 1200 },
+		{ w = 15, label = "Aceleração 15 min", ic = "⏩", item = "sp15", n = 2 },
+		{ w = 10, label = "40 Diamantes", ic = "💎", gems = 40 },
+	},
+	{
+		{ w = 25, label = "Ouro", ic = "🪙", res = "gold", perHq = 3500 },
+		{ w = 20, label = "Petróleo", ic = "🛢️", res = "oil", perHq = 1800 },
+		{ w = 20, label = "Aceleração 1 h", ic = "⏩", item = "sp60", n = 2 },
+		{ w = 15, label = "Ordem de Convocação", ic = "📜", item = "token", n = 1 },
+		{ w = 20, label = "120 Diamantes", ic = "💎", gems = 120 },
+	},
+	{
+		{ w = 30, label = "400 Diamantes", ic = "💎", gems = 400 },
+		{ w = 25, label = "Ordens de Convocação", ic = "📜", item = "token", n = 3 },
+		{ w = 25, label = "Aceleração 8 h", ic = "⏩", item = "sp480", n = 1 },
+		{ w = 20, label = "Ouro", ic = "🪙", res = "gold", perHq = 12000 },
+	},
+}
 
 return D

@@ -18,6 +18,7 @@ local WT = 10 -- studs por quadrado do mapa
 local O = Vector3.new(3000, 0, 0)
 World.WT, World.O = WT, O
 local AirFx = nil :: any -- efeitos do Apoio Aéreo (carregado no fim)
+local DigFx = nil :: any -- Caça ao Tesouro (carregado no fim)
 local gui = Players.LocalPlayer:WaitForChild("PlayerGui")
 
 local root = Instance.new("Folder")
@@ -965,6 +966,9 @@ function World.update(s)
 		end
 	end
 	flagsUpdate(s)
+	if DigFx then
+		DigFx.update(s)
+	end
 	-- vilarejos
 	if s.vil then
 		local vseen = {}
@@ -1352,5 +1356,9 @@ end
 
 -- Apoio Aéreo: esquadrilha da base até o alvo, bombas e crateras
 AirFx = require(script.Parent:WaitForChild("AirFx"))(World, marchFolder)
+DigFx = require(script.Parent:WaitForChild("WorldDig"))(World, objFolder)
+function World.digReveal(x: number, y: number, tier: number)
+	return DigFx.reveal(x, y, tier)
+end
 
 return World

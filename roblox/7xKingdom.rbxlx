@@ -1896,6 +1896,7 @@ D.ACHIEVEMENTS = {
 	{ id = "assist", name = "Intendente", text = "Remessas enviadas a membros da aliança: %s", stat = "assistSent", tiers = { 1, 10, 50, 150 }, gems = { 20, 60, 150, 400 } },
 	{ id = "reinf", name = "Escudo Aliado", text = "Soldados enviados de reforço a aliados: %s", stat = "reinfSent", tiers = { 500, 5000, 30000, 150000 }, gems = { 20, 60, 150, 400 } },
 	{ id = "flags", name = "Desbravador", text = "Bandeiras de território fincadas: %s", stat = "flags", tiers = { 1, 5, 20, 60 }, gems = { 20, 60, 150, 400 } },
+	{ id = "digs", name = "Caçador de Tesouros", text = "Esconderijos abertos pelos sapadores: %s", stat = "digs", tiers = { 1, 10, 40, 150 }, gems = { 20, 60, 150, 400 } },
 	{ id = "radar", name = "Sentinela", text = "Ataques de outros comandantes vistos pelo radar: %s", stat = "radar", tiers = { 1, 10, 40, 120 }, gems = { 20, 50, 120, 300 } },
 	{ id = "codes", name = "Mensageiro", text = "Códigos de Resgate usados: %s", stat = "codes", tiers = { 1, 3, 6, 10 }, gems = { 10, 30, 60, 120 } },
 	{ id = "morse", name = "Telegrafista", text = "Mensagens transmitidas em Morse: %s", stat = "morse", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
@@ -2193,6 +2194,7 @@ D.UNLOCKS = {
 	{ hq = 6, ic = "✈️", name = "Apoio Aéreo", text = "Bombardeie um acampamento inimigo antes do ataque e abata parte das tropas.", go = "air" },
 	{ hq = 6, ic = "📡", name = "Radar de Alerta", text = "Veja ataques de outros comandantes a caminho e ative o Cessar-Fogo a tempo.", go = "none" },
 	{ hq = 6, ic = "🪖", name = "Reforços da Aliança", text = "Com a Embaixada, aliados mandam tropas para defender sua base (e você a deles).", go = "reinf" },
+	{ hq = 4, ic = "🗺️", name = "Caça ao Tesouro", text = "Mapas do Esconderijo marcam um X no mapa-múndi: mande os sapadores cavar e abra o baú.", go = "treasure" },
 	{ hq = 6, ic = "🚩", name = "Território da Aliança", text = "Oficiais fincam bandeiras no mapa-múndi: bases dentro do território coletam e defendem melhor.", go = "flags" },
 	{ hq = 8, ic = "🚀", name = "Corrida Espacial", text = "Lance o Sputnik e siga até a Apollo–Soyuz.", go = "space" },
 }
@@ -2643,6 +2645,45 @@ D.RADAR_MAX = 8 -- alertas de ataques de jogadores ao mesmo tempo
 D.RADAR_GRACE = 20 -- segundos que o alerta fica depois da chegada (até o relatório chegar)
 D.TITLE_HOURS = 24 -- quanto dura uma nomeação
 D.TITLE_CD = 3600 -- espera para trocar o mesmo cargo
+
+-- Caça ao Tesouro: mapas de esconderijo mostram um ponto de escavação no mapa-múndi
+D.DIG_HQ = 4
+D.DIG_FREE_DAY = 1 -- mapa grátis por dia (Central de Atividades)
+D.DIG_GATHER_CHANCE = 0.2 -- chance de achar um mapa ao mandar uma marcha de coleta
+D.DIG_GATHER_DAY = 3 -- no máximo por dia vindos das coletas
+D.DIG_MAX_MAPS = 10 -- mapas guardados
+D.DIG_SECS = 40 -- tempo cavando no lugar
+D.DIG_RUSH_GEMS = 20 -- terminar a expedição na hora
+D.DIG_DIST = { 6, 16 } -- distância do esconderijo até a base (quadrados)
+-- qualidade do esconderijo revelado (chances mostradas no painel)
+D.DIG_TIERS = {
+	{ id = 1, name = "Caixote do Exército", ic = "📦", col = "#b9a77a", w = 70 },
+	{ id = 2, name = "Cofre de Campanha", ic = "🧰", col = "#5fa8e0", w = 25 },
+	{ id = 3, name = "Baú do Estado-Maior", ic = "👑", col = "#e9b949", w = 5 },
+}
+-- o que sai de cada esconderijo (chances dentro de cada qualidade)
+D.DIG_LOOT = {
+	{
+		{ w = 30, label = "Ouro", ic = "🪙", res = "gold", perHq = 1200 },
+		{ w = 25, label = "Comida", ic = "🌾", res = "food", perHq = 2000 },
+		{ w = 20, label = "Aço", ic = "🔩", res = "steel", perHq = 1200 },
+		{ w = 15, label = "Aceleração 15 min", ic = "⏩", item = "sp15", n = 2 },
+		{ w = 10, label = "40 Diamantes", ic = "💎", gems = 40 },
+	},
+	{
+		{ w = 25, label = "Ouro", ic = "🪙", res = "gold", perHq = 3500 },
+		{ w = 20, label = "Petróleo", ic = "🛢️", res = "oil", perHq = 1800 },
+		{ w = 20, label = "Aceleração 1 h", ic = "⏩", item = "sp60", n = 2 },
+		{ w = 15, label = "Ordem de Convocação", ic = "📜", item = "token", n = 1 },
+		{ w = 20, label = "120 Diamantes", ic = "💎", gems = 120 },
+	},
+	{
+		{ w = 30, label = "400 Diamantes", ic = "💎", gems = 400 },
+		{ w = 25, label = "Ordens de Convocação", ic = "📜", item = "token", n = 3 },
+		{ w = 25, label = "Aceleração 8 h", ic = "⏩", item = "sp480", n = 1 },
+		{ w = 20, label = "Ouro", ic = "🪙", res = "gold", perHq = 12000 },
+	},
+}
 
 return D
 ]]></string>
@@ -8315,6 +8356,8 @@ local Reinf = if script then require(script.Parent.Reinf) else require("./Reinf"
 Reinf(G)
 local Flags = if script then require(script.Parent.Flags) else require("./Flags")
 Flags(G)
+local Treasure = if script then require(script.Parent.Treasure) else require("./Treasure")
+Treasure(G)
 
 return G
 ]]></string>
@@ -9866,6 +9909,287 @@ end
       </Item>
       <Item class="ModuleScript" referent="32">
         <Properties>
+          <string name="Name">Treasure</string>
+          <string name="Source"><![CDATA[-- 7x Kingdom — Caça ao Tesouro (lógica pura): um mapa de esconderijo revela um ponto de escavação
+-- no mapa-múndi. Uma equipe de sapadores vai de jipe até lá, cava e traz o que achar. A qualidade
+-- do esconderijo e o que sai dele são sorteados aqui, no servidor, e as chances ficam no painel.
+-- Mapas: 1 grátis por dia e uma chance ao mandar marchas de coleta (no máximo alguns por dia).
+local Data = if script then require(script.Parent.Data) else require("./Data")
+local U = if script then require(script.Parent.Util) else require("./Util")
+
+return function(G: any)
+	local A = G.actions
+	local emit = G.emit
+
+	local function st(s)
+		local d = s.dig
+		if type(d) ~= "table" then
+			d = { maps = 0, day = -1, free = 0, gath = 0, site = nil, n = 0 }
+			s.dig = d
+		end
+		local today = G.dayNum()
+		if d.day ~= today then
+			d.day, d.free, d.gath = today, 0, 0
+		end
+		return d
+	end
+	G.digState = st
+
+	local function pick(list, r: number?)
+		local total = 0
+		for _, g in list do
+			total += g.w
+		end
+		local x = (r or math.random()) * total
+		for _, g in list do
+			x -= g.w
+			if x < 0 then
+				return g
+			end
+		end
+		return list[#list]
+	end
+	G.digPick = pick
+	-- chance de cada linha (para o painel)
+	function G.digOdds(list): { number }
+		local total = 0
+		for _, g in list do
+			total += g.w
+		end
+		local out = {}
+		for i, g in list do
+			out[i] = g.w / total
+		end
+		return out
+	end
+	-- recompensa de uma linha da tabela
+	function G.digRew(s, g)
+		if g.res then
+			return { [g.res] = g.perHq * math.max(1, G.castle(s)) }
+		elseif g.item then
+			return { items = { [g.item] = g.n or 1 } }
+		elseif g.gems then
+			return { gems = g.gems }
+		end
+		return {}
+	end
+
+	function G.digFreeLeft(s): number
+		return math.max(0, Data.DIG_FREE_DAY - st(s).free)
+	end
+	-- tempo de viagem do jipe até o esconderijo
+	function G.digTravel(s, x: number, y: number): number
+		local h = s.world.home
+		local d = math.sqrt((x - h.x) ^ 2 + (y - h.y) ^ 2)
+		return math.floor(math.clamp(10 + d * 2.5, 15, 60))
+	end
+	-- fase da expedição: "none" (sem esconderijo), "ready" (esperando os sapadores),
+	-- "travel" (jipe a caminho), "dig" (cavando)
+	function G.digPhase(s): string
+		local site = st(s).site
+		if not site then
+			return "none"
+		end
+		if not site.start then
+			return "ready"
+		end
+		return G.now() < site.arrive and "travel" or "dig"
+	end
+
+	local function free(s, x: number, y: number): boolean
+		if not G.walkable(s.world.seed, x, y) then
+			return false
+		end
+		local h = s.world.home
+		if math.abs(h.x - x) <= 2 and math.abs(h.y - y) <= 2 then
+			return false
+		end
+		for _, o in s.world.objs or {} do
+			if math.abs(o.x - x) <= 1 and math.abs(o.y - y) <= 1 then
+				return false
+			end
+		end
+		for _, v in G.villages(s.world.seed) do
+			if math.abs(v.x - x) <= 2 and math.abs(v.y - y) <= 2 then
+				return false
+			end
+		end
+		return true
+	end
+	-- lugar do esconderijo: em volta da base, em terreno livre
+	function G.digSite(s, rnd: (() -> number)?): (number?, number?)
+		local r = rnd or math.random
+		local h = s.world.home
+		local lo, hi = Data.DIG_DIST[1], Data.DIG_DIST[2]
+		for _ = 1, 80 do
+			local a = r() * math.pi * 2
+			local d = lo + r() * (hi - lo)
+			local x, y = math.floor(h.x + math.cos(a) * d + 0.5), math.floor(h.y + math.sin(a) * d + 0.5)
+			if free(s, x, y) then
+				return x, y
+			end
+		end
+		return nil, nil
+	end
+
+	-- mapa grátis do dia
+	A.digFree = function(s)
+		if G.castle(s) < Data.DIG_HQ then
+			return "Caça ao Tesouro libera no QG " .. Data.DIG_HQ
+		end
+		local d = st(s)
+		if d.free >= Data.DIG_FREE_DAY then
+			return "O mapa grátis de hoje já foi pego"
+		end
+		if d.maps >= Data.DIG_MAX_MAPS then
+			return "Você já guarda " .. Data.DIG_MAX_MAPS .. " mapas: use algum antes"
+		end
+		d.free += 1
+		d.maps += 1
+		emit(s, "🗺️ Um mensageiro trouxe um Mapa do Esconderijo!", "good")
+		return nil, { maps = d.maps }
+	end
+	-- abre um mapa: sorteia a qualidade e o lugar do esconderijo
+	A.digOpen = function(s)
+		if G.castle(s) < Data.DIG_HQ then
+			return "Caça ao Tesouro libera no QG " .. Data.DIG_HQ
+		end
+		local d = st(s)
+		if d.site then
+			return "Termine o esconderijo que já está marcado no mapa"
+		end
+		if d.maps <= 0 then
+			return "Você não tem Mapas do Esconderijo"
+		end
+		local x, y = G.digSite(s)
+		if not x then
+			return "Nenhum lugar livre perto da base agora. Tente de novo."
+		end
+		local tier = pick(Data.DIG_TIERS)
+		d.maps -= 1
+		d.site = { x = x, y = y, tier = tier.id }
+		emit(s, string.format("🗺️ %s %s marcado em X %d · Y %d!", tier.ic, tier.name, x, y), "good", tier.id >= 3 and "win" or nil)
+		return nil, { x = x, y = y, tier = tier.id }
+	end
+	-- manda os sapadores
+	A.digSend = function(s)
+		local d = st(s)
+		local site = d.site
+		if not site then
+			return "Abra um mapa primeiro"
+		end
+		if site.start then
+			return "Os sapadores já estão a caminho"
+		end
+		local now = G.now()
+		site.start = now
+		site.arrive = now + G.digTravel(s, site.x, site.y)
+		site.done = site.arrive + Data.DIG_SECS
+		emit(s, "🚙 Os sapadores partiram para o esconderijo!", "info")
+		return nil, { arrive = site.arrive, done = site.done }
+	end
+	-- desiste do esconderijo marcado (o mapa se perde)
+	A.digDrop = function(s)
+		local d = st(s)
+		if not d.site then
+			return "Nenhum esconderijo marcado"
+		end
+		d.site = nil
+		return nil, {}
+	end
+
+	-- abre o esconderijo e entrega o que achar
+	local function finish(s)
+		local d = st(s)
+		local site = d.site
+		local tier = Data.DIG_TIERS[site.tier] or Data.DIG_TIERS[1]
+		local g = pick(Data.DIG_LOOT[tier.id])
+		local rew = G.digRew(s, g)
+		G.give(s, rew)
+		d.site = nil
+		d.n = (d.n or 0) + 1
+		d.last = { tier = tier.id, label = g.label, ic = g.ic, rew = rew, at = G.now() }
+		s.stats.digs = (s.stats.digs or 0) + 1
+		local amount = ""
+		if g.res then
+			amount = U.fmt(rew[g.res]) .. " "
+		elseif g.item then
+			amount = tostring(g.n or 1) .. "× "
+		end
+		emit(s, string.format("%s %s aberto: %s%s %s!", tier.ic, tier.name, amount, g.ic, g.label), "good", tier.id >= 3 and "win" or nil,
+			{ t = "treasure", tier = tier.id, ic = g.ic, label = amount .. g.label, x = site.x, y = site.y })
+		return rew
+	end
+	-- termina na hora, com diamantes
+	A.digRush = function(s)
+		local d = st(s)
+		if not d.site or not d.site.start then
+			return "Mande os sapadores primeiro"
+		end
+		if s.gems < Data.DIG_RUSH_GEMS then
+			return "Diamantes insuficientes"
+		end
+		s.gems -= Data.DIG_RUSH_GEMS
+		return nil, { rew = finish(s) }
+	end
+
+	local baseTick = G.tick
+	G.tick = function(s, ...)
+		local r = baseTick(s, ...)
+		local d = s.dig
+		if type(d) == "table" and d.site and d.site.done and G.now() >= d.site.done then
+			finish(s)
+		end
+		return r
+	end
+
+	-- marchas de coleta às vezes acham um mapa
+	local baseMarch = A.march
+	if baseMarch then
+		A.march = function(s, args, ...)
+			local before = s.stats.gathers or 0
+			local err, res = baseMarch(s, args, ...)
+			if not err and (s.stats.gathers or 0) > before and G.castle(s) >= Data.DIG_HQ then
+				local d = st(s)
+				if d.gath < Data.DIG_GATHER_DAY and d.maps < Data.DIG_MAX_MAPS and math.random() < Data.DIG_GATHER_CHANCE then
+					d.gath += 1
+					d.maps += 1
+					emit(s, "🗺️ A coluna de coleta achou um Mapa do Esconderijo pelo caminho!", "good")
+				end
+			end
+			return err, res
+		end
+	end
+
+	-- Central de Atividades
+	local baseAct = G.activities
+	G.activities = function(s)
+		local list = baseAct(s)
+		local open = G.castle(s) >= Data.DIG_HQ
+		local d = st(s)
+		local ph = G.digPhase(s)
+		local text
+		if ph == "travel" then
+			text = "🚙 Sapadores a caminho do esconderijo"
+		elseif ph == "dig" then
+			text = "⛏️ Sapadores cavando · falta " .. U.fmtTime(math.max(0, (d.site.done or 0) - G.now()))
+		elseif ph == "ready" then
+			text = "Esconderijo marcado: mande os sapadores"
+		elseif G.digFreeLeft(s) > 0 then
+			text = "Mapa grátis de hoje esperando"
+		else
+			text = d.maps > 0 and ("Mapas guardados: " .. d.maps) or "Marchas de coleta às vezes acham mapas"
+		end
+		local ready = open and (ph == "ready" or (ph == "none" and (d.maps > 0 or G.digFreeLeft(s) > 0)))
+		table.insert(list, { id = "treasure", ic = "🗺️", name = "Caça ao Tesouro", hq = Data.DIG_HQ, open = open, ready = ready, text = text })
+		return list
+	end
+end
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="33">
+        <Properties>
           <string name="Name">Util</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — utilidades compartilhadas (formatação, tabelas, RNG com semente)
 local U = {}
@@ -9968,7 +10292,7 @@ return U
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="33">
+      <Item class="ModuleScript" referent="34">
         <Properties>
           <string name="Name">Visit</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — visitas a bases de outros jogadores (lógica pura, chamada pelo Game).
@@ -10097,15 +10421,15 @@ end
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="34">
+  <Item class="ServerScriptService" referent="35">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="35">
+    <Item class="Folder" referent="36">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="ModuleScript" referent="36">
+      <Item class="ModuleScript" referent="37">
         <Properties>
           <string name="Name">Alliance</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — alianças de jogadores (valem em todos os servidores)
@@ -11362,7 +11686,7 @@ return A
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="37">
+      <Item class="ModuleScript" referent="38">
         <Properties>
           <string name="Name">Badges</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — entrega dos Emblemas do Roblox (BadgeService) e o placar da lista de jogadores
@@ -11435,7 +11759,7 @@ return B
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="38">
+      <Item class="ModuleScript" referent="39">
         <Properties>
           <string name="Name">Chronicle</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Crônica da Guerra no servidor: um registro global no DataStore com a etapa atual e o
@@ -11549,7 +11873,7 @@ return C
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="39">
+      <Item class="ModuleScript" referent="40">
         <Properties>
           <string name="Name">Flags</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Território da Aliança no servidor: o registro global das bandeiras no DataStore.
@@ -11739,7 +12063,7 @@ return F
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="40">
+      <Item class="ModuleScript" referent="41">
         <Properties>
           <string name="Name">Kingdom</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — reino compartilhado entre todos os servidores:
@@ -12249,7 +12573,7 @@ return Kingdom
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="41">
+      <Item class="Script" referent="42">
         <Properties>
           <string name="Name">Main</string>
           <token name="RunContext">0</token>
@@ -12731,7 +13055,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="42">
+      <Item class="ModuleScript" referent="43">
         <Properties>
           <string name="Name">Store</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — salvar e carregar o progresso no DataStore, com trava de sessão
@@ -12831,7 +13155,7 @@ return Store
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="43">
+      <Item class="ModuleScript" referent="44">
         <Properties>
           <string name="Name">Titles</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Títulos do Reino no servidor: um registro global no DataStore com quem ocupa cada
@@ -13008,29 +13332,29 @@ return T
       </Item>
     </Item>
   </Item>
-  <Item class="StarterGui" referent="44">
+  <Item class="StarterGui" referent="45">
     <Properties>
       <string name="Name">StarterGui</string>
       <bool name="ResetPlayerGuiOnSpawn">false</bool>
       <token name="ScreenOrientation">2</token>
     </Properties>
   </Item>
-  <Item class="StarterPlayer" referent="45">
+  <Item class="StarterPlayer" referent="46">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <float name="CameraMaxZoomDistance">400</float>
       <token name="DevComputerMovementMode">3</token>
       <token name="DevTouchMovementMode">5</token>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="46">
+    <Item class="StarterPlayerScripts" referent="47">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="47">
+      <Item class="Folder" referent="48">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="48">
+        <Item class="ModuleScript" referent="49">
           <Properties>
             <string name="Name">Activity</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — a base trabalhando: cenas que aparecem só enquanto a tarefa corre.
@@ -13268,7 +13592,7 @@ return Act
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="49">
+        <Item class="ModuleScript" referent="50">
           <Properties>
             <string name="Name">AirFx</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Apoio Aéreo no mapa-múndi: três aviões em V saem da sua base, soltam bombas sobre o
@@ -13369,7 +13693,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="50">
+        <Item class="ModuleScript" referent="51">
           <Properties>
             <string name="Name">Anim</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — animações das peças 3D (bandeiras, radares, bombas de petróleo, guindastes, veículos)
@@ -13547,7 +13871,7 @@ return Anim
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="51">
+        <Item class="ModuleScript" referent="52">
           <Properties>
             <string name="Name">Build3D</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — peças 3D reutilizáveis (caixas, cilindros, telhados, tanques, soldados, bandeiras)
@@ -13859,7 +14183,7 @@ return B
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="52">
+        <Item class="ModuleScript" referent="53">
           <Properties>
             <string name="Name">Cam</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — câmera de estratégia (vista de cima): arrastar, pinça/roda para zoom, toque para selecionar
@@ -14116,7 +14440,7 @@ return Cam
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="53">
+        <Item class="ModuleScript" referent="54">
           <Properties>
             <string name="Name">City</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — base 3D do jogador (montada no cliente a partir do estado)
@@ -16105,7 +16429,7 @@ return City
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="54">
+        <Item class="ModuleScript" referent="55">
           <Properties>
             <string name="Name">CityBuild</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — modelos 3D dos edifícios da base.
@@ -16747,7 +17071,7 @@ return BUILD
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="55">
+        <Item class="ModuleScript" referent="56">
           <Properties>
             <string name="Name">CityScene</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — cenário fixo da base: muralha com torres e portão, avenidas, praça do QG,
@@ -17708,7 +18032,7 @@ return Scene
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="56">
+        <Item class="ModuleScript" referent="57">
           <Properties>
             <string name="Name">Decor</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — modelos 3D das decorações da base (cada uma cabe num quadrado de ~7 studs)
@@ -17883,7 +18207,7 @@ return Decor
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="57">
+        <Item class="ModuleScript" referent="58">
           <Properties>
             <string name="Name">Figure</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — estátua 3D de um comandante (a partir do mesmo "look" dos retratos)
@@ -18057,7 +18381,7 @@ return Figure
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="58">
+        <Item class="ModuleScript" referent="59">
           <Properties>
             <string name="Name">Heli</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — helicóptero das Operações Especiais no heliponto da base.
@@ -18244,7 +18568,7 @@ return Heli
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="59">
+        <Item class="LocalScript" referent="60">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — cliente: liga câmera, base 3D, mapa, HUD, painéis, loja e tutorial.
@@ -18384,6 +18708,7 @@ require(UI:WaitForChild("Forms"))
 local TitlesUI = require(UI:WaitForChild("Titles"))
 local ReinfUI = require(UI:WaitForChild("Reinf"))
 local FlagsUI = require(UI:WaitForChild("Flags"))
+local TreasureUI = require(UI:WaitForChild("Treasure"))
 
 -- ---------- tela de carregamento ----------
 
@@ -18689,6 +19014,10 @@ end
 Hud.handlers.flags = function()
 	FlagsUI.open()
 end
+-- Caça ao Tesouro
+Hud.handlers.treasure = function()
+	TreasureUI.open()
+end
 Panels.hooks.focusTile = function(x: number, y: number)
 	Panels.close()
 	if view ~= "world" then
@@ -18957,6 +19286,13 @@ Net.on(function(s, events)
 				Sfx.play("fanfare")
 				TitlesUI.ceremony(Hud.root, e.fx.id, e.fx.by)
 			end
+			if e.fx and e.fx.t == "treasure" then
+				Sfx.play("fanfare")
+				if World.digReveal then
+					World.digReveal(e.fx.x, e.fx.y, e.fx.tier)
+				end
+				TreasureUI.reveal(Hud.root, e.fx.tier, e.fx.ic, e.fx.label)
+			end
 			if e.fx and e.fx.t == "relic" then
 				Panels.relicReveal(e.fx.id)
 			end
@@ -19172,7 +19508,7 @@ end)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="60">
+        <Item class="ModuleScript" referent="61">
           <Properties>
             <string name="Name">Net</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — rede do cliente: recebe o estado do servidor e pede ações.
@@ -19313,7 +19649,7 @@ return Net
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="61">
+        <Item class="ModuleScript" referent="62">
           <Properties>
             <string name="Name">Pets</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Mascotes de Guerra em 3D: cão, gato, cavalo e urso montados com peças,
@@ -19619,7 +19955,7 @@ return Pets
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="62">
+        <Item class="ModuleScript" referent="63">
           <Properties>
             <string name="Name">Range</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Campo de Tiro de Artilharia em 3D (cenário próprio, longe da base)
@@ -19866,7 +20202,7 @@ return Range
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="63">
+        <Item class="ModuleScript" referent="64">
           <Properties>
             <string name="Name">Sfx</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — efeitos sonoros e música
@@ -19910,7 +20246,7 @@ local ON_ACT = {
 	claimQuest = "reward", claimDaily = "reward", claimDailyChest = "reward", claimAch = "fanfare", claimEvent = "fanfare",
 	claimMail = "reward", claimAllMail = "reward", claimGift = "reward", claimLogin = "reward", claimVipChest = "reward",
 	speedItem = "good", speedGems = "good", freeFinish = "good", heroXp = "good", starUp = "fanfare", talent = "good", equip = "build", recall = "march",
-	askHelp = "tab", joinAlliance = "fanfare", quiz = "tab", newsRead = "coin", parade = "fanfare", xmasGift = "fanfare", spaceLaunch = "fanfare", airdropOpen = "coin", extinguish = "good", cipherSolve = "fanfare", convoySend = "march", convoyClaim = "coin", histGift = "fanfare", villageScout = "march", villageTribute = "coin", rangeFire = "tab", morseSend = "fanfare", minesNew = "march", agiftOpen = "fanfare", atwFight = "cannon", minesOpen = "drill", minesStop = "coin", mascotAdopt = "fanfare", mascotFeed = "build", mascotSet = "tab", mascotPlay = "coin", opStart = "march", opClaim = "fanfare", salute = "fanfare", relicUp = "build", bossClaim = "coin", bossGlobal = "fanfare", wheel = "coin", passClaim = "coin", promote = "good", decorBuy = "fanfare", merchantBuy = "coin", merchantRefresh = "tab", arenaBuy = "coin", nationSet = "fanfare", skinBuy = "fanfare", skinWear = "tab", gearUp = "build", honorBuy = "coin", arenaRefresh = "tab", arenaClaim = "fanfare", decorPlace = "build", passBuyLevel = "good", claimCard = "coin",
+	askHelp = "tab", joinAlliance = "fanfare", quiz = "tab", newsRead = "coin", parade = "fanfare", xmasGift = "fanfare", spaceLaunch = "fanfare", airdropOpen = "coin", extinguish = "good", cipherSolve = "fanfare", convoySend = "march", convoyClaim = "coin", histGift = "fanfare", villageScout = "march", villageTribute = "coin", rangeFire = "tab", morseSend = "fanfare", minesNew = "march", agiftOpen = "fanfare", atwFight = "cannon", minesOpen = "drill", minesStop = "coin", mascotAdopt = "fanfare", mascotFeed = "build", mascotSet = "tab", mascotPlay = "coin", opStart = "march", opClaim = "fanfare", salute = "fanfare", relicUp = "build", bossClaim = "coin", bossGlobal = "fanfare", wheel = "coin", passClaim = "coin", promote = "good", decorBuy = "fanfare", merchantBuy = "coin", merchantRefresh = "tab", arenaBuy = "coin", nationSet = "fanfare", skinBuy = "fanfare", skinWear = "tab", gearUp = "build", honorBuy = "coin", arenaRefresh = "tab", arenaClaim = "fanfare", decorPlace = "build", passBuyLevel = "good", claimCard = "coin", digFree = "reward", digOpen = "tab", digSend = "march", digRush = "good", digDrop = "tab",
 }
 
 local folder = Instance.new("SoundGroup")
@@ -20030,7 +20366,7 @@ return Sfx
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="64">
+        <Item class="ModuleScript" referent="65">
           <Properties>
             <string name="Name">Siren</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — alerta na base: quando o radar vê uma ofensiva a caminho (IA ou outro comandante),
@@ -20109,7 +20445,7 @@ return Siren
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="65">
+        <Item class="ModuleScript" referent="66">
           <Properties>
             <string name="Name">Sky</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — ciclo de dia e noite suave (só visual, no cliente)
@@ -20227,11 +20563,11 @@ return Sky
 ]]></string>
           </Properties>
         </Item>
-        <Item class="Folder" referent="66">
+        <Item class="Folder" referent="67">
           <Properties>
             <string name="Name">UI</string>
           </Properties>
-          <Item class="ModuleScript" referent="67">
+          <Item class="ModuleScript" referent="68">
             <Properties>
               <string name="Name">Air</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Apoio Aéreo: botão de bombardeio na janela do acampamento inimigo e o atalho da
@@ -20281,7 +20617,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="68">
+          <Item class="ModuleScript" referent="69">
             <Properties>
               <string name="Name">Ally</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — painel da aliança de jogadores: geral, membros, ajuda, chat e ataque em grupo
@@ -20959,7 +21295,7 @@ return A
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="69">
+          <Item class="ModuleScript" referent="70">
             <Properties>
               <string name="Name">Atw</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Muralha do Atlântico: painel da torre de 40 casamatas (a luta é resolvida no servidor)
@@ -21167,7 +21503,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="70">
+          <Item class="ModuleScript" referent="71">
             <Properties>
               <string name="Name">Bonds</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Títulos de Guerra: cofre 3D do Banco Nacional, cartaz de época, os três títulos
@@ -21359,7 +21695,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="71">
+          <Item class="ModuleScript" referent="72">
             <Properties>
               <string name="Name">Chat</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Chat do Reino: mensagens de todos os servidores e avisos do Estado-Maior.
@@ -21543,7 +21879,7 @@ return C
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="72">
+          <Item class="ModuleScript" referent="73">
             <Properties>
               <string name="Name">Chron</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Crônica da Guerra: linha do tempo das 8 etapas, etapa atual com o progresso de todos
@@ -21654,7 +21990,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="73">
+          <Item class="ModuleScript" referent="74">
             <Properties>
               <string name="Name">Codes</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Códigos de Resgate: um bilhete de racionamento para digitar o código e a lista dos já
@@ -21763,7 +22099,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="74">
+          <Item class="ModuleScript" referent="75">
             <Properties>
               <string name="Name">Featured</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Convocação Especial: faixa no topo do recrutamento com o comandante lendário da semana
@@ -21897,7 +22233,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="75">
+          <Item class="ModuleScript" referent="76">
             <Properties>
               <string name="Name">Flags</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Território da Aliança na interface: o cartão "🚩 Território" no painel de cada lugar
@@ -22048,7 +22384,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="76">
+          <Item class="ModuleScript" referent="77">
             <Properties>
               <string name="Name">Forms</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Formações de combate: escolha na marcha de ataque, com o bônus e a história de cada uma.
@@ -22086,7 +22422,7 @@ return {}
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="77">
+          <Item class="ModuleScript" referent="78">
             <Properties>
               <string name="Name">Guard</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Comandante da Guarnição: cartão nas Fortificações, botão na tela do comandante e
@@ -22192,7 +22528,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="78">
+          <Item class="ModuleScript" referent="79">
             <Properties>
               <string name="Name">Guide</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — tutorial: seta que mostra onde tocar para cumprir cada missão inicial
@@ -22412,7 +22748,7 @@ return Guide
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="79">
+          <Item class="ModuleScript" referent="80">
             <Properties>
               <string name="Name">Hud</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — HUD: perfil, recursos, filas, missão, atalhos (Loja, Ofertas, VIP, Campanha, Login), menu e avisos
@@ -23444,7 +23780,7 @@ return H
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="80">
+          <Item class="ModuleScript" referent="81">
             <Properties>
               <string name="Name">Kit</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — kit de interface (cores, fontes e componentes reutilizáveis)
@@ -23825,7 +24161,7 @@ return K
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="81">
+          <Item class="ModuleScript" referent="82">
             <Properties>
               <string name="Name">Missions</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — missões (principal, diárias, conquistas), correio e ranking
@@ -23999,7 +24335,7 @@ local function dailyTab(c, s, st)
 	end
 end
 
-local ACH_ICON = { hq = "🏛️", power = "💪", built = "🏗️", trained = "🪖", kills = "⚔️", gathers = "🚚", camp = "🗺️", forts = "🏰", heroes = "🎖️", research = "🔬", bossDmg = "🚂", parades = "🎺", arenaWins = "🏟️", league = "🏆", bossKills = "🛡️", pvpWins = "🏴", bonds = "📜", chron = "📖", guard = "🛡️", mines = "💣", atw = "🏰", morse = "📡", ciphers = "🔐", airdrops = "📦", space = "🚀", ops = "🚁", air = "✈️", assist = "📦", codes = "🎟️", reinf = "🪖", radar = "📡", flags = "🚩" }
+local ACH_ICON = { hq = "🏛️", power = "💪", built = "🏗️", trained = "🪖", kills = "⚔️", gathers = "🚚", camp = "🗺️", forts = "🏰", heroes = "🎖️", research = "🔬", bossDmg = "🚂", parades = "🎺", arenaWins = "🏟️", league = "🏆", bossKills = "🛡️", pvpWins = "🏴", bonds = "📜", chron = "📖", guard = "🛡️", mines = "💣", atw = "🏰", morse = "📡", ciphers = "🔐", airdrops = "📦", space = "🚀", ops = "🚁", air = "✈️", assist = "📦", codes = "🎟️", reinf = "🪖", radar = "📡", flags = "🚩", digs = "🗺️" }
 local function achTab(c, s)
 	K.label(c, "Conquistas valem para sempre. Cada degrau dá Diamantes.", 14, { TextColor3 = K.C.khaki })
 	local list = table.clone(Data.ACHIEVEMENTS)
@@ -24871,7 +25207,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="82">
+          <Item class="ModuleScript" referent="83">
             <Properties>
               <string name="Name">Panels</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — painéis (janela central com rolagem) de todas as telas do jogo
@@ -28888,7 +29224,7 @@ return P
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="83">
+          <Item class="ModuleScript" referent="84">
             <Properties>
               <string name="Name">Portrait</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — retratos estilizados dos comandantes, feitos só com Frames
@@ -29040,7 +29376,7 @@ return P
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="84">
+          <Item class="ModuleScript" referent="85">
             <Properties>
               <string name="Name">Reinf</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Reforços da Aliança: o quadro de guarnição (quem defende sua base e onde estão as
@@ -29188,7 +29524,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="85">
+          <Item class="ModuleScript" referent="86">
             <Properties>
               <string name="Name">Shop</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Loja (Robux): Diamantes, Ofertas do QG, VIP 0–15 e Campanha do Deserto (Lawrence)
@@ -29677,7 +30013,7 @@ return S
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="86">
+          <Item class="ModuleScript" referent="87">
             <Properties>
               <string name="Name">Social</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Roblox social: os Emblemas no Perfil e o convite para amigos jogarem junto
@@ -29740,7 +30076,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="87">
+          <Item class="ModuleScript" referent="88">
             <Properties>
               <string name="Name">Titles</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Títulos do Reino: o Gabinete do Marechal. Mostra quem domina a Capital, os quatro
@@ -30004,8 +30340,234 @@ return M
 ]]></string>
             </Properties>
           </Item>
+          <Item class="ModuleScript" referent="89">
+            <Properties>
+              <string name="Name">Treasure</string>
+              <string name="Source"><![CDATA[-- 7x Kingdom — Caça ao Tesouro na interface: o mapa velho com o X, o andamento da expedição dos
+-- sapadores, as chances de cada esconderijo e a abertura do baú (cut-in) quando o tesouro chega.
+-- Sorteios e entregas acontecem no servidor (ações digFree/digOpen/digSend/digRush/digDrop).
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Data = require(Shared:WaitForChild("Data"))
+local U = require(Shared:WaitForChild("Util"))
+local G = require(Shared:WaitForChild("Game"))
+local K = require(script.Parent:WaitForChild("Kit"))
+local Panels = require(script.Parent:WaitForChild("Panels"))
+
+local M = {}
+local PAPER = Color3.fromHex("#efe5c8")
+local INK = Color3.fromHex("#4a3e2a")
+
+local function pct(p: number): string
+	local v = p * 100
+	return (v >= 10 or v == math.floor(v)) and string.format("%d%%", math.floor(v + 0.5)) or string.format("%.1f%%", v)
+end
+local function lootText(s, g): string
+	if g.res then
+		return U.fmt(g.perHq * math.max(1, G.castle(s))) .. " " .. g.ic .. " " .. g.label
+	elseif g.item then
+		return tostring(g.n or 1) .. "× " .. g.ic .. " " .. g.label
+	end
+	return g.ic .. " " .. g.label
+end
+
+-- o mapa velho: papel, rosa dos ventos, trilha pontilhada da base até o X
+local function oldMap(c, s, d)
+	local card = K.card(c, PAPER)
+	K.stroke(card, Color3.fromHex("#8a6a3a"), 3, 0)
+	local row = K.frame(card, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 150) })
+	local map = K.new("Frame", { Size = UDim2.fromOffset(230, 150), BackgroundColor3 = Color3.fromHex("#e3d3a4"), ClipsDescendants = true }, row)
+	K.corner(map, 6)
+	K.stroke(map, Color3.fromHex("#a88a5a"), 1.5, 0.2)
+	K.new("UIGradient", { Rotation = 45, Color = ColorSequence.new(Color3.fromHex("#f1e4bd"), Color3.fromHex("#cdb886")) }, map)
+	-- manchas de terreno
+	for i, b in { { 30, 30, 50, "#b9c48a" }, { 150, 100, 60, "#9fb8c8" }, { 170, 20, 34, "#c8b088" }, { 70, 110, 40, "#b9c48a" } } do
+		local blob = K.new("Frame", { Position = UDim2.fromOffset(b[1], b[2]), Size = UDim2.fromOffset(b[3], b[3] * 0.7), BackgroundColor3 = Color3.fromHex(b[4]), BackgroundTransparency = 0.35, ZIndex = 2 }, map)
+		K.corner(blob, 30)
+		blob.Rotation = i * 23
+	end
+	K.new("TextLabel", { Position = UDim2.fromOffset(196, 112), Size = UDim2.fromOffset(30, 30), BackgroundTransparency = 1, Text = "🧭", TextSize = 24, ZIndex = 4 }, map)
+	local site = d.site
+	local h = s.world.home
+	local bx, by = 40, 96
+	K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(bx, by), Size = UDim2.fromOffset(26, 26), BackgroundTransparency = 1, Text = "🏰", TextSize = 20, ZIndex = 5 }, map)
+	if site then
+		local dx, dy = site.x - h.x, site.y - h.y
+		local len = math.max(1, math.sqrt(dx * dx + dy * dy))
+		local ex, ey = 150 + dx / len * 20, 60 + dy / len * 20
+		-- trilha pontilhada
+		local n = 9
+		for i = 1, n - 1 do
+			local f = i / n
+			local px, py = bx + (ex - bx) * f, by + (ey - by) * f - math.sin(f * math.pi) * 18
+			K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(px, py), Size = UDim2.fromOffset(5, 5), BackgroundColor3 = Color3.fromHex("#8a1f1f"), ZIndex = 4 }, map).Rotation = 45
+		end
+		local x = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(ex, ey), Size = UDim2.fromOffset(40, 40), BackgroundTransparency = 1, Font = K.HEAD, Text = "✕", TextSize = 38, TextColor3 = Color3.fromHex("#b3261e"), ZIndex = 6 }, map)
+		K.pop(x, 0.1, 0.4)
+	else
+		K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(150, 60), Size = UDim2.fromOffset(40, 40), BackgroundTransparency = 1, Font = K.HEAD, Text = "?", TextSize = 34, TextColor3 = Color3.fromHex("#8a6a3a"), ZIndex = 6 }, map)
+	end
+	-- texto ao lado
+	local info = K.frame(row, { BackgroundTransparency = 1, Position = UDim2.fromOffset(246, 0), Size = UDim2.new(1, -246, 1, 0) })
+	K.list(info, 4)
+	local ph = G.digPhase(s)
+	local tier = site and (Data.DIG_TIERS[site.tier] or Data.DIG_TIERS[1])
+	if tier then
+		K.label(info, tier.ic .. " <b>" .. tier.name .. "</b>", 22, { Font = Enum.Font.Merriweather, TextColor3 = Color3.fromHex("#2a2418") })
+		K.label(info, string.format("Esconderijo em X %d · Y %d (%d quadrados da base)", site.x, site.y, math.floor(math.sqrt((site.x - h.x) ^ 2 + (site.y - h.y) ^ 2) + 0.5)), 14, { TextColor3 = INK })
+	else
+		K.label(info, "<b>Mapas do Esconderijo</b>", 22, { Font = Enum.Font.Merriweather, TextColor3 = Color3.fromHex("#2a2418") })
+		K.label(info, "Depósitos esquecidos na retirada das tropas, espalhados pelo mapa-múndi.", 14, { TextColor3 = INK })
+	end
+	K.label(info, string.format("🗺️ Mapas guardados: <b>%d</b> de %d  ·  grátis hoje: %d", d.maps or 0, Data.DIG_MAX_MAPS, G.digFreeLeft(s)), 15, { TextColor3 = INK })
+	if ph == "travel" or ph == "dig" then
+		local now = G.now()
+		local total = math.max(1, (site.done or now) - (site.start or now))
+		local f = math.clamp(1 - ((site.done or now) - now) / total, 0, 1)
+		local bar = K.new("Frame", { Size = UDim2.new(1, -10, 0, 16), BackgroundColor3 = Color3.fromHex("#cdb886"), LayoutOrder = K.label(info, "", 1).LayoutOrder }, info)
+		K.corner(bar, 8)
+		local fill = K.new("Frame", { Size = UDim2.fromScale(f, 1), BackgroundColor3 = Color3.fromHex(ph == "dig" and "#8a6a3a" or "#5e6b45") }, bar)
+		K.corner(fill, 8)
+		K.label(info, (ph == "travel" and "🚙 Sapadores a caminho" or "⛏️ Sapadores cavando") .. " · falta " .. U.fmtTime(math.max(0, (site.done or now) - now)), 14, { TextColor3 = INK })
+	end
+end
+
+function M.panel(c, s)
+	local d = G.digState(s)
+	oldMap(c, s, d)
+	local ph = G.digPhase(s)
+	local row = K.row(c, 8, 44)
+	if ph == "none" then
+		if G.digFreeLeft(s) > 0 then
+			K.tag("btn:dig-free", K.button(row, "🎁  Pegar o mapa grátis", "green", function()
+				Panels.act("digFree")
+			end))
+		end
+		local b = K.tag("btn:dig-open", K.button(row, "🗺️  Abrir um mapa", "gold", function()
+			Panels.act("digOpen")
+		end))
+		if (d.maps or 0) <= 0 then
+			K.disable(b, "Sem mapas")
+		end
+	elseif ph == "ready" then
+		K.tag("btn:dig-send", K.button(row, "🚙  Mandar os sapadores", "gold", function()
+			Panels.act("digSend")
+		end))
+		K.tag("btn:dig-see", K.button(row, "Ver no mapa", "blue", function()
+			if Panels.hooks.focusTile then
+				Panels.hooks.focusTile(d.site.x, d.site.y)
+			end
+		end))
+		K.button(row, "Desistir", "ghost", function()
+			Panels.act("digDrop")
+		end)
+	else
+		local b = K.tag("btn:dig-rush", K.button(row, "⚡  Terminar agora · " .. Data.DIG_RUSH_GEMS .. " 💎", "blue", function()
+			Panels.act("digRush")
+		end))
+		if s.gems < Data.DIG_RUSH_GEMS then
+			K.disable(b, "Diamantes insuficientes")
+		end
+		K.tag("btn:dig-see", K.button(row, "Ver no mapa", "ghost", function()
+			if Panels.hooks.focusTile then
+				Panels.hooks.focusTile(d.site.x, d.site.y)
+			end
+		end))
+	end
+	if d.last then
+		local t = Data.DIG_TIERS[d.last.tier] or Data.DIG_TIERS[1]
+		K.label(c, string.format("Último tesouro: %s %s → %s %s", t.ic, t.name, d.last.ic or "", d.last.label or ""), 14, { TextColor3 = K.C.khaki })
+	end
+	-- chances
+	local odds = K.card(c, Color3.fromHex("#2e3326"))
+	K.stroke(odds, K.C.gold, 1.2, 0.4)
+	K.label(odds, "<b>🎲 Chances</b> (sorteio no servidor; os recursos crescem com o QG)", 16)
+	local tp = G.digOdds(Data.DIG_TIERS)
+	local cols = K.frame(odds, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 168) })
+	K.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8) }, cols)
+	for i, t in Data.DIG_TIERS do
+		local col = K.new("Frame", { Size = UDim2.new(1 / 3, -6, 1, 0), BackgroundColor3 = Color3.fromHex("#1d2117") }, cols)
+		K.corner(col, 8)
+		K.stroke(col, Color3.fromHex(t.col), 1.5, 0.2)
+		K.new("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), PaddingTop = UDim.new(0, 6) }, col)
+		K.list(col, 2)
+		K.label(col, string.format('%s <b>%s</b> <font color="%s">%s</font>', t.ic, t.name, t.col, pct(tp[i])), 13)
+		local lp = G.digOdds(Data.DIG_LOOT[i])
+		for j, g in Data.DIG_LOOT[i] do
+			K.label(col, pct(lp[j]) .. " · " .. lootText(s, g), 12, { TextColor3 = K.C.khaki })
+		end
+	end
+	K.label(c, string.format("De onde vêm os mapas: 1 grátis por dia e, a cada marcha de coleta, %d%% de chance de a coluna achar um pelo caminho (até %d por dia).", math.floor(Data.DIG_GATHER_CHANCE * 100 + 0.5), Data.DIG_GATHER_DAY), 13, { TextColor3 = K.C.dim })
+end
+
+function M.open()
+	Panels.open("treasure", "Caça ao Tesouro", M.panel)
+end
+
+-- maiúsculas com acento (string.upper não mexe nos caracteres acentuados)
+local ACC = { ["á"] = "Á", ["à"] = "À", ["â"] = "Â", ["ã"] = "Ã", ["é"] = "É", ["ê"] = "Ê", ["í"] = "Í", ["ó"] = "Ó", ["ô"] = "Ô", ["õ"] = "Õ", ["ú"] = "Ú", ["ç"] = "Ç" }
+function M.upper(str: string): string
+	local out = string.upper(str)
+	for a, b in ACC do
+		out = string.gsub(out, a, b)
+	end
+	return out
+end
+
+-- abertura do baú na tela
+function M.reveal(root: Instance?, tierId: number, ic: string?, label: string?)
+	if not root or root:FindFirstChild("Tesouro") then
+		return
+	end
+	local TweenService = game:GetService("TweenService")
+	local t = Data.DIG_TIERS[tierId] or Data.DIG_TIERS[1]
+	local col = Color3.fromHex(t.col)
+	local ov = K.new("TextButton", { Name = "Tesouro", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromHex("#07090c"), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, ZIndex = 80 }, root)
+	K.tween(ov, 0.3, { BackgroundTransparency = 0.2 })
+	local rays = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.48), Size = UDim2.fromOffset(360, 360), BackgroundTransparency = 1, ZIndex = 81 }, ov)
+	for i = 0, 11 do
+		local r = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0, 28, 1, 0), Rotation = i * 15, BackgroundColor3 = col, BackgroundTransparency = 0.5, BorderSizePixel = 0, ZIndex = 81 }, rays)
+		K.new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.15), NumberSequenceKeypoint.new(1, 1) }) }, r)
+	end
+	K.pop(rays, 0.2, 0.6)
+	TweenService:Create(rays, TweenInfo.new(12, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1), { Rotation = 360 }):Play()
+	local chest = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromOffset(150, 150), BackgroundTransparency = 1, Text = t.ic, TextSize = 110, ZIndex = 84 }, ov)
+	K.pop(chest, 0.3, 0.5)
+	local prize = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.66), Size = UDim2.fromOffset(520, 56), BackgroundColor3 = Color3.fromHex("#1d2117"), BackgroundTransparency = 0.1, Font = K.HEAD, TextSize = 30, TextColor3 = K.C.paper, Text = (ic or "") .. "  " .. (label or ""), ZIndex = 84 }, ov)
+	K.corner(prize, 10)
+	K.stroke(prize, col, 2.5, 0)
+	K.pop(prize, 0.6, 0.4)
+	local head = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 18), Size = UDim2.new(1, 0, 0, 34), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 30, TextColor3 = col, Text = "🗺️  " .. M.upper(t.name), ZIndex = 84 }, ov)
+	K.new("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 2, Transparency = 0.3 }, head)
+	K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -12), Size = UDim2.new(1, 0, 0, 20), BackgroundTransparency = 1, Font = K.BODY, TextSize = 14, TextColor3 = K.C.khaki, Text = "Toque para guardar", ZIndex = 84 }, ov)
+	-- moedas caindo
+	for i = 1, 16 do
+		local coin = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.42, 0), Size = UDim2.fromOffset(26, 26), BackgroundTransparency = 1, Text = i % 4 == 0 and "💎" or "🪙", TextSize = 22, ZIndex = 83 }, ov)
+		local a = i / 16 * math.pi * 2
+		K.tween(coin, 0.9 + (i % 3) * 0.2, { Position = UDim2.new(0.5, math.cos(a) * (180 + (i % 4) * 40), 0.42, math.sin(a) * 120 + 60), Rotation = (i % 2 == 0 and 1 or -1) * 240 }, Enum.EasingStyle.Quad)
+	end
+	local closing = false
+	local function close()
+		if closing then
+			return
+		end
+		closing = true
+		K.tween(ov, 0.25, { BackgroundTransparency = 1 })
+		task.delay(0.25, function()
+			ov:Destroy()
+		end)
+	end
+	ov.MouseButton1Click:Connect(close)
+	task.delay(6, close)
+	return ov
+end
+
+return M
+]]></string>
+            </Properties>
+          </Item>
         </Item>
-        <Item class="ModuleScript" referent="88">
+        <Item class="ModuleScript" referent="90">
           <Properties>
             <string name="Name">Units</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — modelos 3D das tropas por tipo e nível (frente para +X, apoiados em y = 0)
@@ -30129,7 +30691,7 @@ return Units
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="89">
+        <Item class="ModuleScript" referent="91">
           <Properties>
             <string name="Name">Weather</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — clima (só visual, no cliente): céu limpo, nublado, chuva com relâmpagos ou neve.
@@ -30387,7 +30949,7 @@ return Weather
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="90">
+        <Item class="ModuleScript" referent="92">
           <Properties>
             <string name="Name">World</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — mapa-múndi 3D (Capital Central, 4 Fortes, nações rivais, recursos, inimigos e marchas)
@@ -30410,6 +30972,7 @@ local WT = 10 -- studs por quadrado do mapa
 local O = Vector3.new(3000, 0, 0)
 World.WT, World.O = WT, O
 local AirFx = nil :: any -- efeitos do Apoio Aéreo (carregado no fim)
+local DigFx = nil :: any -- Caça ao Tesouro (carregado no fim)
 local gui = Players.LocalPlayer:WaitForChild("PlayerGui")
 
 local root = Instance.new("Folder")
@@ -31357,6 +31920,9 @@ function World.update(s)
 		end
 	end
 	flagsUpdate(s)
+	if DigFx then
+		DigFx.update(s)
+	end
 	-- vilarejos
 	if s.vil then
 		local vseen = {}
@@ -31744,12 +32310,16 @@ end
 
 -- Apoio Aéreo: esquadrilha da base até o alvo, bombas e crateras
 AirFx = require(script.Parent:WaitForChild("AirFx"))(World, marchFolder)
+DigFx = require(script.Parent:WaitForChild("WorldDig"))(World, objFolder)
+function World.digReveal(x: number, y: number, tier: number)
+	return DigFx.reveal(x, y, tier)
+end
 
 return World
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="91">
+        <Item class="ModuleScript" referent="93">
           <Properties>
             <string name="Name">WorldDecor</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — cenário vivo do mapa-múndi: bosques, plantações com fardos de feno, cercas vivas,
@@ -32018,10 +32588,272 @@ end
 ]]></string>
           </Properties>
         </Item>
+        <Item class="ModuleScript" referent="94">
+          <Properties>
+            <string name="Name">WorldDig</string>
+            <string name="Source"><![CDATA[-- 7x Kingdom — Caça ao Tesouro no mapa-múndi: o X vermelho do esconderijo com o facho de luz na cor
+-- da qualidade, o jipe dos sapadores saindo da base, a equipe cavando com pás e o baú que se abre
+-- com moedas e brilho quando o tesouro sai (efeito "treasure" vindo do servidor).
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Data = require(Shared:WaitForChild("Data"))
+local G = require(Shared:WaitForChild("Game"))
+local B = require(script.Parent:WaitForChild("Build3D"))
+local Anim = require(script.Parent:WaitForChild("Anim"))
+local M = Enum.Material
+
+return function(World: any, folder: Instance)
+	local Dig = {}
+	local cur: { key: string, model: Model, gui: BillboardGui? }? = nil
+	local gui = Players.LocalPlayer:WaitForChild("PlayerGui")
+
+	local function noQuery(m: Instance)
+		for _, d in m:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.CanQuery = false
+				d.CanTouch = false
+			end
+		end
+	end
+	local function label(adornee: BasePart, text: string, color: string)
+		local b = Instance.new("BillboardGui")
+		b.Adornee = adornee
+		b.Size = UDim2.fromOffset(190, 24)
+		b.StudsOffsetWorldSpace = Vector3.new(0, 7, 0)
+		b.LightInfluence = 0
+		b.MaxDistance = 500
+		b.ResetOnSpawn = false
+		local l = Instance.new("TextLabel")
+		l.Size = UDim2.fromScale(1, 1)
+		l.BackgroundColor3 = Color3.fromHex("#1d2117")
+		l.BackgroundTransparency = 0.3
+		l.Text = text
+		l.TextColor3 = Color3.fromHex(color)
+		l.Font = Enum.Font.BuilderSansBold
+		l.TextSize = 13
+		l.Parent = b
+		local cr = Instance.new("UICorner")
+		cr.CornerRadius = UDim.new(0, 6)
+		cr.Parent = l
+		b.Parent = gui
+		return b
+	end
+
+	-- jipe com dois sapadores (frente para -Z)
+	local function jeep(parent: Instance): Model
+		local m = Instance.new("Model")
+		m.Name = "JipeSapadores"
+		B.root(m)
+		B.box(m, 2.6, 0.9, 4.6, 0, 0.6, 0, "#56603e", M.Metal)
+		B.box(m, 2.4, 0.5, 1.6, 0, 1.5, -1.4, "#4d5637", M.Metal)
+		B.box(m, 2.4, 0.9, 0.12, 0, 1.95, -0.55, "#20262e", M.Glass)
+		B.cylH(m, 1, 0.3, CFrame.new(0, 1.4, 2.4) * CFrame.Angles(0, math.pi / 2, 0), "#1e1e1e")
+		for _, w in { { 1.35, -1.5 }, { -1.35, -1.5 }, { 1.35, 1.5 }, { -1.35, 1.5 } } do
+			B.cylH(m, 1.1, 0.5, CFrame.new(w[1], 0.55, w[2]), "#1e1e1e")
+		end
+		B.soldier(m, CFrame.new(0.6, 1, 0.2), "#5e6b45")
+		B.soldier(m, CFrame.new(-0.6, 1, 0.9), "#5e6b45")
+		-- pás e picareta na traseira
+		B.part(m, Vector3.new(0.2, 0.2, 2.6), CFrame.new(0.9, 1.3, 1.6) * CFrame.Angles(0.3, 0, 0), "#6b4a2a", M.Wood)
+		B.part(m, Vector3.new(0.2, 0.2, 2.6), CFrame.new(-0.9, 1.3, 1.6) * CFrame.Angles(0.3, 0, 0), "#6b4a2a", M.Wood)
+		m.Parent = parent
+		return m
+	end
+
+	-- o esconderijo: X vermelho, placa com o mapa velho e o facho de luz da qualidade
+	local function site(m: Model, p: Vector3, tier)
+		local col = tier.col
+		local mound = B.part(m, Vector3.new(0.8, 6, 6), CFrame.new(p + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.pi / 2), "#7a5a36", M.Ground, Enum.PartType.Cylinder)
+		mound.CastShadow = false
+		for _, a in { math.pi / 4, -math.pi / 4 } do
+			local bar = B.part(m, Vector3.new(0.9, 0.3, 6.4), CFrame.new(p + Vector3.new(0, 0.72, 0)) * CFrame.Angles(0, a, 0), "#c0392b", M.SmoothPlastic)
+			bar.CastShadow = false
+		end
+		-- placa com o mapa preso
+		B.cyl(m, 0.3, 3.6, p.X + 3.6, 0, p.Z - 2.6, "#5a4a32", M.Wood)
+		local board = B.part(m, Vector3.new(2.4, 1.6, 0.2), CFrame.new(p.X + 3.6, 3.2, p.Z - 2.5), "#6b4a2a", M.WoodPlanks)
+		B.part(m, Vector3.new(2, 1.2, 0.05), board.CFrame * CFrame.new(0, 0, 0.13), "#e8dcb0", M.SmoothPlastic)
+		B.part(m, Vector3.new(0.5, 0.08, 0.06), board.CFrame * CFrame.new(0.3, 0.1, 0.17) * CFrame.Angles(0, 0, 0.8), "#c0392b", M.SmoothPlastic)
+		B.part(m, Vector3.new(0.5, 0.08, 0.06), board.CFrame * CFrame.new(0.3, 0.1, 0.17) * CFrame.Angles(0, 0, -0.8), "#c0392b", M.SmoothPlastic)
+		-- facho de luz
+		local beam = B.cyl(m, 1.6, 34, p.X, 0.4, p.Z, col, M.Neon)
+		beam.Transparency = 0.72
+		beam.CastShadow = false
+		local glow = B.cyl(m, 3.2, 0.3, p.X, 0.5, p.Z, col, M.Neon)
+		glow.Transparency = 0.4
+		glow.CastShadow = false
+		Anim.spin(glow, 1.2)
+		local light = Instance.new("PointLight")
+		light.Color = Color3.fromHex(col)
+		light.Range = 18
+		light.Brightness = tier.id >= 3 and 3 or 1.6
+		light.Parent = glow
+		-- moeda girando no alto do facho
+		local coin = B.part(m, Vector3.new(0.3, 2.2, 2.2), CFrame.new(p + Vector3.new(0, 9, 0)) * CFrame.Angles(0, 0, math.pi / 2), "#e9b949", M.Metal, Enum.PartType.Cylinder)
+		coin.CastShadow = false
+		Anim.add(coin, function(t: number)
+			return CFrame.new(p + Vector3.new(0, 9 + math.sin(t * 2) * 0.6, 0)) * CFrame.Angles(0, t * 2.4, math.pi / 2)
+		end)
+		return mound
+	end
+
+	-- equipe cavando: três sapadores com pás subindo e descendo, monte de terra e caixotes
+	local function crew(m: Model, p: Vector3)
+		local hole = B.part(m, Vector3.new(0.85, 3.6, 3.6), CFrame.new(p + Vector3.new(0, 0.25, 0)) * CFrame.Angles(0, 0, math.pi / 2), "#2b2117", M.Ground, Enum.PartType.Cylinder)
+		hole.CastShadow = false
+		for i = 0, 2 do
+			local a = i / 3 * math.pi * 2 + 0.4
+			local sp = p + Vector3.new(math.cos(a) * 2.8, 0, math.sin(a) * 2.8)
+			local cf = CFrame.lookAt(sp, Vector3.new(p.X, 0, p.Z))
+			B.soldier(m, cf, "#5e6b45")
+			local pivot = cf * CFrame.new(0.5, 1.4, -0.3)
+			local handle = B.part(m, Vector3.new(0.18, 0.18, 2.4), pivot * CFrame.new(0, 0, -1) * CFrame.Angles(-0.6, 0, 0), "#6b4a2a", M.Wood)
+			local blade = B.part(m, Vector3.new(0.7, 0.08, 0.8), pivot * CFrame.new(0, -0.9, -2.2) * CFrame.Angles(-0.6, 0, 0), "#8a8a86", M.Metal)
+			for _, part in { handle, blade } do
+				local off = pivot:ToObjectSpace(part.CFrame)
+				local ph = i * 2.1
+				Anim.add(part, function(t: number)
+					return pivot * CFrame.Angles(math.sin(t * 5 + ph) * 0.45, 0, 0) * off
+				end)
+			end
+			-- torrões de terra voando
+			local clod = B.part(m, Vector3.new(0.5, 0.5, 0.5), CFrame.new(sp), "#7a5a36", M.Ground, Enum.PartType.Ball)
+			clod.CastShadow = false
+			local out = Vector3.new(math.cos(a), 0, math.sin(a)) * 4.6
+			Anim.add(clod, function(t: number)
+				local f = ((t * 0.9 + i * 0.33) % 1)
+				return CFrame.new(p + out * f + Vector3.new(0, 0.5 + math.sin(f * math.pi) * 3, 0))
+			end)
+		end
+		local pile = B.part(m, Vector3.new(2.4, 2.6, 2.6), CFrame.new(p + Vector3.new(5.2, 0.4, 1.6)), "#7a5a36", M.Ground, Enum.PartType.Ball)
+		pile.CastShadow = false
+		B.crates(m, p.X - 5, p.Z + 3.4, 2, 7)
+		B.lamp(m, p.X - 4.6, p.Z - 3.2)
+	end
+
+	local function clear()
+		if cur then
+			cur.model:Destroy()
+			if cur.gui then
+				cur.gui:Destroy()
+			end
+			cur = nil
+		end
+	end
+
+	function Dig.update(s)
+		local d = type(s.dig) == "table" and s.dig or nil
+		local st = d and d.site
+		if not st then
+			clear()
+			return
+		end
+		local ph = G.digPhase(s)
+		local key = st.x .. ":" .. st.y .. ":" .. tostring(st.tier) .. ":" .. ph
+		if cur and cur.key == key then
+			return
+		end
+		clear()
+		local tier = Data.DIG_TIERS[st.tier] or Data.DIG_TIERS[1]
+		local m = Instance.new("Model")
+		m.Name = "Esconderijo"
+		local p = World.tilePos(st.x, st.y)
+		local mound = site(m, p, tier)
+		local text = tier.ic .. " " .. tier.name
+		if ph == "dig" then
+			crew(m, p)
+			text ..= " · cavando"
+		elseif ph == "travel" then
+			-- o jipe sai da base e chega no esconderijo na hora certa
+			local now = G.now()
+			local left = math.max(1, (st.arrive or now) - now)
+			local total = math.max(1, (st.arrive or now) - (st.start or now))
+			local h = World.tilePos(s.world.home.x, s.world.home.y)
+			local from = h:Lerp(p, math.clamp(1 - left / total, 0, 1))
+			local to = p + (h - p).Unit * 6
+			local j = jeep(m)
+			Anim.once(j, { Vector3.new(from.X, 0, from.Z), Vector3.new(to.X, 0, to.Z) }, math.max(0.5, (to - from).Magnitude / left), 0)
+			text ..= " · sapadores a caminho"
+		end
+		noQuery(m)
+		m.Parent = folder
+		cur = { key = key, model = m, gui = label(mound, text, tier.col) }
+	end
+
+	-- o baú se abre: tampa gira, moedas sobem e um clarão na cor da qualidade
+	function Dig.reveal(x: number, y: number, tierId: number)
+		local tier = Data.DIG_TIERS[tierId] or Data.DIG_TIERS[1]
+		local p = World.tilePos(x, y)
+		local m = Instance.new("Model")
+		m.Name = "BauAberto"
+		local wood = tierId >= 3 and "#7a4a1a" or (tierId == 2 and "#3e4a5a" or "#6b5a3a")
+		B.box(m, 4, 2.2, 2.6, p.X, 0, p.Z, wood, M.WoodPlanks)
+		B.box(m, 4.1, 0.3, 2.7, p.X, 1.2, p.Z, "#e9b949", M.Metal)
+		local hinge = CFrame.new(p.X, 2.2, p.Z - 1.3)
+		local lid = B.part(m, Vector3.new(4, 0.8, 2.6), hinge * CFrame.new(0, 0.4, 1.3), wood, M.WoodPlanks)
+		local gold = B.part(m, Vector3.new(3.6, 0.4, 2.2), CFrame.new(p.X, 2.1, p.Z), "#ffd34a", M.Neon)
+		gold.CastShadow = false
+		-- moedas e pedras por cima do ouro
+		for i = 0, 6 do
+			local a = i / 7 * math.pi * 2
+			local c = B.part(m, Vector3.new(0.7, 0.7, 0.7), CFrame.new(p.X + math.cos(a) * 1.2, 2.45 + (i % 2) * 0.2, p.Z + math.sin(a) * 0.6), "#e9b949", M.Metal, Enum.PartType.Ball)
+			c.CastShadow = false
+		end
+		if tierId >= 2 then
+			local gem = B.part(m, Vector3.new(0.9, 0.9, 0.9), CFrame.new(p.X, 2.8, p.Z) * CFrame.Angles(0.6, 0.8, 0), tierId >= 3 and "#5fd0ff" or "#c0392b", M.Glass)
+			gem.CastShadow = false
+			Anim.spin(gem, 2)
+		end
+		local light = Instance.new("PointLight")
+		light.Color = Color3.fromHex(tier.col)
+		light.Range = 24
+		light.Brightness = 4
+		light.Parent = gold
+		noQuery(m)
+		m.Parent = folder
+		local off = hinge:ToObjectSpace(lid.CFrame)
+		local t0: number? = nil
+		local function since(t: number): number
+			if not t0 then
+				t0 = t
+			end
+			return t - (t0 :: number)
+		end
+		Anim.add(lid, function(t: number)
+			local f = math.clamp(since(t) / 0.6, 0, 1)
+			return hinge * CFrame.Angles(-f * 1.9, 0, 0) * off
+		end)
+		for i = 1, 14 do
+			local c = B.part(m, Vector3.new(0.2, 0.9, 0.9), CFrame.new(p + Vector3.new(0, 2.4, 0)) * CFrame.Angles(0, 0, math.pi / 2), "#e9b949", M.Metal, Enum.PartType.Cylinder)
+			c.CastShadow = false
+			local a = i / 14 * math.pi * 2
+			local dir = Vector3.new(math.cos(a), 0, math.sin(a)) * (2 + (i % 3))
+			Anim.add(c, function(t: number)
+				local f = math.clamp((since(t) - 0.3) / 1.4, 0, 1)
+				return CFrame.new(p + dir * f + Vector3.new(0, 2.4 + math.sin(f * math.pi) * 7, 0)) * CFrame.Angles(f * 9, a, math.pi / 2)
+			end)
+		end
+		local flash = B.part(m, Vector3.new(2, 2, 2), CFrame.new(p + Vector3.new(0, 3, 0)), tier.col, M.Neon, Enum.PartType.Ball)
+		flash.Transparency = 0.3
+		flash.CastShadow = false
+		TweenService:Create(flash, TweenInfo.new(0.9), { Size = Vector3.new(16, 16, 16), Transparency = 1 }):Play()
+		task.delay(7, function()
+			m:Destroy()
+		end)
+		return m
+	end
+
+	return Dig
+end
+]]></string>
+          </Properties>
+        </Item>
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="92">
+  <Item class="Workspace" referent="95">
     <Properties>
       <string name="Name">Workspace</string>
       <float name="Gravity">196.2</float>
