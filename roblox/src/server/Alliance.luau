@@ -276,6 +276,7 @@ function A.fortTaken(fid: string, tag: string, garrison, byName: string)
 	if ctx then
 		ctx.Kingdom.broadcast("forts", { fid = fid, tag = tag })
 	end
+	A.announce(G.fortAnnounce(fid, tag, byName or ""))
 end
 
 -- ---------- estado da aliança para o painel ----------
@@ -652,6 +653,112 @@ OPS.settings = function(player, sess, args)
 end
 
 local lastChat: { [number]: number } = {}
+
+-- ---------- Chat do Reino (todos os servidores) ----------
+-- Guarda as últimas mensagens por 2 dias no MemoryStore e manda cada nova para todos os servidores.
+-- O texto já sai filtrado para todos (GetNonChatStringForBroadcastAsync); quem não pode usar o chat
+-- só vê os avisos do Estado-Maior.
+local KCHAT_TTL = 2 * 86400
+local seenK: { [string]: boolean } = {}
+local seenN = 0
+local function seen(id: string): boolean
+	if seenK[id] then
+		return true
+	end
+	seenN += 1
+	if seenN > 400 then
+		seenK, seenN = {}, 0
+	end
+	seenK[id] = true
+	return false
+end
+-- entrega neste servidor: mensagens de jogadores só para quem pode usar o chat
+local function deliverK(msg)
+	if ctx then
+		ctx.notifyAll("kchat", msg, function(sess)
+			return msg.sys == true or canChat(sess.uid)
+		end)
+	end
+end
+local KCHAT_HQ = 3
+local lastKChat: { [number]: number } = {}
+local function kchatList()
+	local m = sortedMap("chat_reino")
+	local res = msCall(function()
+		return m:GetRangeAsync(Enum.SortDirection.Descending, 40)
+	end) or {}
+	local out = {}
+	for i = #res, 1, -1 do
+		local v = res[i].value
+		if type(v) == "table" then
+			v.id = res[i].key
+			table.insert(out, v)
+		end
+	end
+	return out
+end
+local function kpost(msg)
+	local key = string.format("%013d_%d", math.floor(workspace:GetServerTimeNow() * 1000), msg.uid or 0)
+	msg.id = key
+	local m = sortedMap("chat_reino")
+	msCall(function()
+		return m:SetAsync(key, msg, KCHAT_TTL)
+	end)
+	seen(key)
+	deliverK(msg)
+	if ctx then
+		ctx.Kingdom.broadcast("ally", { tag = "*", kind = "kchat", msg = msg })
+	end
+end
+-- aviso do Estado-Maior para o reino todo (texto montado pelo jogo, sem nada digitado)
+function A.announce(text: string)
+	if type(text) ~= "string" or #text == 0 then
+		return
+	end
+	kpost({ uid = 0, name = "Estado-Maior", text = string.sub(text, 1, 200), t = os.time(), sys = true })
+end
+OPS.kstate = function(player, sess)
+	local ok = canChat(sess.uid)
+	local list = kchatList()
+	if not ok then
+		local sys = {}
+		for _, m in list do
+			if m.sys then
+				table.insert(sys, m)
+			end
+		end
+		list = sys
+	end
+	return { chat = list, chatOk = ok, me = sess.uid, hq = KCHAT_HQ }
+end
+OPS.ksay = function(player, sess, args)
+	local s = sess.s
+	local text = args.text
+	if type(text) ~= "string" then
+		return "Inválido"
+	end
+	if G.castle(s) < KCHAT_HQ then
+		return "O Chat do Reino abre no QG nível " .. KCHAT_HQ
+	end
+	text = string.gsub(text, "^%s+", "")
+	text = string.gsub(text, "%s+$", "")
+	if #text == 0 or #text > 150 then
+		return "Mensagem vazia ou longa demais"
+	end
+	if not canChat(sess.uid) then
+		return "O chat está desativado nas configurações da sua conta Roblox"
+	end
+	if os.clock() - (lastKChat[sess.uid] or 0) < 5 then
+		return "Espere um pouco para enviar outra mensagem"
+	end
+	lastKChat[sess.uid] = os.clock()
+	local clean = filter(text, sess.uid)
+	if not clean then
+		return "Não foi possível enviar (filtro indisponível)"
+	end
+	kpost({ uid = sess.uid, name = s.name, tag = G.realAlly(s) and s.alliance or nil, text = clean, t = os.time() })
+	return nil
+end
 OPS.chat = function(player, sess, args)
 	local s = sess.s
 	local text = args.text
@@ -982,7 +1089,12 @@ function A.init(c)
 		end
 	end
 	c.Kingdom.subscribe("ally", function(data)
-		if type(data) == "table" and type(data.tag) == "string" then
+		if type(data) == "table" and data.tag == "*" then
+			-- Chat do Reino vindo de outro servidor (o daqui já foi entregue)
+			if data.kind == "kchat" and type(data.msg) == "table" and type(data.msg.id) == "string" and not seen(data.msg.id) then
+				task.spawn(deliverK, data.msg)
+			end
+		elseif type(data) == "table" and type(data.tag) == "string" then
 			docCache[data.tag] = nil
 			c.notifyLocal(data.tag, data.kind)
 		end

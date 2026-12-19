@@ -20,7 +20,14 @@ local StateRE = remotes:WaitForChild("State") :: RemoteEvent
 local AllyRF = remotes:WaitForChild("Ally") :: RemoteFunction
 local AllyRE = remotes:WaitForChild("AllyEv") :: RemoteEvent
 Net.onAlly = nil :: ((string) -> ())?
-AllyRE.OnClientEvent:Connect(function(kind)
+Net.onKChat = nil :: ((any) -> ())? -- mensagem nova no Chat do Reino
+AllyRE.OnClientEvent:Connect(function(kind, data)
+	if kind == "kchat" then
+		if Net.onKChat then
+			Net.onKChat(data)
+		end
+		return
+	end
 	if Net.onAlly then
 		Net.onAlly(kind)
 	end

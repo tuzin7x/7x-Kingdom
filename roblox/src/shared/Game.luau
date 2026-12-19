@@ -5261,5 +5261,7 @@ local Hub = if script then require(script.Parent.Hub) else require("./Hub")
 Hub(G)
 local Mines = if script then require(script.Parent.Mines) else require("./Mines")
 Mines(G)
+local Herald = if script then require(script.Parent.Herald) else require("./Herald")
+Herald(G)
 
 return G

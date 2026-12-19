@@ -1731,6 +1731,45 @@ do
 		ok(n == N and string.sub(lay, f, f) == "0", "sorteio no canto " .. f)
 	end
 end
+-- Arauto do Reino (avisos no Chat do Reino)
+do
+	local st = G.newState("Arauto", 88)
+	G.tick(st)
+	st._out = nil
+	st.b.hq.lvl = 9
+	G.tick(st)
+	ok(st._out == nil, "sem aviso sem subir de nível")
+	-- a obra do QG 10 termina dentro do tick
+	local now = G.now()
+	st.builders[1] = { slot = "hq", to = 10, start = now - 10, ["end"] = now - 1, helps = 0, ask = false, label = "QG Nv 10" }
+	G.tick(st)
+	ok(G.castle(st) == 10, "obra do QG terminou")
+	ok(st._out and st._out[1] and st._out[1].kind == "announce" and string.find(st._out[1].text, "nível 10") ~= nil, "QG 10 vira aviso do reino")
+	st._out = nil
+	G.tick(st)
+	ok(st._out == nil, "aviso só uma vez")
+	-- lendário novo
+	st.gems = 1e7
+	local legend = 0
+	for _ = 1, 300 do
+		local e, r = G.act(st, "recruit", { how = "gems" })
+		if e then
+			break
+		end
+		local h = Data.heroById(r.hero)
+		if h.rarity == 3 and not r.dup then
+			legend += 1
+		end
+	end
+	local ann = 0
+	for _, ev in st._out or {} do
+		if ev.kind == "announce" and string.find(ev.text, "lendário") then
+			ann += 1
+		end
+	end
+	ok(legend > 0 and ann == legend, "um aviso por lendário novo (" .. legend .. ")")
+	ok(string.find(G.fortAnnounce("capital", "ACO", "Ana"), "a Capital Central") ~= nil and string.find(G.fortAnnounce("fortN", "ACO", ""), "o Forte Norte!") ~= nil, "texto do Forte tomado")
+end
 -- Telégrafo Morse
 do
 	local realNow = G.now

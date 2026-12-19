@@ -762,6 +762,13 @@ local screens = {
 		push()
 		Panels.open("quests", "Missões", require(scripts["Client/UI/Missions"]).questsPanel, "mines")
 	end },
+	{ "chat_reino", function()
+		s.b.hq.lvl = 6
+		push()
+		local Chat = require(scripts["Client/UI/Chat"])
+		Chat.fetch()
+		Panels.open("kchat", "Chat do Reino", Chat.panel)
+	end },
 	{ "novos_recursos", function()
 		s.b.hq.lvl = 2
 		push()

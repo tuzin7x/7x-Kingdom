@@ -1,6 +1,7 @@
 -- 7x Kingdom — painéis (janela central com rolagem) de todas as telas do jogo
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GuiService = game:GetService("GuiService")
+local UIS = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Data = require(Shared:WaitForChild("Data"))
 local U = require(Shared:WaitForChild("Util"))
@@ -173,6 +174,7 @@ local function clearBody()
 	return content
 end
 
+local pendingRefresh = false
 function P.open(name: string, title: string, fn: (Instance, any, any, ...any) -> (), ...: any)
 	P.cur = { name = name, title = title, fn = fn, args = table.pack(...), st = {} }
 	if not modal.Visible then
@@ -193,6 +195,12 @@ function P.refresh()
 	if GuiService.SelectedObject ~= nil and GuiService.SelectedObject:IsDescendantOf(body) then
 		return -- jogador navegando com controle: não reconstruir
 	end
+	local typing = UIS:GetFocusedTextBox()
+	if typing and typing:IsDescendantOf(body) then
+		pendingRefresh = true -- jogador digitando: redesenha quando sair da caixa de texto
+		return
+	end
+	pendingRefresh = false
 	local pos = body.CanvasPosition
 	titleL.Text = cur.title
 	local content = clearBody()
@@ -202,6 +210,19 @@ function P.refresh()
 	end
 	task.defer(function()
 		body.CanvasPosition = pos
+	end)
+end
+UIS.TextBoxFocusReleased:Connect(function()
+	if pendingRefresh then
+		task.defer(P.refresh)
+	end
+end)
+-- rola o conteúdo até o fim (chat)
+function P.scrollEnd()
+	task.delay(0.05, function()
+		if body then
+			body.CanvasPosition = Vector2.new(0, 1e6)
+		end
 	end)
 end
 function P.close()

@@ -121,6 +121,7 @@ local Shop = require(UI:WaitForChild("Shop"))
 local Guide = require(UI:WaitForChild("Guide"))
 local Missions = require(UI:WaitForChild("Missions"))
 local Ally = require(UI:WaitForChild("Ally"))
+local Chat = require(UI:WaitForChild("Chat"))
 
 -- ---------- tela de carregamento ----------
 
@@ -353,6 +354,17 @@ Hud.handlers.research = function()
 end
 Panels.hooks.alliance = Ally.panel
 Hud.handlers.alliance = function()
+	Panels.open("alliance", "Aliança", Ally.panel)
+end
+-- Chat do Reino: faixa no HUD com a última mensagem
+Hud.handlers.chat = function()
+	Panels.open("kchat", "Chat do Reino", Chat.panel)
+	Hud.chatLine(Chat.msgs[#Chat.msgs] and Chat.line(Chat.msgs[#Chat.msgs]) or "Chat do Reino", false)
+end
+Chat.onNew = function(m)
+	Hud.chatLine(Chat.line(m), Chat.unread > 0)
+end
+Chat.onAlly = function()
 	Panels.open("alliance", "Aliança", Ally.panel)
 end
 Hud.handlers.items = function()
@@ -759,6 +771,7 @@ Net.on(function(s, events)
 	lastCastle = castleNow
 	if first then
 		first = false
+		task.spawn(Chat.fetch)
 		Cam.fit(workspace.CurrentCamera.ViewportSize.X)
 		setView("city")
 		hideLoading()

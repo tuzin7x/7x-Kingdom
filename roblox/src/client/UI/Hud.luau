@@ -29,6 +29,9 @@ local xmasBtn, xmasDot
 local natFlag, natFlagB
 local toastsFrame, alertFrame, alertText, worldHud, coordsLabel
 local miniFrame: TextButton? = nil
+local chatStrip: TextButton? = nil
+local chatText: TextLabel? = nil
+local chatDot: Frame? = nil
 local MINI = 128 -- lado do minimapa (px)
 local miniSeed: number? = nil
 local miniDots: Frame? = nil
@@ -343,6 +346,26 @@ function H.init()
 	K.button(worldHud, "★ Território", "ghost", function()
 		fire("profile")
 	end)
+
+	-- faixa do Chat do Reino (canto de baixo, na base): última mensagem; toque abre o chat
+	local strip = K.new("TextButton", { Name = "ChatReino", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -8), Size = UDim2.fromOffset(372, 38), BackgroundColor3 = K.C.ink, BackgroundTransparency = 0.25, Text = "", AutoButtonColor = true }, root)
+	K.corner(strip, 10)
+	K.stroke(strip, K.C.gold, 1, 0.55)
+	K.new("TextLabel", { Position = UDim2.fromOffset(6, 0), Size = UDim2.fromOffset(28, 38), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 18, Text = "💬", TextColor3 = K.C.paper }, strip)
+	chatText = K.new("TextLabel", {
+		Position = UDim2.fromOffset(38, 0), Size = UDim2.new(1, -46, 1, 0), BackgroundTransparency = 1, Font = K.BODY, TextSize = 13,
+		TextColor3 = K.C.paper, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, RichText = true,
+		Text = '<font color="#c9b98a">Chat do Reino: toque para conversar</font>',
+	}, strip)
+	local dot = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(30, 8), Size = UDim2.fromOffset(10, 10), BackgroundColor3 = Color3.fromHex("#e0473a"), Visible = false }, strip)
+	K.round(dot)
+	chatDot = dot
+	K.squish(strip)
+	K.tag("hud:chat", strip)
+	strip.Activated:Connect(function()
+		fire("chat")
+	end)
+	chatStrip = strip
 
 	-- minimapa do mapa-múndi (toque para ir até o lugar)
 	miniFrame = K.new("TextButton", { Name = "Minimapa", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -54), Size = UDim2.fromOffset(MINI, MINI), BackgroundColor3 = K.C.ink, Text = "", AutoButtonColor = false, Visible = false, ClipsDescendants = true }, root)
@@ -882,7 +905,22 @@ function H.visit(title: string?, onBack: (() -> ())?, salute: { text: string, wh
 		end
 	end))
 end
+-- última mensagem do Chat do Reino na faixa (texto já formatado)
+function H.chatLine(text: string, unread: boolean)
+	if chatText then
+		chatText.Text = text
+	end
+	if chatDot then
+		chatDot.Visible = unread
+	end
+	if chatStrip and unread then
+		K.pop(chatStrip, 0.96, 0.2)
+	end
+end
 function H.setView(v: string)
+	if chatStrip then
+		chatStrip.Visible = v ~= "world"
+	end
 	navViewText.Text = v == "world" and "Base" or "Mapa"
 	navViewIcon.Text = v == "world" and "🏰" or "🗺️"
 	worldHud.Visible = v == "world"

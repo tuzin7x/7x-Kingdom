@@ -164,6 +164,24 @@ ALLY.donate = function(a)
 	G.setAllyTech(s, d.tech)
 	return nil, { pts = r.pts, honor = r.honor, mult = r.mult, lvl = aft, up = aft > b }
 end
+-- Chat do Reino
+local kchat = {
+	{ id = "1", uid = 0, name = "Estado-Maior", text = "⚔️ A aliança [ACO] tomou o Forte Norte (ataque liderado por Ferro)!", t = os.time() - 900, sys = true },
+	{ id = "2", uid = 77, name = "Coronel_Ana", tag = "ACO", text = "Alguém para o ataque em grupo no Forte Leste às 20h?", t = os.time() - 600 },
+	{ id = "3", uid = 78, name = "Tenente_Rui", text = "Eu vou! Já estou com 3 marchas prontas", t = os.time() - 540 },
+	{ id = "4", uid = 0, name = "Estado-Maior", text = "🌟 Coronel_Ana recrutou o comandante lendário Winston Churchill!", t = os.time() - 300, sys = true },
+	{ id = "5", uid = 0, name = s.name, text = "Boa! Quem tem sapadores sobrando?", t = os.time() - 120 },
+}
+ALLY.kstate = function()
+	return nil, { chat = kchat, chatOk = true, me = 0, hq = 3 }
+end
+ALLY.ksay = function(a)
+	if type(a.text) ~= "string" or #a.text == 0 then
+		return "Mensagem vazia ou longa demais"
+	end
+	table.insert(kchat, { id = tostring(#kchat + 1), uid = 0, name = s.name, text = a.text, t = os.time() })
+	return nil
+end
 for _, k in { "kick", "promote", "settings", "chat", "help", "helpAll" } do
 	ALLY[k] = function()
 		return nil
@@ -180,7 +198,7 @@ rawset(remotes:WaitForChild("Ally"), "_invoke", function(op, args)
 		report("ALIANÇA " .. op .. ": " .. tostring(err))
 		return "Erro"
 	end
-	if op ~= "state" then
+	if op ~= "state" and op ~= "kstate" then
 		push()
 	else
 		res = netcopy(res, "allyState")

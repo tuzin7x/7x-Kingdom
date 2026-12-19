@@ -121,6 +121,7 @@ As faixas de preço seguem as dos jogos do gênero: US$ 0,99 ≈ 80 R$, 4,99 ≈
 | Telégrafo Morse | Minijogo diário (aba 📡 Morse das Missões, a partir do QG 2): uma palavra histórica por dia (SOS, RADAR, ENIGMA, FEB, OVERLORD, SPUTNIK, NAVAJO...) para transmitir tocando ponto e traço, letra por letra, com a tabela do código na tela. O servidor confere a transmissão e diz qual letra chegou errada; ao acertar, diamantes, ouro e o porquê da palavra |
 | Bem-vindo de volta | Quem volta depois de 20 min ou mais fora recebe o "Relatório do Estado-Maior": quanto tempo ficou fora e tudo que ficou pronto (construtores livres, recursos nos prédios, caixas da Ponte Aérea, navios no porto, tributo dos vilarejos, missões, tiros, código, roleta, correio, relatórios, Trem Blindado, datas especiais), cada item com um botão "Ir" |
 | Sapadores | Campo minado diário (aba 💣 Minas das Missões, a partir do QG 3): 9×6 casas com 9 minas, 2 campos por dia. As minas são sorteadas no servidor no primeiro passo (que nunca cai numa mina) e ficam escondidas do cliente; cada passo é conferido no servidor. Cada casa limpa vale ouro, o campo todo dá diamantes, dá para recuar com o ouro garantido, e uma mina pisada leva metade. Bandeiras para marcar as suspeitas |
+| Chat do Reino | Faixa 💬 no canto da base com a última mensagem; toque abre o chat de todos os servidores (MemoryStore com 2 dias de histórico + MessagingService). Texto filtrado pelo TextService para todos, respeita quem tem o chat desligado na conta Roblox (essa pessoa só vê os avisos), escrever abre no QG 3, intervalo de 5 s entre mensagens. O **Estado-Maior** anuncia sozinho os grandes feitos: Forte ou Capital tomados, comandante lendário recrutado, QG nos níveis 10/15/20/25 e a Corrida Espacial completa |
 | Novos recursos | Quando o QG sobe de nível, abre um aviso com os recursos que acabaram de liberar (Campo de Tiro, Telégrafo e Criptografia no QG 2; Ponte Aérea, Arena e Trem Blindado no 3; Vilarejos e Desfile no 4; Comboios no 5; PvP no 6; Corrida Espacial no 8), cada um com botão "Ir" |
 | Ponte Aérea | A cada 2 horas (a partir do QG 3) um avião de carga cruza a base e solta uma caixa de suprimentos de paraquedas, que desce balançando até pousar num dos 10 lugares livres dentro da muralha. Até 3 caixas esperam no chão; toque no 📦 para abrir uma ou todas. Conteúdo sorteado no servidor, com as chances mostradas (comida, aço e petróleo que crescem com o QG, aceleração, diamantes e o raro Chocolate do Halvorsen). Painel com a história real da Ponte Aérea de Berlim (1948–49) e conquista própria |
 | Corrida Espacial | Centro Espacial 3D ao norte da muralha: plataforma de concreto, torre de serviço treliçada, tanques esféricos e bunker de controle. Sete marcos reais de 1957 a 1975 (Sputnik 1, Explorer 1, Vostok 1, Friendship 7, Voskhod 2, Apollo 11, Apollo–Soyuz), cada um com o foguete da época modelado (família R-7, Jupiter-C, Atlas, Saturn V, Soyuz). O lançamento mostra a decolagem com chama, fumaça e inclinação, e dá um bônus permanente e diamantes |
@@ -164,6 +165,7 @@ src/shared/Game.luau          regras puras (sem API do Roblox): estado, economia
 src/shared/Mascots.luau       regras dos Mascotes de Guerra (num arquivo próprio: o verificador de tipos tem limite por módulo)
 src/shared/Ops.luau           regras das Operações Especiais
 src/shared/Hub.luau           lista da Central de Atividades (status e bolinha de cada sistema)
+src/shared/Herald.luau        avisos do Estado-Maior para o Chat do Reino (lendário, QG 10/15/20/25, Corrida Espacial, Forte tomado)
 src/shared/Mines.luau         Sapadores: campo minado conferido no servidor (as minas ficam em s._mines, fora do que vai ao cliente)
 src/shared/Visit.luau         resumo da base no cartão público e o estado usado para visitar outra base
 src/shared/Products.luau      catálogo de Developer Products e conteúdo de cada oferta
@@ -199,7 +201,7 @@ Com o [Luau](https://github.com/luau-lang/luau/releases) instalado:
 
 ```bash
 cd roblox
-luau tests/run.luau          # 937 testes da lógica do jogo
+luau tests/run.luau          # 943 testes da lógica do jogo
 tests/smoke/run.sh           # interface: abre todos os painéis e clica em todos os botões num Roblox simulado
 ```
 

@@ -6809,12 +6809,86 @@ local Hub = if script then require(script.Parent.Hub) else require("./Hub")
 Hub(G)
 local Mines = if script then require(script.Parent.Mines) else require("./Mines")
 Mines(G)
+local Herald = if script then require(script.Parent.Herald) else require("./Herald")
+Herald(G)
 
 return G
 ]]></string>
         </Properties>
       </Item>
       <Item class="ModuleScript" referent="10">
+        <Properties>
+          <string name="Name">Herald</string>
+          <string name="Source"><![CDATA[-- 7x Kingdom — Arauto do Reino (lógica pura): feitos que viram aviso do Estado-Maior no Chat do Reino.
+-- O Game só coloca o aviso em s._out (kind = "announce"); o servidor publica para todos os servidores.
+-- O texto é montado aqui, só com nomes do jogo e o nome Roblox do jogador (nada digitado).
+local Data = if script then require(script.Parent.Data) else require("./Data")
+
+return function(G: any)
+	local A = G.actions
+	local MILESTONES = { [10] = true, [15] = true, [20] = true, [25] = true }
+
+	function G.announce(s, text: string)
+		s._out = s._out or {}
+		table.insert(s._out, { kind = "announce", text = string.sub(text, 1, 200) })
+	end
+
+	-- comandante lendário novo
+	local baseRecruit = A.recruit
+	A.recruit = function(s, a)
+		local err, r = baseRecruit(s, a)
+		if not err and type(r) == "table" and not r.dup then
+			local h = Data.heroById(r.hero)
+			if h and h.rarity == 3 then
+				G.announce(s, "🌟 " .. s.name .. " recrutou o comandante lendário " .. h.name .. "!")
+			end
+		end
+		return err, r
+	end
+
+	-- programa espacial completo
+	local baseLaunch = A.spaceLaunch
+	if baseLaunch then
+		A.spaceLaunch = function(s, a)
+			local err, r = baseLaunch(s, a)
+			if not err and s.space.stage == #Data.SPACE then
+				G.announce(s, "🚀 " .. s.name .. " completou a Corrida Espacial: " .. Data.SPACE[#Data.SPACE].name .. "!")
+			end
+			return err, r
+		end
+	end
+
+	-- QG chegou a um nível marcante (vale quando a obra termina, inclusive offline)
+	local baseTick = G.tick
+	G.tick = function(s, ...)
+		local before = G.castle(s)
+		local r = baseTick(s, ...)
+		local now = G.castle(s)
+		if now > before then
+			for lv = before + 1, now do
+				if MILESTONES[lv] then
+					G.announce(s, "🏰 O QG de " .. s.name .. " chegou ao nível " .. lv .. "!")
+				end
+			end
+		end
+		return r
+	end
+
+	-- texto do aviso de Forte tomado (usado pelo servidor)
+	function G.fortAnnounce(fid: string, tag: string, by: string): string
+		local name = fid
+		for _, f in Data.FORTS do
+			if f.id == fid then
+				name = f.name
+			end
+		end
+		return "⚔️ A aliança [" .. tag .. "] tomou " .. (fid == "capital" and "a " or "o ") .. name .. (by ~= "" and (" (ataque liderado por " .. by .. ")") or "") .. "!"
+	end
+end
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="11">
         <Properties>
           <string name="Name">Hub</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Central de Atividades (lógica pura): a lista dos sistemas da base com o que há
@@ -6869,7 +6943,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="11">
+      <Item class="ModuleScript" referent="12">
         <Properties>
           <string name="Name">Mascots</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Mascotes de Guerra (lógica pura, chamada pelo Game: registra as funções e as ações)
@@ -7004,7 +7078,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="12">
+      <Item class="ModuleScript" referent="13">
         <Properties>
           <string name="Name">Mines</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Sapadores (lógica pura): campo minado diário.
@@ -7220,7 +7294,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="13">
+      <Item class="ModuleScript" referent="14">
         <Properties>
           <string name="Name">Ops</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — Operações Especiais (lógica pura, chamada pelo Game: registra as funções e as ações)
@@ -7398,7 +7472,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="14">
+      <Item class="ModuleScript" referent="15">
         <Properties>
           <string name="Name">Products</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — catálogo de compras com Robux (Developer Products)
@@ -7533,7 +7607,7 @@ return P
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="15">
+      <Item class="ModuleScript" referent="16">
         <Properties>
           <string name="Name">Util</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — utilidades compartilhadas (formatação, tabelas, RNG com semente)
@@ -7637,7 +7711,7 @@ return U
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="16">
+      <Item class="ModuleScript" referent="17">
         <Properties>
           <string name="Name">Visit</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — visitas a bases de outros jogadores (lógica pura, chamada pelo Game).
@@ -7766,15 +7840,15 @@ end
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="17">
+  <Item class="ServerScriptService" referent="18">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="18">
+    <Item class="Folder" referent="19">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="ModuleScript" referent="19">
+      <Item class="ModuleScript" referent="20">
         <Properties>
           <string name="Name">Alliance</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — alianças de jogadores (valem em todos os servidores)
@@ -8055,6 +8129,7 @@ function A.fortTaken(fid: string, tag: string, garrison, byName: string)
 	if ctx then
 		ctx.Kingdom.broadcast("forts", { fid = fid, tag = tag })
 	end
+	A.announce(G.fortAnnounce(fid, tag, byName or ""))
 end
 
 -- ---------- estado da aliança para o painel ----------
@@ -8431,6 +8506,112 @@ OPS.settings = function(player, sess, args)
 end
 
 local lastChat: { [number]: number } = {}
+
+-- ---------- Chat do Reino (todos os servidores) ----------
+-- Guarda as últimas mensagens por 2 dias no MemoryStore e manda cada nova para todos os servidores.
+-- O texto já sai filtrado para todos (GetNonChatStringForBroadcastAsync); quem não pode usar o chat
+-- só vê os avisos do Estado-Maior.
+local KCHAT_TTL = 2 * 86400
+local seenK: { [string]: boolean } = {}
+local seenN = 0
+local function seen(id: string): boolean
+	if seenK[id] then
+		return true
+	end
+	seenN += 1
+	if seenN > 400 then
+		seenK, seenN = {}, 0
+	end
+	seenK[id] = true
+	return false
+end
+-- entrega neste servidor: mensagens de jogadores só para quem pode usar o chat
+local function deliverK(msg)
+	if ctx then
+		ctx.notifyAll("kchat", msg, function(sess)
+			return msg.sys == true or canChat(sess.uid)
+		end)
+	end
+end
+local KCHAT_HQ = 3
+local lastKChat: { [number]: number } = {}
+local function kchatList()
+	local m = sortedMap("chat_reino")
+	local res = msCall(function()
+		return m:GetRangeAsync(Enum.SortDirection.Descending, 40)
+	end) or {}
+	local out = {}
+	for i = #res, 1, -1 do
+		local v = res[i].value
+		if type(v) == "table" then
+			v.id = res[i].key
+			table.insert(out, v)
+		end
+	end
+	return out
+end
+local function kpost(msg)
+	local key = string.format("%013d_%d", math.floor(workspace:GetServerTimeNow() * 1000), msg.uid or 0)
+	msg.id = key
+	local m = sortedMap("chat_reino")
+	msCall(function()
+		return m:SetAsync(key, msg, KCHAT_TTL)
+	end)
+	seen(key)
+	deliverK(msg)
+	if ctx then
+		ctx.Kingdom.broadcast("ally", { tag = "*", kind = "kchat", msg = msg })
+	end
+end
+-- aviso do Estado-Maior para o reino todo (texto montado pelo jogo, sem nada digitado)
+function A.announce(text: string)
+	if type(text) ~= "string" or #text == 0 then
+		return
+	end
+	kpost({ uid = 0, name = "Estado-Maior", text = string.sub(text, 1, 200), t = os.time(), sys = true })
+end
+OPS.kstate = function(player, sess)
+	local ok = canChat(sess.uid)
+	local list = kchatList()
+	if not ok then
+		local sys = {}
+		for _, m in list do
+			if m.sys then
+				table.insert(sys, m)
+			end
+		end
+		list = sys
+	end
+	return { chat = list, chatOk = ok, me = sess.uid, hq = KCHAT_HQ }
+end
+OPS.ksay = function(player, sess, args)
+	local s = sess.s
+	local text = args.text
+	if type(text) ~= "string" then
+		return "Inválido"
+	end
+	if G.castle(s) < KCHAT_HQ then
+		return "O Chat do Reino abre no QG nível " .. KCHAT_HQ
+	end
+	text = string.gsub(text, "^%s+", "")
+	text = string.gsub(text, "%s+$", "")
+	if #text == 0 or #text > 150 then
+		return "Mensagem vazia ou longa demais"
+	end
+	if not canChat(sess.uid) then
+		return "O chat está desativado nas configurações da sua conta Roblox"
+	end
+	if os.clock() - (lastKChat[sess.uid] or 0) < 5 then
+		return "Espere um pouco para enviar outra mensagem"
+	end
+	lastKChat[sess.uid] = os.clock()
+	local clean = filter(text, sess.uid)
+	if not clean then
+		return "Não foi possível enviar (filtro indisponível)"
+	end
+	kpost({ uid = sess.uid, name = s.name, tag = G.realAlly(s) and s.alliance or nil, text = clean, t = os.time() })
+	return nil
+end
 OPS.chat = function(player, sess, args)
 	local s = sess.s
 	local text = args.text
@@ -8761,7 +8942,12 @@ function A.init(c)
 		end
 	end
 	c.Kingdom.subscribe("ally", function(data)
-		if type(data) == "table" and type(data.tag) == "string" then
+		if type(data) == "table" and data.tag == "*" then
+			-- Chat do Reino vindo de outro servidor (o daqui já foi entregue)
+			if data.kind == "kchat" and type(data.msg) == "table" and type(data.msg.id) == "string" and not seen(data.msg.id) then
+				task.spawn(deliverK, data.msg)
+			end
+		elseif type(data) == "table" and type(data.tag) == "string" then
 			docCache[data.tag] = nil
 			c.notifyLocal(data.tag, data.kind)
 		end
@@ -8788,7 +8974,7 @@ return A
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="20">
+      <Item class="ModuleScript" referent="21">
         <Properties>
           <string name="Name">Kingdom</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — reino compartilhado entre todos os servidores:
@@ -9298,7 +9484,7 @@ return Kingdom
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="21">
+      <Item class="Script" referent="22">
         <Properties>
           <string name="Name">Main</string>
           <token name="RunContext">0</token>
@@ -9608,6 +9794,8 @@ local function flushOut(sess: Session)
 		for _, ev in out do
 			if ev.kind == "fortTaken" and ev.tag == sess.s.alliance then
 				task.spawn(Alliance.fortTaken, ev.fid, ev.tag, ev.garrison, ev.by)
+			elseif ev.kind == "announce" and type(ev.text) == "string" then
+				task.spawn(Alliance.announce, ev.text)
 			elseif type(ev.to) == "number" then
 				task.spawn(Kingdom.send, ev.to, ev, deliverLocal)
 			end
@@ -9672,6 +9860,14 @@ Alliance.init({
 		end
 		return out
 	end,
+	-- avisa todos os jogadores deste servidor (Chat do Reino); ok escolhe quem recebe
+	notifyAll = function(kind: string, data: any, ok: ((Session) -> boolean)?)
+		for p, sess in sessions do
+			if sess.ready and (not ok or ok(sess)) then
+				AllyRE:FireClient(p, kind, data)
+			end
+		end
+	end,
 	-- avisa os membros conectados neste servidor (o painel recarrega)
 	notifyLocal = function(tag: string, kind: string)
 		for p, sess in sessions do
@@ -9710,7 +9906,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="22">
+      <Item class="ModuleScript" referent="23">
         <Properties>
           <string name="Name">Store</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — salvar e carregar o progresso no DataStore, com trava de sessão
@@ -9812,29 +10008,29 @@ return Store
       </Item>
     </Item>
   </Item>
-  <Item class="StarterGui" referent="23">
+  <Item class="StarterGui" referent="24">
     <Properties>
       <string name="Name">StarterGui</string>
       <bool name="ResetPlayerGuiOnSpawn">false</bool>
       <token name="ScreenOrientation">2</token>
     </Properties>
   </Item>
-  <Item class="StarterPlayer" referent="24">
+  <Item class="StarterPlayer" referent="25">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <float name="CameraMaxZoomDistance">400</float>
       <token name="DevComputerMovementMode">3</token>
       <token name="DevTouchMovementMode">5</token>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="25">
+    <Item class="StarterPlayerScripts" referent="26">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="26">
+      <Item class="Folder" referent="27">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="27">
+        <Item class="ModuleScript" referent="28">
           <Properties>
             <string name="Name">Anim</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — animações das peças 3D (bandeiras, radares, bombas de petróleo, guindastes, veículos)
@@ -10004,7 +10200,7 @@ return Anim
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="28">
+        <Item class="ModuleScript" referent="29">
           <Properties>
             <string name="Name">Build3D</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — peças 3D reutilizáveis (caixas, cilindros, telhados, tanques, soldados, bandeiras)
@@ -10316,7 +10512,7 @@ return B
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="29">
+        <Item class="ModuleScript" referent="30">
           <Properties>
             <string name="Name">Cam</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — câmera de estratégia (vista de cima): arrastar, pinça/roda para zoom, toque para selecionar
@@ -10573,7 +10769,7 @@ return Cam
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="30">
+        <Item class="ModuleScript" referent="31">
           <Properties>
             <string name="Name">City</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — base 3D do jogador (montada no cliente a partir do estado)
@@ -12473,7 +12669,7 @@ return City
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="31">
+        <Item class="ModuleScript" referent="32">
           <Properties>
             <string name="Name">CityBuild</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — modelos 3D dos edifícios da base.
@@ -13115,7 +13311,7 @@ return BUILD
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="32">
+        <Item class="ModuleScript" referent="33">
           <Properties>
             <string name="Name">CityScene</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — cenário fixo da base: muralha com torres e portão, avenidas, praça do QG,
@@ -14057,7 +14253,7 @@ return Scene
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="33">
+        <Item class="ModuleScript" referent="34">
           <Properties>
             <string name="Name">Decor</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — modelos 3D das decorações da base (cada uma cabe num quadrado de ~7 studs)
@@ -14232,7 +14428,7 @@ return Decor
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="34">
+        <Item class="ModuleScript" referent="35">
           <Properties>
             <string name="Name">Figure</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — estátua 3D de um comandante (a partir do mesmo "look" dos retratos)
@@ -14406,7 +14602,7 @@ return Figure
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="35">
+        <Item class="ModuleScript" referent="36">
           <Properties>
             <string name="Name">Heli</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — helicóptero das Operações Especiais no heliponto da base.
@@ -14593,7 +14789,7 @@ return Heli
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="36">
+        <Item class="LocalScript" referent="37">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — cliente: liga câmera, base 3D, mapa, HUD, painéis, loja e tutorial.
@@ -14719,6 +14915,7 @@ local Shop = require(UI:WaitForChild("Shop"))
 local Guide = require(UI:WaitForChild("Guide"))
 local Missions = require(UI:WaitForChild("Missions"))
 local Ally = require(UI:WaitForChild("Ally"))
+local Chat = require(UI:WaitForChild("Chat"))
 
 -- ---------- tela de carregamento ----------
 
@@ -14951,6 +15148,17 @@ Hud.handlers.research = function()
 end
 Panels.hooks.alliance = Ally.panel
 Hud.handlers.alliance = function()
+	Panels.open("alliance", "Aliança", Ally.panel)
+end
+-- Chat do Reino: faixa no HUD com a última mensagem
+Hud.handlers.chat = function()
+	Panels.open("kchat", "Chat do Reino", Chat.panel)
+	Hud.chatLine(Chat.msgs[#Chat.msgs] and Chat.line(Chat.msgs[#Chat.msgs]) or "Chat do Reino", false)
+end
+Chat.onNew = function(m)
+	Hud.chatLine(Chat.line(m), Chat.unread > 0)
+end
+Chat.onAlly = function()
 	Panels.open("alliance", "Aliança", Ally.panel)
 end
 Hud.handlers.items = function()
@@ -15357,6 +15565,7 @@ Net.on(function(s, events)
 	lastCastle = castleNow
 	if first then
 		first = false
+		task.spawn(Chat.fetch)
 		Cam.fit(workspace.CurrentCamera.ViewportSize.X)
 		setView("city")
 		hideLoading()
@@ -15426,7 +15635,7 @@ end)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="37">
+        <Item class="ModuleScript" referent="38">
           <Properties>
             <string name="Name">Net</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — rede do cliente: recebe o estado do servidor e pede ações.
@@ -15451,7 +15660,14 @@ local StateRE = remotes:WaitForChild("State") :: RemoteEvent
 local AllyRF = remotes:WaitForChild("Ally") :: RemoteFunction
 local AllyRE = remotes:WaitForChild("AllyEv") :: RemoteEvent
 Net.onAlly = nil :: ((string) -> ())?
-AllyRE.OnClientEvent:Connect(function(kind)
+Net.onKChat = nil :: ((any) -> ())? -- mensagem nova no Chat do Reino
+AllyRE.OnClientEvent:Connect(function(kind, data)
+	if kind == "kchat" then
+		if Net.onKChat then
+			Net.onKChat(data)
+		end
+		return
+	end
 	if Net.onAlly then
 		Net.onAlly(kind)
 	end
@@ -15560,7 +15776,7 @@ return Net
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="38">
+        <Item class="ModuleScript" referent="39">
           <Properties>
             <string name="Name">Pets</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Mascotes de Guerra em 3D: cão, gato, cavalo e urso montados com peças,
@@ -15866,7 +16082,7 @@ return Pets
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="39">
+        <Item class="ModuleScript" referent="40">
           <Properties>
             <string name="Name">Range</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — Campo de Tiro de Artilharia em 3D (cenário próprio, longe da base)
@@ -16113,7 +16329,7 @@ return Range
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="40">
+        <Item class="ModuleScript" referent="41">
           <Properties>
             <string name="Name">Sfx</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — efeitos sonoros e música
@@ -16277,7 +16493,7 @@ return Sfx
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="41">
+        <Item class="ModuleScript" referent="42">
           <Properties>
             <string name="Name">Sky</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — ciclo de dia e noite suave (só visual, no cliente)
@@ -16395,11 +16611,11 @@ return Sky
 ]]></string>
           </Properties>
         </Item>
-        <Item class="Folder" referent="42">
+        <Item class="Folder" referent="43">
           <Properties>
             <string name="Name">UI</string>
           </Properties>
-          <Item class="ModuleScript" referent="43">
+          <Item class="ModuleScript" referent="44">
             <Properties>
               <string name="Name">Ally</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — painel da aliança de jogadores: geral, membros, ajuda, chat e ataque em grupo
@@ -16966,7 +17182,191 @@ return A
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="44">
+          <Item class="ModuleScript" referent="45">
+            <Properties>
+              <string name="Name">Chat</string>
+              <string name="Source"><![CDATA[-- 7x Kingdom — Chat do Reino: mensagens de todos os servidores e avisos do Estado-Maior.
+-- O texto chega filtrado pelo servidor; quem não pode usar o chat só recebe os avisos.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local G = require(Shared:WaitForChild("Game"))
+local K = require(script.Parent:WaitForChild("Kit"))
+local Panels = require(script.Parent:WaitForChild("Panels"))
+local Net = require(script.Parent.Parent:WaitForChild("Net"))
+
+local C = {}
+C.msgs = {} :: { any }
+C.ok = true
+C.me = 0
+C.hq = 3
+C.loaded = false
+C.unread = 0
+C.onNew = nil :: ((any) -> ())?
+C.onAlly = nil :: (() -> ())? -- abre o chat da aliança
+local MAX = 60
+local seen: { [string]: boolean } = {}
+
+local function add(m)
+	if type(m) ~= "table" or type(m.text) ~= "string" then
+		return false
+	end
+	if m.id then
+		if seen[m.id] then
+			return false
+		end
+		seen[m.id] = true
+	end
+	table.insert(C.msgs, m)
+	while #C.msgs > MAX do
+		table.remove(C.msgs, 1)
+	end
+	return true
+end
+C.add = add
+
+function C.fetch()
+	local ok, data = Net.ally("kstate", {})
+	if ok and type(data) == "table" then
+		C.ok = data.chatOk ~= false
+		C.me = data.me or 0
+		C.hq = data.hq or C.hq
+		for _, m in data.chat or {} do
+			add(m)
+		end
+		C.loaded = true
+		local last = C.msgs[#C.msgs]
+		if last and C.onNew then
+			C.onNew(last)
+		end
+	end
+	if Panels.isOpen("kchat") then
+		Panels.refresh()
+	end
+end
+
+Net.onKChat = function(m)
+	if not add(m) then
+		return
+	end
+	if Panels.isOpen("kchat") then
+		Panels.refresh()
+		Panels.scrollEnd()
+	elseif not m.sys then
+		C.unread += 1
+	end
+	if C.onNew then
+		C.onNew(m)
+	end
+end
+
+-- uma linha curta para a faixa do HUD
+function C.line(m): string
+	if m.sys then
+		return '<font color="#ffd76a"><b>📣 Estado-Maior:</b></font> ' .. m.text
+	end
+	local tag = m.tag and ("[" .. m.tag .. "] ") or ""
+	return '<font color="#9cc8ff"><b>' .. tag .. m.name .. ":</b></font> " .. m.text
+end
+
+local function bubble(c, m)
+	local mine = m.uid == C.me and not m.sys
+	if m.sys then
+		local b = K.frame(c, { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = Color3.fromHex("#3a3220") })
+		K.corner(b, 8)
+		K.pad(b, 10, 5)
+		K.stroke(b, Color3.fromHex("#c9a24a"), 1, 0.4)
+		K.list(b, 2)
+		K.label(b, string.format('<font color="#ffd76a"><b>📣 Estado-Maior</b></font>  <font color="#a89a72">%s</font>', os.date("%H:%M", m.t or 0)), 12)
+		K.label(b, m.text, 14, { TextColor3 = Color3.fromHex("#ffe9b8") })
+		return
+	end
+	local row = K.frame(c, { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1 })
+	local lay = K.list(row, 0, true)
+	lay.HorizontalAlignment = mine and Enum.HorizontalAlignment.Right or Enum.HorizontalAlignment.Left
+	local b = K.frame(row, {
+		Size = UDim2.new(0.78, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundColor3 = mine and Color3.fromHex("#4a5a2e") or Color3.fromHex("#26301e"),
+	})
+	K.corner(b, 10)
+	K.pad(b, 10, 5)
+	K.list(b, 1)
+	local tag = m.tag and ('<font color="#c9a24a">[' .. m.tag .. "]</font> ") or ""
+	K.label(b, string.format('%s<font color="%s"><b>%s</b></font>  <font color="#8f9a7a">%s</font>', tag, mine and "#e9b949" or "#9cc8ff", m.name or "?", os.date("%H:%M", m.t or 0)), 12)
+	K.label(b, m.text, 15, { RichText = false })
+end
+
+function C.panel(c, s, st)
+	C.unread = 0
+	if not C.loaded and not st.asked then
+		st.asked = true
+		task.spawn(C.fetch)
+	end
+	local tabs = K.row(c, 8)
+	K.button(tabs, "🌍 Reino", "gold")
+	K.tag("btn:chatAlly", K.button(tabs, "🚩 Aliança", "ghost", function()
+		if C.onAlly then
+			C.onAlly()
+		end
+	end))
+	K.label(tabs, "Comandantes de todos os servidores do reino", 13, { TextColor3 = K.C.khaki, Size = UDim2.fromOffset(330, 36), AutomaticSize = Enum.AutomaticSize.None, TextYAlignment = Enum.TextYAlignment.Center })
+	local box = K.card(c, Color3.fromHex("#161b12"))
+	if #C.msgs == 0 then
+		K.label(box, C.loaded and "Nenhuma mensagem ainda. Seja o primeiro a falar!" or "Carregando…", 14, { TextColor3 = K.C.khaki })
+	end
+	for _, m in C.msgs do
+		bubble(box, m)
+	end
+	if not C.ok then
+		K.label(c, "O chat está desligado nas configurações da sua conta Roblox. Você continua vendo os avisos do Estado-Maior.", 13, { TextColor3 = K.C.khaki })
+		return
+	end
+	if G.castle(s) < C.hq then
+		K.label(c, "🔒 Para escrever no Chat do Reino, chegue ao QG nível " .. C.hq .. ". Você já pode ler as mensagens.", 13, { TextColor3 = K.C.khaki })
+		return
+	end
+	local row = K.row(c, 8)
+	local input = K.new("TextBox", {
+		Size = UDim2.new(1, -110, 0, 40), BackgroundColor3 = Color3.fromHex("#1b2015"), TextColor3 = K.C.paper,
+		PlaceholderText = "Escreva para o reino…", PlaceholderColor3 = K.C.khaki, Text = st.draft or "", Font = K.BODY, TextSize = 16,
+		ClearTextOnFocus = false, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 1,
+	}, row)
+	K.corner(input, 8)
+	K.pad(input, 10, 4)
+	K.tag("box:kchat", input)
+	input:GetPropertyChangedSignal("Text"):Connect(function()
+		if #input.Text > 150 then
+			input.Text = string.sub(input.Text, 1, 150)
+		end
+	end)
+	local function send()
+		local text = input.Text
+		if #text > 0 then
+			st.draft = ""
+			input.Text = ""
+			task.spawn(function()
+				Net.ally("ksay", { text = text })
+			end)
+		end
+	end
+	input.FocusLost:Connect(function(enter)
+		st.draft = input.Text
+		if enter then
+			send()
+		end
+	end)
+	local sb = K.button(row, "Enviar", "gold", send, { LayoutOrder = 2 })
+	K.tag("btn:kchatSend", sb)
+	if not st.scrolled then
+		st.scrolled = true
+		Panels.scrollEnd()
+	end
+end
+
+return C
+]]></string>
+            </Properties>
+          </Item>
+          <Item class="ModuleScript" referent="46">
             <Properties>
               <string name="Name">Guide</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — tutorial: seta que mostra onde tocar para cumprir cada missão inicial
@@ -17186,7 +17586,7 @@ return Guide
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="45">
+          <Item class="ModuleScript" referent="47">
             <Properties>
               <string name="Name">Hud</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — HUD: perfil, recursos, filas, missão, atalhos (Loja, Ofertas, VIP, Campanha, Login), menu e avisos
@@ -17220,6 +17620,9 @@ local xmasBtn, xmasDot
 local natFlag, natFlagB
 local toastsFrame, alertFrame, alertText, worldHud, coordsLabel
 local miniFrame: TextButton? = nil
+local chatStrip: TextButton? = nil
+local chatText: TextLabel? = nil
+local chatDot: Frame? = nil
 local MINI = 128 -- lado do minimapa (px)
 local miniSeed: number? = nil
 local miniDots: Frame? = nil
@@ -17534,6 +17937,26 @@ function H.init()
 	K.button(worldHud, "★ Território", "ghost", function()
 		fire("profile")
 	end)
+
+	-- faixa do Chat do Reino (canto de baixo, na base): última mensagem; toque abre o chat
+	local strip = K.new("TextButton", { Name = "ChatReino", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -8), Size = UDim2.fromOffset(372, 38), BackgroundColor3 = K.C.ink, BackgroundTransparency = 0.25, Text = "", AutoButtonColor = true }, root)
+	K.corner(strip, 10)
+	K.stroke(strip, K.C.gold, 1, 0.55)
+	K.new("TextLabel", { Position = UDim2.fromOffset(6, 0), Size = UDim2.fromOffset(28, 38), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 18, Text = "💬", TextColor3 = K.C.paper }, strip)
+	chatText = K.new("TextLabel", {
+		Position = UDim2.fromOffset(38, 0), Size = UDim2.new(1, -46, 1, 0), BackgroundTransparency = 1, Font = K.BODY, TextSize = 13,
+		TextColor3 = K.C.paper, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, RichText = true,
+		Text = '<font color="#c9b98a">Chat do Reino: toque para conversar</font>',
+	}, strip)
+	local dot = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(30, 8), Size = UDim2.fromOffset(10, 10), BackgroundColor3 = Color3.fromHex("#e0473a"), Visible = false }, strip)
+	K.round(dot)
+	chatDot = dot
+	K.squish(strip)
+	K.tag("hud:chat", strip)
+	strip.Activated:Connect(function()
+		fire("chat")
+	end)
+	chatStrip = strip
 
 	-- minimapa do mapa-múndi (toque para ir até o lugar)
 	miniFrame = K.new("TextButton", { Name = "Minimapa", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -54), Size = UDim2.fromOffset(MINI, MINI), BackgroundColor3 = K.C.ink, Text = "", AutoButtonColor = false, Visible = false, ClipsDescendants = true }, root)
@@ -18073,7 +18496,22 @@ function H.visit(title: string?, onBack: (() -> ())?, salute: { text: string, wh
 		end
 	end))
 end
+-- última mensagem do Chat do Reino na faixa (texto já formatado)
+function H.chatLine(text: string, unread: boolean)
+	if chatText then
+		chatText.Text = text
+	end
+	if chatDot then
+		chatDot.Visible = unread
+	end
+	if chatStrip and unread then
+		K.pop(chatStrip, 0.96, 0.2)
+	end
+end
 function H.setView(v: string)
+	if chatStrip then
+		chatStrip.Visible = v ~= "world"
+	end
 	navViewText.Text = v == "world" and "Base" or "Mapa"
 	navViewIcon.Text = v == "world" and "🏰" or "🗺️"
 	worldHud.Visible = v == "world"
@@ -18173,7 +18611,7 @@ return H
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="46">
+          <Item class="ModuleScript" referent="48">
             <Properties>
               <string name="Name">Kit</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — kit de interface (cores, fontes e componentes reutilizáveis)
@@ -18554,7 +18992,7 @@ return K
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="47">
+          <Item class="ModuleScript" referent="49">
             <Properties>
               <string name="Name">Missions</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — missões (principal, diárias, conquistas), correio e ranking
@@ -19600,12 +20038,13 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="48">
+          <Item class="ModuleScript" referent="50">
             <Properties>
               <string name="Name">Panels</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — painéis (janela central com rolagem) de todas as telas do jogo
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GuiService = game:GetService("GuiService")
+local UIS = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Data = require(Shared:WaitForChild("Data"))
 local U = require(Shared:WaitForChild("Util"))
@@ -19778,6 +20217,7 @@ local function clearBody()
 	return content
 end
 
+local pendingRefresh = false
 function P.open(name: string, title: string, fn: (Instance, any, any, ...any) -> (), ...: any)
 	P.cur = { name = name, title = title, fn = fn, args = table.pack(...), st = {} }
 	if not modal.Visible then
@@ -19798,6 +20238,12 @@ function P.refresh()
 	if GuiService.SelectedObject ~= nil and GuiService.SelectedObject:IsDescendantOf(body) then
 		return -- jogador navegando com controle: não reconstruir
 	end
+	local typing = UIS:GetFocusedTextBox()
+	if typing and typing:IsDescendantOf(body) then
+		pendingRefresh = true -- jogador digitando: redesenha quando sair da caixa de texto
+		return
+	end
+	pendingRefresh = false
 	local pos = body.CanvasPosition
 	titleL.Text = cur.title
 	local content = clearBody()
@@ -19807,6 +20253,19 @@ function P.refresh()
 	end
 	task.defer(function()
 		body.CanvasPosition = pos
+	end)
+end
+UIS.TextBoxFocusReleased:Connect(function()
+	if pendingRefresh then
+		task.defer(P.refresh)
+	end
+end)
+-- rola o conteúdo até o fim (chat)
+function P.scrollEnd()
+	task.delay(0.05, function()
+		if body then
+			body.CanvasPosition = Vector2.new(0, 1e6)
+		end
 	end)
 end
 function P.close()
@@ -23538,7 +23997,7 @@ return P
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="49">
+          <Item class="ModuleScript" referent="51">
             <Properties>
               <string name="Name">Portrait</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — retratos estilizados dos comandantes, feitos só com Frames
@@ -23690,7 +24149,7 @@ return P
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="50">
+          <Item class="ModuleScript" referent="52">
             <Properties>
               <string name="Name">Shop</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Loja (Robux): Diamantes, Ofertas do QG, VIP 0–15 e Campanha do Deserto (Lawrence)
@@ -24180,7 +24639,7 @@ return S
             </Properties>
           </Item>
         </Item>
-        <Item class="ModuleScript" referent="51">
+        <Item class="ModuleScript" referent="53">
           <Properties>
             <string name="Name">Units</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — modelos 3D das tropas por tipo e nível (frente para +X, apoiados em y = 0)
@@ -24304,7 +24763,7 @@ return Units
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="52">
+        <Item class="ModuleScript" referent="54">
           <Properties>
             <string name="Name">Weather</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — clima (só visual, no cliente): céu limpo, nublado, chuva com relâmpagos ou neve.
@@ -24562,7 +25021,7 @@ return Weather
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="53">
+        <Item class="ModuleScript" referent="55">
           <Properties>
             <string name="Name">World</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — mapa-múndi 3D (Capital Central, 4 Fortes, nações rivais, recursos, inimigos e marchas)
@@ -25668,7 +26127,7 @@ return World
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="54">
+  <Item class="Workspace" referent="56">
     <Properties>
       <string name="Name">Workspace</string>
       <float name="Gravity">196.2</float>

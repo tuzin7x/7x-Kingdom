@@ -280,7 +280,7 @@ local Enum = setmetatable({}, {
 -- instâncias
 local GUI = { Frame = true, TextLabel = true, TextButton = true, ImageLabel = true, ImageButton = true, ScrollingFrame = true, TextBox = true, CanvasGroup = true, ViewportFrame = true }
 local BUTTON = { TextButton = true, ImageButton = true }
-local SIGNALS = { Activated = true, MouseButton1Click = true, Changed = true, OnClientEvent = true, OnServerEvent = true, Event = true, FocusLost = true, InputBegan = true, InputEnded = true, InputChanged = true, MouseEnter = true, MouseLeave = true, Completed = true, RenderStepped = true, Heartbeat = true, Stepped = true, TouchPinch = true, TouchStarted = true, PlayerAdded = true, PlayerRemoving = true }
+local SIGNALS = { Activated = true, MouseButton1Click = true, Changed = true, OnClientEvent = true, OnServerEvent = true, Event = true, FocusLost = true, InputBegan = true, InputEnded = true, InputChanged = true, MouseEnter = true, MouseLeave = true, Completed = true, RenderStepped = true, Heartbeat = true, Stepped = true, TouchPinch = true, TouchStarted = true, PlayerAdded = true, PlayerRemoving = true, TextBoxFocusReleased = true }
 local DEFAULTS = {
 	Visible = true, Enabled = true, AbsoluteSize = Vector2.new(120, 36), AbsolutePosition = Vector2.new(10, 200),
 	Text = "", CanvasPosition = Vector2.zero, BackgroundTransparency = 0, TextTransparency = 0, LayoutOrder = 0,

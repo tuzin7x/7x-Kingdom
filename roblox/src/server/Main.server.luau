@@ -304,6 +304,8 @@ local function flushOut(sess: Session)
 		for _, ev in out do
 			if ev.kind == "fortTaken" and ev.tag == sess.s.alliance then
 				task.spawn(Alliance.fortTaken, ev.fid, ev.tag, ev.garrison, ev.by)
+			elseif ev.kind == "announce" and type(ev.text) == "string" then
+				task.spawn(Alliance.announce, ev.text)
 			elseif type(ev.to) == "number" then
 				task.spawn(Kingdom.send, ev.to, ev, deliverLocal)
 			end
@@ -367,6 +369,14 @@ Alliance.init({
 			end
 		end
 		return out
+	end,
+	-- avisa todos os jogadores deste servidor (Chat do Reino); ok escolhe quem recebe
+	notifyAll = function(kind: string, data: any, ok: ((Session) -> boolean)?)
+		for p, sess in sessions do
+			if sess.ready and (not ok or ok(sess)) then
+				AllyRE:FireClient(p, kind, data)
+			end
+		end
 	end,
 	-- avisa os membros conectados neste servidor (o painel recarrega)
 	notifyLocal = function(tag: string, kind: string)
