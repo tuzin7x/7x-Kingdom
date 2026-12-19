@@ -88,6 +88,28 @@ No **Perfil**, lá embaixo, aparece o **🛠️ Painel do Dono** só para você:
 
 O servidor confere quem pediu antes de aplicar qualquer atalho. Outros jogadores não veem o painel e, se tentarem chamar a ação, recebem "Só o dono do jogo pode usar isso". Atenção: no jogo publicado os atalhos mexem no **seu save de verdade**.
 
+## Modelos 3D no Blender (grátis)
+
+O jogo monta tudo com peças por código e já fica completo assim. Para deixar alguns modelos mais
+caprichados, há scripts do **Blender** (programa 3D grátis e de código aberto) que criam os modelos
+sozinhos, sem precisar abrir a interface:
+
+1. Instale o Blender como módulo do Python: `pip install bpy` (a versão do bpy precisa combinar com a
+   do Python; por exemplo, bpy 5.3 para Python 3.13).
+2. Gere os modelos: `python tools/blender/modelos.py tools/blender/saida`.
+   Cada modelo vira um `.fbx`, que vai para o Roblox, e uma prévia `.png`.
+3. Envie para o Roblox: `python3 tools/enviar_modelos.py --usuario SEU_ID tools/blender/saida`.
+   A chave de API precisa de "Assets" com read e write. Os IDs vão sozinhos para
+   `src/shared/ModelIds.luau`.
+4. No jogo, o servidor carrega esses modelos em `ReplicatedStorage.Modelos3D` (`src/server/Models3D.luau`)
+   e o cliente pega cópias com `Models3D.get(nome, tamanho)`. Se um modelo não foi enviado, o jogo continua
+   com as peças por código.
+
+Também há uma vitrine animada: `python tools/blender/vila.py pasta br` monta o **Centro da Vila** de uma
+nação (`br`, `us`, `su`, `uk` ou `fr`), com bandeiras ao vento, moinho, relógio, soldados de patrulha, tanque e
+fumaça, e renderiza um vídeo MP4 (precisa do ffmpeg). Com `--quadro`, sai só uma imagem. O arquivo `.blend`
+gravado junto abre no Blender para ajustar à mão.
+
 ## Antes de publicar
 
 - **Confira as regras do Roblox sobre figuras históricas reais.** Leia os Community Standards e responda ao **questionário de maturidade** (Experience Guidelines) no Creator Hub. A experiência usa líderes políticos e militares reais e temas da 2ª Guerra e da Guerra Fria. As descrições são neutras e factuais e não há símbolos de regimes. Mesmo assim, verifique se a classificação e o conteúdo estão de acordo antes de lançar.
