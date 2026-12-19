@@ -39,7 +39,7 @@ local function inst(class: string, props: { [string]: any }, parent: Instance): 
 	o.Parent = parent
 	return o
 end
-local lbg = inst("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromHex("#1d2117"), BorderSizePixel = 0 }, loading)
+local lbg = inst("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0 }, loading) -- branco: o gradiente dá a cor
 inst("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#3d4630"), Color3.fromHex("#14170f")) }, lbg)
 -- faixas diagonais discretas (camuflagem)
 for i = 0, 5 do

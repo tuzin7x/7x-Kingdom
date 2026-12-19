@@ -97,7 +97,14 @@ function build(node, parentEl, parentLayout) {
     const rot = (grad.p.Rotation || 0) + 90;
     if (C && C.a) {
       const kp = C.a.length >= 2 && typeof C.a[0] === 'string' ? [[0, C.a[0]], [1, C.a[1]]] : (C.a[0] || []).map(k => [k.a[0], k.a[1]]);
-      cols = kp.map(([t, c]) => `${c} ${t * 100}%`).join(',');
+      // no Roblox o gradiente multiplica a cor de fundo
+      const base = (p.BackgroundColor3 || '#ffffff').replace('#', '');
+      const mul = (c) => {
+        const h = c.replace('#', '');
+        const ch = (i) => Math.round(parseInt(h.slice(i, i + 2), 16) * parseInt(base.slice(i, i + 2), 16) / 255);
+        return `rgba(${ch(0)},${ch(2)},${ch(4)},${1 - bgT})`;
+      };
+      cols = kp.map(([t, c]) => `${mul(c)} ${t * 100}%`).join(',');
       el.style.background = `linear-gradient(${rot}deg, ${cols})`;
     }
     if (T && T.a) {
