@@ -193,6 +193,18 @@ clean(false)
 dump("faixa") -- a faixa do VIP do primeiro login
 clean(true)
 dump("hud_base")
+do
+	-- atalhos recolhidos: a base fica livre
+	local K = require(scripts["Client/UI/Kit"])
+	local tog = K.tags["btn:sideToggle"]
+	if tog then
+		tog.Activated:Fire()
+		frames(2)
+		dump("hud_recolhido")
+		tog.Activated:Fire()
+		frames(2)
+	end
+end
 local screens = {
 	{ "loja", function() H.shop() end },
 	{ "vip", function() H.shop("vip") end },

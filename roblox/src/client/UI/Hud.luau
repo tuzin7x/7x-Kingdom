@@ -105,6 +105,8 @@ local function navButton(parent: Instance, icon: string, text: string, onClick: 
 	return b, ic, tl, dot
 end
 
+local sideDots: { Frame } = {}
+local sideToggleDot: Frame? = nil
 -- atalho lateral: ícone redondo com degradê e rótulo contornado embaixo (leve sobre a cidade)
 local function sideButton(parent: Instance, icon: string, text: string, color: string?, onClick: () -> ())
 	local b = K.new("TextButton", { Size = UDim2.fromOffset(58, 62), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, LayoutOrder = #parent:GetChildren() }, parent)
@@ -121,6 +123,7 @@ local function sideButton(parent: Instance, icon: string, text: string, color: s
 	K.stroke(dot, K.C.paper, 1.5, 0)
 	K.squish(b)
 	b.Activated:Connect(onClick)
+	table.insert(sideDots, dot)
 	return b, ic, tl, dot
 end
 
@@ -263,6 +266,27 @@ function H.init()
 	end)
 	xmasBtn, xmasDot = xb, xd
 	xb.Visible = false
+	-- aba para recolher os atalhos e ver a base inteira
+	local sideW = 7 * 58 + 6 * 4
+	local open = true
+	local tog = K.new("TextButton", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6 - sideW - 4, 0, 112), Size = UDim2.fromOffset(24, 52), BackgroundColor3 = K.C.ink, BackgroundTransparency = 0.25, Text = "▶", Font = K.BOLD, TextSize = 16, TextColor3 = K.C.gold, AutoButtonColor = false }, root)
+	K.corner(tog, 8)
+	K.stroke(tog, K.C.gold, 1, 0.5)
+	local td = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 2, 0, 2), Size = UDim2.fromOffset(12, 12), BackgroundColor3 = K.C.red, Visible = false, ZIndex = 3 }, tog)
+	K.round(td)
+	K.stroke(td, K.C.paper, 1.5, 0)
+	sideToggleDot = td
+	K.tag("btn:sideToggle", tog)
+	tog.Activated:Connect(function()
+		open = not open
+		K.tween(side, 0.25, { Position = open and UDim2.new(1, -6, 0, 106) or UDim2.new(1, sideW + 20, 0, 106) })
+		K.tween(tog, 0.25, { Position = open and UDim2.new(1, -6 - sideW - 4, 0, 112) or UDim2.new(1, -6, 0, 112) })
+		tog.Text = open and "▶" or "◀"
+		td.Visible = not open and H.anySideDot()
+	end)
+	H.sideOpen = function()
+		return open
+	end
 
 	-- menu inferior
 	local nav = K.new("Frame", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -4, 1, -4), Size = UDim2.fromOffset(0, 64), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = K.C.ink, BackgroundTransparency = 0.35 }, root)
@@ -743,7 +767,21 @@ function H.update(s)
 		eventDot.Visible = G.eventReady(s) > 0
 	end
 	H.tickTimers()
+	if sideToggleDot and H.sideOpen and not H.sideOpen() then
+		sideToggleDot.Visible = H.anySideDot()
+	end
 end
+-- algum atalho lateral com aviso (bolinha vermelha)?
+function H.anySideDot(): boolean
+	for _, d in sideDots do
+		local b = d.Parent :: GuiObject?
+		if d.Visible and b and b.Visible then
+			return true
+		end
+	end
+	return false
+end
+H.sideOpen = nil :: (() -> boolean)?
 
 function H.setView(v: string)
 	navViewText.Text = v == "world" and "Base" or "Mapa"
