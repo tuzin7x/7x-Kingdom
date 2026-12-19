@@ -294,8 +294,19 @@ return function(m: Instance, c: Ctx)
 			hedge.CastShadow = false
 		end
 	end
+	-- longe da água: a margem redonda dos lagos avança um pouco sobre o quadrado vizinho
+	local function dry(x: number, y: number): boolean
+		for dy = -1, 1 do
+			for dx = -1, 1 do
+				if tileT(x + dx, y + dy) == 3 then
+					return false
+				end
+			end
+		end
+		return true
+	end
 	local function plain(x: number, y: number): boolean
-		return tileT(x, y) == 0 and free(x, y)
+		return tileT(x, y) == 0 and free(x, y) and dry(x, y)
 	end
 	for vi, v in c.villages do
 		for dy = -3, 3 do
