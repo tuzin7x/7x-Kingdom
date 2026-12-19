@@ -175,6 +175,11 @@ def juntar(nome):
             bpy.ops.object.join()
         o = bpy.context.object
         o.name = nome + "_" + chave
+        # material que brilha (lanterna, cristal, fogo): o nome leva "_brilho" e o jogo põe Neon nessa peça
+        m0 = o.data.materials[0] if o.data.materials else None
+        bsdf = m0 and m0.node_tree and m0.node_tree.nodes.get("Principled BSDF")
+        if bsdf and bsdf.inputs["Emission Strength"].default_value >= 0.3:
+            o.name += "_brilho"
         o.data.name = o.name
         bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
         o.parent = raiz

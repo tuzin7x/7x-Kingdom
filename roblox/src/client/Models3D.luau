@@ -23,6 +23,11 @@ function M.get(nome: string, tamanho: number?): Model?
 			d.Anchored = true
 			d.CanCollide = false
 			d.CastShadow = true
+			-- peças marcadas no Blender como brilhantes (lanternas, cristais, fogo) viram Neon
+			if string.find(d.Name, "_brilho", 1, true) then
+				d.Material = Enum.Material.Neon
+				d.CastShadow = false
+			end
 		end
 	end
 	if tamanho then
