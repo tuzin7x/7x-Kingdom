@@ -10,6 +10,8 @@ local Portrait = require(script.Parent:WaitForChild("Portrait"))
 local Net = require(script.Parent.Parent:WaitForChild("Net"))
 local CityBuild = require(script.Parent.Parent:WaitForChild("CityBuild"))
 local Figure = require(script.Parent.Parent:WaitForChild("Figure"))
+local B3 = require(script.Parent.Parent:WaitForChild("Build3D"))
+local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 
 local P = {}
@@ -930,6 +932,171 @@ function P.reportsPanel(c, s)
 end
 
 -- replay animado: barras dos dois exércitos caindo rodada a rodada
+-- campo de batalha 3D do replay (ViewportFrame): comandantes frente a frente, tropas, tiros e explosões
+local UNITS = 20
+local function battlefield(parent: Instance, meId: string?, foeId: string?)
+	local vpf = K.new("ViewportFrame", { Name = "Campo3D", Position = UDim2.fromOffset(0, 40), Size = UDim2.new(1, 0, 1, -150), BackgroundColor3 = Color3.new(1, 1, 1), Ambient = Color3.fromHex("#8c8c8c"), LightColor = Color3.fromHex("#fff1d6"), LightDirection = Vector3.new(-0.6, -1, -0.5), ZIndex = 71 }, parent) :: ViewportFrame
+	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#7d93a8"), Color3.fromHex("#2a2f22")) }, vpf)
+	local wm = K.new("WorldModel", {}, vpf)
+	local ok = pcall(function()
+		-- chão: lama no meio (terra de ninguém), grama nos lados, crateras e arame
+		B3.part(wm, Vector3.new(120, 1, 44), CFrame.new(0, -0.5, 0), "#5d6b3a", Enum.Material.Grass)
+		B3.part(wm, Vector3.new(14, 1.02, 44), CFrame.new(0, -0.49, 0), "#6a5a3a", Enum.Material.Mud)
+		for i = -2, 2 do
+			B3.part(wm, Vector3.new(0.6, 0.6, 0.6), CFrame.new(0, 0.4, i * 4.5) * CFrame.Angles(0, 0, math.pi / 4), "#3a3a36", Enum.Material.Metal)
+			B3.part(wm, Vector3.new(0.08, 0.08, 4.5), CFrame.new(0, 0.6, i * 4.5 + 2.25), "#8a8a80", Enum.Material.Metal).CastShadow = false
+		end
+		for _, c in { { -3.5, 6 }, { 4, -5 }, { 2, 9 }, { -5, -9 } } do
+			B3.part(wm, Vector3.new(0.4, 3, 3), CFrame.new(c[1], 0, c[2]) * CFrame.Angles(0, 0, math.pi / 2), "#4a3e2a", Enum.Material.Mud, Enum.PartType.Cylinder)
+		end
+	end)
+	if not ok then
+		vpf:Destroy()
+		return nil
+	end
+	local cam = Instance.new("Camera")
+	cam.FieldOfView = 34
+	cam.CFrame = CFrame.lookAt(Vector3.new(0, 15, 40), Vector3.new(0, 2.2, 0))
+	cam.Parent = vpf
+	vpf.CurrentCamera = cam
+	type Side = { hero: Model?, base: CFrame, units: { Model }, alive: number, dir: number }
+	local sides: { Side } = {}
+	local ids = { meId, foeId }
+	for si = 1, 2 do
+		local id = ids[si]
+		local dir = si == 1 and 1 or -1
+		local col = si == 1 and "#3d5a80" or "#8a2a24"
+		local sd: Side = { hero = nil, base = CFrame.new(), units = {}, alive = UNITS, dir = dir }
+		-- comandante na frente, virado para o inimigo
+		local hx = -8 * dir
+		sd.base = CFrame.new(hx, 0, 3) * CFrame.Angles(0, dir * math.pi / 2, 0)
+		if id and Data.heroById(id) then
+			local okF, fig = pcall(Figure.build, wm, id)
+			if okF and fig then
+				fig:PivotTo(sd.base)
+				sd.hero = fig
+			end
+		else
+			B3.flag(wm, hx, 0, 1, 6, col)
+		end
+		-- tropas em formação: 3 tanques na frente, soldados atrás
+		for u = 1, UNITS do
+			local m = Instance.new("Model")
+			local row, colI = (u - 1) % 4, (u - 1) // 4
+			local x = (-12 - colI * 3.4) * dir
+			local z = -7 + row * 4.2 + (colI % 2) * 1.2
+			if u <= 4 then
+				B3.tank(m, CFrame.new(x, 0, z) * CFrame.Angles(0, dir == 1 and 0 or math.pi, 0), col, 0.75)
+			else
+				for k = 0, 1 do
+					B3.soldier(m, CFrame.new(x + k * 0.9 * dir, 0, z + k * 1.1) * CFrame.Angles(0, dir * math.pi / 2, 0), col)
+				end
+			end
+			m.Parent = wm
+			table.insert(sd.units, m)
+		end
+		sides[si] = sd
+	end
+	local fxParts = {}
+	local function flash(pos: Vector3, color: string, size: number, t: number)
+		local p = B3.part(wm, Vector3.new(0.4, 0.4, 0.4), CFrame.new(pos), color, Enum.Material.Neon, Enum.PartType.Ball)
+		p.CastShadow = false
+		table.insert(fxParts, p)
+		TweenService:Create(p, TweenInfo.new(t, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(size, size, size), Transparency = 1 }):Play()
+		task.delay(t + 0.05, function()
+			p:Destroy()
+		end)
+	end
+	local function randomUnit(sd: Side): Vector3
+		local list = {}
+		for i = 1, sd.alive do
+			table.insert(list, sd.units[i])
+		end
+		local u = list[math.random(1, math.max(1, #list))]
+		if u then
+			return u:GetPivot().Position
+		end
+		return sd.base.Position
+	end
+	local F = {}
+	function F.setAlive(si: number, frac: number)
+		local sd = sides[si]
+		local n = math.clamp(math.ceil(frac * UNITS - 0.001), 0, UNITS)
+		-- some de trás para a frente (as baixas ficam caídas: viram escombros escuros)
+		for i = n + 1, sd.alive do
+			local m = sd.units[UNITS - (i - n - 1) - (UNITS - sd.alive)] or sd.units[i]
+			if m and m.Parent then
+				local pos = m:GetPivot().Position
+				flash(pos + Vector3.new(0, 1, 0), "#ffb347", 4, 0.45)
+				m:Destroy()
+			end
+		end
+		sd.alive = math.min(sd.alive, n)
+	end
+	function F.hit(si: number)
+		local sd = sides[si]
+		local p = randomUnit(sd)
+		flash(p + Vector3.new(math.random() - 0.5, 1.2, math.random() - 0.5), "#ff7a2a", 5, 0.5)
+		flash(p + Vector3.new(0, 2.5, 0), "#5a5048", 6, 0.9)
+		if sd.hero then
+			-- comandante balança
+			local base = sd.base
+			sd.hero:PivotTo(base * CFrame.new(0, 0, 0.25))
+			task.delay(0.08, function()
+				if sd.hero and sd.hero.Parent then
+					sd.hero:PivotTo(base)
+				end
+			end)
+		end
+	end
+	function F.volley(meSkill: boolean, foeSkill: boolean)
+		for si, sd in sides do
+			local skill = (si == 1 and meSkill) or (si == 2 and foeSkill)
+			-- clarões dos canos e o comandante avança um passo
+			for _ = 1, skill and 5 or 2 do
+				local p = randomUnit(sd)
+				flash(p + Vector3.new(1.8 * sd.dir, 1.6, 0), skill and "#ffd76a" or "#fff1b0", skill and 2.2 or 1.4, 0.18)
+			end
+			if sd.hero then
+				local base = sd.base
+				sd.hero:PivotTo(base * CFrame.new(0, 0, -0.9))
+				task.delay(0.15, function()
+					if sd.hero and sd.hero.Parent then
+						sd.hero:PivotTo(base)
+					end
+				end)
+			end
+			if skill then
+				flash(sd.base.Position + Vector3.new(0, 3, 0), "#ffd76a", 9, 0.6)
+			end
+		end
+	end
+	function F.finish(win: boolean)
+		local loser = sides[win and 2 or 1]
+		if loser.hero then
+			-- o derrotado cai para trás
+			loser.hero:PivotTo(loser.base * CFrame.new(0, 0.6, 1.5) * CFrame.Angles(-1.35, 0, 0))
+		end
+		local w = sides[win and 1 or 2]
+		flash(w.base.Position + Vector3.new(0, 4, 0), "#ffd76a", 12, 0.9)
+	end
+	-- câmera respira devagar
+	local t0 = os.clock()
+	local conn: RBXScriptConnection
+	conn = RunService.RenderStepped:Connect(function()
+		if not vpf.Parent or not parent.Parent then
+			conn:Disconnect()
+			return
+		end
+		local t = os.clock() - t0
+		cam.CFrame = CFrame.lookAt(Vector3.new(math.sin(t * 0.25) * 4, 15 + math.sin(t * 0.4) * 0.5, 40 - math.min(t, 4) * 1.2), Vector3.new(0, 2.2, 0))
+	end)
+	function F.stop()
+		conn:Disconnect()
+	end
+	return F
+end
+
 function P.replay(r)
 	local root = rootRef
 	if not root or not r.tl or #r.tl < 2 then
@@ -943,44 +1110,39 @@ function P.replay(r)
 	local mi, fi = r.swap and 2 or 1, r.swap and 1 or 2
 	local total = { me = math.max(1, tl[1][mi]), foe = math.max(1, tl[1][fi]) }
 	local ov = K.new("TextButton", { Name = "Replay", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromHex("#0d0f0a"), BackgroundTransparency = 0.1, Text = "", AutoButtonColor = false, ZIndex = 70 }, root)
-	local roundL = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 18), Size = UDim2.fromOffset(300, 36), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 28, TextColor3 = K.C.khaki, Text = "Preparando…", ZIndex = 72 }, ov)
-	K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromOffset(80, 60), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 46, TextColor3 = K.C.gold, Text = "VS", ZIndex = 72 }, ov)
-	local function side(xs: number, heroId: string?, name: string, color: Color3, mirror: boolean)
-		local f = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(xs, 0.45), Size = UDim2.fromOffset(280, 220), BackgroundTransparency = 1, ZIndex = 71 }, ov)
-		local pic = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(96, 96), BackgroundColor3 = K.C.olive2, ZIndex = 72 }, f)
-		K.corner(pic, 12)
-		K.stroke(pic, color, 3, 0)
-		if heroId and Data.heroById(heroId) then
-			Portrait.make(pic, heroId)
-			for _, d in pic:GetDescendants() do
-				if d:IsA("GuiObject") then
-					d.ZIndex = 72 + (d.ZIndex or 1)
-				end
-			end
-		else
-			K.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "⚔️", TextSize = 48, ZIndex = 73 }, pic)
-		end
-		K.new("TextLabel", { Position = UDim2.fromOffset(0, 102), Size = UDim2.new(1, 0, 0, 24), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 17, TextColor3 = K.C.paper, Text = name, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 72 }, f)
-		local bg = K.new("Frame", { Position = UDim2.fromOffset(0, 134), Size = UDim2.new(1, 0, 0, 18), BackgroundColor3 = Color3.fromHex("#1b2015"), ZIndex = 72 }, f)
+	local roundL = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8), Size = UDim2.fromOffset(300, 36), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 28, TextColor3 = K.C.khaki, Text = "Preparando…", ZIndex = 72 }, ov)
+	K.new("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 2, Transparency = 0.3 }, roundL)
+	-- campo de batalha 3D: os dois comandantes e suas tropas, que somem conforme as baixas
+	local field = battlefield(ov, r.me, r.foeHero)
+	local function side(xs: number, name: string, color: Color3, mirror: boolean)
+		local f = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(xs, 0, 1, -36), Size = UDim2.fromOffset(280, 72), BackgroundTransparency = 1, ZIndex = 71 }, ov)
+		K.new("TextLabel", { Position = UDim2.fromOffset(0, 0), Size = UDim2.new(1, 0, 0, 24), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 17, TextColor3 = K.C.paper, Text = name, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 72 }, f)
+		local bg = K.new("Frame", { Position = UDim2.fromOffset(0, 26), Size = UDim2.new(1, 0, 0, 18), BackgroundColor3 = Color3.fromHex("#1b2015"), ZIndex = 72 }, f)
 		K.corner(bg, 6)
+		K.stroke(bg, Color3.new(0, 0, 0), 1, 0.4)
 		local fill = K.new("Frame", { AnchorPoint = Vector2.new(mirror and 1 or 0, 0), Position = UDim2.fromScale(mirror and 1 or 0, 0), Size = UDim2.fromScale(1, 1), BackgroundColor3 = color, ZIndex = 73 }, bg)
 		K.corner(fill, 6)
-		local cnt = K.new("TextLabel", { Position = UDim2.fromOffset(0, 156), Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 16, TextColor3 = K.C.khaki, Text = "", ZIndex = 72 }, f)
-		local fx = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(140, 60), Size = UDim2.fromOffset(200, 30), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 24, TextColor3 = Color3.fromHex("#ff8a7a"), Text = "", ZIndex = 75 }, f)
+		local cnt = K.new("TextLabel", { Position = UDim2.fromOffset(0, 48), Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 16, TextColor3 = K.C.khaki, Text = "", ZIndex = 72 }, f)
+		local fx = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, -40), Size = UDim2.fromOffset(220, 30), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 26, TextColor3 = Color3.fromHex("#ff8a7a"), Text = "", ZIndex = 75 }, f)
 		K.new("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 2, Transparency = 0.2 }, fx)
-		return { pic = pic, fill = fill, cnt = cnt, fx = fx }
+		return { fill = fill, cnt = cnt, fx = fx, side = mirror and 2 or 1 }
 	end
-	local A = side(0.24, r.me, "Você", K.C.green, false)
-	local B = side(0.76, r.foeHero, tostring(r.foe or "Inimigo"), K.C.red, true)
+	local A = side(0.24, "Você", K.C.green, false)
+	local B = side(0.76, tostring(r.foe or "Inimigo"), K.C.red, true)
 	local function show(sd: any, n: number, tot: number, prev: number?)
 		K.tween(sd.fill, 0.2, { Size = UDim2.fromScale(math.clamp(n / tot, 0, 1), 1) })
 		sd.cnt.Text = U.fmt(n) .. " tropas"
+		if field then
+			field.setAlive(sd.side, n / tot)
+		end
 		if prev and prev > n then
 			sd.fx.Text = "−" .. U.fmt(prev - n)
 			sd.fx.TextTransparency = 0
-			sd.fx.Position = UDim2.fromOffset(140, 60)
-			K.tween(sd.fx, 0.5, { Position = UDim2.fromOffset(140, 30), TextTransparency = 1 })
-			K.pop(sd.pic, 0.9, 0.2)
+			sd.fx.Position = UDim2.new(0.5, 0, 0, -40)
+			K.tween(sd.fx, 0.5, { Position = UDim2.new(0.5, 0, 0, -70), TextTransparency = 1 })
+			if field then
+				field.hit(sd.side)
+			end
 		end
 	end
 	show(A, tl[1][mi], total.me)
@@ -996,7 +1158,10 @@ function P.replay(r)
 		show(A, last[mi], total.me)
 		show(B, last[fi], total.foe)
 		roundL.Text = "Rodada " .. (#tl - 1)
-		local res = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.78), Size = UDim2.fromOffset(420, 60), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 52,
+		if field then
+			field.finish(r.win)
+		end
+		local res = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.36), Size = UDim2.fromOffset(420, 60), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 52,
 			TextColor3 = r.win and K.C.gold or Color3.fromHex("#ff8a7a"), Text = r.win and "🏆 VITÓRIA" or "💥 DERROTA", ZIndex = 74 }, ov)
 		K.new("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 2.5, Transparency = 0.2 }, res)
 		K.pop(res, 1.8, 0.45)
@@ -1010,6 +1175,9 @@ function P.replay(r)
 			skip = true
 			finish()
 		else
+			if field then
+				field.stop()
+			end
 			ov:Destroy()
 		end
 	end)
@@ -1034,6 +1202,9 @@ function P.replay(r)
 			if foeSkill then
 				B.fx.Text = "⚡ Habilidade!"
 				B.fx.TextColor3 = K.C.gold
+			end
+			if field then
+				field.volley(meSkill, foeSkill)
 			end
 			if P.hooks.onReplayHit then
 				P.hooks.onReplayHit()
