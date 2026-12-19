@@ -157,6 +157,7 @@ A música troca com um fade quando o jogador vai da base para o mapa.
 default.project.json         projeto do Rojo (com iluminação, atmosfera, bloom e raios de sol)
 src/shared/Data.luau          dados: edifícios, tropas, comandantes, pesquisas, itens, campanha, fortes, missões, eventos, história
 src/shared/Game.luau          regras puras (sem API do Roblox): estado, economia, combate, marchas, IA, eventos, compras
+src/shared/Mascots.luau       regras dos Mascotes de Guerra (num arquivo próprio: o verificador de tipos tem limite por módulo)
 src/shared/Products.luau      catálogo de Developer Products e conteúdo de cada oferta
 src/shared/Util.luau          formatação e números aleatórios com semente
 src/server/Main.server.luau   sessões, ações (validadas e com limite de frequência), ProcessReceipt, laço de 1 s
@@ -172,6 +173,8 @@ src/client/CityScene.luau     cenário fixo da base (muralha, avenidas, campos, 
 src/client/CityBuild.luau     modelos de cada edifício por estágio
 src/client/City.luau          base 3D: terrenos, obras, bolhas e efeitos
 src/client/World.luau         mapa-múndi 3D, marchas, batalhas e explosões
+src/client/Pets.luau          mascotes 3D (cão, gato, cavalo, urso) com pernas, rabo e cabeça animados
+src/client/Range.luau         Campo de Tiro de Artilharia (pista, obuseiro, alvo e trajetória)
 src/client/Sfx.luau           sons e música
 src/client/UI/*.luau          HUD, janelas, loja/VIP, aliança, missões/evento, retratos e tutorial
 tests/run.luau                testes da lógica (rode: luau tests/run.luau)
