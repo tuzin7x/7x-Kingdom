@@ -173,6 +173,7 @@ function G.migrate(s)
 	s.pass = s.pass or { season = -1, xp = 0, prem = false, free = {}, paid = {} }
 	s.card = s.card or { last = -1, got = -1 }
 	s.decor = s.decor or { own = {}, spots = {} }
+	s.merchant = s.merchant or { day = -1, ref = 0, bought = {} }
 	s.intel = s.intel or {}
 	if not s.mail then
 		s.mail = {}
@@ -3279,6 +3280,93 @@ A.passBuyLevel = function(s, _a)
 	G.passXp(s, Data.PASS_XP)
 	return nil
 end
+-- ---------- Mercador Itinerante ----------
+local function merchantReset(s)
+	local d = G.dayNum()
+	if s.merchant.day ~= d then
+		s.merchant = { day = d, ref = 0, bought = {} }
+	end
+end
+-- ofertas do dia (determinísticas: dia, renovações e jogador)
+function G.merchantDeals(s)
+	merchantReset(s)
+	local rnd = U.rng(s.merchant.day * 7919 + s.merchant.ref * 104729 + (s.uid or 0) % 1000003 + 17)
+	local total = 0
+	for _, e in Data.MERCHANT_POOL do
+		total += e.w
+	end
+	local out = {}
+	local used = {}
+	local guard = 0
+	while #out < Data.MERCHANT_SLOTS and guard < 200 do
+		guard += 1
+		local x = rnd() * total
+		local pick = Data.MERCHANT_POOL[#Data.MERCHANT_POOL]
+		for _, e in Data.MERCHANT_POOL do
+			if x < e.w then
+				pick = e
+				break
+			end
+			x -= e.w
+		end
+		if not used[pick.k] then
+			used[pick.k] = true
+			local n = pick.n[1] + math.floor(rnd() * (pick.n[2] - pick.n[1] + 1))
+			local off = Data.MERCHANT_OFF[1 + math.floor(rnd() * #Data.MERCHANT_OFF)]
+			local cur = (pick.gems or rnd() < 0.5) and "gems" or "gold"
+			local gems = Data.ITEMS[pick.k].price * n * (100 - off) / 100
+			local price = cur == "gems" and math.max(1, math.floor(gems + 0.5)) or math.floor(gems * Data.MERCHANT_GOLD_PER_GEM / 10 + 0.5) * 10
+			table.insert(out, { k = pick.k, n = n, off = off, cur = cur, price = price })
+		end
+	end
+	return out
+end
+function G.merchantRefreshLeft(s): number
+	merchantReset(s)
+	return Data.MERCHANT_REFRESH_MAX - s.merchant.ref
+end
+A.merchantBuy = function(s, a)
+	if not isInt(a.i, 1, Data.MERCHANT_SLOTS) then
+		return "Inválido"
+	end
+	local deal = G.merchantDeals(s)[a.i]
+	if not deal then
+		return "Inválido"
+	end
+	local key = tostring(a.i)
+	if s.merchant.bought[key] then
+		return "Já comprado"
+	end
+	if deal.cur == "gems" then
+		if s.gems < deal.price then
+			return "Diamantes insuficientes"
+		end
+		s.gems -= deal.price
+	else
+		if s.res.gold < deal.price then
+			return "Ouro insuficiente"
+		end
+		s.res.gold -= deal.price
+	end
+	s.merchant.bought[key] = true
+	s.items[deal.k] = (s.items[deal.k] or 0) + deal.n
+	emit(s, "Mercador: " .. deal.n .. "× " .. Data.ITEMS[deal.k].name, "good")
+	return nil, { rew = { items = { [deal.k] = deal.n } } }
+end
+A.merchantRefresh = function(s, _a)
+	merchantReset(s)
+	if s.merchant.ref >= Data.MERCHANT_REFRESH_MAX then
+		return "O mercador volta com ofertas novas amanhã"
+	end
+	if s.gems < Data.MERCHANT_REFRESH_GEMS then
+		return "Diamantes insuficientes"
+	end
+	s.gems -= Data.MERCHANT_REFRESH_GEMS
+	s.merchant.ref += 1
+	s.merchant.bought = {}
+	return nil
+end
+
 -- ---------- Decorações ----------
 A.decorBuy = function(s, a)
 	local d = isStr(a.id) and Data.DECOR_BY_ID[a.id]

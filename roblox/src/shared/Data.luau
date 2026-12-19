@@ -524,6 +524,27 @@ D.DAILY = {
 	{ id = "scout", text = "Espione 1 alvo no mapa", n = 1, pts = 5 },
 	{ id = "quiz", text = "Responda o quiz da Academia Militar", n = 1, pts = 5 },
 }
+-- ---------- Mercador Itinerante (6 ofertas por dia, com desconto, em Ouro ou Diamantes) ----------
+-- n = {mín, máx}; w = peso no sorteio; gems = só em Diamantes
+D.MERCHANT_SLOTS = 6
+D.MERCHANT_REFRESH_GEMS = 50
+D.MERCHANT_REFRESH_MAX = 3
+D.MERCHANT_GOLD_PER_GEM = 12.5
+D.MERCHANT_OFF = { 10, 20, 30, 40, 50 }
+D.MERCHANT_POOL = {
+	{ k = "sp15", n = { 2, 5 }, w = 14 },
+	{ k = "sp60", n = { 1, 3 }, w = 12 },
+	{ k = "sp480", n = { 1, 1 }, w = 3, gems = true },
+	{ k = "xp1", n = { 3, 8 }, w = 12 },
+	{ k = "xp5", n = { 1, 2 }, w = 6 },
+	{ k = "token", n = { 1, 2 }, w = 3, gems = true },
+	{ k = "shield", n = { 1, 2 }, w = 5 },
+	{ k = "food1", n = { 3, 10 }, w = 12 },
+	{ k = "steel1", n = { 3, 10 }, w = 12 },
+	{ k = "oil1", n = { 2, 6 }, w = 10 },
+	{ k = "gold1", n = { 2, 5 }, w = 6, gems = true },
+}
+
 -- ---------- Decorações da base (cosméticas: dão um pouco de poder enquanto estão no lugar) ----------
 -- 8 espaços fixos na base (x, z em studs) e um catálogo comprado com Ouro ou Diamantes
 D.DECOR_SPOTS = { { 88, 55 }, { 68, 100 }, { 62, 122 }, { 138, 74 }, { 26, 76 }, { 112, 57 }, { 132, 134 }, { 82, 136 } }

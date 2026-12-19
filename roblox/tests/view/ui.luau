@@ -217,6 +217,14 @@ local screens = {
 		s.b.tankfactory.lvl = math.max(s.b.tankfactory.lvl, 5)
 		Panels.open("train", "Treinar", Panels.trainPanel, "tnk")
 	end },
+	{ "mercador", function()
+		s.res.gold = 6000
+		s.gems = 400
+		push()
+		Panels.open("items", "Itens", Panels.itemsPanel)
+		Panels.cur.st.tab = "merchant"
+		Panels.refresh()
+	end },
 	{ "decorar", function()
 		s.res.gold = 20000
 		s.decor = { own = { flags = true, fountain = true }, spots = { ["1"] = "flags", ["3"] = "fountain" } }

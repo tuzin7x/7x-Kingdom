@@ -97,6 +97,13 @@ local function buildingPreview(parent: Instance, btype: string, w: number, d: nu
 		ground.Parent = m
 	end, Vector3.new(0, math.max(w, d) * 0.28, 0), math.max(w, d) * 1.9 + 8)
 end
+-- grade de N colunas que ocupa a largura toda
+local function gridOf(c, cols: number, h: number, gap: number?)
+	local g = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
+	local gp = gap or 10
+	K.new("UIGridLayout", { CellSize = UDim2.new(1 / cols, -gp * (cols - 1) / cols - 1, 0, h), CellPadding = UDim2.fromOffset(gp, gp), SortOrder = Enum.SortOrder.LayoutOrder }, g)
+	return g
+end
 -- estátua 3D do comandante
 local function heroPreview(parent: Instance, heroId: string): ViewportFrame?
 	return viewport3D(parent, "hero:" .. heroId, function(m)
@@ -213,7 +220,7 @@ end
 
 -- executa ação e redesenha
 -- ações cujo resgate abre a janela de recompensas
-local SHOW_REWARDS = { claimLogin = true, claimVipChest = true, claimGift = true, claimAch = true, claimMail = true, claimAllMail = true,
+local SHOW_REWARDS = { merchantBuy = true, claimLogin = true, claimVipChest = true, claimGift = true, claimAch = true, claimMail = true, claimAllMail = true,
 	claimDailyChest = true, claimEvent = true, claimCard = true, passClaim = true }
 local function act(name: string, args: any?): (boolean, any)
 	local ok, res = Net.act(name, args)
@@ -1033,6 +1040,14 @@ function P.itemsPanel(c, s, st)
 		st.tab = "shop"
 		P.refresh()
 	end)
+	K.tag("btn:merchant", K.button(tabs, "🛒 Mercador", st.tab == "merchant" and "gold" or "ghost", function()
+		st.tab = "merchant"
+		P.refresh()
+	end))
+	if st.tab == "merchant" then
+		P.merchantBlock(c, s)
+		return
+	end
 	K.label(c, "Você tem 💎 <b>" .. U.fmt(s.gems) .. "</b> Diamantes", 15)
 	local grid = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
 	K.new("UIGridLayout", { CellSize = UDim2.new(0.25, -7, 0, 168), CellPadding = UDim2.fromOffset(9, 9), SortOrder = Enum.SortOrder.LayoutOrder }, grid)
@@ -1086,6 +1101,65 @@ function P.itemsPanel(c, s, st)
 	end
 	if shown == 0 then
 		K.label(c, "Inventário vazio. Itens vêm de missões, baús, eventos e da loja.", 15)
+	end
+end
+
+-- Mercador Itinerante: 6 ofertas com desconto, renovação paga
+function P.merchantBlock(c, s)
+	local deals = G.merchantDeals(s)
+	local head = K.frame(c, { Size = UDim2.new(1, 0, 0, 96), BackgroundColor3 = Color3.new(1, 1, 1) })
+	K.corner(head, 12)
+	K.new("UIGradient", { Rotation = 0, Color = ColorSequence.new(Color3.fromHex("#5a3a22"), Color3.fromHex("#1c2015")) }, head)
+	K.stroke(head, K.C.gold, 1.5, 0.35)
+	-- carroça do mercador desenhada com emojis grandes
+	K.new("TextLabel", { Position = UDim2.fromOffset(12, 10), Size = UDim2.fromOffset(76, 76), BackgroundColor3 = Color3.fromHex("#2a2015"), Text = "🧳", TextSize = 44 }, head)
+	local info = K.frame(head, { Position = UDim2.fromOffset(100, 10), Size = UDim2.new(1, -330, 1, -20), BackgroundTransparency = 1 })
+	K.list(info, 2)
+	K.label(info, "<b>Mercador Itinerante</b>", 22, { Font = K.HEAD, TextColor3 = K.C.gold })
+	local left = 86400 - (G.now() % 86400)
+	K.label(info, "Ofertas novas em " .. U.fmtTime(left) .. " · cada oferta pode ser comprada uma vez", 13, { TextColor3 = K.C.paper })
+	K.label(info, "🪙 " .. U.fmt(s.res.gold) .. "   💎 " .. U.fmt(s.gems), 14, { TextColor3 = K.C.khaki })
+	local refLeft = G.merchantRefreshLeft(s)
+	local rb = K.tag("btn:merchant-refresh", K.button(head, refLeft > 0 and ("🔄 Renovar · 💎 " .. Data.MERCHANT_REFRESH_GEMS .. " (" .. refLeft .. ")") or "Renovações esgotadas", "ghost", function()
+		act("merchantRefresh", {})
+	end, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(210, 42), TextSize = 14 }))
+	if refLeft <= 0 then
+		K.disable(rb)
+	elseif s.gems < Data.MERCHANT_REFRESH_GEMS then
+		K.disable(rb, "💎 insuficientes")
+	end
+	local grid = gridOf(c, 3, 150, 10)
+	for i, d in deals do
+		local it = Data.ITEMS[d.k]
+		local got = s.merchant and s.merchant.bought[tostring(i)]
+		local gem = d.cur == "gems"
+		local card = K.new("Frame", { LayoutOrder = i, BackgroundColor3 = Color3.new(1, 1, 1) }, grid)
+		K.corner(card, 12)
+		K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(gem and Color3.fromHex("#2f4a5e") or Color3.fromHex("#4a4026"), Color3.fromHex("#1c2015")) }, card)
+		K.stroke(card, gem and K.C.gem or K.C.gold, 1.2, 0.45)
+		local icon = K.new("TextLabel", { Position = UDim2.fromOffset(12, 12), Size = UDim2.fromOffset(64, 64), BackgroundColor3 = Color3.fromHex("#20261a"), Text = K.itemIcon(it), TextSize = 34 }, card)
+		K.corner(icon, 12)
+		K.stroke(icon, K.C.gold, 1, 0.5)
+		local cnt = K.new("TextLabel", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 2, 1, 2), Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = K.C.red, Text = "×" .. d.n, Font = K.BOLD, TextSize = 13, TextColor3 = K.C.paper, ZIndex = 3 }, icon)
+		K.corner(cnt, 6)
+		K.pad(cnt, 5, 0)
+		local nm = K.new("TextLabel", { Position = UDim2.fromOffset(86, 12), Size = UDim2.new(1, -96, 0, 40), BackgroundTransparency = 1, Text = it.name, Font = K.BOLD, TextScaled = true, TextColor3 = K.C.paper, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top }, card)
+		K.new("UITextSizeConstraint", { MaxTextSize = 14 }, nm)
+		local off = K.new("TextLabel", { Position = UDim2.fromOffset(86, 54), Size = UDim2.fromOffset(64, 22), BackgroundColor3 = K.C.green, Text = "-" .. d.off .. "%", Font = K.BOLD, TextSize = 14, TextColor3 = K.C.paper, Rotation = -3 }, card)
+		K.corner(off, 6)
+		local full = math.floor(Data.ITEMS[d.k].price * d.n * (gem and 1 or Data.MERCHANT_GOLD_PER_GEM) + 0.5)
+		K.new("TextLabel", { Position = UDim2.fromOffset(158, 54), Size = UDim2.new(1, -166, 0, 22), BackgroundTransparency = 1, Text = "<s>" .. (gem and "💎 " or "🪙 ") .. U.fmt(full) .. "</s>", RichText = true, Font = K.BODY, TextSize = 13, TextColor3 = K.C.dim, TextXAlignment = Enum.TextXAlignment.Left }, card)
+		local afford = gem and s.gems >= d.price or (not gem and s.res.gold >= d.price)
+		local b = K.button(card, got and "Comprado ✔" or ((gem and "💎 " or "🪙 ") .. U.fmt(d.price)), got and "ghost" or (gem and "gem" or "gold"), function()
+			act("merchantBuy", { i = i })
+		end, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.new(1, -24, 0, 40), AutomaticSize = Enum.AutomaticSize.None, TextSize = 17 })
+		K.tag("btn:merchant-" .. i, b)
+		if got then
+			K.disable(b)
+			card.BackgroundTransparency = 0.4
+		elseif not afford then
+			K.disable(b, (gem and "💎 " or "🪙 ") .. U.fmt(d.price) .. " · falta")
+		end
 	end
 end
 
@@ -1874,12 +1948,6 @@ function P.storyPanel(c, s, st, n: number)
 	end))
 end
 
-local function gridOf(c, cols: number, h: number, gap: number?)
-	local g = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
-	local gp = gap or 10
-	K.new("UIGridLayout", { CellSize = UDim2.new(1 / cols, -gp * (cols - 1) / cols - 1, 0, h), CellPadding = UDim2.fromOffset(gp, gp), SortOrder = Enum.SortOrder.LayoutOrder }, g)
-	return g
-end
 
 -- ======================================================================
 -- Decorações da base: prévia 3D girando, os 8 espaços e o catálogo

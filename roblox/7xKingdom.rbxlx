@@ -613,6 +613,27 @@ D.DAILY = {
 	{ id = "scout", text = "Espione 1 alvo no mapa", n = 1, pts = 5 },
 	{ id = "quiz", text = "Responda o quiz da Academia Militar", n = 1, pts = 5 },
 }
+-- ---------- Mercador Itinerante (6 ofertas por dia, com desconto, em Ouro ou Diamantes) ----------
+-- n = {mín, máx}; w = peso no sorteio; gems = só em Diamantes
+D.MERCHANT_SLOTS = 6
+D.MERCHANT_REFRESH_GEMS = 50
+D.MERCHANT_REFRESH_MAX = 3
+D.MERCHANT_GOLD_PER_GEM = 12.5
+D.MERCHANT_OFF = { 10, 20, 30, 40, 50 }
+D.MERCHANT_POOL = {
+	{ k = "sp15", n = { 2, 5 }, w = 14 },
+	{ k = "sp60", n = { 1, 3 }, w = 12 },
+	{ k = "sp480", n = { 1, 1 }, w = 3, gems = true },
+	{ k = "xp1", n = { 3, 8 }, w = 12 },
+	{ k = "xp5", n = { 1, 2 }, w = 6 },
+	{ k = "token", n = { 1, 2 }, w = 3, gems = true },
+	{ k = "shield", n = { 1, 2 }, w = 5 },
+	{ k = "food1", n = { 3, 10 }, w = 12 },
+	{ k = "steel1", n = { 3, 10 }, w = 12 },
+	{ k = "oil1", n = { 2, 6 }, w = 10 },
+	{ k = "gold1", n = { 2, 5 }, w = 6, gems = true },
+}
+
 -- ---------- Decorações da base (cosméticas: dão um pouco de poder enquanto estão no lugar) ----------
 -- 8 espaços fixos na base (x, z em studs) e um catálogo comprado com Ouro ou Diamantes
 D.DECOR_SPOTS = { { 88, 55 }, { 68, 100 }, { 62, 122 }, { 138, 74 }, { 26, 76 }, { 112, 57 }, { 132, 134 }, { 82, 136 } }
@@ -1011,6 +1032,7 @@ function G.migrate(s)
 	s.pass = s.pass or { season = -1, xp = 0, prem = false, free = {}, paid = {} }
 	s.card = s.card or { last = -1, got = -1 }
 	s.decor = s.decor or { own = {}, spots = {} }
+	s.merchant = s.merchant or { day = -1, ref = 0, bought = {} }
 	s.intel = s.intel or {}
 	if not s.mail then
 		s.mail = {}
@@ -4117,6 +4139,93 @@ A.passBuyLevel = function(s, _a)
 	G.passXp(s, Data.PASS_XP)
 	return nil
 end
+-- ---------- Mercador Itinerante ----------
+local function merchantReset(s)
+	local d = G.dayNum()
+	if s.merchant.day ~= d then
+		s.merchant = { day = d, ref = 0, bought = {} }
+	end
+end
+-- ofertas do dia (determinísticas: dia, renovações e jogador)
+function G.merchantDeals(s)
+	merchantReset(s)
+	local rnd = U.rng(s.merchant.day * 7919 + s.merchant.ref * 104729 + (s.uid or 0) % 1000003 + 17)
+	local total = 0
+	for _, e in Data.MERCHANT_POOL do
+		total += e.w
+	end
+	local out = {}
+	local used = {}
+	local guard = 0
+	while #out < Data.MERCHANT_SLOTS and guard < 200 do
+		guard += 1
+		local x = rnd() * total
+		local pick = Data.MERCHANT_POOL[#Data.MERCHANT_POOL]
+		for _, e in Data.MERCHANT_POOL do
+			if x < e.w then
+				pick = e
+				break
+			end
+			x -= e.w
+		end
+		if not used[pick.k] then
+			used[pick.k] = true
+			local n = pick.n[1] + math.floor(rnd() * (pick.n[2] - pick.n[1] + 1))
+			local off = Data.MERCHANT_OFF[1 + math.floor(rnd() * #Data.MERCHANT_OFF)]
+			local cur = (pick.gems or rnd() < 0.5) and "gems" or "gold"
+			local gems = Data.ITEMS[pick.k].price * n * (100 - off) / 100
+			local price = cur == "gems" and math.max(1, math.floor(gems + 0.5)) or math.floor(gems * Data.MERCHANT_GOLD_PER_GEM / 10 + 0.5) * 10
+			table.insert(out, { k = pick.k, n = n, off = off, cur = cur, price = price })
+		end
+	end
+	return out
+end
+function G.merchantRefreshLeft(s): number
+	merchantReset(s)
+	return Data.MERCHANT_REFRESH_MAX - s.merchant.ref
+end
+A.merchantBuy = function(s, a)
+	if not isInt(a.i, 1, Data.MERCHANT_SLOTS) then
+		return "Inválido"
+	end
+	local deal = G.merchantDeals(s)[a.i]
+	if not deal then
+		return "Inválido"
+	end
+	local key = tostring(a.i)
+	if s.merchant.bought[key] then
+		return "Já comprado"
+	end
+	if deal.cur == "gems" then
+		if s.gems < deal.price then
+			return "Diamantes insuficientes"
+		end
+		s.gems -= deal.price
+	else
+		if s.res.gold < deal.price then
+			return "Ouro insuficiente"
+		end
+		s.res.gold -= deal.price
+	end
+	s.merchant.bought[key] = true
+	s.items[deal.k] = (s.items[deal.k] or 0) + deal.n
+	emit(s, "Mercador: " .. deal.n .. "× " .. Data.ITEMS[deal.k].name, "good")
+	return nil, { rew = { items = { [deal.k] = deal.n } } }
+end
+A.merchantRefresh = function(s, _a)
+	merchantReset(s)
+	if s.merchant.ref >= Data.MERCHANT_REFRESH_MAX then
+		return "O mercador volta com ofertas novas amanhã"
+	end
+	if s.gems < Data.MERCHANT_REFRESH_GEMS then
+		return "Diamantes insuficientes"
+	end
+	s.gems -= Data.MERCHANT_REFRESH_GEMS
+	s.merchant.ref += 1
+	s.merchant.bought = {}
+	return nil
+end
+
 -- ---------- Decorações ----------
 A.decorBuy = function(s, a)
 	local d = isStr(a.id) and Data.DECOR_BY_ID[a.id]
@@ -9435,7 +9544,7 @@ local ON_ACT = {
 	claimQuest = "reward", claimDaily = "reward", claimDailyChest = "reward", claimAch = "fanfare", claimEvent = "fanfare",
 	claimMail = "reward", claimAllMail = "reward", claimGift = "reward", claimLogin = "reward", claimVipChest = "reward",
 	speedItem = "good", speedGems = "good", freeFinish = "good", heroXp = "good", starUp = "fanfare", talent = "good", equip = "build", recall = "march",
-	askHelp = "tab", joinAlliance = "fanfare", quiz = "tab", wheel = "coin", passClaim = "coin", promote = "good", decorBuy = "fanfare", decorPlace = "build", passBuyLevel = "good", claimCard = "coin",
+	askHelp = "tab", joinAlliance = "fanfare", quiz = "tab", wheel = "coin", passClaim = "coin", promote = "good", decorBuy = "fanfare", merchantBuy = "coin", merchantRefresh = "tab", decorPlace = "build", passBuyLevel = "good", claimCard = "coin",
 }
 
 local folder = Instance.new("SoundGroup")
@@ -12085,6 +12194,13 @@ local function buildingPreview(parent: Instance, btype: string, w: number, d: nu
 		ground.Parent = m
 	end, Vector3.new(0, math.max(w, d) * 0.28, 0), math.max(w, d) * 1.9 + 8)
 end
+-- grade de N colunas que ocupa a largura toda
+local function gridOf(c, cols: number, h: number, gap: number?)
+	local g = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
+	local gp = gap or 10
+	K.new("UIGridLayout", { CellSize = UDim2.new(1 / cols, -gp * (cols - 1) / cols - 1, 0, h), CellPadding = UDim2.fromOffset(gp, gp), SortOrder = Enum.SortOrder.LayoutOrder }, g)
+	return g
+end
 -- estátua 3D do comandante
 local function heroPreview(parent: Instance, heroId: string): ViewportFrame?
 	return viewport3D(parent, "hero:" .. heroId, function(m)
@@ -12201,7 +12317,7 @@ end
 
 -- executa ação e redesenha
 -- ações cujo resgate abre a janela de recompensas
-local SHOW_REWARDS = { claimLogin = true, claimVipChest = true, claimGift = true, claimAch = true, claimMail = true, claimAllMail = true,
+local SHOW_REWARDS = { merchantBuy = true, claimLogin = true, claimVipChest = true, claimGift = true, claimAch = true, claimMail = true, claimAllMail = true,
 	claimDailyChest = true, claimEvent = true, claimCard = true, passClaim = true }
 local function act(name: string, args: any?): (boolean, any)
 	local ok, res = Net.act(name, args)
@@ -13021,6 +13137,14 @@ function P.itemsPanel(c, s, st)
 		st.tab = "shop"
 		P.refresh()
 	end)
+	K.tag("btn:merchant", K.button(tabs, "🛒 Mercador", st.tab == "merchant" and "gold" or "ghost", function()
+		st.tab = "merchant"
+		P.refresh()
+	end))
+	if st.tab == "merchant" then
+		P.merchantBlock(c, s)
+		return
+	end
 	K.label(c, "Você tem 💎 <b>" .. U.fmt(s.gems) .. "</b> Diamantes", 15)
 	local grid = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
 	K.new("UIGridLayout", { CellSize = UDim2.new(0.25, -7, 0, 168), CellPadding = UDim2.fromOffset(9, 9), SortOrder = Enum.SortOrder.LayoutOrder }, grid)
@@ -13074,6 +13198,65 @@ function P.itemsPanel(c, s, st)
 	end
 	if shown == 0 then
 		K.label(c, "Inventário vazio. Itens vêm de missões, baús, eventos e da loja.", 15)
+	end
+end
+
+-- Mercador Itinerante: 6 ofertas com desconto, renovação paga
+function P.merchantBlock(c, s)
+	local deals = G.merchantDeals(s)
+	local head = K.frame(c, { Size = UDim2.new(1, 0, 0, 96), BackgroundColor3 = Color3.new(1, 1, 1) })
+	K.corner(head, 12)
+	K.new("UIGradient", { Rotation = 0, Color = ColorSequence.new(Color3.fromHex("#5a3a22"), Color3.fromHex("#1c2015")) }, head)
+	K.stroke(head, K.C.gold, 1.5, 0.35)
+	-- carroça do mercador desenhada com emojis grandes
+	K.new("TextLabel", { Position = UDim2.fromOffset(12, 10), Size = UDim2.fromOffset(76, 76), BackgroundColor3 = Color3.fromHex("#2a2015"), Text = "🧳", TextSize = 44 }, head)
+	local info = K.frame(head, { Position = UDim2.fromOffset(100, 10), Size = UDim2.new(1, -330, 1, -20), BackgroundTransparency = 1 })
+	K.list(info, 2)
+	K.label(info, "<b>Mercador Itinerante</b>", 22, { Font = K.HEAD, TextColor3 = K.C.gold })
+	local left = 86400 - (G.now() % 86400)
+	K.label(info, "Ofertas novas em " .. U.fmtTime(left) .. " · cada oferta pode ser comprada uma vez", 13, { TextColor3 = K.C.paper })
+	K.label(info, "🪙 " .. U.fmt(s.res.gold) .. "   💎 " .. U.fmt(s.gems), 14, { TextColor3 = K.C.khaki })
+	local refLeft = G.merchantRefreshLeft(s)
+	local rb = K.tag("btn:merchant-refresh", K.button(head, refLeft > 0 and ("🔄 Renovar · 💎 " .. Data.MERCHANT_REFRESH_GEMS .. " (" .. refLeft .. ")") or "Renovações esgotadas", "ghost", function()
+		act("merchantRefresh", {})
+	end, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(210, 42), TextSize = 14 }))
+	if refLeft <= 0 then
+		K.disable(rb)
+	elseif s.gems < Data.MERCHANT_REFRESH_GEMS then
+		K.disable(rb, "💎 insuficientes")
+	end
+	local grid = gridOf(c, 3, 150, 10)
+	for i, d in deals do
+		local it = Data.ITEMS[d.k]
+		local got = s.merchant and s.merchant.bought[tostring(i)]
+		local gem = d.cur == "gems"
+		local card = K.new("Frame", { LayoutOrder = i, BackgroundColor3 = Color3.new(1, 1, 1) }, grid)
+		K.corner(card, 12)
+		K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(gem and Color3.fromHex("#2f4a5e") or Color3.fromHex("#4a4026"), Color3.fromHex("#1c2015")) }, card)
+		K.stroke(card, gem and K.C.gem or K.C.gold, 1.2, 0.45)
+		local icon = K.new("TextLabel", { Position = UDim2.fromOffset(12, 12), Size = UDim2.fromOffset(64, 64), BackgroundColor3 = Color3.fromHex("#20261a"), Text = K.itemIcon(it), TextSize = 34 }, card)
+		K.corner(icon, 12)
+		K.stroke(icon, K.C.gold, 1, 0.5)
+		local cnt = K.new("TextLabel", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 2, 1, 2), Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = K.C.red, Text = "×" .. d.n, Font = K.BOLD, TextSize = 13, TextColor3 = K.C.paper, ZIndex = 3 }, icon)
+		K.corner(cnt, 6)
+		K.pad(cnt, 5, 0)
+		local nm = K.new("TextLabel", { Position = UDim2.fromOffset(86, 12), Size = UDim2.new(1, -96, 0, 40), BackgroundTransparency = 1, Text = it.name, Font = K.BOLD, TextScaled = true, TextColor3 = K.C.paper, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top }, card)
+		K.new("UITextSizeConstraint", { MaxTextSize = 14 }, nm)
+		local off = K.new("TextLabel", { Position = UDim2.fromOffset(86, 54), Size = UDim2.fromOffset(64, 22), BackgroundColor3 = K.C.green, Text = "-" .. d.off .. "%", Font = K.BOLD, TextSize = 14, TextColor3 = K.C.paper, Rotation = -3 }, card)
+		K.corner(off, 6)
+		local full = math.floor(Data.ITEMS[d.k].price * d.n * (gem and 1 or Data.MERCHANT_GOLD_PER_GEM) + 0.5)
+		K.new("TextLabel", { Position = UDim2.fromOffset(158, 54), Size = UDim2.new(1, -166, 0, 22), BackgroundTransparency = 1, Text = "<s>" .. (gem and "💎 " or "🪙 ") .. U.fmt(full) .. "</s>", RichText = true, Font = K.BODY, TextSize = 13, TextColor3 = K.C.dim, TextXAlignment = Enum.TextXAlignment.Left }, card)
+		local afford = gem and s.gems >= d.price or (not gem and s.res.gold >= d.price)
+		local b = K.button(card, got and "Comprado ✔" or ((gem and "💎 " or "🪙 ") .. U.fmt(d.price)), got and "ghost" or (gem and "gem" or "gold"), function()
+			act("merchantBuy", { i = i })
+		end, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.new(1, -24, 0, 40), AutomaticSize = Enum.AutomaticSize.None, TextSize = 17 })
+		K.tag("btn:merchant-" .. i, b)
+		if got then
+			K.disable(b)
+			card.BackgroundTransparency = 0.4
+		elseif not afford then
+			K.disable(b, (gem and "💎 " or "🪙 ") .. U.fmt(d.price) .. " · falta")
+		end
 	end
 end
 
@@ -13862,12 +14045,6 @@ function P.storyPanel(c, s, st, n: number)
 	end))
 end
 
-local function gridOf(c, cols: number, h: number, gap: number?)
-	local g = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
-	local gp = gap or 10
-	K.new("UIGridLayout", { CellSize = UDim2.new(1 / cols, -gp * (cols - 1) / cols - 1, 0, h), CellPadding = UDim2.fromOffset(gp, gp), SortOrder = Enum.SortOrder.LayoutOrder }, g)
-	return g
-end
 
 -- ======================================================================
 -- Decorações da base: prévia 3D girando, os 8 espaços e o catálogo

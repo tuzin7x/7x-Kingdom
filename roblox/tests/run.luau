@@ -803,6 +803,57 @@ do
 	ok(act(s2, "promote", { from = "inf1", to = "inf2", n = 10 }) ~= nil, "nível bloqueado sem Quartel 5")
 end
 
+-- Mercador Itinerante
+do
+	for _, e in Data.MERCHANT_POOL do
+		ok(Data.ITEMS[e.k] ~= nil, "item do mercador existe: " .. e.k)
+	end
+	local s = G.newState("Merc", 97)
+	local d1 = G.merchantDeals(s)
+	local d2 = G.merchantDeals(s)
+	ok(#d1 == Data.MERCHANT_SLOTS, "6 ofertas")
+	local same, uniq, cheaper = true, true, true
+	local seen = {}
+	for i, d in d1 do
+		same = same and d.k == d2[i].k and d.price == d2[i].price
+		uniq = uniq and not seen[d.k]
+		seen[d.k] = true
+		local full = Data.ITEMS[d.k].price * d.n * (d.cur == "gold" and Data.MERCHANT_GOLD_PER_GEM or 1)
+		cheaper = cheaper and d.price < full and d.price > 0
+		if Data.MERCHANT_POOL then
+			for _, e in Data.MERCHANT_POOL do
+				if e.k == d.k and e.gems then
+					ok(d.cur == "gems", "item raro só por Diamantes: " .. d.k)
+				end
+			end
+		end
+	end
+	ok(same, "ofertas são as mesmas a cada consulta (servidor e cliente)")
+	ok(uniq, "sem item repetido")
+	ok(cheaper, "toda oferta tem desconto")
+	s.gems, s.res.gold = 99999, 999999
+	local d = d1[1]
+	local before = s.items[d.k] or 0
+	ok(act(s, "merchantBuy", { i = 1 }) == nil and s.items[d.k] == before + d.n, "compra a oferta")
+	ok(act(s, "merchantBuy", { i = 1 }) ~= nil, "uma vez por oferta")
+	ok(act(s, "merchantBuy", { i = 9 }) ~= nil, "oferta inválida")
+	local g0 = s.gems
+	ok(act(s, "merchantRefresh", {}) == nil and s.gems == g0 - Data.MERCHANT_REFRESH_GEMS, "renovar custa Diamantes")
+	ok(act(s, "merchantBuy", { i = 1 }) == nil, "renovação libera compras de novo")
+	local diff = false
+	for i, x in G.merchantDeals(s) do
+		diff = diff or x.k ~= d1[i].k or x.n ~= d1[i].n
+	end
+	ok(diff, "renovação traz ofertas novas")
+	act(s, "merchantRefresh", {})
+	act(s, "merchantRefresh", {})
+	ok(act(s, "merchantRefresh", {}) ~= nil and G.merchantRefreshLeft(s) == 0, "limite de renovações por dia")
+	adv(86400)
+	ok(G.merchantRefreshLeft(s) == Data.MERCHANT_REFRESH_MAX and next(s.merchant.bought) == nil, "dia novo, mercador novo")
+	s.gems, s.res.gold = 0, 0
+	ok(act(s, "merchantBuy", { i = 2 }) ~= nil, "sem dinheiro, sem compra")
+end
+
 -- decorações da base
 do
 	local total = 0
