@@ -811,6 +811,7 @@ D.ACHIEVEMENTS = {
 	{ id = "arenaWins", name = "Gladiador", text = "Vença %d lutas na Arena", one = "Vença 1 luta na Arena", stat = "arenaWins", tiers = { 1, 10, 50, 200, 500 }, gems = { 20, 50, 100, 200, 400 } },
 	{ id = "league", name = "Elite da Arena", text = "Chegue à liga %s", stat = "league", tiers = { 2, 3, 4, 5, 6 }, gems = { 30, 60, 120, 250, 500 } },
 	{ id = "bossDmg", name = "Descarrilador", text = "Cause %s de dano no Trem Blindado", stat = "bossDmg", tiers = { 10000, 100000, 1000000, 10000000 }, gems = { 30, 80, 200, 500 } },
+	{ id = "parades", name = "Mestre de Cerimônias", text = "Desfiles militares feitos: %s", stat = "parades", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
 	{ id = "research", name = "Ciência de Guerra", text = "Some %d níveis de pesquisa", stat = "research", tiers = { 5, 20, 50, 100 }, gems = { 20, 50, 100, 200 } },
 }
 D.ACH_BY_ID = {}
@@ -912,6 +913,26 @@ D.NEWS_GOLD = 60 -- ouro por nível do QG ao ler a edição do dia
 D.NEWS_BONUS = { gems = 5 }
 D.NEWS_STREAK = 7 -- 7 dias seguidos lendo: baú de bônus
 D.NEWS_STREAK_REW = { gems = 50, items = { sp60 = 2 } }
+
+-- ---------- Desfile Militar (uma vez por dia, na avenida da base) ----------
+D.PARADE_HQ = 4
+D.PARADE_MIN = 100 -- tropas em casa para desfilar
+D.PARADE_HOURS = 2 -- duração do moral alto
+D.PARADE_BONUS = { atk = 0.05, train = 0.1 }
+D.PARADE_TEXT = "+5% ataque e +10% velocidade de treino"
+D.PARADE_GOLD = 120 -- × nível do QG
+-- desfiles reais que inspiram o do dia (fatos com data)
+D.PARADES = {
+	{ y = "1919", place = "Paris", name = "Desfile da Vitória", x = "Em 14 de julho de 1919, tropas dos países aliados marcharam sob o Arco do Triunfo e pela Champs-Élysées para celebrar o fim da Primeira Guerra Mundial." },
+	{ y = "1919", place = "Londres", name = "Dia da Paz", x = "Em 19 de julho de 1919, soldados aliados desfilaram por Londres. Para a ocasião foi erguido o Cenotáfio em Whitehall, primeiro de madeira e depois refeito em pedra." },
+	{ y = "1944", place = "Paris", name = "Libertação de Paris", x = "Em 26 de agosto de 1944, um dia depois da rendição da guarnição alemã, Charles de Gaulle desceu a pé a Champs-Élysées no meio de uma multidão." },
+	{ y = "1945", place = "Rio de Janeiro", name = "Volta da FEB", x = "Em 18 de julho de 1945, o primeiro escalão da Força Expedicionária Brasileira voltou da Itália e desfilou pelo centro do Rio de Janeiro." },
+	{ y = "1945", place = "Moscou", name = "Parada da Vitória", x = "Em 24 de junho de 1945, regimentos de todas as frentes soviéticas desfilaram na Praça Vermelha, debaixo de chuva, para marcar a vitória na Europa." },
+	{ y = "1945", place = "Berlim", name = "Desfile Aliado", x = "Em 7 de setembro de 1945, tropas da União Soviética, dos Estados Unidos, do Reino Unido e da França desfilaram juntas em Berlim, perto do Portão de Brandemburgo." },
+	{ y = "1946", place = "Nova York", name = "Desfile da 82ª Aerotransportada", x = "Em 12 de janeiro de 1946, a 82ª Divisão Aerotransportada marchou pela Quinta Avenida, em Nova York, no grande desfile de volta da guerra." },
+	{ y = "1946", place = "Londres", name = "Desfile da Vitória", x = "Em 8 de junho de 1946, tropas da Commonwealth e dos aliados desfilaram por Londres, com aviões passando em formação sobre a cidade." },
+	{ y = "1969", place = "Nova York", name = "Chuva de papel para a Apollo 11", x = "Em 13 de agosto de 1969, os astronautas da Apollo 11 foram recebidos com uma chuva de papel picado na Broadway, depois da primeira ida à Lua." },
+}
 D.HISTORY = {
 	{ m = 1, d = 27, y = 1945, era = 2, ic = "🕯️", t = "Libertado o campo de Auschwitz", x = "Tropas soviéticas chegam ao maior campo de concentração e extermínio nazista, na Polônia ocupada. Hoje a data é o Dia Internacional em Memória das Vítimas do Holocausto." },
 	{ m = 2, d = 2, y = 1943, era = 2, ic = "❄️", t = "Fim da Batalha de Stalingrado", x = "Os últimos soldados alemães cercados na cidade se rendem ao Exército Vermelho. A derrota marca a virada da guerra na Frente Oriental." },

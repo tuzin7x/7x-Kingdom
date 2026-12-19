@@ -440,6 +440,166 @@ function City.troopsOut(ty: string, tier: number, n: number?)
 	City.levelFx(route[1], false)
 end
 
+-- Desfile Militar: bandeiras, banda, tropas e aviões em formação pela avenida, com público nas calçadas
+local paradeFolder: Folder? = nil
+local function flagBearer(holder: Model)
+	B.soldier(holder, CFrame.new(-0.3, 0, 0), "#2e3a26")
+	B.cyl(holder, 0.2, 6, 0.4, 0, -0.2, "#d0d0d0", Enum.Material.Metal)
+	B.ball(holder, 0.45, 0.4, 6.1, -0.2, "#e9b949", Enum.Material.Metal)
+	local cols = B.natColors or { Color3.fromHex("#8b3a2b"), Color3.fromHex("#e9b949") }
+	local a = B.part(holder, Vector3.new(0.12, 0.9, 2.6), CFrame.new(0.4, 5.35, 1.1), cols[1], Enum.Material.Fabric)
+	local b = B.part(holder, Vector3.new(0.12, 0.9, 2.6), CFrame.new(0.4, 4.45, 1.1), cols[2], Enum.Material.Fabric)
+	a.CastShadow, b.CastShadow = false, false
+end
+local function drummer(holder: Model, big: boolean)
+	B.soldier(holder, CFrame.new(), "#2e3a5a")
+	if big then
+		B.cylH(holder, 1.3, 0.7, CFrame.new(0, 1.25, -0.75), "#e8e4d8")
+		B.cylH(holder, 1.36, 0.16, CFrame.new(0, 1.25, -0.75), "#c8322b")
+	else
+		B.cyl(holder, 0.9, 0.5, 0, 1.0, -0.6, "#c8322b")
+		B.cyl(holder, 0.92, 0.06, 0, 1.5, -0.6, "#e8e4d8")
+	end
+end
+-- pessoa do público: roupa colorida, chapéu ou cabelo, às vezes uma bandeirinha
+local function civilian(m: Instance, cf: CFrame, shirt: string, r: () -> number)
+	local p = Instance.new("Model")
+	p.Name = "Pessoa"
+	B.part(p, Vector3.new(0.8, 0.8, 0.5), cf * CFrame.new(0, 0.4, 0), r() < 0.5 and "#2e3440" or "#5a4a3a", Enum.Material.Fabric)
+	B.part(p, Vector3.new(0.9, 1.0, 0.55), cf * CFrame.new(0, 1.3, 0), shirt, Enum.Material.Fabric)
+	B.part(p, Vector3.new(0.62, 0.62, 0.62), cf * CFrame.new(0, 2.1, 0), r() < 0.8 and "#e3b58e" or "#8a5a3a", Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+	local k = r()
+	if k < 0.4 then
+		-- chapéu de aba
+		B.part(p, Vector3.new(1.0, 0.08, 1.0), cf * CFrame.new(0, 2.34, 0), "#3a2e24", Enum.Material.Fabric, Enum.PartType.Cylinder).CFrame = cf * CFrame.new(0, 2.34, 0) * CFrame.Angles(0, 0, math.pi / 2)
+		B.part(p, Vector3.new(0.5, 0.62, 0.62), cf * CFrame.new(0, 2.55, 0) * CFrame.Angles(0, 0, math.pi / 2), "#3a2e24", Enum.Material.Fabric, Enum.PartType.Cylinder)
+	elseif k < 0.75 then
+		B.part(p, Vector3.new(0.66, 0.3, 0.66), cf * CFrame.new(0, 2.32, 0.04), ({ "#2a1e14", "#6a4a2a", "#c9a45a", "#1b1b1b" })[math.floor(r() * 4) + 1], Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+	end
+	if r() < 0.35 then
+		-- bandeirinha erguida
+		local cols = B.natColors or { Color3.fromHex("#8b3a2b"), Color3.fromHex("#e9b949") }
+		B.part(p, Vector3.new(0.08, 1.6, 0.08), cf * CFrame.new(0.55, 2.4, -0.1), "#8a6a3a", Enum.Material.Wood)
+		B.part(p, Vector3.new(0.05, 0.4, 0.7), cf * CFrame.new(0.55, 3.0, 0.25), cols[1], Enum.Material.Fabric)
+		B.part(p, Vector3.new(0.05, 0.4, 0.7), cf * CFrame.new(0.55, 2.6, 0.25), cols[2], Enum.Material.Fabric)
+	end
+	p.Parent = m
+end
+function City.parade(best: { [string]: number })
+	if paradeFolder then
+		paradeFolder:Destroy()
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "Desfile"
+	folder.Parent = root
+	paradeFolder = folder
+	local z = Scene.AVE_Z
+	local x0, x1 = 12, 336
+	local speed = 6
+	local function route(dz: number): { Vector3 }
+		return { Vector3.new(x0, 0, z + dz), Vector3.new(x1, 0, z + dz) }
+	end
+	local t = 0 -- atraso acumulado de cada fileira
+	local function rank(build: (Model) -> (), dz: number)
+		local holder = Instance.new("Model")
+		holder.Name = "Fileira"
+		build(holder)
+		holder.WorldPivot = CFrame.new()
+		holder.Parent = folder
+		Anim.once(holder, route(dz), speed, 0.1, t)
+	end
+	local function row(build: (Model) -> (), gap: number)
+		for _, dz in { -1.7, 0, 1.7 } do
+			rank(build, dz)
+		end
+		t += gap / speed
+	end
+	-- porta-bandeiras e banda
+	row(flagBearer, 4)
+	row(function(h)
+		drummer(h, false)
+	end, 3)
+	row(function(h)
+		drummer(h, true)
+	end, 5)
+	-- tropas: o melhor nível de cada tipo que o jogador tem
+	local plan = { { "inf", 4, 3.6 }, { "art", 2, 7.5 }, { "tnk", 3, 9 } }
+	for _, p in plan do
+		local ty, n, gap = p[1] :: string, p[2] :: number, p[3] :: number
+		local tier = best[ty]
+		if tier then
+			for _ = 1, n do
+				rank(function(h)
+					local u = Units.build(h, ty, tier)
+					u:PivotTo(CFrame.Angles(0, math.pi / 2, 0))
+				end, 0)
+				t += gap / speed
+			end
+			t += 1.2
+		end
+	end
+	local total = t + (x1 - x0) / speed
+	-- esquadrilha passando sobre a tribuna quando o meio do desfile chega
+	local tribX = Scene.TRIBUNE.X
+	local mid = t * 0.5 + (tribX - x0) / speed
+	local pSpeed = 34
+	for i, off in { { 0, 0 }, { -7, 6 }, { 7, 6 } } do
+		local pl = B.plane(folder, i == 1 and "#56603e" or "#6b7a52")
+		local holder = Instance.new("Model")
+		holder.Name = "Esquadrilha"
+		pl.Parent = holder
+		pl:PivotTo(CFrame.new())
+		holder.WorldPivot = CFrame.new()
+		holder.Parent = folder
+		local startX = tribX - 260
+		local delay = math.max(0, mid - (tribX - startX) / pSpeed) + off[2] / pSpeed
+		Anim.once(holder, { Vector3.new(startX, 0, z + off[1]), Vector3.new(tribX + 260, 0, z + off[1]) }, pSpeed, 36, delay)
+	end
+	-- público nas calçadas do lado de fora do portão
+	local r = U.rng(math.floor(os.clock() * 10) % 1000 + 1)
+	local shirts = { "#c8322b", "#3d5a80", "#e9b949", "#f2efe6", "#5a7a3a", "#7a3b5a", "#d98a3a", "#4a4a52" }
+	local crowd = Instance.new("Model")
+	crowd.Name = "Publico"
+	crowd.Parent = folder
+	local x = 188
+	while x < 330 do
+		for _, side in { -1, 1 } do
+			local onTribune = side == -1 and x < 212
+			local onRoad = math.abs(x - 246) < 5
+			if not onTribune and not onRoad and r() < 0.75 then
+				local zz = z + side * (4.6 + r() * 2.2)
+				local face = side == -1 and 0 or math.pi
+				civilian(crowd, CFrame.new(x + r() * 1.4, 0.1, zz) * CFrame.Angles(0, face + (r() - 0.5) * 0.6, 0), shirts[math.floor(r() * #shirts) + 1], r)
+			end
+		end
+		x += 2.2
+	end
+	-- confete sobre a tribuna (no jogo; o visualizador ignora partículas)
+	local conf = B.part(folder, Vector3.new(30, 1, 14), CFrame.new(Scene.TRIBUNE.X, 18, z), "#ffffff")
+	conf.Transparency = 1
+	conf.CanCollide = false
+	conf.CanQuery = false
+	local pe = Instance.new("ParticleEmitter")
+	pe.Rate = 40
+	pe.Lifetime = NumberRange.new(4, 6)
+	pe.Speed = NumberRange.new(1, 3)
+	pe.SpreadAngle = Vector2.new(40, 40)
+	pe.Acceleration = Vector3.new(0, -3, 0)
+	pe.Rotation = NumberRange.new(0, 360)
+	pe.RotSpeed = NumberRange.new(-180, 180)
+	pe.Size = NumberSequence.new(0.35)
+	pe.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromHex("#e9b949")), ColorSequenceKeypoint.new(0.33, Color3.fromHex("#c8322b")), ColorSequenceKeypoint.new(0.66, Color3.fromHex("#f2efe6")), ColorSequenceKeypoint.new(1, Color3.fromHex("#3d8ad9")) })
+	pe.Parent = conf
+	task.delay(total + 2, function()
+		if paradeFolder == folder then
+			folder:Destroy()
+			paradeFolder = nil
+		end
+	end)
+	City.levelFx(Scene.TRIBUNE + Vector3.new(0, 6, 0), true)
+	return total
+end
+
 -- posição de um terreno (tutorial)
 function City.slotPos(id: string): Vector3?
 	local sl = Data.SLOT_BY_ID[id]
@@ -457,6 +617,7 @@ Scene.build(root)
 -- placas tocáveis sobre o estádio da Arena e o Museu
 City.onArena = nil :: (() -> ())?
 City.onMuseum = nil :: (() -> ())?
+City.onParade = nil :: (() -> ())?
 local function floatSign(name: string, pos: Vector3, text: string, color: string, onTap: () -> ())
 	local a = B.part(root, Vector3.new(1, 1, 1), CFrame.new(pos), "#000000")
 	a.Transparency = 1
@@ -483,6 +644,11 @@ local function floatSign(name: string, pos: Vector3, text: string, color: string
 	btn.Activated:Connect(onTap)
 	TweenService:Create(b, TweenInfo.new(1.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { StudsOffsetWorldSpace = Vector3.new(0, 7, 0) }):Play()
 end
+floatSign("ParadeSign", Scene.TRIBUNE + Vector3.new(0, 19, 0), "🎺 Desfile", "#8a1f1f", function()
+	if City.onParade then
+		City.onParade()
+	end
+end)
 floatSign("MuseumSign", Scene.MUSEUM + Vector3.new(0, 22, 4), "🏛️ Museu", "#5a4a2a", function()
 	if City.onMuseum then
 		City.onMuseum()

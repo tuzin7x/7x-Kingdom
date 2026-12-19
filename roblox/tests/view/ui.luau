@@ -530,6 +530,9 @@ local screens = {
 	end },
 	{ "predio_qg", function() Panels.open("slot", "QG", Panels.slotPanel, "hq") end },
 	{ "predio_fazenda", function() Panels.open("slot", "Fazenda", Panels.slotPanel, "farm1") end },
+	{ "desfile", function()
+		Panels.open("parade", "Desfile Militar", Panels.paradePanel)
+	end },
 	{ "reliquia_nova", function()
 		Panels.relicReveal("cherami")
 	end },

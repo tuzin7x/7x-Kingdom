@@ -94,6 +94,7 @@ end
 
 local Net = require(script.Parent:WaitForChild("Net"))
 local Cam = require(script.Parent:WaitForChild("Cam"))
+local Scene = require(script.Parent:WaitForChild("CityScene"))
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
 local Weather = require(script.Parent:WaitForChild("Weather"))
 local Sky = require(script.Parent:WaitForChild("Sky"))
@@ -211,6 +212,14 @@ City.onMuseum = function()
 		Hud.handlers.museum()
 	end
 end
+Hud.handlers.parade = function()
+	Panels.open("parade", "Desfile Militar", Panels.paradePanel)
+end
+City.onParade = function()
+	if not Panels.isOpen() then
+		Hud.handlers.parade()
+	end
+end
 Hud.handlers.campaign = function()
 	Panels.open("campaign", "Campanha", Panels.campaignPanel)
 end
@@ -324,6 +333,8 @@ Cam.onTap = function(part)
 		Hud.handlers.arena()
 	elseif t == "museum" then
 		Hud.handlers.museum()
+	elseif t == "parade" then
+		Hud.handlers.parade()
 	elseif t == "home" then
 		setView("city")
 	end
@@ -393,6 +404,15 @@ Net.on(function(s, events)
 			end
 			if e.fx and e.fx.t == "relic" then
 				Panels.relicReveal(e.fx.id)
+			end
+			if e.fx and e.fx.t == "parade" then
+				-- fecha o painel e leva a câmera até a tribuna para assistir
+				Panels.close()
+				if Cam.view ~= "city" then
+					setView("city")
+				end
+				Cam.focus(Scene.TRIBUNE + Vector3.new(14, 0, 10))
+				City.parade(e.fx.best or {})
 			end
 			if e.big then
 				hadBig = true

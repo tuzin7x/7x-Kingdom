@@ -151,6 +151,9 @@ workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(246, 70, 40), Vector3
 dump("estadio")
 workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(268, 34, 92), Vector3.new(244, 6, 24))
 dump("museu")
+-- tribuna de honra do desfile, vista da avenida
+workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(214, 16, 82), Vector3.new(198, 5, 52))
+dump("tribuna")
 workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(300, 34, 90), Vector3.new(246, 4, 128))
 dump("estadio_perto")
 -- tropas recém-treinadas saindo dos prédios pelas avenidas
@@ -162,6 +165,14 @@ do
 	frames(32)
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(146, 30, 40), Vector3.new(112, 0, 84))
 	dump("saida")
+end
+-- Desfile Militar passando diante da tribuna, com público e esquadrilha
+do
+	local City = require(scripts["Client/City"])
+	City.parade({ inf = 2, art = 2, tnk = 3 })
+	frames(370)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(246, 20, 88), Vector3.new(198, 3, 60))
+	dump("desfile")
 end
 workspace.CurrentCamera.CFrame = camSave
 -- a base de noite e no pôr do sol (ciclo de dia e noite)

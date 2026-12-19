@@ -172,6 +172,7 @@ function G.migrate(s)
 	s.news = s.news or { day = -1, streak = 0 }
 	s.boss = s.boss or { day = -1, dmg = 0, hits = 0, got = {}, gk = false }
 	s.museum = s.museum or { own = {}, frag = 0 }
+	s.parade = s.parade or { day = -1, untilT = 0, n = 0 }
 	s.wheel = s.wheel or { day = -1, free = false, paid = 0 }
 	s.pass = s.pass or { season = -1, xp = 0, prem = false, free = {}, paid = {} }
 	s.card = s.card or { last = -1, got = -1 }
@@ -425,7 +426,15 @@ function G.terr(s, key: string): number
 			n += fo.buff[key] or 0
 		end
 	end
-	return n + G.allyTechBonus(s, key) + G.nationBonus(s, key) + G.relicBonus(s, key)
+	return n + G.allyTechBonus(s, key) + G.nationBonus(s, key) + G.relicBonus(s, key) + G.paradeBonus(s, key)
+end
+-- Desfile Militar: moral alto por algumas horas
+function G.paradeBonus(s, key: string): number
+	local pa = s.parade
+	if pa and G.now() < (pa.untilT or 0) then
+		return Data.PARADE_BONUS[key] or 0
+	end
+	return 0
 end
 -- Museu de Guerra: bônus das relíquias e das coleções completas
 function G.relicBonus(s, key: string): number
@@ -3989,6 +3998,46 @@ A.relicUp = function(s, a)
 	emit(s, r.name .. " restaurada para o nível " .. (lv + 1) .. "!", "good")
 	return nil, { lvl = lv + 1 }
 end
+-- ---------- Desfile Militar ----------
+function G.paradeOf(day: number)
+	return Data.PARADES[day % #Data.PARADES + 1]
+end
+function G.paradeReady(s): number
+	return (G.castle(s) >= Data.PARADE_HQ and s.parade.day ~= G.dayNum()) and 1 or 0
+end
+A.parade = function(s)
+	if G.castle(s) < Data.PARADE_HQ then
+		return "Precisa do QG " .. Data.PARADE_HQ
+	end
+	local d = G.dayNum()
+	local pa = s.parade
+	if pa.day == d then
+		return "O desfile de hoje já aconteceu"
+	end
+	if G.sumTroops(s.troops) < Data.PARADE_MIN then
+		return "Precisa de pelo menos " .. Data.PARADE_MIN .. " tropas na base"
+	end
+	pa.day = d
+	pa.untilT = G.now() + Data.PARADE_HOURS * 3600
+	pa.n = (pa.n or 0) + 1
+	s.stats.parades = (s.stats.parades or 0) + 1
+	local rew = { gold = Data.PARADE_GOLD * G.castle(s) }
+	G.give(s, rew)
+	-- o cliente monta o desfile com o melhor nível de cada tipo de tropa
+	local best = {}
+	for k, n in s.troops do
+		if n > 0 then
+			local ty, tier = string.match(k, "^(%a+)(%d)$")
+			if ty and tonumber(tier) > (best[ty] or 0) then
+				best[ty] = tonumber(tier)
+			end
+		end
+	end
+	local p = G.paradeOf(d)
+	emit(s, "🎺 " .. p.name .. "! Moral alto por " .. Data.PARADE_HOURS .. " h: " .. Data.PARADE_TEXT, "good", nil, { t = "parade", best = best })
+	return nil, { rew = rew }
+end
+
 A.newsRead = function(s)
 	local d = G.dayNum()
 	local n = s.news

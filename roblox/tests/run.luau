@@ -1078,6 +1078,35 @@ do
 	ok(r3.hero == "konev" and G.heroData(st2, "konev") ~= nil, "ganha o comandante da nação")
 end
 
+-- Desfile Militar
+do
+	local st = G.newState("Desfile", 1919)
+	ok(G.paradeBonus(st, "atk") == 0, "sem desfile: sem bônus")
+	st.b.hq.lvl = Data.PARADE_HQ - 1
+	ok(G.paradeReady(st) == 0 and G.act(st, "parade") ~= nil, "desfile só a partir do QG " .. Data.PARADE_HQ)
+	st.b.hq.lvl = Data.PARADE_HQ
+	st.troops = { inf1 = 10 }
+	ok(G.act(st, "parade") ~= nil, "poucas tropas: sem desfile")
+	st.troops = { inf2 = 80, inf1 = 50, tnk3 = 20 }
+	ok(G.paradeReady(st) == 1, "desfile pronto")
+	local g0, a0 = st.res.gold, G.terr(st, "atk")
+	st._ev = {}
+	local err, res = G.act(st, "parade")
+	ok(err == nil and res.rew.gold == Data.PARADE_GOLD * Data.PARADE_HQ and st.res.gold - g0 == res.rew.gold, "desfile dá ouro")
+	ok(math.abs(G.terr(st, "atk") - a0 - Data.PARADE_BONUS.atk) < 1e-9, "moral alto: +ataque")
+	local fx
+	for _, e in st._ev do
+		if e.fx and e.fx.t == "parade" then
+			fx = e.fx
+		end
+	end
+	ok(fx and fx.best.inf == 2 and fx.best.tnk == 3 and fx.best.art == nil, "desfile leva o melhor nível de cada tipo")
+	ok(G.act(st, "parade") ~= nil and G.paradeReady(st) == 0, "um desfile por dia")
+	st.parade.untilT = G.now() - 1
+	ok(G.paradeBonus(st, "atk") == 0, "moral acaba depois das horas")
+	ok(G.paradeOf(0) ~= nil and G.paradeOf(#Data.PARADES) == G.paradeOf(0), "desfiles giram pelo calendário")
+	st._ev = nil
+end
 -- Museu de Guerra
 do
 	local st = G.newState("Curador", 1945)

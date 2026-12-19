@@ -1024,6 +1024,51 @@ function P.reveal(heroId: string, dup: boolean?, medals: number?)
 	end)
 end
 
+-- ======================================================================
+-- Desfile Militar: um por dia, na avenida da base, com moral alto por algumas horas
+-- ======================================================================
+function P.paradePanel(c, s, st)
+	local d = G.dayNum()
+	local p = G.paradeOf(d)
+	local pa = s.parade or { day = -1, untilT = 0, n = 0 }
+	-- cartaz do dia: o desfile histórico que inspira o de hoje
+	local poster = K.card(c, Color3.fromHex("#efe5c8"))
+	K.stroke(poster, Color3.fromHex("#8a1f1f"), 3, 0)
+	K.label(poster, "🎺  DESFILE DE HOJE  ·  inspirado em " .. p.place .. ", " .. p.y, 14, { Font = K.BOLD, TextColor3 = Color3.fromHex("#8a1f1f") })
+	K.label(poster, p.name, 26, { Font = Enum.Font.Merriweather, TextColor3 = Color3.fromHex("#2a2418") })
+	K.label(poster, p.x, 15, { Font = Enum.Font.Merriweather, TextColor3 = Color3.fromHex("#4a3e2a") })
+	-- estado e botão
+	local box = K.card(c, Color3.fromHex("#2e3326"))
+	K.stroke(box, K.C.gold, 1.5, 0.3)
+	local left = (pa.untilT or 0) - G.now()
+	if left > 0 then
+		K.label(box, "<b>💪 Moral alto!</b>  " .. Data.PARADE_TEXT .. "  ·  faltam " .. U.fmtTime(left), 17, { TextColor3 = Color3.fromHex("#9be37a") })
+	else
+		K.label(box, "<b>Bônus do desfile:</b> " .. Data.PARADE_TEXT .. " por " .. Data.PARADE_HOURS .. " h, e +" .. U.fmt(Data.PARADE_GOLD * G.castle(s)) .. " 🪙 Ouro do público.", 16)
+	end
+	local troops = G.sumTroops(s.troops)
+	local reqCol = troops >= Data.PARADE_MIN and "#9be37a" or "#ff8a7a"
+	K.label(box, string.format('Tropas na base: <font color="%s">%s / %s</font>  ·  as melhores de cada tipo vão desfilar, com banda e esquadrilha.', reqCol, U.fmt(troops), U.fmt(Data.PARADE_MIN)), 14, { TextColor3 = K.C.khaki })
+	local b = K.button(box, "🎺  Começar o desfile", "gold", function()
+		act("parade")
+	end)
+	K.tag("btn:parade", b)
+	if G.castle(s) < Data.PARADE_HQ then
+		K.disable(b, "🔒 Precisa do QG " .. Data.PARADE_HQ)
+	elseif pa.day == d then
+		K.disable(b, "✔ Desfile de hoje feito · volte amanhã")
+	elseif troops < Data.PARADE_MIN then
+		K.disable(b, "Treine mais tropas para desfilar")
+	end
+	-- próximos desfiles
+	K.label(c, "<b>Próximos desfiles</b>  ·  " .. U.fmt(pa.n or 0) .. " já feitos", 16, { Font = K.HEAD, TextColor3 = K.C.khaki })
+	for i = 1, 3 do
+		local q = G.paradeOf(d + i)
+		local m, dd = G.dateOf(d + i)
+		K.label(c, string.format("%02d/%02d  ·  <b>%s</b> (%s, %s)", dd, m, q.name, q.place, q.y), 14, { TextColor3 = K.C.paper })
+	end
+end
+
 -- porcentagem curta com vírgula (0,4%)
 local function pct(v: number): string
 	return (string.gsub(string.format("%.1f", v * 100), "%.0$", ""):gsub("%.", ",")) .. "%"

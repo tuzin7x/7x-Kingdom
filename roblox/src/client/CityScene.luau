@@ -633,6 +633,75 @@ local function museum(root: Instance)
 	return m
 end
 
+-- Tribuna de Honra do Desfile Militar (fora do portão, ao norte da avenida, de frente para ela)
+Scene.TRIBUNE = Vector3.new(198, 0, 51)
+local function tribune(root: Instance)
+	local m = Instance.new("Model")
+	m.Name = "Tribuna"
+	m:SetAttribute("Tap", "parade")
+	local c = Scene.TRIBUNE
+	local front = c.Z + 5 -- degrau da frente, voltado para a avenida (+Z)
+	-- calçada entre a tribuna e a avenida
+	B.part(m, Vector3.new(26, 0.4, Scene.AVE_Z - 3 - front), CFrame.new(c.X, 0.3, (front + Scene.AVE_Z - 3) / 2), "#cfc8b4", M.Pavement)
+	-- plataforma de concreto com pano vermelho e faixa dourada na frente
+	B.box(m, 22, 2.6, 10, c.X, 0.2, c.Z, "#bdb7a6", M.Concrete)
+	B.box(m, 22.2, 2.2, 0.3, c.X, 0.4, front + 0.1, "#8a1f1f", M.Fabric)
+	B.box(m, 22.3, 0.25, 0.32, c.X, 2.3, front + 0.12, "#e9b949", M.Metal)
+	for i = -2, 2 do
+		-- dobras do pano
+		B.box(m, 0.25, 2.2, 0.36, c.X + i * 4.4, 0.4, front + 0.14, "#6e1818", M.Fabric)
+	end
+	-- escadinha central até a plataforma
+	for i = 0, 2 do
+		B.box(m, 4, 0.8 * (i + 1), 1, c.X, 0.2, front + 2.4 - i * 0.9, "#d8d1bd", M.Concrete)
+	end
+	-- três fileiras de bancos em degraus (a de trás é a mais alta)
+	for row = 0, 2 do
+		local z = c.Z + 2.4 - row * 2.6
+		local top = 2.8 + row * 0.8
+		if row > 0 then
+			B.box(m, 20, row * 0.8, 2.6, c.X, 2.8, z, "#a9a395", M.Concrete)
+		end
+		B.box(m, 19, 0.35, 0.9, c.X, top + 0.6, z - 0.6, "#6a4a2a", M.Wood)
+		B.box(m, 19, 0.6, 0.25, c.X, top, z - 0.2, "#4a3a22", M.Wood)
+	end
+	-- cobertura listrada sobre quatro colunas
+	for _, x in { -10, 10 } do
+		for _, z in { front - 0.6, c.Z - 4.6 } do
+			B.cyl(m, 0.5, 9.2, c.X + x, 2.8, z, "#e6dfcc", M.Marble)
+		end
+	end
+	local roof = B.part(m, Vector3.new(23, 0.5, 11), CFrame.new(c.X, 12.4, c.Z) * CFrame.Angles(math.rad(-6), 0, 0), "#e6dfcc", M.SmoothPlastic)
+	roof.CastShadow = true
+	for i = 0, 11 do
+		local stripe = B.part(m, Vector3.new(23 / 12, 1.2, 0.2), CFrame.new(c.X - 11.5 + (i + 0.5) * 23 / 12, 11.6, front + 0.5), i % 2 == 0 and "#8a1f1f" or "#f2efe6", M.Fabric)
+		stripe.CastShadow = false
+	end
+	-- brasão dourado no centro do toldo
+	B.cylH(m, 2.2, 0.3, CFrame.new(c.X, 12.2, front + 0.7) * CFrame.Angles(0, math.pi / 2, 0), "#e9b949", M.Metal)
+	B.cylH(m, 1.5, 0.36, CFrame.new(c.X, 12.2, front + 0.72) * CFrame.Angles(0, math.pi / 2, 0), "#56603e", M.Metal)
+	-- púlpito com microfone e autoridades na primeira fileira
+	B.box(m, 2, 2.2, 1.2, c.X, 2.8, front - 1, "#5a3e24", M.Wood)
+	B.cyl(m, 0.12, 1, c.X, 5, front - 1.2, "#2a2a2a", M.Metal)
+	for _, v in { { -6, "#2e3a26" }, { -3.4, "#3d5a80" }, { 3.4, "#2e3a26" }, { 6, "#5a2a22" } } do
+		B.soldier(m, CFrame.new(c.X + v[1], 2.8, front - 1.6) * CFrame.Angles(0, math.pi, 0), v[2])
+	end
+	B.soldier(m, CFrame.new(c.X, 2.8, front - 2) * CFrame.Angles(0, math.pi, 0), "#1f2a1a")
+	-- bandeiras dos lados e vasos de flores
+	B.natFlag(m, c.X - 12.6, 0.2, front - 1, 13, "#8b3a2b")
+	B.natFlag(m, c.X + 12.6, 0.2, front - 1, 13, "#8b3a2b")
+	for _, x in { -8, 8 } do
+		B.box(m, 1.4, 1, 1.4, c.X + x, 0.4, front + 1.4, "#8a7a5a", M.Concrete)
+		B.ball(m, 1.5, c.X + x, 1.7, front + 1.4, "#4f7a32", M.Grass)
+		for k = 0, 4 do
+			local a = k / 5 * math.pi * 2
+			B.ball(m, 0.5, c.X + x + math.cos(a) * 0.5, 2.25, front + 1.4 + math.sin(a) * 0.5, k % 2 == 0 and "#d9343a" or "#f2c94c", M.SmoothPlastic)
+		end
+	end
+	m.Parent = root
+	return m
+end
+
 function Scene.build(root: Instance)
 	local m = Instance.new("Model")
 	m.Name = "Cenario"
@@ -646,6 +715,7 @@ function Scene.build(root: Instance)
 	m.Parent = root
 	stadium(root)
 	museum(root)
+	tribune(root)
 	return m
 end
 
