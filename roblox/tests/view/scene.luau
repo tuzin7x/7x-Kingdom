@@ -534,6 +534,15 @@ do
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(sp + Vector3.new(60, 95, 140), sp)
 	dump("serra")
 end
+-- veleiro de pesca num lago
+do
+	local boat = World.findDecor("Veleiro")
+	if boat then
+		local bp = (boat :: Model):GetPivot().Position
+		workspace.CurrentCamera.CFrame = CFrame.lookAt(bp + Vector3.new(22, 16, 30), bp)
+		dump("veleiro")
+	end
+end
 -- patrulha costeira e farol, na borda do continente
 do
 	local W0 = World.O

@@ -38,6 +38,22 @@ local function tree(m: Instance, x: number, z: number, h: number, pine: boolean,
 	end
 end
 
+-- barco a vela de pesca (frente para -Z): casco de madeira, mastro e vela triangular
+local SAILS = { "#f2ead8", "#e8d9b0", "#d9b98a", "#f4f1e8" }
+local function sailboat(parent: Instance, k: number): Model
+	local m = Instance.new("Model")
+	m.Name = "Veleiro"
+	B.root(m)
+	B.part(m, Vector3.new(1.6, 0.7, 4.2), CFrame.new(0, 0.2, 0.2), "#8a5a3a", M.WoodPlanks)
+	B.part(m, Vector3.new(1.13, 0.7, 1.13), CFrame.new(0, 0.2, -1.9) * CFrame.Angles(0, math.pi / 4, 0), "#8a5a3a", M.WoodPlanks)
+	B.part(m, Vector3.new(1.4, 0.12, 3.6), CFrame.new(0, 0.58, 0.3), "#b08a5a", M.WoodPlanks).CastShadow = false
+	B.cyl(m, 0.16, 4.4, 0, 0.5, -0.2, "#5a4128", M.Wood)
+	B.wedge(m, Vector3.new(0.08, 3.4, 2.1), CFrame.new(0, 2.6, 0.9) * CFrame.Angles(0, math.pi, 0), SAILS[k % #SAILS + 1], M.Fabric)
+	B.part(m, Vector3.new(0.05, 0.4, 0.7), CFrame.new(0, 4.75, 0.15), k % 2 == 0 and "#c8322b" or "#2f5d9a", M.Fabric).CastShadow = false
+	m.Parent = parent
+	return m
+end
+
 -- moinho de vento: torre de pedra, telhado e quatro pás que giram (eixo horizontal)
 local function windmill(m: Instance, x: number, z: number, face: number, ph: number)
 	B.cyl(m, 3.6, 7, x, 0, z, "#d8ccb0", M.Brick)
@@ -453,8 +469,43 @@ return function(m: Instance, c: Ctx)
 		sh:SetAttribute("Movel", true)
 		Anim.path(sh, loop, 7, 0.2, f[2])
 	end
+	-- ---------- veleiros de pesca nos lagos grandes: dão voltas devagar no meio da água ----------
+	local boats, spots = 0, {}
+	for _ = 1, math.floor(3000 * K) do
+		if boats >= 4 * K then
+			break
+		end
+		local x, y = 3 + math.floor(rnd() * (N - 6)), 3 + math.floor(rnd() * (N - 6))
+		local open = true
+		for dy = -2, 2 do
+			for dx = -2, 2 do
+				if tileT(x + dx, y + dy) ~= 3 then
+					open = false
+				end
+			end
+		end
+		for _, q in spots do
+			if math.abs(q[1] - x) < 14 and math.abs(q[2] - y) < 14 then
+				open = false
+			end
+		end
+		if open then
+			boats += 1
+			table.insert(spots, { x, y })
+			local cx, cz = at(x, y, 0.5, 0.5)
+			local rad, dir = 6 + rnd() * 5, rnd() < 0.5 and 1 or -1
+			local ring = {}
+			for k = 0, 11 do
+				local a = dir * k / 12 * math.pi * 2
+				table.insert(ring, Vector3.new(cx + math.cos(a) * rad, 0, cz + math.sin(a) * rad))
+			end
+			local bt = sailboat(m, boats)
+			bt:PivotTo(CFrame.new(ring[1])) -- já no lago (o mapa separa o cenário em pedaços pela posição)
+			Anim.path(bt, ring, 2 + rnd(), 0.05, rnd() * 40)
+		end
+	end
 	-- faróis nas pontas da costa mais perto da Capital
 	lighthouse(m, x0 + 34, z1 - 34)
 	lighthouse(m, x1 - 34, z0 + 34)
-	return { trees = trees, fields = fields, farms = farms, wrecks = wrecks, ruins = ruins, rocks = rocks, bushes = bushes }
+	return { trees = trees, fields = fields, farms = farms, wrecks = wrecks, ruins = ruins, rocks = rocks, bushes = bushes, boats = boats }
 end

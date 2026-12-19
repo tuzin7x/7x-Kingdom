@@ -497,6 +497,16 @@ local function buildTerrain(seed: number, objs: { any }?, home: any?)
 	m.Parent = root
 	builtSeed = seed
 end
+-- acha um enfeite do cenário pelo nome, mesmo num pedaço escondido (fotos de teste e atalhos)
+function World.findDecor(name: string): Instance?
+	for _, c in decorChunks do
+		local f = c.model:FindFirstChild(name)
+		if f then
+			return f
+		end
+	end
+	return nil
+end
 -- mostra só os pedaços do cenário perto do ponto que a câmera olha
 cullDecor = function(f: Vector3, h: number): ()
 	local r = math.clamp(h * 2.0, 260, 900) + 8 * WT * 1.42
