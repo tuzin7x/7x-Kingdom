@@ -617,6 +617,78 @@ local function capitalRegalia(m, p, size: number)
 		end)
 	end
 end
+-- Pódio da Fama (os 3 mais fortes do ranking em estátuas de bronze, prata e ouro) e o mastro da
+-- nação que lidera a Guerra das Nações nesta semana, na praça da frente da Capital
+local function fameTop()
+	local st = World.state
+	local list = st and st.rank and st.rank.list
+	local out = {}
+	if type(list) == "table" then
+		for i = 1, math.min(3, #list) do
+			local e = list[i]
+			if type(e) == "table" then
+				table.insert(out, { uid = e.uid, name = tostring(e.name or "?"), tag = e.tag })
+			end
+		end
+	end
+	return out
+end
+local function warLeader(): any
+	local st = World.state
+	local v = st and st._nwar
+	if type(v) ~= "table" or type(v.t) ~= "table" then
+		return nil
+	end
+	local r = G.nwRank(v.t)
+	return (r[1] and r[1].pts > 0) and Data.NATION_BY_ID[r[1].id] or nil
+end
+local function statue(m: Instance, x: number, y: number, z: number, col: string, mat: Enum.Material)
+	local cf = CFrame.new(x, y, z)
+	B.part(m, Vector3.new(1.2, 2.2, 0.8), cf * CFrame.new(-0.35, 1.1, 0), col, mat)
+	B.part(m, Vector3.new(1.2, 2.2, 0.8), cf * CFrame.new(0.35, 1.1, 0), col, mat)
+	B.part(m, Vector3.new(2, 2.4, 1.1), cf * CFrame.new(0, 3.4, 0), col, mat)
+	B.part(m, Vector3.new(0.6, 2.2, 0.6), cf * CFrame.new(-1.3, 3.4, 0), col, mat)
+	-- braço direito erguido em continência
+	B.part(m, Vector3.new(0.6, 2.2, 0.6), cf * CFrame.new(1.15, 4.4, -0.3) * CFrame.Angles(0.4, 0, -2.4), col, mat)
+	B.part(m, Vector3.new(1.4, 1.4, 1.4), cf * CFrame.new(0, 5.3, 0), col, mat, Enum.PartType.Ball)
+	B.part(m, Vector3.new(1.7, 0.5, 1.7), cf * CFrame.new(0, 5.9, 0), col, mat)
+end
+local function capitalFame(m, p, size: number)
+	local top = fameTop()
+	local front = p.Z + size / 2 - 11
+	if #top > 0 then
+		local px = p.X - 20
+		local spots = { { 0, 4.2, "#e9b949", M.Foil }, { -4.6, 2.8, "#c8ccd2", M.Metal }, { 4.6, 1.6, "#b87333", M.Metal } }
+		B.box(m, 15, 0.4, 6, px, 0, front, "#cfc8b4", M.Marble)
+		for i, e in top do
+			local sp = spots[i]
+			local h = sp[2]
+			local ped = B.box(m, 3.8, h, 3.8, px + sp[1], 0.4, front, "#e6dfcc", M.Marble)
+			B.box(m, 4.1, 0.3, 4.1, px + sp[1], 0.4 + h, front, "#cfc8b4", M.Marble)
+			statue(m, px + sp[1], 0.7 + h, front, sp[3], sp[4])
+			local b, l = label(ped, (i == 1 and "🥇 " or (i == 2 and "🥈 " or "🥉 ")) .. e.name, i == 1 and "#ffe38a" or "#f3ecd6", h + 7.5, 140)
+			b.MaxDistance = 220
+			l.TextSize = 12
+		end
+	end
+	local na = warLeader()
+	if na then
+		local fx = p.X + 20
+		B.cyl(m, 3.4, 1, fx, 0, front, "#cfc8b4", M.Marble)
+		B.cyl(m, 0.6, 20, fx, 1, front, "#d8d8d8", M.Metal)
+		B.ball(m, 1, fx, 21.2, front, "#e9b949", M.Foil)
+		local top2 = 18.4
+		local f1 = B.part(m, Vector3.new(0.2, 2.2, 6), CFrame.new(fx, top2 + 1.1, front + 3.2), na.c1, M.Fabric)
+		local f2 = B.part(m, Vector3.new(0.2, 2.2, 6), CFrame.new(fx, top2 - 1.1, front + 3.2), na.c2, M.Fabric)
+		for _, f in { f1, f2 } do
+			f.CastShadow = false
+			Anim.sway(f, CFrame.new(fx, top2, front), 0.18, 1.8, 0.4)
+		end
+		local b, l = label(f1, "🌍 Lidera a semana: " .. na.name, "#ffe38a", 4, 210)
+		b.MaxDistance = 260
+		l.TextSize = 12
+	end
+end
 KIND.fort = function(m, p, o)
 	local size = o.capital and WT * 7 or WT * 4.4
 	local col = o.owner == "you" and "#e9b949" or "#c0392b"
@@ -645,6 +717,7 @@ KIND.fort = function(m, p, o)
 			B.part(m, Vector3.new(5.6, 5.6, 5.6), CFrame.new(p.X + sx * 13, 21.2, p.Z - 7), "#5f8f7a", M.Metal, Enum.PartType.Ball)
 		end
 		capitalRegalia(m, p, size)
+		capitalFame(m, p, size)
 	else
 		-- torre de menagem
 		B.box(m, 11, 7, 11, p.X, 0, p.Z, "#8a8274", M.Concrete)
@@ -842,7 +915,15 @@ end
 local function objKey(o): string
 	if o.k == "fort" then
 		local mar = o.capital and marshalOf()
-		return "fort|" .. tostring(o.owner) .. "|" .. o.lvl .. (mar and ("|m" .. tostring(mar.uid) .. tostring(mar.tag)) or "")
+		local extra = ""
+		if o.capital then
+			for _, e in fameTop() do
+				extra ..= "|" .. tostring(e.uid) .. e.name
+			end
+			local na = warLeader()
+			extra ..= "|n" .. (na and na.id or "")
+		end
+		return "fort|" .. tostring(o.owner) .. "|" .. o.lvl .. (mar and ("|m" .. tostring(mar.uid) .. tostring(mar.tag)) or "") .. extra
 	end
 	if o.k == "boss" then
 		return "boss|" .. tostring(o.day)

@@ -428,11 +428,15 @@ do
 		end
 	end
 	s._titles = { marshal = { uid = 1001, name = "Kowalski", tag = "FRN" }, list = {} }
+	s.rank = { list = { { uid = 1001, name = "Kowalski", tag = "FRN", power = 3.1e6 }, { uid = 1002, name = "Marechal_BR", tag = "BRA", power = 2.6e6 }, { uid = 1003, name = "Ivanova", tag = "", power = 2.2e6 } }, me = 9 }
+	s._nwar = { week = G.weekNum(), t = { br = 182400, us = 154900, su = 171300 }, prev = { week = G.weekNum() - 1, t = {} } }
 	push()
 	frames(6)
 	local cp = World.tilePos(cap.x, cap.y)
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(cp + Vector3.new(34, 34, 78), cp + Vector3.new(0, 14, 4))
 	dump("capital_marechal")
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(cp + Vector3.new(0, 30, 72), cp + Vector3.new(0, 6, 22))
+	dump("capital_podio")
 	local L = game:GetService("Lighting")
 	local h, st = Sky.at(0.86)
 	local keep = { L.ClockTime, L.Ambient, L.OutdoorAmbient, L.Brightness }
