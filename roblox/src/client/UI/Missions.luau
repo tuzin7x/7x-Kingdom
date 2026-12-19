@@ -103,13 +103,55 @@ local function achTab(c, s)
 	end
 end
 
+-- Academia Militar: quiz histórico diário
+local function quizTab(c, s)
+	local q = G.quizState(s)
+	local per = Data.QUIZ_PER_DAY
+	local head = K.card(c, K.C.olive3)
+	K.label(head, "<b>🎓 Academia Militar</b> · " .. per .. " perguntas por dia sobre a 1ª Guerra, a 2ª Guerra e a Guerra Fria", 15)
+	K.label(head, string.format("Cada acerto: 🪙 %s · Acertar todas: %s", U.fmt(Data.QUIZ_GOLD * G.castle(s)), K.rewardText(Data.QUIZ_BONUS)), 13, { TextColor3 = K.C.khaki })
+	local dots = {}
+	for k = 1, per do
+		dots[k] = k <= q.i and "●" or "○"
+	end
+	K.label(head, string.format('<font color="#e9b949">%s</font>  ·  %d acerto(s)', table.concat(dots, " "), q.right), 16)
+	-- resposta anterior
+	local last = q.last
+	if last and Data.QUIZ[last.q] then
+		local Q = Data.QUIZ[last.q]
+		local fb = K.card(c, last.ok and Color3.fromHex("#2c4a2a") or Color3.fromHex("#4a2a26"))
+		K.label(fb, last.ok and "<b>✔ Resposta certa!</b>" or ("<b>✘ Não foi dessa vez.</b> Resposta: <b>" .. Q.a[Q.ok] .. "</b>"), 15, { TextColor3 = last.ok and Color3.fromHex("#b8f0a0") or Color3.fromHex("#ffb0a6") })
+		K.label(fb, Q.note, 14, { TextColor3 = K.C.paper })
+	end
+	if q.i >= per then
+		local done = K.card(c)
+		K.label(done, string.format("<b>Quiz de hoje concluído: %d de %d.</b>", q.right, per), 16)
+		K.label(done, "Novas perguntas em " .. U.fmtTime((G.dayNum() + 1) * 86400 - G.now()), 14, { TextColor3 = K.C.khaki })
+		return
+	end
+	local Q = Data.QUIZ[G.quizToday()[q.i + 1]]
+	local card = K.card(c)
+	K.label(card, "Pergunta " .. (q.i + 1) .. " de " .. per, 13, { TextColor3 = K.C.khaki })
+	K.label(card, Q.q, 19, { Font = K.HEAD })
+	local grid = K.frame(card, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
+	K.new("UIGridLayout", { CellSize = UDim2.new(0.5, -5, 0, 44), CellPadding = UDim2.fromOffset(10, 8), SortOrder = Enum.SortOrder.LayoutOrder }, grid)
+	for k, ans in Q.a do
+		local b = K.button(grid, string.char(64 + k) .. ")  " .. ans, "ghost", function()
+			act("quiz", { pick = k })
+		end, { LayoutOrder = k, AutomaticSize = Enum.AutomaticSize.None, TextWrapped = true })
+		K.tag("btn:quiz" .. k, b)
+	end
+end
+
 function M.questsPanel(c, s, st, tab: string?)
 	st.tab = st.tab or tab or "main"
-	tabs(c, st, { { "main", "Principal" }, { "daily", "Diárias", G.dailyReady(s) }, { "ach", "Conquistas", G.achReady(s) } })
+	tabs(c, st, { { "main", "Principal" }, { "daily", "Diárias", G.dailyReady(s) }, { "ach", "Conquistas", G.achReady(s) }, { "quiz", "🎓 Academia", G.quizReady(s) } })
 	if st.tab == "daily" then
 		dailyTab(c, s)
 	elseif st.tab == "ach" then
 		achTab(c, s)
+	elseif st.tab == "quiz" then
+		quizTab(c, s)
 	else
 		Panels.questsPanel(c, s)
 	end

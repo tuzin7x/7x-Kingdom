@@ -522,6 +522,7 @@ D.DAILY = {
 	{ id = "speed", text = "Use 3 acelerações", n = 3, pts = 10 },
 	{ id = "help", text = "Peça ou dê ajuda na aliança", n = 1, pts = 5 },
 	{ id = "scout", text = "Espione 1 alvo no mapa", n = 1, pts = 5 },
+	{ id = "quiz", text = "Responda o quiz da Academia Militar", n = 1, pts = 5 },
 }
 -- ---------- Eventos semanais (um por semana, em rodízio; a semana vira na segunda 00:00 UTC) ----------
 -- pts: quanto vale cada ação. power = poder ganho; trainPow = tropas × nível; killLvl = nível do inimigo;
@@ -606,6 +607,61 @@ D.PVP_LOOT_SHARE = 0.25 -- parte dos recursos desprotegidos que pode ser saquead
 D.RIVAL_DAYS = 7 -- bases de quem não entra há mais tempo somem do mapa
 D.MAX_RIVALS = 30
 -- Alianças reais (de jogadores)
+-- ---------- Academia Militar: quiz histórico diário (5 perguntas por dia, as mesmas para todos) ----------
+-- ok = índice da resposta certa; note = explicação curta mostrada depois
+D.QUIZ_PER_DAY = 5
+D.QUIZ_GOLD = 40 -- ouro por acerto, vezes o nível do QG
+D.QUIZ_BONUS = { gems = 20, items = { xp1 = 1 } } -- acertar todas
+D.QUIZ = {
+	{ q = "Em que ano começou a Primeira Guerra Mundial?", a = { "1912", "1914", "1917", "1918" }, ok = 2, note = "A guerra começou em julho de 1914, um mês depois do atentado de Sarajevo." },
+	{ q = "O assassinato de quem desencadeou a Primeira Guerra Mundial?", a = { "Czar Nicolau II", "Kaiser Guilherme II", "Arquiduque Francisco Ferdinando", "Rei Jorge V" }, ok = 3, note = "O herdeiro do trono austro-húngaro foi morto em Sarajevo em 28 de junho de 1914." },
+	{ q = "Em que cidade o arquiduque Francisco Ferdinando foi assassinado?", a = { "Viena", "Belgrado", "Budapeste", "Sarajevo" }, ok = 4, note = "Sarajevo, na Bósnia, então parte do Império Austro-Húngaro." },
+	{ q = "Qual tratado de 1919 encerrou formalmente a guerra entre os Aliados e a Alemanha?", a = { "Tratado de Versalhes", "Tratado de Tordesilhas", "Tratado de Paris de 1856", "Tratado de Utrecht" }, ok = 1, note = "Assinado em 28 de junho de 1919, no Palácio de Versalhes." },
+	{ q = "A Batalha de Verdun (1916) foi travada principalmente entre quais países?", a = { "Rússia e Áustria-Hungria", "França e Alemanha", "Reino Unido e Império Otomano", "Itália e Áustria-Hungria" }, ok = 2, note = "Durou cerca de dez meses e se tornou símbolo da resistência francesa." },
+	{ q = "Que arma estreou em combate durante a Batalha do Somme, em 1916?", a = { "O submarino", "A metralhadora", "O tanque", "O paraquedas" }, ok = 3, note = "Os tanques britânicos Mark I entraram em ação em setembro de 1916." },
+	{ q = "Em que ano os Estados Unidos entraram na Primeira Guerra Mundial?", a = { "1914", "1915", "1917", "1918" }, ok = 3, note = "Os EUA declararam guerra à Alemanha em abril de 1917." },
+	{ q = "O armistício que parou os combates da Primeira Guerra foi assinado em:", a = { "11 de novembro de 1918", "1º de janeiro de 1919", "8 de maio de 1918", "28 de junho de 1919" }, ok = 1, note = "Assinado num vagão de trem em Compiègne, na França." },
+	{ q = "Em que ano o Brasil declarou guerra à Alemanha na Primeira Guerra?", a = { "1914", "1916", "1917", "1919" }, ok = 3, note = "Em outubro de 1917, depois de ataques a navios brasileiros." },
+	{ q = "O Telegrama Zimmermann (1917) propunha uma aliança entre a Alemanha e qual país?", a = { "México", "Japão", "Argentina", "Espanha" }, ok = 1, note = "Interceptado pelos britânicos, ajudou a levar os EUA à guerra." },
+	{ q = "Pelo Tratado de Brest-Litovsk (1918), qual país saiu da Primeira Guerra?", a = { "Itália", "Romênia", "Rússia", "Bulgária" }, ok = 3, note = "O novo governo bolchevique assinou a paz com as Potências Centrais em março de 1918." },
+	{ q = "A Batalha da Jutlândia (1916), a maior batalha naval da guerra, foi entre:", a = { "França e Itália", "Reino Unido e Alemanha", "EUA e Japão", "Rússia e Império Otomano" }, ok = 2, note = "As frotas britânica e alemã se enfrentaram no Mar do Norte." },
+	{ q = "A Campanha de Galípoli (1915–1916) foi uma tentativa aliada de atacar qual império?", a = { "Império Austro-Húngaro", "Império Alemão", "Império Russo", "Império Otomano" }, ok = 4, note = "Tropas britânicas, francesas, australianas e neozelandesas desembarcaram na península." },
+	{ q = "T. E. Lawrence, o \"Lawrence da Arábia\", apoiou a revolta árabe contra:", a = { "O Império Otomano", "O Império Britânico", "A França", "A Pérsia" }, ok = 1, note = "A revolta árabe começou em 1916." },
+	{ q = "A Segunda Guerra Mundial começou com a invasão alemã de qual país, em 1939?", a = { "França", "Polônia", "Bélgica", "Tchecoslováquia" }, ok = 2, note = "Em 1º de setembro de 1939; Reino Unido e França declararam guerra dois dias depois." },
+	{ q = "Em que ano terminou a Segunda Guerra Mundial?", a = { "1943", "1944", "1945", "1946" }, ok = 3, note = "A Alemanha se rendeu em maio e o Japão em setembro de 1945." },
+	{ q = "Como se chamou o desembarque aliado na Normandia, em 6 de junho de 1944?", a = { "Operação Barbarossa", "Operação Overlord", "Operação Market Garden", "Operação Tocha" }, ok = 2, note = "O \"Dia D\" abriu uma nova frente na Europa Ocidental." },
+	{ q = "A Operação Barbarossa, em 1941, foi a invasão alemã de:", a = { "Reino Unido", "Grécia", "União Soviética", "Noruega" }, ok = 3, note = "Começou em 22 de junho de 1941." },
+	{ q = "Em que data o Japão atacou a base de Pearl Harbor?", a = { "7 de dezembro de 1941", "1º de setembro de 1939", "6 de junho de 1944", "8 de maio de 1945" }, ok = 1, note = "No dia seguinte, os EUA declararam guerra ao Japão." },
+	{ q = "Qual batalha (1942–1943) marcou a virada da guerra no front oriental?", a = { "Batalha de Kursk", "Batalha de Stalingrado", "Batalha de Moscou", "Cerco de Leningrado" }, ok = 2, note = "O 6º Exército alemão se rendeu em fevereiro de 1943." },
+	{ q = "A Força Expedicionária Brasileira (FEB) lutou na Segunda Guerra em qual país?", a = { "França", "Alemanha", "Itália", "Norte da África" }, ok = 3, note = "Cerca de 25 mil brasileiros lutaram na Itália em 1944 e 1945." },
+	{ q = "Qual era o lema e símbolo da Força Expedicionária Brasileira?", a = { "\"Ordem e Progresso\"", "\"A Cobra Vai Fumar\"", "\"Brasil Acima de Tudo\"", "\"Avante, Brasil\"" }, ok = 2, note = "Diziam que era mais fácil uma cobra fumar do que o Brasil ir à guerra." },
+	{ q = "Em que ano a FEB conquistou Monte Castello, na Itália?", a = { "1943", "1944", "1945", "1946" }, ok = 3, note = "Em 21 de fevereiro de 1945, depois de várias tentativas." },
+	{ q = "A Batalha de Midway (1942) foi travada principalmente entre:", a = { "EUA e Japão", "Reino Unido e Alemanha", "URSS e Japão", "Austrália e Japão" }, ok = 1, note = "Quatro porta-aviões japoneses foram afundados." },
+	{ q = "Quem foi o primeiro-ministro britânico durante a maior parte da Segunda Guerra?", a = { "Neville Chamberlain", "Clement Attlee", "Winston Churchill", "David Lloyd George" }, ok = 3, note = "Churchill assumiu em maio de 1940." },
+	{ q = "Que máquina de códigos alemã teve as mensagens decifradas em Bletchley Park?", a = { "Enigma", "Colossus", "Purple", "Lorenz Alfa" }, ok = 1, note = "O trabalho de Alan Turing e equipe foi decisivo para decifrar a Enigma." },
+	{ q = "Em que cidade foi lançada a primeira bomba atômica usada em guerra?", a = { "Nagasaki", "Tóquio", "Hiroshima", "Osaka" }, ok = 3, note = "Em 6 de agosto de 1945; Nagasaki foi atingida em 9 de agosto." },
+	{ q = "A Segunda Batalha de El Alamein (1942) aconteceu em qual país?", a = { "Líbia", "Egito", "Tunísia", "Argélia" }, ok = 2, note = "Vitória britânica sobre as forças de Rommel no Norte da África." },
+	{ q = "Onde Churchill, Roosevelt e Stalin se reuniram em fevereiro de 1945?", a = { "Potsdam", "Teerã", "Yalta", "Casablanca" }, ok = 3, note = "Na Crimeia, para discutir a Europa do pós-guerra." },
+	{ q = "Qual foi a última grande ofensiva alemã no front ocidental, em dezembro de 1944?", a = { "Ofensiva das Ardenas", "Batalha de Kursk", "Operação Leão-Marinho", "Batalha da Grã-Bretanha" }, ok = 1, note = "Também chamada de Batalha do Bulge." },
+	{ q = "Em que data a Alemanha se rendeu na Europa (Dia da Vitória)?", a = { "8 de maio de 1945", "6 de junho de 1944", "2 de setembro de 1945", "11 de novembro de 1945" }, ok = 1, note = "A rendição incondicional entrou em vigor em 8 de maio de 1945." },
+	{ q = "Em que ano foi construído o Muro de Berlim?", a = { "1949", "1953", "1961", "1968" }, ok = 3, note = "Erguido pela Alemanha Oriental em agosto de 1961." },
+	{ q = "Em que ano caiu o Muro de Berlim?", a = { "1985", "1989", "1991", "1993" }, ok = 2, note = "Em 9 de novembro de 1989; a Alemanha se reunificou em 1990." },
+	{ q = "Em que ano aconteceu a Crise dos Mísseis de Cuba?", a = { "1959", "1962", "1968", "1973" }, ok = 2, note = "Em outubro de 1962, EUA e URSS chegaram perto de uma guerra nuclear." },
+	{ q = "Quem era o líder soviético durante a Crise dos Mísseis de Cuba?", a = { "Joseph Stalin", "Leonid Brejnev", "Nikita Khrushchev", "Mikhail Gorbachev" }, ok = 3, note = "Khrushchev aceitou retirar os mísseis em troca de garantias dos EUA." },
+	{ q = "Quem era o presidente dos EUA durante a Crise dos Mísseis de Cuba?", a = { "Dwight Eisenhower", "John F. Kennedy", "Lyndon Johnson", "Richard Nixon" }, ok = 2, note = "Kennedy ordenou um bloqueio naval a Cuba." },
+	{ q = "Qual foi o primeiro satélite artificial, lançado pela URSS em 1957?", a = { "Vostok 1", "Explorer 1", "Sputnik 1", "Luna 2" }, ok = 3, note = "O lançamento deu início à corrida espacial." },
+	{ q = "Quem foi o primeiro ser humano a ir ao espaço, em 1961?", a = { "Neil Armstrong", "Yuri Gagarin", "Alan Shepard", "Valentina Tereshkova" }, ok = 2, note = "Gagarin deu uma volta na Terra a bordo da Vostok 1." },
+	{ q = "Em que ano a missão Apollo 11 pousou na Lua?", a = { "1965", "1967", "1969", "1972" }, ok = 3, note = "Em 20 de julho de 1969." },
+	{ q = "Em que ano a União Soviética foi dissolvida?", a = { "1985", "1989", "1991", "1995" }, ok = 3, note = "Em dezembro de 1991, encerrando a Guerra Fria." },
+	{ q = "Em que ano foi fundada a OTAN?", a = { "1945", "1949", "1955", "1961" }, ok = 2, note = "Aliança militar criada em abril de 1949." },
+	{ q = "Em que ano foi criado o Pacto de Varsóvia?", a = { "1947", "1949", "1955", "1968" }, ok = 3, note = "A aliança militar do bloco soviético foi criada em 1955." },
+	{ q = "Em que ano começou a Guerra da Coreia?", a = { "1945", "1950", "1953", "1956" }, ok = 2, note = "Durou de 1950 a 1953 e terminou com um armistício." },
+	{ q = "O que foi o Plano Marshall?", a = { "Um tratado de desarmamento nuclear", "Ajuda dos EUA para reconstruir a Europa Ocidental", "A divisão da Alemanha em zonas", "Um plano de invasão da Normandia" }, ok = 2, note = "Lançado em 1948, enviou bilhões de dólares em ajuda econômica." },
+	{ q = "A Ponte Aérea de Berlim (1948–1949) foi a resposta dos Aliados a quê?", a = { "À construção do Muro", "Ao bloqueio soviético de Berlim Ocidental", "À Revolução Húngara", "À Crise de Suez" }, ok = 2, note = "Aviões levaram alimentos e carvão à cidade por quase um ano." },
+	{ q = "Quem popularizou a expressão \"Cortina de Ferro\" num discurso de 1946?", a = { "Harry Truman", "Charles de Gaulle", "Winston Churchill", "Joseph Stalin" }, ok = 3, note = "No discurso de Fulton, nos Estados Unidos." },
+	{ q = "Em que ano a queda de Saigon marcou o fim da Guerra do Vietnã?", a = { "1968", "1973", "1975", "1979" }, ok = 3, note = "Em 30 de abril de 1975." },
+	{ q = "Em que ano a União Soviética testou sua primeira bomba atômica?", a = { "1945", "1949", "1953", "1957" }, ok = 2, note = "O teste, em agosto de 1949, acabou com o monopólio nuclear dos EUA." },
+}
 D.ALLY_CREATE_GEMS = 300
 D.ALLY_MAX = 50
 D.RALLY_WAIT = 60 -- segundos para os membros entrarem antes da partida

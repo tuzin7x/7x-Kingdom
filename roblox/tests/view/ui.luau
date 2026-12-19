@@ -216,6 +216,9 @@ local screens = {
 	{ "evento", function() H.event() end },
 	{ "campanha", function() H.campaign() end },
 	{ "missoes", function() H.missions() end },
+	{ "academia", function()
+		Panels.open("quests", "Missões", require(scripts["Client/UI/Missions"]).questsPanel, "quiz")
+	end },
 	{ "perfil", function() H.profile() end },
 	{ "pesquisa", function() H.research() end },
 	{ "batalha", function()

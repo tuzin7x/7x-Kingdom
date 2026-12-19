@@ -167,6 +167,7 @@ function G.migrate(s)
 	s.rallies = s.rallies or {}
 	s.event = s.event or { wk = -1, pts = 0, got = {}, pw = 0 }
 	s.scouts = s.scouts or {}
+	s.quiz = s.quiz or { day = -1, i = 0, right = 0 }
 	s.intel = s.intel or {}
 	if not s.mail then
 		s.mail = {}
@@ -2910,6 +2911,65 @@ A.setting = function(s, a)
 	s.settings[a.key] = a.value
 	return nil
 end
+-- ======================================================================
+-- Academia Militar: quiz histórico diário
+-- ======================================================================
+-- as perguntas do dia (as mesmas para todos os jogadores)
+function G.quizToday(day: number?): { number }
+	local d = day or G.dayNum()
+	local n = #Data.QUIZ
+	local steps = { 5, 7, 11, 13, 17, 19, 23 }
+	local step = steps[d % #steps + 1]
+	local out = {}
+	for k = 0, Data.QUIZ_PER_DAY - 1 do
+		table.insert(out, (d * 11 + k * step) % n + 1)
+	end
+	return out
+end
+local function quizReset(s)
+	local d = G.dayNum()
+	if s.quiz.day ~= d then
+		s.quiz = { day = d, i = 0, right = 0 }
+	end
+end
+function G.quizState(s)
+	quizReset(s)
+	return s.quiz
+end
+function G.quizReady(s): number
+	quizReset(s)
+	return s.quiz.i < Data.QUIZ_PER_DAY and 1 or 0
+end
+A.quiz = function(s, a)
+	quizReset(s)
+	if not isInt(a.pick, 1, 4) then
+		return "Inválido"
+	end
+	local q = s.quiz
+	if q.i >= Data.QUIZ_PER_DAY then
+		return "Você já respondeu o quiz de hoje"
+	end
+	local qi = G.quizToday()[q.i + 1]
+	local Q = Data.QUIZ[qi]
+	local ok = a.pick == Q.ok
+	q.i += 1
+	q.last = { q = qi, pick = a.pick, ok = ok }
+	if ok then
+		q.right += 1
+		G.give(s, { gold = Data.QUIZ_GOLD * G.castle(s) })
+	end
+	if q.i >= Data.QUIZ_PER_DAY then
+		G.track(s, "quiz")
+		if q.right >= Data.QUIZ_PER_DAY then
+			G.give(s, Data.QUIZ_BONUS)
+			emit(s, "Academia Militar: 5 de 5! Bônus de 20 💎 e um Manual de Tática.", "good")
+		else
+			emit(s, "Academia Militar: " .. q.right .. " de " .. Data.QUIZ_PER_DAY .. " acertos hoje.", "info")
+		end
+	end
+	return nil
+end
+
 A.readReports = function(s)
 	s.unread = 0
 	return nil

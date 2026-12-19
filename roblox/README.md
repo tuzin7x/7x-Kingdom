@@ -90,6 +90,7 @@ As faixas de preço seguem as dos jogos do gênero: US$ 0,99 ≈ 80 R$, 4,99 ≈
 | Comandantes | 18 líderes históricos + Lawrence (exclusivo VIP), cada um com retrato e estátua 3D (quepe, bigode, óculos, medalhas, uniforme da época) que gira na ficha e na revelação, com XP, estrelas, 3 árvores de talento (Ataque, Defesa, Logística) e 4 espaços de equipamento com bônus de conjunto (2 e 4 peças) |
 | Combate | Simulação por rodadas no servidor, com vantagem de tipo, bônus do comandante, habilidade a cada 3 rodadas e recuo abaixo de 30% |
 | Nações rivais | 6 IAs que crescem e atacam a partir do QG 4, com aviso de 30 s |
+| Academia Militar | Quiz histórico diário: 5 perguntas por dia (as mesmas para todos) entre 48 sobre a 1ª Guerra, a 2ª Guerra e a Guerra Fria, com explicação depois de cada resposta. Ouro por acerto e bônus por acertar todas; conta como missão diária |
 | Economia | Construção, treino, hospital, pesquisa, acelerações, ajuda de aliança, itens, missões diárias, conquistas, login diário, correio e capítulos de história |
 | Sons | Efeitos embutidos do Roblox para cada ação, alarme de ataque e música configurável (veja abaixo). Opções de som e música no perfil |
 | Tutorial | Seta que mostra onde tocar nas 14 primeiras missões |
@@ -146,7 +147,7 @@ Com o [Luau](https://github.com/luau-lang/luau/releases) instalado:
 
 ```bash
 cd roblox
-luau tests/run.luau          # 218 testes da lógica do jogo
+luau tests/run.luau          # 281 testes da lógica do jogo
 tests/smoke/run.sh           # interface: abre todos os painéis e clica em todos os botões num Roblox simulado
 ```
 

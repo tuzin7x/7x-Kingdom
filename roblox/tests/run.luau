@@ -596,6 +596,52 @@ do
 	ok(good, "espionagem salvável " .. tostring(w))
 end
 
+-- Academia Militar (quiz diário)
+do
+	for _, Q in Data.QUIZ do
+		ok(#Q.a == 4 and Q.ok >= 1 and Q.ok <= 4 and #Q.q > 10 and #Q.note > 10, "pergunta bem formada: " .. Q.q)
+	end
+	local seen = {}
+	for d = 20000, 20060 do
+		local today = G.quizToday(d)
+		local uniq = {}
+		for _, qi in today do
+			uniq[qi] = true
+			seen[qi] = true
+		end
+		local n = 0
+		for _ in uniq do
+			n += 1
+		end
+		if n ~= Data.QUIZ_PER_DAY then
+			ok(false, "perguntas repetidas no dia " .. d)
+		end
+	end
+	local cover = 0
+	for _ in seen do
+		cover += 1
+	end
+	ok(cover >= #Data.QUIZ * 0.9, "o rodízio usa quase todas as perguntas (" .. cover .. ")")
+	local s = G.newState("Quiz", 77)
+	s.res.gold = 0
+	local today = G.quizToday()
+	ok(G.quizReady(s) == 1, "quiz disponível")
+	ok(act(s, "quiz", { pick = 9 }) ~= nil, "resposta inválida recusada")
+	for k = 1, Data.QUIZ_PER_DAY do
+		ok(act(s, "quiz", { pick = Data.QUIZ[today[k]].ok }) == nil, "responde " .. k)
+	end
+	ok(s.quiz.right == Data.QUIZ_PER_DAY and s.res.gold == Data.QUIZ_GOLD * G.castle(s) * Data.QUIZ_PER_DAY, "ouro por acerto")
+	ok(s.gems >= Data.QUIZ_BONUS.gems and (s.items.xp1 or 0) >= 1, "bônus por acertar tudo")
+	ok(act(s, "quiz", { pick = 1 }) ~= nil, "só uma vez por dia")
+	ok((s.daily.prog.quiz or 0) == 1, "conta na missão diária")
+	ok(G.quizReady(s) == 0, "sem aviso depois de responder")
+	adv(86400)
+	ok(G.quizReady(s) == 1 and G.quizState(s).i == 0, "renova no dia seguinte")
+	local wrong = Data.QUIZ[G.quizToday()[1]].ok % 4 + 1
+	local g0 = s.res.gold
+	ok(act(s, "quiz", { pick = wrong }) == nil and s.res.gold == g0 and s.quiz.last.ok == false, "erro não dá ouro")
+end
+
 -- todos os produtos válidos
 for _, p in P.list do
 	ok(p.robux > 0 and p.name ~= nil, "produto " .. p.key)

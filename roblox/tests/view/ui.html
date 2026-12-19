@@ -157,7 +157,7 @@ function build(node, parentEl, parentLayout) {
     const gp = grid.p;
     const cs = gp.CellSize || [0, 100, 0, 100], cp = gp.CellPadding || [0, 5, 0, 5];
     inner.style.display = 'grid';
-    inner.style.gridTemplateColumns = `repeat(auto-fill, ${cs[0] ? cs[0] * 100 + '%' : cs[1] + 'px'})`;
+    inner.style.gridTemplateColumns = `repeat(auto-fill, ${cs[0] ? `calc(${cs[0] * 100}% + ${cs[1]}px)` : cs[1] + 'px'})`;
     inner.style.gridAutoRows = cs[2] ? `${cs[2] * 100}%` : `${cs[3]}px`;
     inner.style.columnGap = cp[1] + 'px';
     inner.style.rowGap = cp[3] + 'px';
