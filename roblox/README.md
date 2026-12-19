@@ -108,14 +108,15 @@ sozinhos, sem precisar abrir a interface:
 **Prédios da cidade.** Os modelos `predio_<tipo>` ficam em `tools/blender/predios/` (QG, fazenda, siderúrgica,
 quartel, hospital...). Assim que forem enviados, a cidade troca sozinha as peças por código pelo modelo do
 Blender, no tamanho do terreno. Também dá para enviar uma versão por faixa de nível, com o nome
-`predio_<tipo>_<faixa>`: a faixa vai de 1 a 5 e muda nos níveis 5, 10, 15 e 20.
+`predio_<tipo>_<faixa>`: a faixa vai de 1 a 5 e muda nos níveis 5, 10, 15 e 20. O QG já tem as 5 faixas (`predios/qg_niveis.py`).
 As regras de modelagem estão no topo de `tools/blender/base.py`: frente virada para -Y, uma peça por cor
 e 1 unidade = 1 stud.
 
 **Mapa-múndi.** Os modelos `mapa_*` ficam em `tools/blender/mapa/`: os 5 pontos de coleta (`mapa_node_food`,
 `_steel`, `_oil`, `_gold`, `_gems`), o Forte (`mapa_fort`), a Capital (`mapa_capital`), a base das nações rivais
 (`mapa_ai`), os acampamentos inimigos (`mapa_mon_militia`, `_convoy`, `_bunker`, `_colossus`), o Trem Blindado
-(`mapa_boss`) e o vilarejo (`mapa_village`). O mapa troca as peças por código pelo modelo assim que ele chega,
+(`mapa_boss`), o vilarejo (`mapa_village`) e as bases dos jogadores em 4 tamanhos (`mapa_base_1` a `mapa_base_4`,
+que mudam nos QG 5, 10 e 17; os telhados de material `telhado` ganham a cor do dono). O mapa troca as peças por código pelo modelo assim que ele chega,
 pinta os telhados dos fortes na cor do dono e põe as bandeiras por cima. Peças de material que brilha no
 Blender (lanternas, cristais, fogo) viram Neon no jogo. Para ver tudo junto:
 `python tools/blender/mapa_previa.py <pasta_dos_fbx> mapa.png` (`--cam X Y ZOOM` aproxima a câmera).
