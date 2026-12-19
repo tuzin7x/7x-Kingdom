@@ -98,6 +98,25 @@ local function navButton(parent: Instance, icon: string, text: string, onClick: 
 	return b, ic, tl, dot
 end
 
+-- atalho lateral: ícone redondo com degradê e rótulo contornado embaixo (leve sobre a cidade)
+local function sideButton(parent: Instance, icon: string, text: string, color: string?, onClick: () -> ())
+	local b = K.new("TextButton", { Size = UDim2.fromOffset(58, 62), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, LayoutOrder = #parent:GetChildren() }, parent)
+	local circ = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.fromOffset(46, 46), BackgroundColor3 = Color3.new(1, 1, 1) }, b)
+	K.round(circ)
+	local base = Color3.fromHex(color or "#4a5638")
+	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(base:Lerp(Color3.new(1, 1, 1), 0.22), base:Lerp(Color3.new(0, 0, 0), 0.35)) }, circ)
+	K.stroke(circ, K.C.gold, 1.5, 0.25)
+	local ic = K.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = icon, TextSize = 24 }, circ)
+	local tl = K.new("TextLabel", { Position = UDim2.fromOffset(-4, 45), Size = UDim2.new(1, 8, 0, 16), BackgroundTransparency = 1, Text = text, Font = K.BOLD, TextSize = (utf8.len(text) or 0) > 7 and 10 or 12, TextColor3 = K.C.paper,
+		TextStrokeColor3 = Color3.new(0, 0, 0), TextStrokeTransparency = 0.15 }, b)
+	local dot = K.new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(0.5, 24, 0, 0), Size = UDim2.fromOffset(13, 13), BackgroundColor3 = K.C.red, Visible = false, ZIndex = 3 }, b)
+	K.round(dot)
+	K.stroke(dot, K.C.paper, 1.5, 0)
+	K.squish(b)
+	b.Activated:Connect(onClick)
+	return b, ic, tl, dot
+end
+
 function H.init()
 	screen = K.new("ScreenGui", { Name = "HUD7x", IgnoreGuiInset = true, ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, DisplayOrder = 5 }, gui)
 	root = K.new("Frame", { Name = "Root", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, screen)
@@ -163,47 +182,44 @@ function H.init()
 
 	-- atalhos laterais
 	-- duas fileiras de 5, alinhadas à direita (cabe em celular deitado)
-	local side = K.new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 106), Size = UDim2.fromOffset(5 * 62 + 4 * 5, 2 * 56 + 5), BackgroundTransparency = 1 }, root)
-	local sg = K.grid(side, 62, 56, 5)
+	local side = K.new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 106), Size = UDim2.fromOffset(5 * 58 + 4 * 4, 2 * 62 + 4), BackgroundTransparency = 1 }, root)
+	local sg = K.grid(side, 58, 62, 4)
 	sg.HorizontalAlignment = Enum.HorizontalAlignment.Right
-	local shopB = navButton(side, "💎", "Loja", function()
+	local shopB = sideButton(side, "💎", "Loja", "#2f5f7a", function()
 		fire("shop", "gems")
 	end)
 	K.tag("side:shop", shopB)
-	local ob, _, otl = navButton(side, "🎁", "Oferta", function()
+	local ob, _, otl = sideButton(side, "🎁", "Oferta", "#8a3b2e", function()
 		fire("shop", "hq")
 	end)
 	offersBtn, offersTime = ob, otl
-	offersBtn.BackgroundColor3 = Color3.fromHex("#7a3b2e")
-	local vb, _, vtl = navButton(side, "👑", "VIP", function()
+	local _, _, vtl = sideButton(side, "👑", "VIP", "#7a6222", function()
 		fire("shop", "vip")
 	end)
 	vipBtn = vtl
-	vb.BackgroundColor3 = Color3.fromHex("#5a4a1e")
-	local cb = navButton(side, "🗡️", "Campanha", function()
+	local cb = sideButton(side, "🗡️", "Campanha", "#6a3a2a", function()
 		fire("campaign")
 	end)
 	K.tag("side:camp", cb)
-	local _, _, _, ld = navButton(side, "📅", "Login", function()
+	local _, _, _, ld = sideButton(side, "📅", "Login", nil, function()
 		fire("login")
 	end)
 	loginDot = ld
-	local mb, _, _, md = navButton(side, "🎯", "Missões", function()
+	local mb, _, _, md = sideButton(side, "🎯", "Missões", nil, function()
 		fire("missions")
 	end)
 	missionDot = md
 	K.tag("side:missions", mb)
-	local _, _, _, mld = navButton(side, "✉️", "Correio", function()
+	local _, _, _, mld = sideButton(side, "✉️", "Correio", nil, function()
 		fire("mail")
 	end)
 	mailDot = mld
-	navButton(side, "🏆", "Ranking", function()
+	sideButton(side, "🏆", "Ranking", nil, function()
 		fire("rank")
 	end)
-	local eb, eic, etl, ed = navButton(side, "📈", "Evento", function()
+	local eb, eic, etl, ed = sideButton(side, "📈", "Evento", "#2e4a6a", function()
 		fire("event")
 	end)
-	eb.BackgroundColor3 = Color3.fromHex("#2e4a6a")
 	eventIcon, eventTime, eventDot = eic, etl, ed
 	K.tag("side:event", eb)
 
