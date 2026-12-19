@@ -5312,5 +5312,7 @@ local Treasure = if script then require(script.Parent.Treasure) else require("./
 Treasure(G)
 local NationWar = if script then require(script.Parent.NationWar) else require("./NationWar")
 NationWar(G)
+local Forge = if script then require(script.Parent.Forge) else require("./Forge")
+Forge(G)
 
 return G

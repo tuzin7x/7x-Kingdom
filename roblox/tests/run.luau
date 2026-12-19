@@ -2746,6 +2746,43 @@ do
 	ok(jsonSafe(G.saveCopy(ns), "s"), "estado da guerra grava no DataStore")
 end
 
+-- Forja de Campanha
+do
+	local fs = G.newState("Ferreira", 7601)
+	G.tick(fs)
+	fs.gear["trench:head"] = 2
+	ok(act(fs, "forgeSalvage", { set = "trench", slot = "head" }) ~= nil, "forja trancada antes do QG")
+	fs.b.hq.lvl = Data.FORGE_HQ
+	-- uma peça em uso não pode ser desmontada
+	fs.heroes[1].gear.head = "trench"
+	ok(G.gearFree(fs, "trench", "head") == 1, "uma peça em uso, uma sobrando")
+	ok(act(fs, "forgeSalvage", { set = "trench", slot = "head", n = 2 }) ~= nil, "não desmonta a peça em uso")
+	ok(act(fs, "forgeSalvage", { set = "trench", slot = "head" }) == nil and fs.gear["trench:head"] == 1 and G.scrap(fs) == Data.FORGE_SALVAGE, "desmonta a sobrando e ganha Sucata")
+	ok(act(fs, "forgeSalvage", { set = "trench", slot = "head" }) ~= nil, "sem sobra, não desmonta mais")
+	ok(act(fs, "forgeSalvage", { set = "nada", slot = "head" }) ~= nil and act(fs, "forgeSalvage", { set = "trench", slot = "x" }) ~= nil and act(fs, "forgeSalvage", { set = "trench", slot = "head", n = 0 }) ~= nil, "pedidos inválidos recusam")
+	-- forjar
+	ok(act(fs, "forgeMake", { set = "armor", slot = "feet" }) ~= nil, "sem Sucata não forja")
+	fs.scrap = Data.FORGE_COST.scrap
+	fs.res.steel, fs.res.gold = Data.FORGE_COST.steel, Data.FORGE_COST.gold
+	local e = act(fs, "forgeMake", { set = "armor", slot = "feet" })
+	ok(e == nil and fs.gear["armor:feet"] == 1 and G.scrap(fs) == 0 and fs.res.steel == 0 and fs.res.gold == 0 and fs.stats.forged == 1, "forja a peça escolhida e cobra tudo (" .. tostring(e) .. ")")
+	ok(G.forgeSpare(fs) == 1, "conta as peças sobrando")
+	-- Sucata dos inimigos
+	local before = G.scrap(fs)
+	for _ = 1, 60 do
+		G.track(fs, "kill")
+	end
+	ok(G.scrap(fs) > before and G.scrap(fs) <= before + 60 * Data.FORGE_KILL[2], "inimigos derrotados deixam Sucata às vezes")
+	local hub
+	for _, h in G.activities(fs) do
+		if h.id == "forge" then
+			hub = h
+		end
+	end
+	ok(hub and hub.open, "Forja na Central de Atividades")
+	ok(jsonSafe(G.saveCopy(fs), "s"), "estado da forja grava no DataStore")
+end
+
 -- Telégrafo Morse
 do
 	local realNow = G.now
@@ -2784,7 +2821,7 @@ do
 end
 -- avisos de recursos novos por nível do QG
 do
-	local hqs = { range = Data.RANGE_HQ, morse = Data.MORSE_HQ, airdrop = Data.AIRDROP_HQ, boss = Data.BOSS_HQ, villages = Data.VIL_HQ, parade = Data.PARADE_HQ, convoy = Data.CONVOY_HQ, chron = Data.CHRON_HQ, bonds = Data.BOND_HQ, air = Data.AIR_HQ, alliance = Data.ASSIST_HQ, reinf = Data.REINF_HQ, flags = Data.FLAG_HQ, treasure = Data.DIG_HQ, nwar = Data.NW_HQ }
+	local hqs = { range = Data.RANGE_HQ, morse = Data.MORSE_HQ, airdrop = Data.AIRDROP_HQ, boss = Data.BOSS_HQ, villages = Data.VIL_HQ, parade = Data.PARADE_HQ, convoy = Data.CONVOY_HQ, chron = Data.CHRON_HQ, bonds = Data.BOND_HQ, air = Data.AIR_HQ, alliance = Data.ASSIST_HQ, reinf = Data.REINF_HQ, flags = Data.FLAG_HQ, treasure = Data.DIG_HQ, nwar = Data.NW_HQ, forge = Data.FORGE_HQ }
 	local good = true
 	for _, u in Data.UNLOCKS do
 		local want = hqs[u.tab or u.go]

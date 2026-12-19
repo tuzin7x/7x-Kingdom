@@ -789,6 +789,19 @@ local screens = {
 			end
 		end
 	end },
+	{ "forja", function()
+		s.b.hq.lvl = math.max(s.b.hq.lvl, Data.FORGE_HQ)
+		s.gear["trench:head"], s.gear["trench:body"], s.gear["armor:feet"], s.gear["artillery:badge"], s.gear["logistics:head"] = 3, 1, 2, 1, 1
+		s.scrap = 46
+		s.res.steel, s.res.gold = math.max(s.res.steel, 20000), math.max(s.res.gold, 3000)
+		push()
+		require(scripts["Client/UI/Forge"]).open()
+		Panels.cur.st.pick = "armor:feet"
+		Panels.refresh()
+	end },
+	{ "forja_bigorna", function()
+		require(scripts["Client/UI/Forge"]).anvil(Hud.root, "armor", "feet")
+	end },
 	{ "natal", function()
 		Panels.open("xmas", "Trégua de Natal", Panels.xmasPanel)
 	end },

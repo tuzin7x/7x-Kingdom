@@ -137,6 +137,7 @@ local ReinfUI = require(UI:WaitForChild("Reinf"))
 local FlagsUI = require(UI:WaitForChild("Flags"))
 local TreasureUI = require(UI:WaitForChild("Treasure"))
 local NationWarUI = require(UI:WaitForChild("NationWar"))
+local ForgeUI = require(UI:WaitForChild("Forge"))
 
 -- ---------- tela de carregamento ----------
 
@@ -450,6 +451,10 @@ end
 Hud.handlers.nwar = function()
 	NationWarUI.open()
 end
+-- Forja de Campanha
+Hud.handlers.forge = function()
+	ForgeUI.open()
+end
 Panels.hooks.focusTile = function(x: number, y: number)
 	Panels.close()
 	if view ~= "world" then
@@ -717,6 +722,10 @@ Net.on(function(s, events)
 			if e.fx and e.fx.t == "title" then
 				Sfx.play("fanfare")
 				TitlesUI.ceremony(Hud.root, e.fx.id, e.fx.by)
+			end
+			if e.fx and e.fx.t == "forge" then
+				Sfx.play("build")
+				ForgeUI.anvil(Hud.root, e.fx.set, e.fx.slot)
 			end
 			if e.fx and e.fx.t == "treasure" then
 				Sfx.play("fanfare")

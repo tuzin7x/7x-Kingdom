@@ -156,6 +156,7 @@ As faixas de preço seguem as dos jogos do gênero: US$ 0,99 ≈ 80 R$, 4,99 ≈
 | Datas Históricas | Oito datas marcantes por ano (Monte Castelo 21/2, Gagarin 12/4, Vitória na Europa 8/5, Dia D 6/6, Pouso na Lua 20/7, Fim da Guerra no Pacífico 15/8, Queda do Muro 9/11, Armistício 11/11): no dia aparece um botão no HUD com o cartaz e a história, um bônus de 24 h para todos e um presente grátis. Calendário do ano no painel |
 | Trégua de Natal | Evento de fim de ano (15/12 a 6/1): árvore de Natal 3D com bolas, luzinhas, estrela e presentes na praça do Museu, guirlanda no portão, muito mais neve no clima e botão 🎄 no HUD. Caixa de Natal diária com as chances mostradas, a história real da Trégua de Natal de 1914 e, de 24 a 26/12, trégua de verdade: as nações rivais não atacam a base. Nas noites de 31/12 e 1/1, fogos de artifício coloridos estouram sobre a base |
 | Aprimorar equipamento | Na tela do comandante, cada encaixe (Capacete, Uniforme, Botas, Insígnia) sobe de +1 a +5 com Aço e Ouro; cada nível aumenta em 20% o bônus da peça que estiver nele, mesmo trocando de peça. Vale também na defesa da Arena e nas bases vistas por outros jogadores |
+| Forja de Campanha | A partir do QG 5: peças repetidas que nenhum comandante usa viram Sucata (+10 cada) e inimigos derrotados no mapa deixam Sucata (30% de chance, 1 a 3). Com 40 de Sucata, Aço e Ouro você forja a peça exata que falta no conjunto, com animação na bigorna |
 | Arena de Guerra | Botão 🏟️ no HUD (QG 3+): 3 adversários por rodada (Fácil, Médio, Difícil) com comandante, nível e tropas parecidos com os seus; 5 lutas grátis por dia (+5 compráveis por 50 💎), trocar adversários por 20 💎; pontos sobem e descem pela dificuldade, 6 ligas (Bronze → Lendária) e prêmio da melhor liga toda segunda-feira, com os pontos voltando pela metade. Os adversários incluem **jogadores reais** de todos os servidores (selo 👤, a defesa é o comandante de maior liderança dele, que recebe um relatório), e há um **ranking semanal** global da Arena. A luta mostra o replay 3D |
 | Estádio da Arena | Fora da muralha, a leste: arquibancadas ovais com torcida colorida, pista e gramado com dois blindados em exibição, portal de entrada iluminado, placar, tribuna de honra e 4 torres de holofote (fachos à noite). Tocar no estádio ou na placa 🏟️ abre a Arena |
 | Abertura | Ao entrar, a câmera desce girando sobre a base enquanto aparecem faixas de cinema e o título "7x KINGDOM · 1914–1991"; um toque pula. Dá para desligar nas configurações |
@@ -210,6 +211,7 @@ src/shared/Reinf.luau         Reforços da Aliança: guarnição em bases de ali
 src/shared/Flags.luau         Território da Aliança: bandeiras no mapa, raio, limites e bônus de quem está dentro
 src/shared/Treasure.luau      Caça ao Tesouro: mapas, sorteio do esconderijo, expedição dos sapadores e prêmios
 src/shared/NationWar.luau     Guerra das Nações: pontos de guerra, baús da semana e prêmio pela colocação
+src/shared/Forge.luau         Forja de Campanha: Sucata, desmontar peças sobrando e forjar a peça escolhida
 src/shared/AllyGift.luau      Presentes da Aliança (compra de um membro → caixa para todos)
 src/shared/Herald.luau        avisos do Estado-Maior para o Chat do Reino (lendário, QG 10/15/20/25, Corrida Espacial, Forte tomado)
 src/shared/Mines.luau         Sapadores: campo minado conferido no servidor (as minas ficam em s._mines, fora do que vai ao cliente)
@@ -256,7 +258,7 @@ Com o [Luau](https://github.com/luau-lang/luau/releases) instalado:
 
 ```bash
 cd roblox
-luau tests/run.luau          # 1252 testes da lógica do jogo
+luau tests/run.luau          # 1266 testes da lógica do jogo
 tests/smoke/run.sh           # interface: abre todos os painéis e clica em todos os botões num Roblox simulado
 ```
 
