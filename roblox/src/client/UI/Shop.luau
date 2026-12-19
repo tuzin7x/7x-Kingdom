@@ -102,10 +102,18 @@ function S.shopPanel(c, s, st, tab: string?)
 		for i, g in Products.GEMS do
 			local p = Products.byKey[g.key]
 			local first = (s.bought[p.key] or 0) == 0
-			local card = K.frame(grid, { LayoutOrder = i, BackgroundColor3 = K.C.olive2 })
+			local cell = K.frame(grid, { LayoutOrder = i, BackgroundTransparency = 1 })
+			local card = K.frame(cell, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1) })
 			K.corner(card, 10)
+			K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#2f4a5e"), Color3.fromHex("#1c2620")) }, card)
+			K.stroke(card, K.C.gem, 1.5, 0.55)
 			K.pad(card, 8, 8)
 			K.list(card, 4, false, Enum.HorizontalAlignment.Center)
+			if first then
+				local rib = K.new("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 10, 0, -9), Size = UDim2.fromOffset(60, 20), Rotation = 8, BackgroundColor3 = K.C.red, Font = K.BOLD, TextSize = 13, TextColor3 = K.C.paper, Text = "DOBRO", ZIndex = 3 }, cell)
+				K.corner(rib, 6)
+				K.stroke(rib, Color3.fromHex("#ffd76a"), 1.5, 0.2)
+			end
 			K.label(card, string.rep("💎", math.min(i, 4)), 20, { TextXAlignment = Enum.TextXAlignment.Center })
 			K.label(card, "<b>" .. U.fmt(g.gems * (first and 2 or 1)) .. "</b>" .. (first and ' <font color="#e9b949">(2×)</font>' or ""), 18, { TextXAlignment = Enum.TextXAlignment.Center })
 			K.label(card, g.name, 13, { TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = K.C.khaki })
@@ -127,7 +135,8 @@ function S.shopPanel(c, s, st, tab: string?)
 		local nxt = Products.byKey["hq_" .. (G.castle(s) + 1)]
 		if nxt then
 			K.h(c, "Próxima oferta (QG " .. nxt.lvl .. ")", 16)
-			K.label(c, nxt.name .. " · " .. price(nxt) .. " · " .. K.rewardText(nxt.give), 13, { TextColor3 = K.C.dim })
+			local card = productCard(c, s, nxt, "🔒 Aparece quando o Quartel-General chegar ao nível " .. nxt.lvl)
+			card.BackgroundTransparency = 0.35
 		end
 	elseif st.tab == "vip" then
 		S.vipBlock(c, s)
