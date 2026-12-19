@@ -552,6 +552,103 @@ do
 	push()
 	frames(2)
 end
+-- [Mapa] vitrine do mapa-múndi de perto: bases com escudo e nação rival, recursos e inimigos
+do
+	local h = s.world.home
+	local used = {}
+	local fallback = 5
+	local function freeRow(w: number): (number, number)
+		for r = 5, 34 do
+			for _, yy in { h.y + r, h.y - r } do
+				if not used[yy] then
+					for xx = h.x - 26, h.x + 8 do
+						local okRow = true
+						for dx = -1, w + 1 do
+							for dy = -1, 1 do
+								if okRow and not G.walkable(s.world.seed, xx + dx, yy + dy) then
+									okRow = false
+								end
+							end
+						end
+						if okRow then
+							for k = yy - 4, yy + 4 do
+								used[k] = true
+							end
+							return xx, yy
+						end
+					end
+				end
+			end
+		end
+		fallback += 7
+		return h.x - 10, h.y + fallback
+	end
+	local added, moved = {}, {}
+	local function place(x0: number, y0: number, w: number, list: { any })
+		for _, o in s.world.objs do
+			if o.y >= y0 - 2 and o.y <= y0 + 2 and o.x >= x0 - 2 and o.x <= x0 + w + 2 and not table.find(added, o) then
+				table.insert(moved, { o, o.y })
+				o.y += 40
+			end
+		end
+		for _, o in list do
+			table.insert(s.world.objs, o)
+			table.insert(added, o)
+		end
+	end
+	local now = G.now()
+	local ax, ay = freeRow(18)
+	print("vitrine escudos", ax - h.x, ay - h.y)
+	place(ax, ay, 18, {
+		{ id = 991001, k = "pl", x = ax, y = ay, lvl = 6, tag = "BRA", name = "Escudo QG 6", uid = 6001, shield = now + 3600 },
+		{ id = 991002, k = "pl", x = ax + 5, y = ay, lvl = 13, tag = "ACO", name = "Escudo QG 13", uid = 6002, shield = now + 3600 },
+		{ id = 991003, k = "pl", x = ax + 10, y = ay, lvl = 22, tag = "BRA", name = "Escudo QG 22", uid = 6003, shield = now + 3600 },
+		{ id = 991004, k = "ai", x = ax + 15, y = ay, lvl = 7, name = "Império de Corvália", color = "#d35400" },
+	})
+	local rx, ry = freeRow(14)
+	place(rx, ry, 14, {
+		{ id = 991011, k = "node", res = "food", lvl = 3, x = rx, y = ry, amt = 9000, busy = 0 },
+		{ id = 991012, k = "node", res = "steel", lvl = 3, x = rx + 3, y = ry, amt = 9000, busy = 0 },
+		{ id = 991013, k = "node", res = "oil", lvl = 3, x = rx + 6, y = ry, amt = 9000, busy = 0 },
+		{ id = 991014, k = "node", res = "gold", lvl = 3, x = rx + 9, y = ry, amt = 9000, busy = 0 },
+		{ id = 991015, k = "node", res = "gems", lvl = 3, x = rx + 12, y = ry, amt = 150, busy = 0 },
+	})
+	local mx, my = freeRow(11)
+	place(mx, my, 11, {
+		{ id = 991021, k = "mon", lvl = 2, x = mx, y = my },
+		{ id = 991022, k = "mon", lvl = 5, x = mx + 3, y = my },
+		{ id = 991023, k = "mon", lvl = 8, x = mx + 6, y = my },
+		{ id = 991024, k = "mon", lvl = 11, x = mx + 9, y = my },
+	})
+	push()
+	frames(4)
+	local function row(x0: number, y0: number, w: number): Vector3
+		return (World.tilePos(x0, y0) + World.tilePos(x0 + w, y0)) / 2
+	end
+	local c1 = row(ax, ay, 15)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(c1 + Vector3.new(0, 58, 88), c1 + Vector3.new(0, 4, 0))
+	dump("mapa_escudos")
+	local b1 = World.tilePos(ax + 5, ay)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(b1 + Vector3.new(14, 30, 44), b1 + Vector3.new(0, 4, 0))
+	dump("mapa_base_perto")
+	local c2 = row(rx, ry, 12)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(c2 + Vector3.new(0, 40, 62), c2 + Vector3.new(0, 2, 0))
+	dump("mapa_recursos")
+	local c3 = row(mx, my, 9)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(c3 + Vector3.new(0, 36, 56), c3 + Vector3.new(0, 2, 0))
+	dump("mapa_inimigos")
+	local hp0 = World.tilePos(h.x, h.y)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(hp0 + Vector3.new(16, 34, 50), hp0 + Vector3.new(0, 4, 0))
+	dump("mapa_casa")
+	for _, o in added do
+		table.remove(s.world.objs, table.find(s.world.objs, o))
+	end
+	for _, e in moved do
+		e[1].y = e[2]
+	end
+	push()
+	frames(2)
+end
 -- Território da Aliança: bandeiras fincadas, anéis do território e estandartes ao vento
 do
 	local keepTag = s.alliance

@@ -11,6 +11,7 @@ local Units = require(script.Parent:WaitForChild("Units"))
 local Pets = require(script.Parent:WaitForChild("Pets"))
 local Anim = require(script.Parent:WaitForChild("Anim"))
 local WorldDecor = require(script.Parent:WaitForChild("WorldDecor"))
+local Art = require(script.Parent:WaitForChild("WorldArt"))
 local TweenService = game:GetService("TweenService")
 
 local World = {}
@@ -53,6 +54,13 @@ pcall(function()
 	terrain.WaterReflectance = 0.4
 end)
 local MAX_TREES = 300
+-- grade do terreno atual (para assentar os modelos nos quadrados de terra, que ficam 1 stud mais altos)
+local curGrid: any = nil
+local function tileLift(x: number, y: number): number
+	local row = curGrid and curGrid[y]
+	local cell = row and row[x]
+	return (cell and cell.t == 2) and 1 or 0
+end
 
 local function buildTerrain(seed: number, objs: { any }?, home: any?)
 	local old = root:FindFirstChild("Terreno")
@@ -63,7 +71,25 @@ local function buildTerrain(seed: number, objs: { any }?, home: any?)
 	m.Name = "Terreno"
 	local N = Data.MAP
 	local grid = G.terrain(seed)
+	curGrid = grid
 	local size = N * WT
+	-- quadrados ocupados por bases, Fortes e objetos (sem árvores nem enfeites por cima)
+	local busy: { [number]: boolean } = {}
+	local function mark(cx: number, cy: number, r: number)
+		for dy = -r, r do
+			for dx = -r, r do
+				busy[(cy + dy) * N + cx + dx] = true
+			end
+		end
+	end
+	for _, o in objs or {} do
+		if o.x and o.y then
+			mark(o.x, o.y, (o.k == "pl" or o.k == "ai") and 1 or 0)
+		end
+	end
+	if home then
+		mark(home.x, home.y, 2)
+	end
 	local center = O + Vector3.new(size / 2, 0, size / 2)
 	-- limpa e enche de água (o mar em volta do continente)
 	terrain:FillBlock(CFrame.new(center + Vector3.new(0, 4, 0)), Vector3.new(size + 480, 40, size + 480), Enum.Material.Air)
@@ -99,7 +125,7 @@ local function buildTerrain(seed: number, objs: { any }?, home: any?)
 				if t == 1 then
 					for i = x, x2 do
 						local v = grid[y][i].v
-						if v > 0.55 and trees < MAX_TREES then
+						if v > 0.55 and trees < MAX_TREES and not busy[y * N + i] then
 							trees += 1
 							B.tree(m, O.X + (i + 0.3 + v * 0.4) * WT, cz, 6 + v * 4, v > 0.75)
 						end
@@ -130,7 +156,10 @@ local function buildTerrain(seed: number, objs: { any }?, home: any?)
 			local p1 = a + d * (i / steps)
 			local p2 = a + d * ((i + 1) / steps)
 			local mid = (p1 + p2) / 2
-			if onLand(mid.X, mid.Z) then
+			if not onLand(mid.X, mid.Z) and (onLand(p1.X, p1.Z) or onLand(p2.X, p2.Z)) then
+				-- ponte de madeira onde a estrada cruza um rio
+				B.part(m, Vector3.new(5, 0.6, (p2 - p1).Magnitude + 1), CFrame.lookAt(Vector3.new(mid.X, 0.35, mid.Z), Vector3.new(p2.X, 0.35, p2.Z)), "#7a5a36", Enum.Material.WoodPlanks)
+			elseif onLand(mid.X, mid.Z) then
 				terrain:FillBlock(CFrame.lookAt(Vector3.new(mid.X, -1.9, mid.Z), Vector3.new(p2.X, -1.9, p2.Z)), Vector3.new(5, 4.2, (p2 - p1).Magnitude + 1), Enum.Material.Ground)
 				if poles and i % 3 == 1 then
 					local side = d.Unit:Cross(Vector3.yAxis) * 4.5
@@ -230,19 +259,6 @@ local function buildTerrain(seed: number, objs: { any }?, home: any?)
 		end
 	end
 	-- cenário vivo: bosques, plantações, moinhos, carcaças, arame farpado e aviões de patrulha
-	local busy: { [number]: boolean } = {}
-	for _, o in objs or {} do
-		if o.x and o.y then
-			busy[o.y * N + o.x] = true
-		end
-	end
-	if home then
-		for dy = -1, 1 do
-			for dx = -1, 1 do
-				busy[(home.y + dy) * N + home.x + dx] = true
-			end
-		end
-	end
 	local fl = {}
 	for _, f in Data.FORTS do
 		if not f.capital then
@@ -352,53 +368,11 @@ local function levelFlag(l: TextLabel, lvl: number)
 end
 
 local M = Enum.Material
--- muralha quadrada com torres redondas nos cantos
-local function walls(m: Instance, p: Vector3, size: number, color: string, h: number, tower: string?)
-	for _, sd in { { 0, -1 }, { 0, 1 }, { -1, 0 }, { 1, 0 } } do
-		local horiz = sd[1] == 0
-		B.box(m, horiz and size or 1.4, h, horiz and 1.4 or size, p.X + sd[1] * size / 2, 0, p.Z + sd[2] * size / 2, color, M.Concrete)
-	end
-	for _, c in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
-		B.cyl(m, h * 1.15, h * 1.5, p.X + c[1] * size / 2, 0, p.Z + c[2] * size / 2, tower or color, M.Concrete)
-	end
-end
--- bloco com telhado de duas águas colorido (casa principal das bases)
-local function keep(m: Instance, x: number, z: number, w: number, h: number, d: number, wall: string, roof: string)
-	B.box(m, w, h, d, x, 0, z, wall, M.Limestone)
-	B.box(m, w + 0.5, 0.4, d + 0.5, x, h, z, "#8f8a7c", M.Concrete)
-	B.gable(m, w + 0.4, d + 0.4, x, h + 0.4, z, roof, M.Slate)
-end
-
 local KIND = {}
 KIND.node = function(m, p, o)
-	if o.res == "food" then
-		-- trigal com fardos de feno e um celeiro
-		B.box(m, 8, 0.5, 6, p.X - 0.5, 0, p.Z + 0.5, "#d4b04a", M.Grass)
-		for i = 0, 2 do
-			B.cyl(m, 1.6, 1.4, p.X - 3 + i * 2.2, 0.5, p.Z + 2.6, "#e2c25a", M.Grass)
-			B.ball(m, 1.6, p.X - 3 + i * 2.2, 1.9, p.Z + 2.6, "#e2c25a", M.Grass)
-		end
-		B.box(m, 3.2, 2.6, 3.4, p.X + 2.6, 0, p.Z - 2.4, "#9b2f24", M.WoodPlanks)
-		B.gable(m, 3.2, 3.4, p.X + 2.6, 2.6, p.Z - 2.4, "#4f3b2c", M.WoodPlanks)
-	elseif o.res == "steel" then
-		-- mina de ferro: rochas, entrada escorada, trilhos e vagonete
-		B.part(m, Vector3.new(7, 4.4, 5), CFrame.new(p.X - 0.8, 1.6, p.Z - 1.6) * CFrame.Angles(0.15, 0.5, 0.1), "#7d7468", M.Rock)
-		B.part(m, Vector3.new(4, 3, 3.4), CFrame.new(p.X + 2.8, 1, p.Z - 2.4) * CFrame.Angles(0.2, -0.4, 0.2), "#8a6a54", M.Rock)
-		B.box(m, 2.4, 2.4, 0.4, p.X - 0.4, 0, p.Z + 0.9, "#141414", M.SmoothPlastic)
-		B.box(m, 0.4, 2.8, 0.4, p.X - 1.7, 0, p.Z + 1.1, "#6b4a2a", M.Wood)
-		B.box(m, 0.4, 2.8, 0.4, p.X + 0.9, 0, p.Z + 1.1, "#6b4a2a", M.Wood)
-		B.box(m, 3.2, 0.4, 0.5, p.X - 0.4, 2.8, p.Z + 1.1, "#6b4a2a", M.Wood)
-		for _, sx in { -0.5, 0.5 } do
-			B.box(m, 0.2, 0.2, 5, p.X - 0.4 + sx, 0, p.Z + 3.4, "#5b5f63", M.Metal)
-		end
-		B.box(m, 1.6, 1.2, 2, p.X - 0.4, 0.3, p.Z + 4, "#4a4e52", M.Metal)
-		B.box(m, 1.3, 0.5, 1.7, p.X - 0.4, 1.5, p.Z + 4, "#8a5a44", M.Slate)
-	elseif o.res == "oil" then
-		B.cyl(m, 5, 0.12, p.X, 0, p.Z, "#1a1a1c", M.Slate)
-		B.pumpjack(m, p.X - 0.6, p.Z - 1, 0.9, 0.1)
-		B.cyl(m, 2.6, 3, p.X + 2.6, 0, p.Z + 2.4, "#d9d5ca", M.Metal)
-		B.cyl(m, 2.7, 0.4, p.X + 2.6, 1.3, p.Z + 2.4, "#c8322b", M.SmoothPlastic)
-	elseif o.res == "gems" then
+	if o.res ~= "gems" then
+		Art.node(m, p, o.res)
+	else
 		-- jazida de Diamantes: rocha escura com cristais azuis brilhando, lampião e barraca de garimpo
 		B.part(m, Vector3.new(6.4, 2.6, 5.4), CFrame.new(p.X, 1, p.Z) * CFrame.Angles(0.1, 0.4, 0.08), "#4a4a52", M.Basalt)
 		local CR = { { 0, 3.4, 0, 0.0, 1.0 }, { -1.6, 2.8, 0.8, 0.5, 0.8 }, { 1.5, 2.9, -0.6, -0.45, 0.85 }, { 0.6, 2.6, 1.6, 0.3, 0.6 }, { -0.9, 2.5, -1.4, -0.3, 0.65 } }
@@ -422,19 +396,6 @@ KIND.node = function(m, p, o)
 		B.tent(m, p.X - 5, p.Z - 3.4, 0.4)
 		B.box(m, 0.2, 2.2, 0.2, p.X + 3, 0, p.Z + 2.4, "#5a4128", M.Wood)
 		B.lit(B.box(m, 0.6, 0.7, 0.6, p.X + 3, 2.2, p.Z + 2.4, "#ffd98a", M.Glass))
-	else
-		-- mina de ouro com pepitas brilhando
-		B.part(m, Vector3.new(6, 3.4, 5), CFrame.new(p.X, 1.4, p.Z) * CFrame.Angles(0.2, 0.6, 0.1), "#7a6a5a", M.Rock)
-		B.part(m, Vector3.new(3.4, 2.4, 3), CFrame.new(p.X + 3, 0.9, p.Z + 1.5) * CFrame.Angles(-0.2, 0.2, 0.3), "#6f6152", M.Rock)
-		for i = 0, 3 do
-			local n = B.ball(m, 1.1, p.X - 1.5 + i, 2.9 + (i % 2) * 0.6, p.Z - 1.6, "#ffd84a", M.Foil)
-			if i == 1 then
-				local sp = Instance.new("Sparkles")
-				sp.SparkleColor = Color3.fromHex("#ffe69a")
-				sp.Parent = n
-			end
-		end
-		B.box(m, 1.4, 0.8, 1.4, p.X - 3, 0, p.Z + 2.6, "#6b4a2a", M.WoodPlanks)
 	end
 end
 KIND.mon = function(m, p, o)
@@ -442,30 +403,35 @@ KIND.mon = function(m, p, o)
 	if G.airOn(o) > 0 and AirFx then
 		AirFx.craters(m, p)
 	end
+	-- chão queimado com aro vermelho: inimigo reconhecível de longe
+	Art.threat(m, p, kind == "colossus" and 18 or 15)
 	if kind == "militia" then
-		-- acampamento rebelde com fogueira
-		B.tent(m, p.X - 2.4, p.Z - 1, 0.3)
-		B.tent(m, p.X + 2.8, p.Z + 1.4, -0.5)
-		B.campfire(m, p.X - 0.2, p.Z + 3.2)
-		B.soldier(m, CFrame.new(p.X + 1.6, 0, p.Z - 2.6), "#6b5f48")
-		B.soldier(m, CFrame.new(p.X - 1.4, 0, p.Z + 4.4), "#6b5f48")
+		-- acampamento rebelde com fogueira, sacos de areia e a bandeira vermelha
+		B.tent(m, p.X - 2.6, p.Z - 1.6, 0.3)
+		B.tent(m, p.X + 3, p.Z + 0.8, -0.5)
+		B.campfire(m, p.X - 0.2, p.Z + 3.4)
+		B.soldier(m, CFrame.new(p.X + 1.6, 0, p.Z - 3.4), "#6b5f48")
+		B.soldier(m, CFrame.new(p.X - 1.6, 0, p.Z + 4.6) * CFrame.Angles(0, 2.6, 0), "#6b5f48")
+		Art.pennant(m, p.X - 4.8, p.Z - 4.6, 7, "#b3261e")
 	elseif kind == "convoy" then
 		for i = 0, 1 do
 			local tr = B.truck(m, "#5a4a3a")
-			tr:PivotTo(CFrame.new(p.X - 2.6 + i * 5.2, 0, p.Z + i * 1.5) * CFrame.Angles(0, 0.4, 0))
+			tr:PivotTo(CFrame.new(p.X - 2.6 + i * 5.2, B.lift, p.Z + i * 1.5) * CFrame.Angles(0, 0.4, 0))
 		end
 		B.crates(m, p.X - 3.4, p.Z + 3.6, 3, 7)
+		Art.pennant(m, p.X + 4.6, p.Z - 4.4, 7, "#b3261e")
 	elseif kind == "bunker" then
 		B.part(m, Vector3.new(10, 10, 10), CFrame.new(p.X, -2, p.Z), "#8d8d86", M.Concrete, Enum.PartType.Ball)
 		B.box(m, 4, 0.6, 0.3, p.X, 1.4, p.Z + 4.5, "#111111", M.SmoothPlastic)
 		local gun = B.cylH(m, 0.6, 4, CFrame.new(p.X, 2.6, p.Z) * CFrame.Angles(0, math.pi / 2, 0) * CFrame.new(-4.4, 0, 0), "#2a2a2a", M.Metal)
 		Anim.sway(gun, CFrame.new(p.X, 2.6, p.Z), 0.7, 0.4)
 		B.sandbags(m, 9, p.X, 0, p.Z + 6, 0)
-		B.flag(m, p.X - 3.5, 2.6, p.Z - 2.5, 5, "#5a2a24")
+		B.flag(m, p.X - 3.5, 2.6, p.Z - 2.5, 5, "#b3261e")
 	else
 		-- colosso: tanque gigante com a torre girando
 		B.tank(m, CFrame.new(p.X, 0, p.Z) * CFrame.Angles(0, 0.5, 0), "#5a2a24", 2.2)
 		B.campfire(m, p.X + 4.5, p.Z + 4)
+		Art.pennant(m, p.X - 5.6, p.Z - 4.8, 8, "#b3261e")
 	end
 end
 -- Trem Blindado (chefão do dia): locomotiva blindada, vagão de artilharia e vagão antiaéreo sobre os trilhos
@@ -566,13 +532,8 @@ KIND.boss = function(m, p, _o)
 	end
 end
 KIND.ai = function(m, p, o)
-	local col = o.color or "#c0392b"
-	walls(m, p, WT * 2.4, "#9a9284", 2.4, "#8a8274")
-	keep(m, p.X, p.Z - 1, 8, 5, 6, "#cfc3a6", col)
-	B.box(m, 3, 9, 3, p.X - 5, 0, p.Z + 4, "#b8ab8a", M.Limestone)
-	B.box(m, 3.6, 0.6, 3.6, p.X - 5, 9, p.Z + 4, col, M.Slate)
-	B.flag(m, p.X + 6, 2.4, p.Z + 6, 9, col)
-	B.box(m, 3, 3, 3, p.X + 4.5, 0, p.Z + 4.5, "#a09888", M.Brick)
+	-- nações rivais: castelo na cor da nação, crescendo com o nível
+	Art.castle(m, p, math.clamp((o.lvl or 4) * 2, 5, 25), o.color or "#c0392b", false)
 end
 -- Marechal do Reino na Capital: estandartes da aliança no pórtico, tapete vermelho com guarda de
 -- honra, coroa dourada girando no alto da cúpula e holofotes varrendo o céu à noite
@@ -841,14 +802,8 @@ end
 KIND.fort = function(m, p, o)
 	local size = o.capital and WT * 7 or WT * 4.4
 	local col = o.owner == "you" and "#e9b949" or "#c0392b"
-	local h = o.capital and 5 or 3.6
-	walls(m, p, size, "#9a9284", h, "#8a8274")
-	-- portão para +Z
-	B.box(m, 8, h + 2.6, 3, p.X, 0, p.Z + size / 2, "#8a8274", M.Concrete)
-	B.box(m, 4, h, 3.2, p.X, 0, p.Z + size / 2, "#2a2420", M.Wood)
-	for _, c in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
-		B.flag(m, p.X + c[1] * size / 2, h * 1.5, p.Z + c[2] * size / 2, 6, col)
-	end
+	-- muralha alta com ameias, torres de telhado pontudo e portaria (portão para +Z)
+	Art.fortWalls(m, p, size, o.capital and 6 or 5, col, o.capital == true)
 	if o.capital then
 		-- palácio com colunata e cúpula dourada
 		B.box(m, 30, 1.2, 24, p.X, 0, p.Z, "#cfc8b4", M.Marble)
@@ -869,115 +824,16 @@ KIND.fort = function(m, p, o)
 		capitalFame(m, p, size)
 		capitalMonument(m, p, size)
 	else
-		-- torre de menagem
-		B.box(m, 11, 7, 11, p.X, 0, p.Z, "#8a8274", M.Concrete)
-		B.box(m, 12, 0.8, 12, p.X, 7, p.Z, "#6f6b62", M.Concrete)
-		B.cyl(m, 5, 6, p.X, 7.8, p.Z, "#9a9284", M.Concrete)
-		B.flag(m, p.X, 13.8, p.Z, 8, col)
-		B.box(m, 4, 0.2, 0.5, p.X, 4, p.Z + 5.6, "#1b1d1f", M.SmoothPlastic)
+		Art.fortKeep(m, p, size, col)
 	end
 end
 -- base no mapa (sua e dos outros jogadores): cresce com o QG, em quatro estágios
 --   QG 1–4 paliçada de madeira · 5–9 muralha de pedra · 10–16 fortaleza com ameias e fábrica
 --   17+ cidadela com muralha dupla, cúpula, colunas, torres com cúpulas e holofotes
-local function baseTier(lvl: number): number
-	return lvl >= 17 and 4 or (lvl >= 10 and 3 or (lvl >= 5 and 2 or 1))
-end
+local baseTier = Art.tier
 World.baseTier = baseTier
-local function merlons(m: Instance, p: Vector3, size: number, h: number, color: string)
-	local n = math.max(3, math.floor(size / 3))
-	for _, sd in { { 0, -1 }, { 0, 1 }, { -1, 0 }, { 1, 0 } } do
-		local horiz = sd[1] == 0
-		for i = 1, n - 1 do
-			local t = -size / 2 + i * size / n
-			local x = horiz and p.X + t or p.X + sd[1] * size / 2
-			local z = horiz and p.Z + sd[2] * size / 2 or p.Z + t
-			B.box(m, 0.9, 0.8, 0.9, x, h, z, color, M.Concrete)
-		end
-	end
-end
-local function palisade(m: Instance, p: Vector3, size: number)
-	local n = math.floor(size * 4 / 1.3)
-	for i = 0, n - 1 do
-		local f = i / n * 4
-		local side = math.floor(f)
-		local t = (f - side) * size - size / 2
-		local x = side == 0 and p.X + t or (side == 1 and p.X + size / 2 or (side == 2 and p.X - t or p.X - size / 2))
-		local z = side == 0 and p.Z - size / 2 or (side == 1 and p.Z + t or (side == 2 and p.Z + size / 2 or p.Z - t))
-		if not (side == 2 and math.abs(t) < 2.2) then
-			B.cyl(m, 0.9, 3 + (i % 3) * 0.3, x, 0, z, "#6b4a2a", M.Wood)
-		end
-	end
-end
-local function cityModel(m, p, lvl: number, col: string, mine: boolean)
-	local tier = baseTier(lvl)
-	local size = WT * (2.2 + math.min(lvl, 25) / 25 * 1.2)
-	B.box(m, size - 1, 0.3, size - 1, p.X, 0, p.Z, tier == 1 and "#8a7a52" or "#a3916a", M.Ground)
-	if tier == 1 then
-		palisade(m, p, size)
-		B.box(m, 7, 3.2, 5, p.X, 0.3, p.Z - 2, "#8a6a42", M.WoodPlanks)
-		B.gable(m, 7.4, 5.4, p.X, 3.5, p.Z - 2, "#5a3e26", M.WoodPlanks)
-		B.tent(m, p.X - 5, p.Z + 4, 0.3)
-		B.tent(m, p.X + 5, p.Z + 4, -0.3)
-		B.campfire(m, p.X, p.Z + 5)
-		B.flag(m, p.X + 6, 0.3, p.Z - 5, 8, col)
-		return size
-	end
-	local wallH = tier == 2 and 2.6 or (tier == 3 and 3.4 or 4.2)
-	walls(m, p, size, tier >= 3 and "#8f8a7c" or "#7d786a", wallH, tier >= 3 and "#8a857a" or "#6e6a5c")
-	if tier >= 3 then
-		merlons(m, p, size, wallH, "#8f8a7c")
-		-- portão em arco com duas bandeiras
-		B.box(m, 5, wallH + 1.6, 1.8, p.X, 0, p.Z + size / 2, "#7a756a", M.Concrete)
-		B.box(m, 2.6, wallH - 0.4, 1.9, p.X, 0, p.Z + size / 2, "#2b2620", M.WoodPlanks)
-		B.flag(m, p.X - 3.4, wallH + 1.6, p.Z + size / 2 + 0.6, 4, col)
-		B.flag(m, p.X + 3.4, wallH + 1.6, p.Z + size / 2 + 0.6, 4, col)
-	end
-	if tier == 4 then
-		-- muralha externa baixa
-		walls(m, p, size + 7, "#9a9488", 1.8, "#8f8a7c")
-	end
-	if tier == 2 then
-		keep(m, p.X, p.Z - 1.5, 8, 5 + lvl * 0.2, 6, "#bdb19a", col)
-		B.box(m, 5, 2.4, 3.4, p.X - 5, 0.3, p.Z + 4, "#6f6a52", M.WoodPlanks)
-		B.box(m, 5.4, 0.3, 3.8, p.X - 5, 2.7, p.Z + 4, "#4f5a3a", M.Metal)
-		B.flag(m, p.X + 5.5, 0.3, p.Z + 4.5, 9, col)
-	elseif tier == 3 then
-		keep(m, p.X - 1.5, p.Z - 2, 9, 6.5, 7, "#c9bea6", col)
-		B.cyl(m, 3.6, 12 + lvl * 0.2, p.X + 5, 0.3, p.Z - 5, "#9a9284", M.Concrete)
-		B.part(m, Vector3.new(3.8, 3.8, 3.8), CFrame.new(p.X + 5, 12.3 + lvl * 0.2, p.Z - 5), col, M.Metal, Enum.PartType.Ball)
-		-- fábrica com chaminé e um tanque no pátio
-		B.box(m, 5, 3, 4, p.X - 6, 0.3, p.Z + 5, "#7d4a3a", M.Brick)
-		B.cyl(m, 1.2, 7, p.X - 7.5, 3.3, p.Z + 4, "#7a4a36", M.Brick)
-		B.tank(m, CFrame.new(p.X + 5, 0.3, p.Z + 5) * CFrame.Angles(0, 0.6, 0), "#56603e", 0.7)
-		B.flag(m, p.X - 1.5, 7.3, p.Z - 2, 7, col)
-	else
-		-- cidadela: palácio com colunas e cúpula, torres com cúpulas e holofotes
-		B.box(m, 12, 6.5, 7, p.X, 0.3, p.Z - 1.5, "#e2d6b8", M.Limestone)
-		B.box(m, 12.6, 0.5, 7.6, p.X, 6.8, p.Z - 1.5, "#a8987a", M.Concrete)
-		for i = 0, 4 do
-			B.cyl(m, 0.8, 6, p.X - 4 + i * 2, 0.3, p.Z + 2.6, "#f1ecdf", M.Marble)
-		end
-		B.cyl(m, 5.4, 4, p.X, 7.3, p.Z - 1.5, "#e2d6b8", M.Limestone)
-		B.part(m, Vector3.new(5.4, 5.4, 5.4), CFrame.new(p.X, 11.3, p.Z - 1.5), "#e9b949", M.Foil, Enum.PartType.Ball)
-		B.flag(m, p.X, 13.8, p.Z - 1.5, 6, col)
-		for _, c in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
-			local tx, tz = p.X + c[1] * size / 2, p.Z + c[2] * size / 2
-			B.cyl(m, wallH * 1.2, wallH * 2.3, tx, 0, tz, "#8a857a", M.Concrete)
-			B.part(m, Vector3.new(wallH * 1.25, wallH * 1.25, wallH * 1.25), CFrame.new(tx, wallH * 2.3, tz), "#5f8f7a", M.Metal, Enum.PartType.Ball)
-			local beam = B.part(m, Vector3.new(0.8, 0.8, 22), CFrame.lookAt(Vector3.new(tx, wallH * 2.3 + 1, tz), Vector3.new(tx + c[1] * 14, 30, tz + c[2] * 14)) * CFrame.new(0, 0, -11), "#fff3c4", M.Neon)
-			beam.CastShadow = false
-			B.nightOnly(beam, 0.75)
-		end
-		B.cyl(m, 3.6, 3, p.X + 7, 0.3, p.Z + 6, "#c9c6bb", M.Metal)
-		B.tank(m, CFrame.new(p.X - 6, 0.3, p.Z + 6) * CFrame.Angles(0, -0.5, 0), "#56603e", 0.7)
-		B.box(m, 5, 0.3, 4, p.X + 7, 0.3, p.Z - 7, "#d4b04a", M.Grass)
-	end
-	if mine then
-		-- estandarte dourado de quem joga
-		B.flag(m, p.X - size / 2 + 1, wallH + 0.8, p.Z - size / 2 + 1, 7, "#e9b949")
-	end
-	return size
+local function cityModel(m, p, lvl: number, col: string, mine: boolean): number
+	return Art.castle(m, p, lvl, col, mine)
 end
 
 KIND.pl = function(m, p, o)
@@ -986,14 +842,15 @@ KIND.pl = function(m, p, o)
 	local col = (o.tag ~= "" and o.tag == ((World.state and World.state.alliance) or "")) and "#4f86c6" or "#8a3a2a"
 	local size = cityModel(m, p, lvl, col, false)
 	if (o.shield or 0) > G.now() then
-		local dome = B.part(m, Vector3.new(size * 1.2, size * 1.2, size * 1.2), CFrame.new(p.X, 0, p.Z), "#7fd6ff", M.ForceField, Enum.PartType.Ball)
-		dome.Transparency = 0.35
-		dome.CastShadow = false
+		Art.shield(m, p, size)
 	end
 end
 -- sua base no mapa: miniatura que cresce com o seu QG
-local function homeModel(m, p, lvl: number)
-	cityModel(m, p, lvl, "#3f7fd8", true)
+local function homeModel(m, p, lvl: number, shielded: boolean)
+	local size = cityModel(m, p, lvl, "#3f7fd8", true)
+	if shielded then
+		Art.shield(m, p, size)
+	end
 end
 
 type View = { model: Model, label: BillboardGui?, text: TextLabel?, key: string }
@@ -1125,7 +982,11 @@ local function makeObj(s, o): View
 	hit.CastShadow = false
 	local fn = KIND[o.k]
 	if fn then
+		local keepLift = B.lift
+		-- Fortes e chefão têm peças animadas com posição absoluta: ficam no chão de sempre
+		B.setLift(keepLift + ((o.k == "fort" or o.k == "boss") and 0 or tileLift(o.x, o.y)))
 		fn(m, p, o)
+		B.setLift(keepLift)
 	end
 	m.Parent = objFolder
 	local txt, col = objText(s, o)
@@ -1245,7 +1106,8 @@ function World.update(s)
 		buildTerrain(s.world.seed, s.world.objs, s.world.home)
 	end
 	-- base transferida: remonta no lugar novo
-	local homeKey = "home:" .. s.world.home.x .. ":" .. s.world.home.y .. ":" .. G.castle(s)
+	local shielded = (s.shieldUntil or 0) > G.now()
+	local homeKey = "home:" .. s.world.home.x .. ":" .. s.world.home.y .. ":" .. G.castle(s) .. ":" .. tostring(shielded)
 	if homeView and homeView.key ~= homeKey then
 		homeView.model:Destroy()
 		homeView = nil
@@ -1257,7 +1119,10 @@ function World.update(s)
 		local p = World.tilePos(s.world.home.x, s.world.home.y)
 		local hit = B.part(m, Vector3.new(WT * 3, 6, WT * 3), CFrame.new(p + Vector3.new(0, 3, 0)), "#ffffff")
 		hit.Transparency = 1
-		homeModel(m, p, G.castle(s))
+		local keepLift = B.lift
+		B.setLift(keepLift + tileLift(s.world.home.x, s.world.home.y))
+		homeModel(m, p, G.castle(s), shielded)
+		B.setLift(keepLift)
 		m.Parent = objFolder
 		local b, l = label(hit, "🏰 " .. s.name .. " (você)", "#e9b949", 16, 170)
 		homeView = { model = m, label = b, text = l, key = homeKey }
