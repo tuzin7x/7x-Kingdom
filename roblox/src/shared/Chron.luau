@@ -119,6 +119,7 @@ return function(G: any)
 						end
 					end
 					s.chronGot[e.key] = true
+					s.stats.chronClaims = (s.stats.chronClaims or 0) + 1
 					n += 1
 				end
 			end

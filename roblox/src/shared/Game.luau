@@ -2161,6 +2161,7 @@ local function resolveRaid(s, inc)
 		table.insert(lines, "A base pegou fogo: -" .. math.floor(Data.FIRE_PROD * 100) .. "% de produção até apagar o incêndio")
 		emit(s, inc.name .. " venceu e saqueou sua base! Apague o incêndio.", "bad", "lose", { t = "siege", def = false, tier = tierOf(inc.troops), foe = inc.name })
 	else
+		s.stats.defWins = (s.stats.defWins or 0) + 1
 		if idle then
 			local xp = Data.GUARD_XP * G.castle(s)
 			G.addXp(s, idle, xp)

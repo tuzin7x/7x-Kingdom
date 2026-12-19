@@ -1941,6 +1941,7 @@ do
 	ok(st.heroes[2].xp + st.heroes[2].lvl * 1e6 > xp0, "defensor ganha XP ao repelir o ataque")
 	local rep = st.reports[1]
 	ok(rep and string.find(table.concat(rep.lines, " "), "XP defendendo", 1, true) ~= nil, "relatório cita o XP do defensor")
+	ok(st.stats.defWins == 1, "ataque repelido conta na conquista Muralha Viva")
 	ok(G.act(st, "setGuard", { hero = false }) == nil and st.guard == nil, "volta ao automático")
 	G.now = realNow
 end
@@ -2040,6 +2041,7 @@ do
 	end
 	ok(hub and hub.open and not hub.ready, "Central de Atividades mostra a Crônica")
 	ok(G.saveCopy(st)._chron == nil, "registro global não vai para o save do jogador")
+	ok(st.stats.chronClaims == 1 and Data.ACH_BY_ID.chron ~= nil, "resgate conta na conquista Cronista")
 end
 -- Telégrafo Morse
 do

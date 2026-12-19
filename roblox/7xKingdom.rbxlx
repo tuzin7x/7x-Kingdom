@@ -533,6 +533,7 @@ return function(G: any)
 						end
 					end
 					s.chronGot[e.key] = true
+					s.stats.chronClaims = (s.stats.chronClaims or 0) + 1
 					n += 1
 				end
 			end
@@ -1514,6 +1515,9 @@ D.ACHIEVEMENTS = {
 	{ id = "ops", name = "Comando Especial", text = "Operações Especiais cumpridas: %s", stat = "ops", tiers = { 1, 10, 50, 150 }, gems = { 20, 60, 150, 400 } },
 	{ id = "atw", name = "Dia D", text = "Casamatas da Muralha do Atlântico tomadas: %s", stat = "atwTop", tiers = { 5, 15, 30, 40 }, gems = { 30, 80, 200, 500 } },
 	{ id = "mines", name = "Sapador", text = "Campos minados limpos por completo: %s", stat = "minesWon", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
+	{ id = "bonds", name = "Poupança de Guerra", text = "Títulos de Guerra resgatados: %s", stat = "bondsCashed", tiers = { 1, 10, 40, 120 }, gems = { 20, 60, 150, 400 } },
+	{ id = "chron", name = "Cronista", text = "Prêmios da Crônica da Guerra resgatados: %s", stat = "chronClaims", tiers = { 1, 4, 8, 16 }, gems = { 30, 80, 200, 500 } },
+	{ id = "guard", name = "Muralha Viva", text = "Ataques repelidos na defesa da base: %s", stat = "defWins", tiers = { 1, 10, 30, 100 }, gems = { 20, 60, 150, 400 } },
 	{ id = "morse", name = "Telegrafista", text = "Mensagens transmitidas em Morse: %s", stat = "morse", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
 	{ id = "ciphers", name = "Criptoanalista", text = "Mensagens decifradas: %s", stat = "ciphers", tiers = { 1, 7, 30, 100 }, gems = { 20, 60, 150, 400 } },
 	{ id = "airdrops", name = "Ponte Aérea", text = "Caixas de suprimentos abertas: %s", stat = "airdrops", tiers = { 5, 30, 100, 500 }, gems = { 20, 50, 120, 300 } },
@@ -4309,6 +4313,7 @@ local function resolveRaid(s, inc)
 		table.insert(lines, "A base pegou fogo: -" .. math.floor(Data.FIRE_PROD * 100) .. "% de produção até apagar o incêndio")
 		emit(s, inc.name .. " venceu e saqueou sua base! Apague o incêndio.", "bad", "lose", { t = "siege", def = false, tier = tierOf(inc.troops), foe = inc.name })
 	else
+		s.stats.defWins = (s.stats.defWins or 0) + 1
 		if idle then
 			local xp = Data.GUARD_XP * G.castle(s)
 			G.addXp(s, idle, xp)
@@ -20648,7 +20653,7 @@ local function dailyTab(c, s, st)
 	end
 end
 
-local ACH_ICON = { hq = "🏛️", power = "💪", built = "🏗️", trained = "🪖", kills = "⚔️", gathers = "🚚", camp = "🗺️", forts = "🏰", heroes = "🎖️", research = "🔬", bossDmg = "🚂", parades = "🎺", arenaWins = "🏟️", league = "🏆", bossKills = "🛡️", pvpWins = "🏴" }
+local ACH_ICON = { hq = "🏛️", power = "💪", built = "🏗️", trained = "🪖", kills = "⚔️", gathers = "🚚", camp = "🗺️", forts = "🏰", heroes = "🎖️", research = "🔬", bossDmg = "🚂", parades = "🎺", arenaWins = "🏟️", league = "🏆", bossKills = "🛡️", pvpWins = "🏴", bonds = "📜", chron = "📖", guard = "🛡️", mines = "💣", atw = "🏰", morse = "📡", ciphers = "🔐", airdrops = "📦", space = "🚀", ops = "🚁" }
 local function achTab(c, s)
 	K.label(c, "Conquistas valem para sempre. Cada degrau dá Diamantes.", 14, { TextColor3 = K.C.khaki })
 	local list = table.clone(Data.ACHIEVEMENTS)
