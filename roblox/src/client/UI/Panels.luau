@@ -1274,9 +1274,30 @@ local function battlefield(parent: Instance, meId: string?, foeId: string?, mixe
 		for si, sd in sides do
 			local skill = (si == 1 and meSkill) or (si == 2 and foeSkill)
 			-- clarões dos canos e o comandante avança um passo
-			for _ = 1, skill and 5 or 2 do
+			local foe = sides[3 - si]
+			for k = 1, skill and 5 or 3 do
 				local p = randomUnit(sd)
-				flash(p + Vector3.new(1.8 * sd.dir, 1.6, 0), skill and "#ffd76a" or "#fff1b0", skill and 2.2 or 1.4, 0.18)
+				local from = p + Vector3.new(1.8 * sd.dir, 1.6, 0)
+				flash(from, skill and "#ffd76a" or "#fff1b0", skill and 2.2 or 1.4, 0.18)
+				-- traçante voando até um alvo do outro lado (sobe um pouco no meio, como um projétil)
+				local to = randomUnit(foe) + Vector3.new(math.random() - 0.5, 1, math.random() - 0.5)
+				local tr = B3.part(wm, Vector3.new(0.18, 0.18, 1.8), CFrame.lookAt(from, to), skill and "#ffd76a" or "#ffe7a0", Enum.Material.Neon)
+				tr.CastShadow = false
+				table.insert(fxParts, tr)
+				local mid = (from + to) / 2 + Vector3.new(0, 2 + (from - to).Magnitude * 0.06, 0)
+				local dur = 0.22 + k * 0.03
+				TweenService:Create(tr, TweenInfo.new(dur / 2, Enum.EasingStyle.Linear), { CFrame = CFrame.lookAt(mid, to) }):Play()
+				task.delay(dur / 2, function()
+					if tr.Parent then
+						TweenService:Create(tr, TweenInfo.new(dur / 2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { CFrame = CFrame.lookAt(to, to + (to - mid)) }):Play()
+					end
+				end)
+				task.delay(dur + 0.02, function()
+					if tr.Parent then
+						tr:Destroy()
+						flash(to, "#ff9a3a", 2.4, 0.3)
+					end
+				end)
 			end
 			if sd.hero then
 				local base = sd.base
