@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/three.module.js"}}</script></head>
+<body><script type="module">
+// Visualizador aproximado da cena do Roblox (peças, terreno, câmera), só para conferir o visual
+import * as THREE from 'three';
+const q = new URLSearchParams(location.search);
+const view = q.get('view') || 'city';
+const W = +(q.get('w') || 1280), H = +(q.get('h') || 600);
+const scene = await (await fetch('/scene.json')).json();
+const S = scene[view];
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+document.body.appendChild(renderer.domElement);
+const world = new THREE.Scene();
+world.background = new THREE.Color(q.get('sky') || '#9cc3e6');
+world.fog = new THREE.Fog(world.background, 600, 1600);
+const hex = (h) => new THREE.Color('#' + h);
+const MAT = {
+  Grass: { r: 0.95 }, LeafyGrass: { r: 0.95 }, Ground: { r: 1 }, Sand: { r: 1 }, Rock: { r: 0.9 }, Slate: { r: 0.85 }, Snow: { r: 0.8 },
+  Concrete: { r: 0.95 }, Brick: { r: 0.9 }, Wood: { r: 0.85 }, WoodPlanks: { r: 0.85 }, Fabric: { r: 1 }, Asphalt: { r: 0.95 },
+  Metal: { r: 0.45, m: 0.45 }, DiamondPlate: { r: 0.4, m: 0.5 }, CorrodedMetal: { r: 0.7, m: 0.3 }, Glass: { r: 0.1, m: 0.2 },
+  SmoothPlastic: { r: 0.55 }, Plastic: { r: 0.65 }, Neon: { r: 1 }, Cobblestone: { r: 0.95 }, Marble: { r: 0.4 }, Granite: { r: 0.8 }, Pebble: { r: 0.95 },
+  Water: { r: 0.1 }, Mud: { r: 1 }, Ice: { r: 0.2 }, Basalt: { r: 0.9 }, Limestone: { r: 0.9 }, Pavement: { r: 0.95 }, Salt: { r: 0.9 }, Sandstone: { r: 0.9 }, CrackedLava: { r: 0.9 },
+};
+const TDEF = { Water: '0c5a8c', Grass: '6f8f45', LeafyGrass: '55803a', Ground: '8f7f55', Rock: '86847a', Snow: 'f0f4f6', Sand: 'c9b17d', Mud: '6a5a3a', Asphalt: '505050', Slate: '3f4f55', Sandstone: 'b78e5a', Concrete: '8b8b8b', Cobblestone: '7a7a6e' };
+const matCache = {};
+function material(col, m, t, neon) {
+  const k = col + m + t + neon;
+  if (matCache[k]) return matCache[k];
+  const d = MAT[m] || { r: 0.7 };
+  const mat = new THREE.MeshStandardMaterial({ color: hex(col), roughness: d.r, metalness: d.m || 0, flatShading: false });
+  if (neon) { mat.emissive = hex(col); mat.emissiveIntensity = 1.4; }
+  if (t > 0 || m === 'Glass') { mat.transparent = true; mat.opacity = Math.max(0.05, 1 - (t || (m === 'Glass' ? 0.25 : 0))); }
+  return (matCache[k] = mat);
+}
+function wedgeGeo() {
+  const g = new THREE.BufferGeometry();
+  // base completa, aresta alta atrás (+Z), rampa para a frente (-Z)
+  const v = [
+    [-0.5, -0.5, -0.5], [0.5, -0.5, -0.5], [0.5, -0.5, 0.5], [-0.5, -0.5, 0.5], [-0.5, 0.5, 0.5], [0.5, 0.5, 0.5],
+  ];
+  const f = [[0, 2, 1], [0, 3, 2], [3, 4, 5], [3, 5, 2], [0, 1, 5], [0, 5, 4], [0, 4, 3], [1, 2, 5]];
+  const pos = [];
+  for (const t of f) for (const i of t) pos.push(...v[i]);
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  return g;
+}
+const GEO = { box: new THREE.BoxGeometry(1, 1, 1), ball: new THREE.SphereGeometry(0.5, 20, 14), cyl: new THREE.CylinderGeometry(0.5, 0.5, 1, 22), wedge: wedgeGeo() };
+function matrixOf(c, sx, sy, sz, shape) {
+  const m = new THREE.Matrix4();
+  m.set(c[3], c[4], c[5], c[0], c[6], c[7], c[8], c[1], c[9], c[10], c[11], c[2], 0, 0, 0, 1);
+  const sc = new THREE.Matrix4();
+  if (shape === 'Ball') { const d = Math.min(sx, sy, sz); sc.makeScale(d, d, d); }
+  else if (shape === 'Cylinder') {
+    const d = Math.min(sy, sz);
+    // eixo do cilindro do Roblox é X
+    sc.makeRotationZ(Math.PI / 2).multiply(new THREE.Matrix4().makeScale(d, sx, d));
+  } else sc.makeScale(sx, sy, sz);
+  return m.multiply(sc);
+}
+function add(geo, mat, M, shadow) {
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.matrixAutoUpdate = false;
+  mesh.matrix.copy(M);
+  mesh.castShadow = shadow;
+  mesh.receiveShadow = true;
+  world.add(mesh);
+}
+for (const p of S.parts) {
+  if (p.t >= 0.99) continue;
+  const g = p.sh === 'Ball' ? GEO.ball : p.sh === 'Cylinder' ? GEO.cyl : p.sh === 'Wedge' ? GEO.wedge : GEO.box;
+  add(g, material(p.col, p.m, p.t, p.n), matrixOf(p.c, p.s[0], p.s[1], p.s[2], p.sh), p.t < 0.5 && Math.hypot(...p.s) > 2);
+}
+const tcol = Object.assign({}, TDEF, S.tcol || {});
+for (const o of S.terrain) {
+  if (o.m === 'Air') continue; // no Roblox, Air apaga terreno
+  const col = tcol[o.m] || '888888';
+  const mat = material(col, o.m === 'Water' ? 'Water' : o.m, o.m === 'Water' ? 0.25 : 0, 0);
+  if (o.k === 'block') add(GEO.box, mat, matrixOf(o.c, o.s[0], o.s[1], o.s[2], 'Block'), false);
+  else { const M = new THREE.Matrix4().makeTranslation(o.p[0], o.p[1], o.p[2]).multiply(new THREE.Matrix4().makeScale(o.r * 2, o.r * 2, o.r * 2)); add(GEO.ball, mat, M, o.m !== 'Water'); }
+}
+const c = S.cam.c;
+const cam = new THREE.PerspectiveCamera(S.cam.fov, W / H, 0.5, 5000);
+cam.matrixAutoUpdate = false;
+cam.matrix.set(c[3], c[4], c[5], c[0], c[6], c[7], c[8], c[1], c[9], c[10], c[11], c[2], 0, 0, 0, 1);
+cam.matrixWorld.copy(cam.matrix);
+cam.matrixWorldInverse.copy(cam.matrix).invert();
+const target = new THREE.Vector3(c[0], c[1], c[2]).add(new THREE.Vector3(-c[5], -c[8], -c[11]).multiplyScalar(200));
+world.add(new THREE.HemisphereLight(0xdfefff, 0x5a5a40, 1.1));
+const sun = new THREE.DirectionalLight(0xfff1d6, 2.4);
+sun.position.copy(target).add(new THREE.Vector3(-160, 260, 120));
+sun.target.position.copy(target);
+sun.castShadow = true;
+sun.shadow.mapSize.set(4096, 4096);
+Object.assign(sun.shadow.camera, { left: -420, right: 420, top: 420, bottom: -420, near: 1, far: 1200 });
+sun.shadow.bias = -0.0005;
+world.add(sun, sun.target);
+renderer.render(world, cam);
+window.__done = true;
+</script></body></html>

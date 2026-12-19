@@ -1,0 +1,83 @@
+-- Exporta a cena 3D (peças, terreno e câmera) em JSON para o visualizador (tests/view/render.mjs)
+local RunService = game:GetService("RunService")
+local ok, e = pcall(loaders["Client/Main"])
+if not ok then
+	report("Main: " .. tostring(e))
+end
+local Hud = require(scripts["Client/UI/Hud"])
+local Cam = require(scripts["Client/Cam"])
+
+local function frames(n)
+	for _ = 1, n do
+		RunService.RenderStepped:Fire(1 / 60)
+		RunService.Heartbeat:Fire(0.3)
+		stepSleeping()
+	end
+end
+
+-- base desenvolvida para a foto
+local level = tonumber(SCENE_LEVEL) or 12
+for _, sl in Data.SLOTS do
+	if (sl.hq or 1) <= level + 2 then
+		s.b[sl.id] = s.b[sl.id] or { lvl = 0, acc = 0, at = G.now() }
+		s.b[sl.id].lvl = math.max(s.b[sl.id].lvl or 0, math.min(level, 25))
+	end
+end
+s.troops.inf1, s.troops.tnk1, s.troops.art1 = 3000, 800, 600
+G.act(s, "build", { slot = "farm2" })
+push()
+frames(10)
+
+local function num(x)
+	if x ~= x or x == math.huge or x == -math.huge then
+		return "0"
+	end
+	return string.format("%.3f", x)
+end
+local function col(c)
+	return '"' .. c:ToHex() .. '"'
+end
+local out = {}
+local function emit(str)
+	table.insert(out, str)
+end
+local function dump(view)
+	local parts = {}
+	for _, d in workspace:GetDescendants() do
+		local p = rawget(d, "_p")
+		local cl = rawget(d, "_c")
+		if (cl == "Part" or cl == "WedgePart" or cl == "CornerWedgePart" or cl == "TrussPart" or cl == "MeshPart") and p.CFrame and p.Size then
+			local x, y, z, r00, r01, r02, r10, r11, r12, r20, r21, r22 = p.CFrame:GetComponents()
+			local c = p.Color or Color3.new(0.64, 0.64, 0.64)
+			local mat = p.Material and p.Material.Name or "Plastic"
+			local shape = cl == "WedgePart" and "Wedge" or cl == "CornerWedgePart" and "CornerWedge" or (p.Shape and p.Shape.Name or "Block")
+			table.insert(parts, string.format('{"s":[%s,%s,%s],"c":[%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s],"col":%s,"m":"%s","sh":"%s","t":%s,"n":%s}',
+				num(p.Size.X), num(p.Size.Y), num(p.Size.Z), num(x), num(y), num(z), num(r00), num(r01), num(r02), num(r10), num(r11), num(r12), num(r20), num(r21), num(r22),
+				col(c), mat, shape, num(p.Transparency or 0), (p.Material and p.Material.Name == "Neon") and "1" or "0"))
+		end
+	end
+	local terr = {}
+	for _, op in TERRAIN_OPS do
+		if op.k == "block" then
+			local x, y, z, r00, r01, r02, r10, r11, r12, r20, r21, r22 = op.cf:GetComponents()
+			table.insert(terr, string.format('{"k":"block","s":[%s,%s,%s],"c":[%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s],"m":"%s"}', num(op.size.X), num(op.size.Y), num(op.size.Z), num(x), num(y), num(z), num(r00), num(r01), num(r02), num(r10), num(r11), num(r12), num(r20), num(r21), num(r22), op.m))
+		else
+			table.insert(terr, string.format('{"k":"ball","p":[%s,%s,%s],"r":%s,"m":"%s"}', num(op.p.X), num(op.p.Y), num(op.p.Z), num(op.r), op.m))
+		end
+	end
+	local tc = {}
+	for k, c in TERRAIN_COLORS do
+		table.insert(tc, '"' .. k .. '":' .. col(c))
+	end
+	local camCF = workspace.CurrentCamera.CFrame
+	local x, y, z, r00, r01, r02, r10, r11, r12, r20, r21, r22 = camCF:GetComponents()
+	local L = game:GetService("Lighting")
+	local light = string.format('{"clock":%s,"amb":%s,"oamb":%s,"bright":%s}', num(L.ClockTime or 14), col(L.Ambient or Color3.new(0.5, 0.5, 0.5)), col(L.OutdoorAmbient or Color3.new(0.5, 0.5, 0.5)), num(L.Brightness or 2))
+	emit(string.format('"%s":{"parts":[%s],"terrain":[%s],"tcol":{%s},"cam":{"c":[%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s],"fov":%s},"light":%s}', view, table.concat(parts, ","), table.concat(terr, ","), table.concat(tc, ","),
+		num(x), num(y), num(z), num(r00), num(r01), num(r02), num(r10), num(r11), num(r12), num(r20), num(r21), num(r22), num(workspace.CurrentCamera.FieldOfView or 70), light))
+end
+dump("city")
+Hud.handlers.toggleView()
+frames(10)
+dump("world")
+print("@@JSON@@{" .. table.concat(out, ",") .. "}")

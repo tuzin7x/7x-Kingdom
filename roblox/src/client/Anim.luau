@@ -1,0 +1,124 @@
+-- 7x Kingdom — animações das peças 3D (bandeiras, radares, bombas de petróleo, guindastes, veículos)
+-- Um único laço por quadro move tudo; peças destruídas saem da lista e peças fora da tela ficam paradas.
+local RunService = game:GetService("RunService")
+
+local Anim = {}
+type Entry = { p: BasePart, fn: (number) -> CFrame, vis: boolean }
+local list: { Entry } = {}
+local movers: { { m: Model, pts: { Vector3 }, speed: number, i: number, f: number, y: number, vis: boolean } } = {}
+Anim.enabled = true
+
+function Anim.add(part: BasePart, fn: (number) -> CFrame)
+	table.insert(list, { p = part, fn = fn, vis = true })
+end
+
+-- gira no próprio eixo Y
+function Anim.spin(part: BasePart, speed: number)
+	local base = part.CFrame
+	Anim.add(part, function(t)
+		return base * CFrame.Angles(0, t * speed, 0)
+	end)
+end
+-- balança em torno de um pivô (eixo Y do pivô): bandeiras, guindastes
+function Anim.sway(part: BasePart, pivot: CFrame, amp: number, freq: number, phase: number?)
+	local off = pivot:ToObjectSpace(part.CFrame)
+	local ph = phase or math.random() * 6
+	Anim.add(part, function(t)
+		return pivot * CFrame.Angles(0, math.sin(t * freq + ph) * amp, 0) * off
+	end)
+end
+-- gira em torno de um pivô (eixo Y), sem voltar: braço de guindaste, holofote
+function Anim.orbit(part: BasePart, pivot: CFrame, speed: number)
+	local off = pivot:ToObjectSpace(part.CFrame)
+	Anim.add(part, function(t)
+		return pivot * CFrame.Angles(0, t * speed, 0) * off
+	end)
+end
+-- gangorra em torno do eixo Z do pivô: cavalo de bomba de petróleo
+function Anim.rock(part: BasePart, pivot: CFrame, amp: number, freq: number, phase: number?)
+	local off = pivot:ToObjectSpace(part.CFrame)
+	local ph = phase or 0
+	Anim.add(part, function(t)
+		return pivot * CFrame.Angles(0, 0, math.sin(t * freq + ph) * amp) * off
+	end)
+end
+-- sobe e desce
+function Anim.bob(part: BasePart, amp: number, freq: number, phase: number?)
+	local base = part.CFrame
+	local ph = phase or math.random() * 6
+	Anim.add(part, function(t)
+		return base + Vector3.new(0, math.sin(t * freq + ph) * amp, 0)
+	end)
+end
+
+-- modelo andando em circuito (pontos no chão; y = altura do pivô). start = distância já percorrida
+function Anim.path(m: Model, pts: { Vector3 }, speed: number, y: number?, start: number?)
+	local mv = { m = m, pts = pts, speed = speed, i = 1, f = 0, y = y or 0, vis = true }
+	local d = start or 0
+	for _ = 1, 200 do
+		local a, b = pts[mv.i], pts[mv.i % #pts + 1]
+		local len = math.max(0.1, (b - a).Magnitude)
+		if d < len then
+			mv.f = d / len
+			break
+		end
+		d -= len
+		mv.i = mv.i % #pts + 1
+	end
+	table.insert(movers, mv)
+end
+
+local frame = 0
+local last = os.clock()
+RunService.Heartbeat:Connect(function()
+	if not Anim.enabled then
+		return
+	end
+	local now = os.clock()
+	local dt = math.min(now - last, 0.1)
+	last = now
+	frame += 1
+	local check = frame % 30 == 0
+	for i = #list, 1, -1 do
+		local e = list[i]
+		if e.p.Parent == nil then
+			table.remove(list, i)
+		else
+			if check then
+				e.vis = e.p:IsDescendantOf(workspace)
+			end
+			if e.vis then
+				e.p.CFrame = e.fn(now)
+			end
+		end
+	end
+	for i = #movers, 1, -1 do
+		local mv = movers[i]
+		if mv.m.Parent == nil then
+			table.remove(movers, i)
+		else
+			if check then
+				mv.vis = mv.m:IsDescendantOf(workspace)
+			end
+			if mv.vis then
+				local a = mv.pts[mv.i]
+				local b = mv.pts[mv.i % #mv.pts + 1]
+				local len = math.max(0.1, (b - a).Magnitude)
+				mv.f += dt * mv.speed / len
+				if mv.f >= 1 then
+					mv.f = 0
+					mv.i = mv.i % #mv.pts + 1
+					a, b = mv.pts[mv.i], mv.pts[mv.i % #mv.pts + 1]
+				end
+				local p = a:Lerp(b, mv.f)
+				local pos = Vector3.new(p.X, mv.y, p.Z)
+				local dir = Vector3.new(b.X - a.X, 0, b.Z - a.Z)
+				if dir.Magnitude > 0.01 then
+					mv.m:PivotTo(CFrame.lookAt(pos, pos + dir))
+				end
+			end
+		end
+	end
+end)
+
+return Anim

@@ -86,49 +86,141 @@ local function checkNum(...)
 		end
 	end
 end
--- CFrame: só posição (rotação ignorada), suficiente para o teste
+-- CFrame completo: matriz de rotação 3x3 (por linhas) + posição
 local CFrame = {}
 local CF = {}
-CF.__index = CF
-local function cf(p)
+local function cfm(p, R)
 	assert(getmetatable(p) == V3, "CFrame precisa de Vector3")
 	if p.X ~= p.X or p.Y ~= p.Y or p.Z ~= p.Z then
 		error("NaN em CFrame", 3)
 	end
-	return setmetatable({ Position = p, LookVector = Vector3.new(0, 0, -1), RightVector = Vector3.new(1, 0, 0), UpVector = Vector3.new(0, 1, 0), X = p.X, Y = p.Y, Z = p.Z }, CF)
+	return setmetatable({ _p = p, _R = R }, CF)
+end
+local I3 = { 1, 0, 0, 0, 1, 0, 0, 0, 1 }
+local function cf(p)
+	return cfm(p, I3)
+end
+local function mulR(a, b)
+	local r = {}
+	for i = 0, 2 do
+		for j = 0, 2 do
+			r[i * 3 + j + 1] = a[i * 3 + 1] * b[j + 1] + a[i * 3 + 2] * b[3 + j + 1] + a[i * 3 + 3] * b[6 + j + 1]
+		end
+	end
+	return r
+end
+local function mulRV(R, v)
+	return Vector3.new(R[1] * v.X + R[2] * v.Y + R[3] * v.Z, R[4] * v.X + R[5] * v.Y + R[6] * v.Z, R[7] * v.X + R[8] * v.Y + R[9] * v.Z)
+end
+local function transpose(R)
+	return { R[1], R[4], R[7], R[2], R[5], R[8], R[3], R[6], R[9] }
+end
+CF.__index = function(c, k)
+	local R = rawget(c, "_R")
+	local p = rawget(c, "_p")
+	if k == "Position" or k == "p" then
+		return p
+	elseif k == "X" then
+		return p.X
+	elseif k == "Y" then
+		return p.Y
+	elseif k == "Z" then
+		return p.Z
+	elseif k == "LookVector" then
+		return Vector3.new(-R[3], -R[6], -R[9])
+	elseif k == "RightVector" then
+		return Vector3.new(R[1], R[4], R[7])
+	elseif k == "UpVector" then
+		return Vector3.new(R[2], R[5], R[8])
+	elseif k == "Rotation" then
+		return cfm(Vector3.new(), R)
+	end
+	return CF[k]
 end
 CF.__mul = function(a, b)
 	if getmetatable(b) == CF then
-		return cf(a.Position + b.Position)
+		return cfm(a._p + mulRV(a._R, b._p), mulR(a._R, b._R))
 	end
 	assert(getmetatable(b) == V3, "CFrame * precisa de CFrame ou Vector3")
-	return a.Position + b
+	return a._p + mulRV(a._R, b)
 end
-CF.__add = function(a, b) return cf(a.Position + b) end
-CF.__sub = function(a, b) return cf(a.Position - b) end
-function CF:Lerp(b, t) return cf(self.Position:Lerp(b.Position, t)) end
-function CF:Inverse() return cf(-self.Position) end
+CF.__add = function(a, b) return cfm(a._p + b, a._R) end
+CF.__sub = function(a, b) return cfm(a._p - b, a._R) end
+function CF:Lerp(b, t)
+	local R = {}
+	for i = 1, 9 do
+		R[i] = self._R[i] + (b._R[i] - self._R[i]) * t
+	end
+	return cfm(self._p:Lerp(b._p, t), R)
+end
+function CF:Inverse()
+	local Rt = transpose(self._R)
+	return cfm(-mulRV(Rt, self._p), Rt)
+end
 function CF:ToWorldSpace(b) return self * b end
-function CF:PointToWorldSpace(v) return self.Position + v end
+function CF:ToObjectSpace(b) return self:Inverse() * b end
+function CF:PointToWorldSpace(v) return self * v end
+function CF:PointToObjectSpace(v) return self:Inverse() * v end
+function CF:VectorToWorldSpace(v) return mulRV(self._R, v) end
+function CF:GetComponents()
+	local R, p = self._R, self._p
+	return p.X, p.Y, p.Z, R[1], R[2], R[3], R[4], R[5], R[6], R[7], R[8], R[9]
+end
+local function rx(a) local c, s = math.cos(a), math.sin(a) return { 1, 0, 0, 0, c, -s, 0, s, c } end
+local function ry(a) local c, s = math.cos(a), math.sin(a) return { c, 0, s, 0, 1, 0, -s, 0, c } end
+local function rz(a) local c, s = math.cos(a), math.sin(a) return { c, -s, 0, s, c, 0, 0, 0, 1 } end
+local function lookRot(at, target, up)
+	local look = target - at
+	if look.Magnitude < 1e-9 then
+		return I3
+	end
+	look = look.Unit
+	up = up or Vector3.new(0, 1, 0)
+	local right = look:Cross(up)
+	if right.Magnitude < 1e-6 then
+		right = look:Cross(Vector3.new(0, 0, 1))
+	end
+	right = right.Unit
+	local up2 = right:Cross(look)
+	return { right.X, up2.X, -look.X, right.Y, up2.Y, -look.Y, right.Z, up2.Z, -look.Z }
+end
 function CFrame.new(x, y, z, ...)
 	if x == nil then
 		return cf(Vector3.new())
 	end
 	if type(x) == "table" then
+		if y ~= nil then
+			return cfm(x, lookRot(x, y))
+		end
 		return cf(x)
 	end
 	checkNum(x, y, z)
+	local r = { ... }
+	if #r == 9 then
+		return cfm(Vector3.new(x, y, z), r)
+	end
 	return cf(Vector3.new(x, y, z))
 end
 function CFrame.Angles(a, b, c)
 	checkNum(a, b, c)
-	return cf(Vector3.new())
+	return cfm(Vector3.new(), mulR(mulR(rx(a), ry(b)), rz(c)))
 end
 CFrame.fromEulerAnglesXYZ = CFrame.Angles
-CFrame.fromOrientation = CFrame.Angles
-function CFrame.lookAt(a, b)
+function CFrame.fromOrientation(a, b, c)
+	checkNum(a, b, c)
+	return cfm(Vector3.new(), mulR(mulR(ry(b), rx(a)), rz(c)))
+end
+CFrame.fromEulerAnglesYXZ = CFrame.fromOrientation
+function CFrame.lookAt(a, b, up)
 	assert(getmetatable(a) == V3 and getmetatable(b) == V3, "lookAt precisa de Vector3")
-	return cf(a)
+	return cfm(a, lookRot(a, b, up))
+end
+function CFrame.fromAxisAngle(axis, ang)
+	local u = axis.Unit
+	local c, s = math.cos(ang), math.sin(ang)
+	local t = 1 - c
+	local x, y, z = u.X, u.Y, u.Z
+	return cfm(Vector3.new(), { t * x * x + c, t * x * y - s * z, t * x * z + s * y, t * x * y + s * z, t * y * y + c, t * y * z - s * x, t * x * z - s * y, t * y * z + s * x, t * z * z + c })
 end
 CFrame.identity = CFrame.new()
 local RaycastParams = { new = function() return {} end }
@@ -150,7 +242,7 @@ local Color3 = {}
 local C3 = {}
 C3.__index = C3
 function C3:Lerp(o, t) return Color3.new(self.R + (o.R - self.R) * t, self.G + (o.G - self.G) * t, self.B + (o.B - self.B) * t) end
-function C3:ToHex() return "000000" end
+function C3:ToHex() return string.format("%02x%02x%02x", math.floor(self.R * 255 + 0.5), math.floor(self.G * 255 + 0.5), math.floor(self.B * 255 + 0.5)) end
 function Color3.new(r, g, b) checkNum(r, g, b) return setmetatable({ R = r or 0, G = g or 0, B = b or 0 }, C3) end
 function Color3.fromRGB(r, g, b) checkNum(r, g, b) return Color3.new((r or 0) / 255, (g or 0) / 255, (b or 0) / 255) end
 function Color3.fromHSV(h, s, v) return Color3.new(v, v, v) end
@@ -158,7 +250,10 @@ function Color3.fromHex(h)
 	assert(type(h) == "string", "fromHex precisa de texto, recebeu " .. tostring(h))
 	local x = h:gsub("#", "")
 	assert(#x == 6 or #x == 3, "cor inválida: " .. h)
-	return Color3.new(0.5, 0.5, 0.5)
+	if #x == 3 then
+		x = x:sub(1, 1):rep(2) .. x:sub(2, 2):rep(2) .. x:sub(3, 3):rep(2)
+	end
+	return Color3.new(tonumber(x:sub(1, 2), 16) / 255, tonumber(x:sub(3, 4), 16) / 255, tonumber(x:sub(5, 6), 16) / 255)
 end
 local function ctor(name)
 	return { new = function(...) return { __type = name, ... } end }
@@ -189,7 +284,7 @@ local SIGNALS = { Activated = true, MouseButton1Click = true, Changed = true, On
 local DEFAULTS = {
 	Visible = true, Enabled = true, AbsoluteSize = Vector2.new(120, 36), AbsolutePosition = Vector2.new(10, 200),
 	Text = "", CanvasPosition = Vector2.zero, BackgroundTransparency = 0, TextTransparency = 0, LayoutOrder = 0,
-	BackgroundColor3 = Color3.new(), TextColor3 = Color3.new(), TextSize = 14, Value = 0,
+	BackgroundColor3 = Color3.new(), TextColor3 = Color3.new(), TextSize = 14, Value = 0, Transparency = 0,
 }
 local Methods = {}
 local Inst = {}
@@ -245,6 +340,13 @@ Inst.__newindex = function(o, k, v)
 	end
 	if type(v) == "number" and v ~= v then
 		error("NaN em " .. k, 2)
+	end
+	-- Position e CFrame andam juntos, como no Roblox
+	if k == "Position" and getmetatable(v) == V3 and rawget(o, "_c") ~= "Camera" then
+		local old = rawget(o, "_p").CFrame
+		rawget(o, "_p").CFrame = old and (old - old.Position + v) or CFrame.new(v)
+	elseif k == "CFrame" and getmetatable(v) == CF then
+		rawget(o, "_p").Position = v.Position
 	end
 	rawget(o, "_p")[k] = v
 	local sigs = rawget(o, "_psig")
@@ -359,20 +461,70 @@ function Methods:Clone()
 	end
 	return c
 end
+TERRAIN_OPS = {} -- registro para o visualizador (tests/view)
 function Methods:FillBlock(cf, size, mat)
 	assert(getmetatable(cf) == CF and getmetatable(size) == V3 and type(mat) == "table", "FillBlock(CFrame, Vector3, Material)")
+	table.insert(TERRAIN_OPS, { k = "block", cf = cf, size = size, m = mat.Name })
 end
 function Methods:FillBall(p, r, mat)
 	assert(getmetatable(p) == V3 and type(r) == "number" and type(mat) == "table", "FillBall(Vector3, number, Material)")
+	table.insert(TERRAIN_OPS, { k = "ball", p = p, r = r, m = mat.Name })
 end
 function Methods:FillWedge(cf, size, mat)
 	assert(getmetatable(cf) == CF and getmetatable(size) == V3, "FillWedge(CFrame, Vector3, Material)")
 end
+TERRAIN_COLORS = {}
 function Methods:SetMaterialColor(mat, c)
 	assert(type(mat) == "table" and getmetatable(c) == C3, "SetMaterialColor(Material, Color3)")
+	TERRAIN_COLORS[mat.Name] = c
 end
-function Methods:PivotTo(c) rawget(self, "_p").__pivot = c end
-function Methods:GetPivot() return rawget(self, "_p").__pivot or CFrame.new() end
+local function partsOf(o)
+	local out = {}
+	local function walk(x)
+		for _, k in rawget(x, "_kids") do
+			if rawget(k, "_p").CFrame ~= nil then
+				table.insert(out, k)
+			end
+			walk(k)
+		end
+	end
+	walk(o)
+	return out
+end
+function Methods:GetPivot()
+	local p = rawget(self, "_p")
+	if p.CFrame then
+		return p.CFrame
+	end
+	if p.__pivot then
+		return p.__pivot
+	end
+	if p.PrimaryPart then
+		return p.PrimaryPart.CFrame
+	end
+	local parts = partsOf(self)
+	if #parts == 0 then
+		return CFrame.new()
+	end
+	local sum = Vector3.new()
+	for _, q in parts do
+		sum += q.CFrame.Position
+	end
+	return CFrame.new(sum / #parts)
+end
+function Methods:PivotTo(c)
+	local p = rawget(self, "_p")
+	if p.CFrame and rawget(self, "_c") ~= "Model" then
+		self.CFrame = c
+		return
+	end
+	local old = self:GetPivot()
+	local delta = c * old:Inverse()
+	for _, q in partsOf(self) do
+		q.CFrame = delta * q.CFrame
+	end
+	p.__pivot = c
+end
 function Methods:GetBoundingBox() return CFrame.new(), Vector3.new(1, 1, 1) end
 function Methods:Play() end
 function Methods:Stop() end

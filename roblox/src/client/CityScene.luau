@@ -1,0 +1,295 @@
+-- 7x Kingdom — cenário fixo da base: muralha com torres e portão, avenidas, praça do QG,
+-- áreas de apoio (depósito de combustível, estacionamento, acampamento) e o campo ao redor.
+-- Medidas em studs; a base ocupa de 0 a 176 nos eixos X e Z (22 células de 8).
+local U = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Util"))
+local B = require(script.Parent:WaitForChild("Build3D"))
+local Anim = require(script.Parent:WaitForChild("Anim"))
+
+local Scene = {}
+local M = Enum.Material
+
+-- avenidas (livres dos terrenos dos prédios): leste-oeste em z = 64 e norte-sul em x = 100
+Scene.AVE_Z = 64
+Scene.AVE_X = 100
+local LO, HI = -4, 180 -- muralha
+local GATE_Z = Scene.AVE_Z
+
+local function ground(m)
+	-- campo lá fora
+	B.part(m, Vector3.new(1800, 2, 1800), CFrame.new(88, -1.05, 88), "#6e8c3f", M.Grass)
+	-- chão de terra batida dentro da muralha, com manchas
+	B.part(m, Vector3.new(HI - LO, 0.4, HI - LO), CFrame.new(88, 0.2, 88), "#a3916a", M.Ground)
+	local r = U.rng(5)
+	for _ = 1, 26 do
+		local dsz = 10 + r() * 20
+		local p = B.cyl(m, dsz, 0.42, 4 + r() * 168, 0, 4 + r() * 168, r() < 0.5 and "#9e8c65" or "#a69570", M.Ground)
+		p.CastShadow = false
+	end
+	-- gramados
+	for _, g in { { 24, 150, 22 }, { 58, 152, 18 }, { 166, 126, 14 }, { 118, 16, 16 }, { 44, 20, 14 }, { 132, 150, 10 } } do
+		local p = B.cyl(m, g[3], 0.46, g[1], 0, g[2], "#7f9a4a", M.Grass)
+		p.CastShadow = false
+	end
+	-- capim junto da muralha
+	for _, s in { { 88, 2, HI - LO, 6 }, { 88, 174, HI - LO, 6 }, { 2, 88, 6, HI - LO }, { 174, 88, 6, HI - LO } } do
+		B.part(m, Vector3.new(s[3], 0.44, s[4]), CFrame.new(s[1], 0.22, s[2]), "#7f8f4a", M.Grass)
+	end
+end
+
+local function road(m, x, z, sx, sz, alongX)
+	B.part(m, Vector3.new(sx, 0.3, sz), CFrame.new(x, 0.5, z), "#46464a", M.Asphalt)
+	-- meio-fio
+	if alongX then
+		for _, o in { -1, 1 } do
+			B.part(m, Vector3.new(sx, 0.5, 0.8), CFrame.new(x, 0.55, z + o * (sz / 2 + 0.4)), "#bdb8aa", M.Concrete)
+		end
+		for i = 0, math.floor(sx / 8) - 1 do
+			local p = B.part(m, Vector3.new(3.2, 0.32, 0.35), CFrame.new(x - sx / 2 + 4 + i * 8, 0.52, z), "#e8e4d4", M.SmoothPlastic)
+			p.CastShadow = false
+		end
+	else
+		for _, o in { -1, 1 } do
+			B.part(m, Vector3.new(0.8, 0.5, sz), CFrame.new(x + o * (sx / 2 + 0.4), 0.55, z), "#bdb8aa", M.Concrete)
+		end
+		for i = 0, math.floor(sz / 8) - 1 do
+			local p = B.part(m, Vector3.new(0.35, 0.32, 3.2), CFrame.new(x, 0.52, z - sz / 2 + 4 + i * 8), "#e8e4d4", M.SmoothPlastic)
+			p.CastShadow = false
+		end
+	end
+end
+
+local function roads(m)
+	local w = 6
+	-- leste-oeste, atravessa o portão e segue pelo campo
+	road(m, (LO + 340) / 2, Scene.AVE_Z, 340 - LO, w, true)
+	-- norte-sul (interrompe no cruzamento para não sobrepor as faixas)
+	road(m, Scene.AVE_X, (LO + Scene.AVE_Z - w / 2) / 2, w, Scene.AVE_Z - w / 2 - LO, false)
+	road(m, Scene.AVE_X, (Scene.AVE_Z + w / 2 + HI) / 2, w, HI - Scene.AVE_Z - w / 2, false)
+	-- praça do QG (calçada clara com borda)
+	local c = Vector3.new(84, 0, 84)
+	B.part(m, Vector3.new(34, 0.5, 34), CFrame.new(c.X, 0.45, c.Z), "#bfb8a6", M.Pavement)
+	for _, s in { { 0, -17.4, 35, 0.8 }, { 0, 17.4, 35, 0.8 }, { -17.4, 0, 0.8, 35 }, { 17.4, 0, 0.8, 35 } } do
+		B.part(m, Vector3.new(s[3], 0.8, s[4]), CFrame.new(c.X + s[1], 0.6, c.Z + s[2]), "#8f8a7c", M.Concrete)
+	end
+	-- caminho da praça até as avenidas
+	B.part(m, Vector3.new(6, 0.48, 12), CFrame.new(84, 0.44, 70 - 6), "#bfb8a6", M.Pavement)
+	B.part(m, Vector3.new(4, 0.48, 6), CFrame.new(99, 0.44, 84), "#bfb8a6", M.Pavement)
+end
+
+-- muralha de concreto com ameias, torres nos cantos e portão a leste
+local function wallSeg(m, a: Vector3, b: Vector3)
+	local mid = (a + b) / 2
+	local len = (b - a).Magnitude
+	local cf = CFrame.lookAt(mid, b) -- comprimento ao longo de -Z
+	B.part(m, Vector3.new(2.6, 5.5, len), cf + Vector3.new(0, 2.75, 0), "#8f8a7c", M.Concrete)
+	B.part(m, Vector3.new(3.2, 0.6, len), cf + Vector3.new(0, 5.8, 0), "#77736a", M.Concrete)
+	local n = math.floor(len / 4)
+	for i = 0, n - 1 do
+		local p = B.part(m, Vector3.new(0.9, 1.3, 2), cf * CFrame.new(1, 6.7, -len / 2 + 2 + i * 4), "#8f8a7c", M.Concrete)
+		p.CastShadow = false
+	end
+end
+local function tower(m, x, z)
+	B.cyl(m, 10, 11, x, 0, z, "#8a857a", M.Concrete)
+	B.cyl(m, 11.4, 1.2, x, 11, z, "#6f6b62", M.Concrete)
+	for i = 0, 7 do
+		local a = i / 8 * math.pi * 2
+		B.box(m, 1.6, 1.4, 1.6, x + math.cos(a) * 5, 12.2, z + math.sin(a) * 5, "#8a857a", M.Concrete, -a)
+	end
+	-- seteiras
+	for i = 0, 3 do
+		local a = i / 4 * math.pi * 2 + math.pi / 4
+		B.box(m, 0.4, 0.5, 1.8, x + math.cos(a) * 5.05, 7, z + math.sin(a) * 5.05, "#1b1d1f", M.SmoothPlastic, -a)
+	end
+	B.flag(m, x, 12.2, z, 7, "#8b3a2b")
+end
+local function walls(m)
+	local g0, g1 = GATE_Z - 8, GATE_Z + 8
+	local runs = {
+		{ Vector3.new(LO, 0, LO), Vector3.new(HI, 0, LO) },
+		{ Vector3.new(LO, 0, HI), Vector3.new(HI, 0, HI) },
+		{ Vector3.new(LO, 0, LO), Vector3.new(LO, 0, HI) },
+		{ Vector3.new(HI, 0, LO), Vector3.new(HI, 0, g0) },
+		{ Vector3.new(HI, 0, g1), Vector3.new(HI, 0, HI) },
+	}
+	for _, r in runs do
+		wallSeg(m, r[1], r[2])
+	end
+	for _, c in { { LO, LO }, { HI, LO }, { LO, HI }, { HI, HI } } do
+		tower(m, c[1], c[2])
+	end
+	-- portão: duas torres quadradas, viga com o brasão e cancela listrada
+	for _, z in { g0 - 1.5, g1 + 1.5 } do
+		B.box(m, 7, 12, 5, HI, 0, z, "#8a857a", M.Concrete)
+		B.box(m, 7.8, 0.8, 5.8, HI, 12, z, "#6f6b62", M.Concrete)
+		B.flag(m, HI, 12.8, z, 6, "#56603e")
+	end
+	B.box(m, 4, 2.2, g1 - g0 + 6, HI, 9.5, GATE_Z, "#77736a", M.Concrete)
+	B.box(m, 0.3, 1.6, 4, HI + 2.05, 9.8, GATE_Z, "#e9b949", M.Metal)
+	for i = 0, 5 do
+		local p = B.box(m, 0.5, 0.5, 2, HI - 4, 2.4, GATE_Z - 5 + i * 2, i % 2 == 0 and "#c8322b" or "#f2efe6", M.SmoothPlastic)
+		p.CastShadow = false
+	end
+	B.box(m, 0.8, 3, 0.8, HI - 4, 0, GATE_Z - 6.4, "#3a3a36", M.Metal)
+	-- guarita
+	B.box(m, 4, 4.2, 4, HI - 7, 0, GATE_Z + 9, "#d8d0bb", M.Concrete)
+	B.gable(m, 4.4, 4.4, HI - 7, 4.2, GATE_Z + 9, "#5a4a3a")
+	B.box(m, 2.6, 1.2, 0.2, HI - 7, 2.2, GATE_Z + 6.95, "#20262e", M.Glass)
+end
+
+-- áreas de apoio entre os prédios
+local function props(m)
+	-- postes nas avenidas
+	for x = 8, 168, 24 do
+		if math.abs(x - Scene.AVE_X) > 8 then
+			B.lamp(m, x, Scene.AVE_Z - 4.4)
+		end
+	end
+	for z = 10, 170, 24 do
+		if math.abs(z - Scene.AVE_Z) > 8 then
+			B.lamp(m, Scene.AVE_X + 4.4, z)
+		end
+	end
+	-- depósito de combustível (nordeste)
+	for i = 0, 2 do
+		local x = 150 + i * 8
+		B.cyl(m, 6.5, 6, x, 0, 14, "#c9c6bb", M.Metal)
+		B.cyl(m, 6.8, 0.5, x, 6, 14, "#8f8b80", M.Metal)
+		B.box(m, 0.3, 6, 0.3, x + 3.3, 0, 14, "#3a3a36", M.Metal)
+	end
+	B.barrels(m, 148, 22, 8, "#7a2b22")
+	B.barrels(m, 156, 22, 6, "#2f4a2f")
+	-- estacionamento com caminhões (sudeste)
+	B.part(m, Vector3.new(30, 0.46, 22), CFrame.new(160, 0.44, 160), "#5b5b5c", M.Asphalt)
+	for i = 0, 3 do
+		B.part(m, Vector3.new(0.3, 0.47, 9), CFrame.new(147 + i * 8, 0.45, 155), "#e8e4d4", M.SmoothPlastic)
+	end
+	for i, col in { "#56603e", "#5c6b4a", "#4f5a3a" } do
+		local tr = B.truck(m, col, i == 2 and "tank" or nil)
+		tr:PivotTo(CFrame.new(151 + (i - 1) * 8, 0.6, 156) * CFrame.Angles(0, math.pi, 0))
+	end
+	-- acampamento e pista de treino (oeste)
+	for i = 0, 2 do
+		B.tent(m, 12 + i * 9, 30, 0)
+	end
+	B.part(m, Vector3.new(26, 0.45, 16), CFrame.new(22, 0.43, 52), "#9c8558", M.Sand)
+	for i = 0, 3 do
+		B.sandbags(m, 5, 13 + i * 6, 0, 46, 0)
+	end
+	B.crates(m, 8, 70, 6, 1)
+	-- caixas e tambores perto das fábricas e do quartel
+	B.crates(m, 122, 92, 5, 2)
+	B.crates(m, 58, 102, 4, 3)
+	B.barrels(m, 146, 128, 5, "#3d4630")
+	-- bosques dentro da muralha
+	local r = U.rng(9)
+	for _, g in { { 24, 150, 8, 6 }, { 58, 152, 6, 5 }, { 166, 126, 5, 3 }, { 118, 16, 6, 4 }, { 44, 20, 5, 3 }, { 132, 150, 3, 2 } } do
+		for _ = 1, g[4] do
+			local a, dd = r() * math.pi * 2, r() * g[3]
+			B.tree(m, g[1] + math.cos(a) * dd, g[2] + math.sin(a) * dd, 5 + r() * 4, r() < 0.4)
+		end
+	end
+	-- pátio de tanques
+	for i = 0, 2 do
+		B.tank(m, CFrame.new(128 + i * 7, 0.6, 86) * CFrame.Angles(0, -math.pi / 2, 0), i == 1 and "#5c6b4a" or "#56603e", 0.9)
+	end
+	B.part(m, Vector3.new(26, 0.45, 10), CFrame.new(135, 0.43, 86), "#8a8478", M.Concrete)
+	-- heliponto (sul)
+	B.cyl(m, 18, 0.5, 78, 0.4, 158, "#5b5b5c", M.Concrete)
+	B.cyl(m, 14, 0.52, 78, 0.4, 158, "#6a6a6b", M.Concrete)
+	for _, s in { { -2.2, 0, 0.9, 7 }, { 2.2, 0, 0.9, 7 }, { 0, 0, 4.4, 0.9 } } do
+		local p = B.part(m, Vector3.new(s[3], 0.54, s[4]), CFrame.new(78 + s[1], 0.68, 158 + s[2]), "#f2efe6", M.SmoothPlastic)
+		p.CastShadow = false
+	end
+	-- mastro de rádio com luz vermelha
+	for i = 0, 4 do
+		B.box(m, 1.4 - i * 0.2, 6, 1.4 - i * 0.2, 36, i * 6, 104, "#b0b0aa", M.Metal)
+	end
+	local tip = B.ball(m, 1, 36, 30.6, 104, "#ff3b2f", M.Neon)
+	tip.CastShadow = false
+	-- antiaéreas junto da muralha
+	for _, p in { { 20, 160 }, { 160, 104 }, { 128, 10 } } do
+		B.cyl(m, 6, 1.4, p[1], 0, p[2], "#b9a77a", M.Fabric)
+		local base = B.cyl(m, 2.2, 1.6, p[1], 1.4, p[2], "#4f5a3a", M.Metal)
+		local gun = B.cylH(m, 0.4, 4.4, CFrame.new(p[1], 4, p[2]) * CFrame.Angles(0, 0, math.rad(40)) * CFrame.new(1.6, 0, 0), "#2a2a2a", M.Metal)
+		Anim.sway(gun, CFrame.new(p[1], 4, p[2]), 0.9, 0.35)
+		Anim.sway(base, CFrame.new(p[1], 4, p[2]), 0.9, 0.35)
+	end
+end
+
+local function countryside(m)
+	local r = U.rng(77)
+	-- plantações em faixas (oeste e sul)
+	local cols = { "#b59a45", "#8aa04a", "#7a8f3e", "#c2a85a", "#6f8a3b" }
+	for i = 0, 7 do
+		for j = 0, 1 do
+			B.part(m, Vector3.new(26, 0.3, 46), CFrame.new(-40 - j * 30, 0.12, 10 + i * 48) * CFrame.Angles(0, 0, 0), cols[(i + j) % #cols + 1], M.Grass)
+		end
+	end
+	for i = 0, 5 do
+		B.part(m, Vector3.new(46, 0.3, 24), CFrame.new(10 + i * 50, 0.12, 215), cols[(i + 2) % #cols + 1], M.Grass)
+	end
+	-- lago a nordeste
+	local lake = B.cyl(m, 120, 0.4, 290, 0.05, -70, "#3f7fa3", M.Glass)
+	lake.Transparency = 0.15
+	lake.CastShadow = false
+	B.cyl(m, 128, 0.2, 290, 0, -70, "#c9b17d", M.Sand)
+	-- colinas
+	for _ = 1, 14 do
+		local a, d = r() * math.pi * 2, 230 + r() * 260
+		local s = 50 + r() * 70
+		B.part(m, Vector3.new(s, s * 0.32, s * 0.9), CFrame.new(88 + math.cos(a) * d, -s * 0.06, 88 + math.sin(a) * d), "#6a8a3c", M.Grass, Enum.PartType.Ball)
+	end
+	-- bosques
+	for _ = 1, 130 do
+		local a, d = r() * math.pi * 2, 125 + r() * 230
+		local x, z = 88 + math.cos(a) * d, 88 + math.sin(a) * d
+		local onRoad = math.abs(z - Scene.AVE_Z) < 12 and x > 150
+		local inLake = (Vector3.new(x, 0, z) - Vector3.new(290, 0, -70)).Magnitude < 70
+		if not onRoad and not inLake then
+			B.tree(m, x, z, 6 + r() * 7, r() < 0.45)
+		end
+	end
+end
+
+-- tropas e veículos em movimento
+local function life(m)
+	-- jipe patrulhando as avenidas
+	local jeep = Instance.new("Model")
+	jeep.Name = "Jipe"
+	B.root(jeep)
+	B.box(jeep, 2.4, 1.4, 4, 0, 0.6, 0, "#56603e", M.Metal)
+	B.box(jeep, 2.2, 0.9, 1.8, 0, 2, 0.6, "#3d4630", M.Fabric)
+	B.box(jeep, 2.2, 0.8, 0.15, 0, 2, -0.8, "#20262e", M.Glass)
+	for _, w in { { 1.3, 1.3 }, { -1.3, 1.3 }, { 1.3, -1.3 }, { -1.3, -1.3 } } do
+		B.cylH(jeep, 1.2, 0.5, CFrame.new(w[1], 0.6, w[2]), "#1e1e1e")
+	end
+	jeep.Parent = m
+	local az, ax = Scene.AVE_Z, Scene.AVE_X
+	Anim.path(jeep, { Vector3.new(8, 0, az + 1.5), Vector3.new(ax - 1.5, 0, az + 1.5), Vector3.new(ax - 1.5, 0, 172), Vector3.new(ax + 1.5, 0, 172), Vector3.new(ax + 1.5, 0, az - 1.5), Vector3.new(172, 0, az - 1.5), Vector3.new(172, 0, az + 1.5), Vector3.new(ax + 1.5, 0, az + 1.5), Vector3.new(ax + 1.5, 0, 6), Vector3.new(ax - 1.5, 0, 6), Vector3.new(ax - 1.5, 0, az - 1.5), Vector3.new(8, 0, az - 1.5) }, 14, 0.5)
+	-- caminhão de suprimentos entrando e saindo pelo portão
+	local tr = B.truck(m, "#5c6b4a")
+	Anim.path(tr, { Vector3.new(320, 0, az + 1.6), Vector3.new(ax + 6, 0, az + 1.6), Vector3.new(ax + 6, 0, az - 1.6), Vector3.new(320, 0, az - 1.6) }, 11, 0.5)
+	-- pelotão marchando em volta da pista de treino
+	local loop = { Vector3.new(8, 0, 40), Vector3.new(36, 0, 40), Vector3.new(36, 0, 60), Vector3.new(8, 0, 60) }
+	for i = 0, 7 do
+		local s = B.soldier(m, CFrame.new(), "#56603e")
+		-- em fila: cada soldado 2,2 studs à frente do anterior
+		Anim.path(s, loop, 4.5, 0.45, i * 2.2)
+	end
+end
+
+function Scene.build(root: Instance)
+	local m = Instance.new("Model")
+	m.Name = "Cenario"
+	ground(m)
+	roads(m)
+	walls(m)
+	props(m)
+	countryside(m)
+	life(m)
+	m.Parent = root
+	return m
+end
+
+return Scene

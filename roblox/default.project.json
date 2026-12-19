@@ -37,19 +37,72 @@
     },
     "Lighting": {
       "$properties": {
+        "Technology": "ShadowMap",
         "Ambient": [
-          0.45,
-          0.45,
-          0.42
+          0.38,
+          0.38,
+          0.36
         ],
         "OutdoorAmbient": [
-          0.55,
-          0.55,
+          0.52,
+          0.52,
           0.5
         ],
-        "Brightness": 2.2,
-        "ClockTime": 14.5,
-        "GlobalShadows": true
+        "Brightness": 2.6,
+        "ClockTime": 14.6,
+        "GeographicLatitude": 23,
+        "GlobalShadows": true,
+        "EnvironmentDiffuseScale": 0.6,
+        "EnvironmentSpecularScale": 0.6,
+        "ShadowSoftness": 0.25,
+        "ExposureCompensation": 0.1
+      },
+      "Atmosphere": {
+        "$className": "Atmosphere",
+        "$properties": {
+          "Density": 0.28,
+          "Offset": 0.1,
+          "Color": [
+            0.78,
+            0.8,
+            0.82
+          ],
+          "Decay": [
+            0.42,
+            0.47,
+            0.52
+          ],
+          "Glare": 0.2,
+          "Haze": 1.2
+        }
+      },
+      "Bloom": {
+        "$className": "BloomEffect",
+        "$properties": {
+          "Intensity": 0.45,
+          "Size": 22,
+          "Threshold": 1.6
+        }
+      },
+      "Cor": {
+        "$className": "ColorCorrectionEffect",
+        "$properties": {
+          "Brightness": 0.02,
+          "Contrast": 0.1,
+          "Saturation": 0.12,
+          "TintColor": [
+            1,
+            0.98,
+            0.94
+          ]
+        }
+      },
+      "Raios": {
+        "$className": "SunRaysEffect",
+        "$properties": {
+          "Intensity": 0.04,
+          "Spread": 0.6
+        }
       }
     },
     "Workspace": {

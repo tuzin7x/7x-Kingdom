@@ -3,35 +3,88 @@
     <Properties>
       <string name="Name">Lighting</string>
       <Color3 name="Ambient">
-        <R>0.45</R>
-        <G>0.45</G>
-        <B>0.42</B>
+        <R>0.38</R>
+        <G>0.38</G>
+        <B>0.36</B>
       </Color3>
-      <float name="Brightness">2.2</float>
-      <float name="ClockTime">14.5</float>
+      <float name="Brightness">2.6</float>
+      <float name="ClockTime">14.6</float>
+      <float name="EnvironmentDiffuseScale">0.6</float>
+      <float name="EnvironmentSpecularScale">0.6</float>
+      <float name="ExposureCompensation">0.1</float>
+      <float name="GeographicLatitude">23</float>
       <bool name="GlobalShadows">true</bool>
       <Color3 name="OutdoorAmbient">
-        <R>0.55</R>
-        <G>0.55</G>
+        <R>0.52</R>
+        <G>0.52</G>
         <B>0.5</B>
       </Color3>
+      <float name="ShadowSoftness">0.25</float>
+      <token name="Technology">3</token>
     </Properties>
+    <Item class="Atmosphere" referent="1">
+      <Properties>
+        <string name="Name">Atmosphere</string>
+        <Color3 name="Color">
+          <R>0.78</R>
+          <G>0.8</G>
+          <B>0.82</B>
+        </Color3>
+        <Color3 name="Decay">
+          <R>0.42</R>
+          <G>0.47</G>
+          <B>0.52</B>
+        </Color3>
+        <float name="Density">0.28</float>
+        <float name="Glare">0.2</float>
+        <float name="Haze">1.2</float>
+        <float name="Offset">0.1</float>
+      </Properties>
+    </Item>
+    <Item class="BloomEffect" referent="2">
+      <Properties>
+        <string name="Name">Bloom</string>
+        <float name="Intensity">0.45</float>
+        <float name="Size">22</float>
+        <float name="Threshold">1.6</float>
+      </Properties>
+    </Item>
+    <Item class="ColorCorrectionEffect" referent="3">
+      <Properties>
+        <string name="Name">Cor</string>
+        <float name="Brightness">0.02</float>
+        <float name="Contrast">0.1</float>
+        <float name="Saturation">0.12</float>
+        <Color3 name="TintColor">
+          <R>1</R>
+          <G>0.98</G>
+          <B>0.94</B>
+        </Color3>
+      </Properties>
+    </Item>
+    <Item class="SunRaysEffect" referent="4">
+      <Properties>
+        <string name="Name">Raios</string>
+        <float name="Intensity">0.04</float>
+        <float name="Spread">0.6</float>
+      </Properties>
+    </Item>
   </Item>
-  <Item class="Players" referent="1">
+  <Item class="Players" referent="5">
     <Properties>
       <string name="Name">Players</string>
       <bool name="CharacterAutoLoads">false</bool>
     </Properties>
   </Item>
-  <Item class="ReplicatedStorage" referent="2">
+  <Item class="ReplicatedStorage" referent="6">
     <Properties>
       <string name="Name">ReplicatedStorage</string>
     </Properties>
-    <Item class="Folder" referent="3">
+    <Item class="Folder" referent="7">
       <Properties>
         <string name="Name">Shared</string>
       </Properties>
-      <Item class="ModuleScript" referent="4">
+      <Item class="ModuleScript" referent="8">
         <Properties>
           <string name="Name">Data</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — dados do jogo (compartilhado entre servidor e cliente)
@@ -645,7 +698,7 @@ return D
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="5">
+      <Item class="ModuleScript" referent="9">
         <Properties>
           <string name="Name">Game</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — lógica do jogo (pura: sem APIs do Roblox).
@@ -3468,7 +3521,7 @@ return G
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="6">
+      <Item class="ModuleScript" referent="10">
         <Properties>
           <string name="Name">Products</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — catálogo de compras com Robux (Developer Products)
@@ -3599,7 +3652,7 @@ return P
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="7">
+      <Item class="ModuleScript" referent="11">
         <Properties>
           <string name="Name">Util</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — utilidades compartilhadas (formatação, tabelas, RNG com semente)
@@ -3705,15 +3758,15 @@ return U
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="8">
+  <Item class="ServerScriptService" referent="12">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="9">
+    <Item class="Folder" referent="13">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="ModuleScript" referent="10">
+      <Item class="ModuleScript" referent="14">
         <Properties>
           <string name="Name">Alliance</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — alianças de jogadores (valem em todos os servidores)
@@ -4659,7 +4712,7 @@ return A
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="11">
+      <Item class="ModuleScript" referent="15">
         <Properties>
           <string name="Name">Kingdom</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — reino compartilhado entre todos os servidores:
@@ -5034,7 +5087,7 @@ return Kingdom
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="12">
+      <Item class="Script" referent="16">
         <Properties>
           <string name="Name">Main</string>
           <token name="RunContext">0</token>
@@ -5417,7 +5470,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="13">
+      <Item class="ModuleScript" referent="17">
         <Properties>
           <string name="Name">Store</string>
           <string name="Source"><![CDATA[-- 7x Kingdom — salvar e carregar o progresso no DataStore, com trava de sessão
@@ -5519,32 +5572,163 @@ return Store
       </Item>
     </Item>
   </Item>
-  <Item class="StarterGui" referent="14">
+  <Item class="StarterGui" referent="18">
     <Properties>
       <string name="Name">StarterGui</string>
       <bool name="ResetPlayerGuiOnSpawn">false</bool>
       <token name="ScreenOrientation">2</token>
     </Properties>
   </Item>
-  <Item class="StarterPlayer" referent="15">
+  <Item class="StarterPlayer" referent="19">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <float name="CameraMaxZoomDistance">400</float>
       <token name="DevComputerMovementMode">3</token>
       <token name="DevTouchMovementMode">5</token>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="16">
+    <Item class="StarterPlayerScripts" referent="20">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="17">
+      <Item class="Folder" referent="21">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="18">
+        <Item class="ModuleScript" referent="22">
+          <Properties>
+            <string name="Name">Anim</string>
+            <string name="Source"><![CDATA[-- 7x Kingdom — animações das peças 3D (bandeiras, radares, bombas de petróleo, guindastes, veículos)
+-- Um único laço por quadro move tudo; peças destruídas saem da lista e peças fora da tela ficam paradas.
+local RunService = game:GetService("RunService")
+
+local Anim = {}
+type Entry = { p: BasePart, fn: (number) -> CFrame, vis: boolean }
+local list: { Entry } = {}
+local movers: { { m: Model, pts: { Vector3 }, speed: number, i: number, f: number, y: number, vis: boolean } } = {}
+Anim.enabled = true
+
+function Anim.add(part: BasePart, fn: (number) -> CFrame)
+	table.insert(list, { p = part, fn = fn, vis = true })
+end
+
+-- gira no próprio eixo Y
+function Anim.spin(part: BasePart, speed: number)
+	local base = part.CFrame
+	Anim.add(part, function(t)
+		return base * CFrame.Angles(0, t * speed, 0)
+	end)
+end
+-- balança em torno de um pivô (eixo Y do pivô): bandeiras, guindastes
+function Anim.sway(part: BasePart, pivot: CFrame, amp: number, freq: number, phase: number?)
+	local off = pivot:ToObjectSpace(part.CFrame)
+	local ph = phase or math.random() * 6
+	Anim.add(part, function(t)
+		return pivot * CFrame.Angles(0, math.sin(t * freq + ph) * amp, 0) * off
+	end)
+end
+-- gira em torno de um pivô (eixo Y), sem voltar: braço de guindaste, holofote
+function Anim.orbit(part: BasePart, pivot: CFrame, speed: number)
+	local off = pivot:ToObjectSpace(part.CFrame)
+	Anim.add(part, function(t)
+		return pivot * CFrame.Angles(0, t * speed, 0) * off
+	end)
+end
+-- gangorra em torno do eixo Z do pivô: cavalo de bomba de petróleo
+function Anim.rock(part: BasePart, pivot: CFrame, amp: number, freq: number, phase: number?)
+	local off = pivot:ToObjectSpace(part.CFrame)
+	local ph = phase or 0
+	Anim.add(part, function(t)
+		return pivot * CFrame.Angles(0, 0, math.sin(t * freq + ph) * amp) * off
+	end)
+end
+-- sobe e desce
+function Anim.bob(part: BasePart, amp: number, freq: number, phase: number?)
+	local base = part.CFrame
+	local ph = phase or math.random() * 6
+	Anim.add(part, function(t)
+		return base + Vector3.new(0, math.sin(t * freq + ph) * amp, 0)
+	end)
+end
+
+-- modelo andando em circuito (pontos no chão; y = altura do pivô). start = distância já percorrida
+function Anim.path(m: Model, pts: { Vector3 }, speed: number, y: number?, start: number?)
+	local mv = { m = m, pts = pts, speed = speed, i = 1, f = 0, y = y or 0, vis = true }
+	local d = start or 0
+	for _ = 1, 200 do
+		local a, b = pts[mv.i], pts[mv.i % #pts + 1]
+		local len = math.max(0.1, (b - a).Magnitude)
+		if d < len then
+			mv.f = d / len
+			break
+		end
+		d -= len
+		mv.i = mv.i % #pts + 1
+	end
+	table.insert(movers, mv)
+end
+
+local frame = 0
+local last = os.clock()
+RunService.Heartbeat:Connect(function()
+	if not Anim.enabled then
+		return
+	end
+	local now = os.clock()
+	local dt = math.min(now - last, 0.1)
+	last = now
+	frame += 1
+	local check = frame % 30 == 0
+	for i = #list, 1, -1 do
+		local e = list[i]
+		if e.p.Parent == nil then
+			table.remove(list, i)
+		else
+			if check then
+				e.vis = e.p:IsDescendantOf(workspace)
+			end
+			if e.vis then
+				e.p.CFrame = e.fn(now)
+			end
+		end
+	end
+	for i = #movers, 1, -1 do
+		local mv = movers[i]
+		if mv.m.Parent == nil then
+			table.remove(movers, i)
+		else
+			if check then
+				mv.vis = mv.m:IsDescendantOf(workspace)
+			end
+			if mv.vis then
+				local a = mv.pts[mv.i]
+				local b = mv.pts[mv.i % #mv.pts + 1]
+				local len = math.max(0.1, (b - a).Magnitude)
+				mv.f += dt * mv.speed / len
+				if mv.f >= 1 then
+					mv.f = 0
+					mv.i = mv.i % #mv.pts + 1
+					a, b = mv.pts[mv.i], mv.pts[mv.i % #mv.pts + 1]
+				end
+				local p = a:Lerp(b, mv.f)
+				local pos = Vector3.new(p.X, mv.y, p.Z)
+				local dir = Vector3.new(b.X - a.X, 0, b.Z - a.Z)
+				if dir.Magnitude > 0.01 then
+					mv.m:PivotTo(CFrame.lookAt(pos, pos + dir))
+				end
+			end
+		end
+	end
+end)
+
+return Anim
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="23">
           <Properties>
             <string name="Name">Build3D</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — peças 3D reutilizáveis (caixas, cilindros, telhados, tanques, soldados, bandeiras)
+local Anim = require(script.Parent:WaitForChild("Anim"))
 local B = {}
 
 function B.part(parent: Instance, size: Vector3, cf: CFrame, color: Color3 | string, material: Enum.Material?, shape: Enum.PartType?): Part
@@ -5594,9 +5778,19 @@ function B.gable(m: Instance, sx: number, sz: number, x: number, y: number, z: n
 	end
 	return rise
 end
-function B.flag(m: Instance, x: number, y: number, z: number, h: number, color: Color3 | string)
+-- bandeira que tremula (dois panos que balançam em tempos diferentes)
+function B.flag(m: Instance, x: number, y: number, z: number, h: number, color: Color3 | string): Part
 	B.cyl(m, 0.35, h, x, y, z, "#d0d0d0", Enum.Material.Metal)
-	B.part(m, Vector3.new(0.15, 2.2, 3.4), CFrame.new(x, y + h - 1.3, z + 1.8), color, Enum.Material.Fabric)
+	B.ball(m, 0.6, x, y + h + 0.1, z, "#e9b949", Enum.Material.Metal)
+	local top = y + h - 1.3
+	local f = B.part(m, Vector3.new(0.15, 2.2, 1.8), CFrame.new(x, top, z + 1), color, Enum.Material.Fabric)
+	f.CastShadow = false
+	local f2 = B.part(m, Vector3.new(0.12, 2.1, 1.7), CFrame.new(x, top, z + 2.7), color, Enum.Material.Fabric)
+	f2.CastShadow = false
+	local ph = math.random() * 6
+	Anim.sway(f, CFrame.new(x, top, z), 0.25, 2.4, ph)
+	Anim.sway(f2, CFrame.new(x, top, z), 0.45, 2.4, ph - 0.7)
+	return f
 end
 function B.windows(m: Instance, n: number, w: number, y: number, x: number, z: number, faceZ: number, rotY: number?)
 	for i = 1, n do
@@ -5621,11 +5815,72 @@ end
 function B.soldier(m: Instance, cf: CFrame, uniform: Color3 | string): Model
 	local s = Instance.new("Model")
 	s.Name = "Soldier"
+	B.root(s, cf)
 	B.part(s, Vector3.new(0.9, 1.6, 0.6), cf * CFrame.new(0, 0.8, 0), uniform, Enum.Material.Fabric)
 	B.part(s, Vector3.new(0.7, 0.7, 0.7), cf * CFrame.new(0, 2, 0), "#e3b58e", Enum.Material.SmoothPlastic, Enum.PartType.Ball)
 	B.part(s, Vector3.new(0.9, 0.35, 0.9), cf * CFrame.new(0, 2.35, 0), "#4f5a3a", Enum.Material.Metal)
 	s.Parent = m
 	return s
+end
+-- peça invisível no chão: vira o pivô do modelo (PivotTo coloca o modelo apoiado no chão)
+function B.root(m: Model, cf: CFrame?): Part
+	local r = B.part(m, Vector3.new(0.2, 0.2, 0.2), cf or CFrame.new(), "#ffffff")
+	r.Transparency = 1
+	r.CastShadow = false
+	r.Name = "Raiz"
+	m.PrimaryPart = r
+	return r
+end
+-- caminhão (frente para -Z, como CFrame.lookAt): devolve o modelo, pivô no chão
+function B.truck(parent: Instance, color: Color3 | string, cargo: string?): Model
+	local m = Instance.new("Model")
+	m.Name = "Caminhao"
+	B.root(m)
+	B.box(m, 2.6, 1.6, 2.4, 0, 0.7, -2.6, color, Enum.Material.Metal)
+	B.box(m, 2.4, 0.9, 0.2, 0, 1.4, -3.85, "#20262e", Enum.Material.Glass)
+	B.box(m, 2.8, 0.5, 6, 0, 0.6, 0.8, "#3a3a36", Enum.Material.Metal)
+	if cargo == "tank" then
+		B.cyl(m, 2.2, 4.4, 0, 1.1, 0.8, "#b8b8b0", Enum.Material.Metal).CFrame = CFrame.new(0, 2.2, 0.8) * CFrame.Angles(math.pi / 2, 0, 0)
+	else
+		B.box(m, 2.8, 2.2, 5, 0, 1.1, 1, "#56603e", Enum.Material.Fabric)
+	end
+	for _, w in { { 1.35, -2.6 }, { -1.35, -2.6 }, { 1.35, 1.8 }, { -1.35, 1.8 }, { 1.35, 3 }, { -1.35, 3 } } do
+		B.cylH(m, 1.2, 0.5, CFrame.new(w[1], 0.6, w[2]), "#1e1e1e")
+	end
+	m.Parent = parent
+	return m
+end
+-- poste de luz com lâmpada que acende de noite
+function B.lamp(m: Instance, x: number, z: number)
+	B.cyl(m, 0.35, 6, x, 0, z, "#3a3a36", Enum.Material.Metal)
+	B.box(m, 1.6, 0.25, 0.4, x + 0.6, 6, z, "#3a3a36", Enum.Material.Metal)
+	local bulb = B.box(m, 0.7, 0.4, 0.7, x + 1.2, 5.6, z, "#ffd98a", Enum.Material.Neon)
+	bulb.CastShadow = false
+	local l = Instance.new("PointLight")
+	l.Range = 14
+	l.Brightness = 0.8
+	l.Color = Color3.fromHex("#ffd98a")
+	l.Shadows = false
+	l.Parent = bulb
+end
+function B.crates(m: Instance, x: number, z: number, n: number, seed: number)
+	for i = 0, n - 1 do
+		local ox, oz = (i % 3) * 2.2, math.floor(i / 3) * 2.2
+		local h = ((seed + i) % 3 == 0) and 2 or 0
+		B.box(m, 2, 2, 2, x + ox, h * 0, z + oz, (seed + i) % 2 == 0 and "#7a5a32" or "#8a6a3a", Enum.Material.WoodPlanks, ((seed * 7 + i) % 5) * 0.08)
+		if h > 0 then
+			B.box(m, 1.8, 1.8, 1.8, x + ox, 2, z + oz, "#6d5030", Enum.Material.WoodPlanks, 0.3)
+		end
+	end
+end
+function B.barrels(m: Instance, x: number, z: number, n: number, color: Color3 | string)
+	for i = 0, n - 1 do
+		B.cyl(m, 1.3, 1.8, x + (i % 4) * 1.4, 0, z + math.floor(i / 4) * 1.4, color, Enum.Material.Metal)
+	end
+end
+function B.tent(m: Instance, x: number, z: number, rotY: number?)
+	B.box(m, 5.6, 0.2, 7, x, 0, z, "#6f6a52", Enum.Material.Fabric, rotY)
+	B.gable(m, 7, 5.6, x, 0.2, z, "#5e6b45", Enum.Material.Fabric, (rotY or 0) + math.pi / 2)
 end
 function B.tree(m: Instance, x: number, z: number, h: number, pine: boolean?)
 	B.cyl(m, 0.8, h * 0.4, x, 0, z, "#6b4a2a", Enum.Material.Wood)
@@ -5643,7 +5898,7 @@ return B
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="19">
+        <Item class="ModuleScript" referent="24">
           <Properties>
             <string name="Name">Cam</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — câmera de estratégia (vista de cima): arrastar, pinça/roda para zoom, toque para selecionar
@@ -5840,7 +6095,7 @@ return Cam
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="20">
+        <Item class="ModuleScript" referent="25">
           <Properties>
             <string name="Name">City</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — base 3D do jogador (montada no cliente a partir do estado)
@@ -5852,6 +6107,8 @@ local Data = require(Shared:WaitForChild("Data"))
 local U = require(Shared:WaitForChild("Util"))
 local G = require(Shared:WaitForChild("Game"))
 local B = require(script.Parent:WaitForChild("Build3D"))
+local Scene = require(script.Parent:WaitForChild("CityScene"))
+local Anim = require(script.Parent:WaitForChild("Anim"))
 
 local City = {}
 local C = 8 -- studs por célula da grade
@@ -5873,243 +6130,54 @@ function City.slotCenter(sl): Vector3
 	return Vector3.new((sl.gx + sl.w / 2) * C, 0, (sl.gy + sl.d / 2) * C)
 end
 
--- ---------- cenário fixo ----------
-local function scenery()
-	local m = Instance.new("Model")
-	m.Name = "Cenario"
-	B.part(m, Vector3.new(1600, 2, 1600), CFrame.new(88, -1, 88), "#6f8a3e", Enum.Material.Grass)
-	B.part(m, Vector3.new(178, 0.4, 178), CFrame.new(88, 0.2, 88), "#a68f63", Enum.Material.Ground)
-	-- estradas
-	for _, r in { { 88, 76, 6, 178 }, { 76, 88, 178, 6 } } do
-		B.part(m, Vector3.new(r[3], 0.3, r[4]), CFrame.new(r[1], 0.45, r[2]), "#4a4a46", Enum.Material.Asphalt)
-	end
-	B.part(m, Vector3.new(14, 0.3, 80), CFrame.new(160, 0.45, 220), "#4a4a46", Enum.Material.Asphalt)
-	-- muralha de sacos de areia e torres de vigia
-	for _, side in { { 88, -1, 0 }, { 88, 177, 0 }, { -1, 88, math.pi / 2 }, { 177, 88, math.pi / 2 } } do
-		for i = -5, 5 do
-			local off = i * 16
-			local x = side[1] + (side[3] == 0 and off or 0)
-			local z = side[2] + (side[3] == 0 and 0 or off)
-			if not (side[1] == 177 and math.abs(off) < 10) then
-				B.sandbags(m, 14, x, 0, z, side[3])
-			end
-		end
-	end
-	for _, c in { { -1, -1 }, { 177, -1 }, { -1, 177 }, { 177, 177 } } do
-		for _, l in { { -1.5, -1.5 }, { 1.5, -1.5 }, { -1.5, 1.5 }, { 1.5, 1.5 } } do
-			B.box(m, 0.6, 12, 0.6, c[1] + l[1], 0, c[2] + l[2], "#6b4a2a", Enum.Material.Wood)
-		end
-		B.box(m, 5, 0.6, 5, c[1], 12, c[2], "#6b4a2a", Enum.Material.WoodPlanks)
-		B.gable(m, 5, 5, c[1], 12.6, c[2], "#56603e")
-	end
-	-- árvores ao redor
-	local r = U.rng(77)
-	for _ = 1, 90 do
-		local a, d = r() * math.pi * 2, 120 + r() * 160
-		B.tree(m, 88 + math.cos(a) * d, 88 + math.sin(a) * d, 6 + r() * 6, r() < 0.5)
-	end
-	-- soldados em formação e um jipe patrulhando
-	for i = 0, 5 do
-		B.soldier(m, CFrame.new(70 + i * 2.5, 0.6, 112), "#56603e")
-	end
-	local jeep = Instance.new("Model")
-	jeep.Name = "Jipe"
-	local body = B.box(jeep, 4, 1.6, 2.6, 0, 0.6, 0, "#56603e", Enum.Material.Metal)
-	B.box(jeep, 1.8, 1, 2.4, -0.6, 2.2, 0, "#3d4630", Enum.Material.Fabric)
-	for _, w in { { 1.4, 1.3 }, { -1.4, 1.3 }, { 1.4, -1.3 }, { -1.4, -1.3 } } do
-		B.cylH(jeep, 1.2, 0.5, CFrame.new(w[1], 0.6, w[2]) * CFrame.Angles(0, math.pi / 2, 0), "#1e1e1e")
-	end
-	jeep.PrimaryPart = body
-	jeep:PivotTo(CFrame.new(88, 0.6, 20))
-	jeep.Parent = m
-	m.Parent = root
-	task.spawn(function()
-		local pts = { Vector3.new(88, 0.6, 20), Vector3.new(88, 0.6, 160), Vector3.new(88, 0.6, 76), Vector3.new(160, 0.6, 76), Vector3.new(20, 0.6, 76) }
-		local i = 1
-		while jeep.Parent do
-			local a, b = pts[i], pts[i % #pts + 1]
-			local cf0 = CFrame.lookAt(a, b) * CFrame.Angles(0, math.pi / 2, 0)
-			local dist = (b - a).Magnitude
-			local tval = Instance.new("NumberValue")
-			tval.Changed:Connect(function(f)
-				jeep:PivotTo((cf0 - a) + a:Lerp(b, f))
-			end)
-			local tw = TweenService:Create(tval, TweenInfo.new(dist / 14, Enum.EasingStyle.Linear), { Value = 1 })
-			tw:Play()
-			tw.Completed:Wait()
-			tval:Destroy()
-			i = i % #pts + 1
-		end
-	end)
-end
+-- ---------- edifícios (modelos em CityBuild) ----------
+local BUILD = require(script.Parent:WaitForChild("CityBuild"))
 
--- ---------- edifícios ----------
-local BUILD = {}
-local function h(lvl: number)
-	return 1 + math.min(lvl, 25) * 0.035
-end
-BUILD.hq = function(m, x, z, w, d, lvl)
-	local k = h(lvl)
-	B.box(m, w * 0.92, 1, d * 0.92, x, 0, z, "#8d8d86", Enum.Material.Concrete)
-	B.box(m, w * 0.7, 11 * k, d * 0.45, x, 1, z, "#8b3a2b", Enum.Material.Brick)
-	B.box(m, w * 0.3, 15 * k, d * 0.3, x, 1, z, "#7a3326", Enum.Material.Brick)
-	B.box(m, w * 0.74, 0.8, d * 0.5, x, 1 + 11 * k, z, "#5a5a55", Enum.Material.Concrete)
-	B.windows(m, 6, w * 0.65, 5, x, z, -d * 0.23)
-	B.windows(m, 6, w * 0.65, 9 * k, x, z, -d * 0.23)
-	B.box(m, 4, 5, 0.4, x, 1, z - d * 0.23, "#3a2a1e", Enum.Material.Wood)
-	B.flag(m, x, 1 + 15 * k, z, 8, "#c8322b")
-	if lvl >= 5 then
-		for _, sx in { -1, 1 } do
-			B.cyl(m, 4.5, 16 * k, x + sx * w * 0.38, 1, z, "#7a3326", Enum.Material.Brick)
-			B.part(m, Vector3.new(5.5, 5.5, 5.5), CFrame.new(x + sx * w * 0.38, 1 + 16 * k, z), "#56603e", Enum.Material.Metal, Enum.PartType.Ball)
-		end
-	end
-	if lvl >= 10 then
-		B.ball(m, 8, x, 1 + 15 * k, z, "#e9b949", Enum.Material.Foil)
-	end
-	if lvl >= 15 then
-		B.cyl(m, 0.6, 14, x + 3, 1 + 15 * k, z + 3, "#c0c0c0", Enum.Material.Metal)
+-- ---------- efeitos ----------
+-- anel dourado que se expande e faíscas subindo (nível novo)
+function City.levelFx(pos: Vector3, big: boolean?)
+	local ring = B.part(root, Vector3.new(0.3, 4, 4), CFrame.new(pos + Vector3.new(0, 1.2, 0)) * CFrame.Angles(0, 0, math.pi / 2), "#ffd36b", Enum.Material.Neon, Enum.PartType.Cylinder)
+	ring.CastShadow = false
+	ring.Transparency = 0.1
+	local size = big and 46 or 30
+	TweenService:Create(ring, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(0.3, size, size), Transparency = 1 }):Play()
+	task.delay(1, function()
+		ring:Destroy()
+	end)
+	for i = 1, 10 do
+		local a = i / 10 * math.pi * 2
+		local sp = B.ball(root, 0.8, pos.X + math.cos(a) * 3, 3, pos.Z + math.sin(a) * 3, "#ffe69a", Enum.Material.Neon)
+		sp.CastShadow = false
+		TweenService:Create(sp, TweenInfo.new(1.1 + (i % 3) * 0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = pos + Vector3.new(math.cos(a) * 9, 16 + (i % 4) * 3, math.sin(a) * 9), Transparency = 1 }):Play()
+		task.delay(1.6, function()
+			sp:Destroy()
+		end)
 	end
 end
-BUILD.defense = function(m, x, z, w, d, lvl)
-	local k = h(lvl)
-	for i = -1, 1 do
-		B.sandbags(m, w * 0.9, x, 0, z + i * d * 0.3, 0)
-	end
-	B.box(m, w * 0.8, 3.5 * k, d * 0.35, x, 0, z, "#8d8d86", Enum.Material.Concrete)
-	B.box(m, w * 0.6, 0.5, 0.2, x, 2.2 * k, z - d * 0.18, "#111111")
-	for i = -2, 2 do
-		B.box(m, 0.3, 2.5, 0.3, x - w * 0.5, 0, z + i * d * 0.2, "#6b4a2a", Enum.Material.Wood)
-	end
-	if lvl >= 5 then
-		B.cylH(m, 0.6, 5, CFrame.new(x - 2, 3.5 * k + 0.5, z - 2) * CFrame.Angles(0, math.pi / 2, 0), "#2a2a2a", Enum.Material.Metal)
-	end
-end
-BUILD.farm = function(m, x, z, w, d, lvl)
-	local cols = { "#c9a43a", "#7b9a3c" }
-	for i = 0, 3 do
-		B.box(m, w * 0.9, 0.5 + (i % 2) * 0.4, d * 0.2, x, 0, z - d * 0.35 + i * d * 0.2, cols[i % 2 + 1], Enum.Material.Grass)
-	end
-	local k = h(lvl)
-	B.box(m, w * 0.35, 5 * k, d * 0.3, x + w * 0.22, 0, z + d * 0.25, "#9b2f24", Enum.Material.WoodPlanks)
-	B.gable(m, w * 0.35, d * 0.3, x + w * 0.22, 5 * k, z + d * 0.25, "#5a4a3a")
-	B.cyl(m, 3.4, 9 * k, x - w * 0.3, 0, z + d * 0.28, "#b8b8b0", Enum.Material.Metal)
-	B.ball(m, 3.4, x - w * 0.3, 9 * k, z + d * 0.28, "#9a9a92", Enum.Material.Metal)
-end
-BUILD.steelmill = function(m, x, z, w, d, lvl)
-	local k = h(lvl)
-	B.box(m, w * 0.8, 6 * k, d * 0.6, x, 0, z, "#6e7377", Enum.Material.CorrodedMetal)
-	B.box(m, w * 0.82, 0.6, d * 0.62, x, 6 * k, z, "#4a4e52", Enum.Material.DiamondPlate)
-	for i, sx in { -0.25, 0.15 } do
-		local c = B.cyl(m, 2, (12 + i * 2) * k, x + sx * w, 6 * k, z - d * 0.1, "#5a3d30", Enum.Material.Brick)
-		local smoke = Instance.new("Smoke")
-		smoke.Color = Color3.fromRGB(90, 90, 90)
-		smoke.Size = 3
-		smoke.RiseVelocity = 4
-		smoke.Opacity = 0.15
-		smoke.Parent = c
-	end
-	B.box(m, 3, 3, 3, x + w * 0.35, 0, z + d * 0.35, "#e07a2a", Enum.Material.Neon)
-end
-BUILD.oilwell = function(m, x, z, w, d, lvl)
-	local k = h(lvl)
-	local th = 14 * k
-	for _, c in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
-		local base = Vector3.new(x - w * 0.2 + c[1] * 2.6, 0, z - d * 0.1 + c[2] * 2.6)
-		local top = Vector3.new(x - w * 0.2, th, z - d * 0.1)
-		local mid = (base + top) / 2
-		B.part(m, Vector3.new(0.4, (top - base).Magnitude, 0.4), CFrame.lookAt(mid, top) * CFrame.Angles(math.pi / 2, 0, 0), "#3a3a3a", Enum.Material.Metal)
-	end
-	for i = 1, 3 do
-		B.box(m, 5.2 - i * 1.3, 0.3, 5.2 - i * 1.3, x - w * 0.2, i * th / 4, z - d * 0.1, "#3a3a3a", Enum.Material.Metal)
-	end
-	B.cyl(m, 5, 4, x + w * 0.25, 0, z + d * 0.22, "#22252a", Enum.Material.Metal)
-	if lvl >= 3 then
-		B.cyl(m, 4, 3.4, x + w * 0.25, 0, z - d * 0.25, "#22252a", Enum.Material.Metal)
-	end
-end
-BUILD.mint = function(m, x, z, w, d, lvl)
-	local k = h(lvl)
-	B.box(m, w * 0.85, 1.2, d * 0.7, x, 0, z, "#cfc8b4", Enum.Material.Marble)
-	B.box(m, w * 0.7, 7 * k, d * 0.45, x, 1.2, z + d * 0.08, "#e6dfcc", Enum.Material.Marble)
-	for i = 0, 4 do
-		B.cyl(m, 1.1, 7 * k, x - w * 0.3 + i * w * 0.15, 1.2, z - d * 0.2, "#f4efe2", Enum.Material.Marble)
-	end
-	B.box(m, w * 0.78, 0.8, d * 0.6, x, 1.2 + 7 * k, z, "#d8d0bb", Enum.Material.Marble)
-	B.gable(m, w * 0.78, d * 0.6, x, 2 + 7 * k, z, "#cfc8b4", Enum.Material.Marble)
-	B.box(m, 2.4, 1.2, 0.2, x, 4 + 7 * k, z - d * 0.3, "#e9b949", Enum.Material.Foil)
-end
-BUILD.barracks = function(m, x, z, w, d, lvl)
-	local n = lvl >= 5 and 3 or 2
-	for i = 1, n do
-		local tx = x - w * 0.3 + (i - 1) * w * 0.3
-		B.gable(m, 5, 6, tx, 0, z - d * 0.1, "#56603e", Enum.Material.Fabric, math.pi / 2)
-	end
-	B.flag(m, x + w * 0.38, 0, z + d * 0.35, 10, "#56603e")
-	for i = 0, 3 do
-		B.soldier(m, CFrame.new(x - w * 0.3 + i * 2.4, 0, z + d * 0.3), "#5e6b45")
-	end
-end
-BUILD.artillery = function(m, x, z, w, d, lvl)
-	B.cyl(m, w * 0.75, 1.8, x, 0, z, "#b9a77a", Enum.Material.Fabric)
-	B.cyl(m, w * 0.55, 1.9, x, 0, z, "#a68f63", Enum.Material.Ground)
-	local k = 1 + math.min(lvl, 25) * 0.02
-	local barrel = CFrame.new(x, 3.4, z) * CFrame.Angles(0, math.rad(-35), math.rad(25))
-	B.cylH(m, 1 * k, 9 * k, barrel * CFrame.new(3 * k, 0, 0), "#4a5238", Enum.Material.Metal)
-	B.box(m, 3.4, 2.4, 3, x, 1.9, z, "#56603e", Enum.Material.Metal)
-	for _, sgn in { -1, 1 } do
-		B.cylH(m, 2.4, 0.5, CFrame.new(x, 2.1, z + sgn * 1.8) * CFrame.Angles(0, math.pi / 2, 0), "#2a2a2a")
-	end
-	B.box(m, 2, 1.2, 1.4, x + w * 0.3, 0, z + d * 0.3, "#6b4a2a", Enum.Material.WoodPlanks)
-end
-BUILD.tankfactory = function(m, x, z, w, d, lvl)
-	local k = h(lvl)
-	B.box(m, w * 0.85, 0.6, d * 0.8, x, 0, z, "#7a7a74", Enum.Material.Concrete)
-	B.cylH(m, w * 0.62 * k, d * 0.6, CFrame.new(x, 0.6, z - d * 0.1) * CFrame.Angles(0, math.pi / 2, 0), "#5f676f", Enum.Material.CorrodedMetal)
-	B.box(m, w * 0.4, 4.5 * k, 0.3, x, 0.6, z - d * 0.4, "#3a3f44", Enum.Material.DiamondPlate)
-	B.tank(m, CFrame.new(x + w * 0.22, 0.6, z + d * 0.3) * CFrame.Angles(0, math.rad(20), 0), lvl >= 10 and "#5c6b4a" or "#6b6a4a", 0.9)
-end
-BUILD.hospital = function(m, x, z, w, d, lvl)
-	local k = h(lvl)
-	B.box(m, w * 0.75, 6 * k, d * 0.5, x, 0, z, "#efefe8", Enum.Material.Concrete)
-	B.box(m, w * 0.78, 0.5, d * 0.53, x, 6 * k, z, "#cfcfc8", Enum.Material.Concrete)
-	B.box(m, 5, 0.2, 1.4, x, 6.5 * k, z, "#c8322b", Enum.Material.Neon)
-	B.box(m, 1.4, 0.2, 5, x, 6.5 * k, z, "#c8322b", Enum.Material.Neon)
-	B.windows(m, 4, w * 0.6, 3, x, z, -d * 0.26)
-	B.gable(m, 4, 5, x + w * 0.3, 0, z + d * 0.3, "#d8d0bb", Enum.Material.Fabric, math.pi / 2)
-end
-BUILD.lab = function(m, x, z, w, d, lvl)
-	local k = h(lvl)
-	B.box(m, w * 0.7, 7 * k, d * 0.55, x, 0, z, "#9aa0a6", Enum.Material.Concrete)
-	B.windows(m, 4, w * 0.6, 4, x, z, -d * 0.28)
-	B.cyl(m, 0.8, 5, x + w * 0.15, 7 * k, z, "#c0c0c0", Enum.Material.Metal)
-	B.part(m, Vector3.new(0.6, 7, 7), CFrame.new(x + w * 0.15, 7 * k + 6, z) * CFrame.Angles(0, math.rad(30), math.rad(30)) * CFrame.Angles(0, 0, math.pi / 2), "#d9d9d9", Enum.Material.Metal, Enum.PartType.Cylinder)
-end
-BUILD.command = function(m, x, z, w, d, lvl)
-	local k = h(lvl)
-	B.box(m, w * 0.75, 7 * k, d * 0.6, x, 0, z, "#5e6b45", Enum.Material.Concrete)
-	B.box(m, w * 0.8, 0.6, d * 0.65, x, 7 * k, z, "#3d4630", Enum.Material.Concrete)
-	B.windows(m, 4, w * 0.6, 4, x, z, -d * 0.31)
-	B.cyl(m, 0.35, 10, x - w * 0.2, 7 * k, z, "#c0c0c0", Enum.Material.Metal)
-	B.cyl(m, 0.35, 7, x - w * 0.1, 7 * k, z + 1.5, "#c0c0c0", Enum.Material.Metal)
-	B.flag(m, x + w * 0.25, 7 * k, z, 7, "#e9b949")
-end
-BUILD.depot = function(m, x, z, w, d, lvl)
-	local k = h(lvl)
-	B.box(m, w * 0.85, 4.5 * k, d * 0.6, x, 0, z, "#8d8d86", Enum.Material.Concrete)
-	B.box(m, w * 0.4, 3.5 * k, 0.3, x, 0, z - d * 0.31, "#4a4e52", Enum.Material.DiamondPlate)
-	for i = 0, 2 do
-		B.box(m, 2, 2, 2, x - w * 0.3 + i * 2.3, 0, z + d * 0.38, "#7a5a32", Enum.Material.WoodPlanks)
-	end
-end
-BUILD.embassy = function(m, x, z, w, d, lvl)
-	local k = h(lvl)
-	B.box(m, w * 0.75, 6 * k, d * 0.5, x, 0, z, "#e0d6bd", Enum.Material.Limestone)
-	B.gable(m, w * 0.78, d * 0.53, x, 6 * k, z, "#5a4a3a")
-	B.windows(m, 4, w * 0.6, 3, x, z, -d * 0.26)
-	for i, c in { "#3d5a80", "#c8322b", "#e9b949" } do
-		B.flag(m, x - w * 0.3 + (i - 1) * w * 0.3, 0, z - d * 0.42, 9, c)
-	end
+-- texto que sobe e some (coleta, nível)
+function City.floatText(adornee: BasePart, text: string, color: string?)
+	local b = Instance.new("BillboardGui")
+	b.Adornee = adornee
+	b.Size = UDim2.fromOffset(160, 40)
+	b.StudsOffsetWorldSpace = Vector3.new(0, 12, 0)
+	b.AlwaysOnTop = true
+	b.LightInfluence = 0
+	b.ResetOnSpawn = false
+	local l = Instance.new("TextLabel")
+	l.BackgroundTransparency = 1
+	l.Size = UDim2.fromScale(1, 1)
+	l.Font = Enum.Font.Oswald
+	l.TextSize = 26
+	l.Text = text
+	l.TextColor3 = Color3.fromHex(color or "#ffe69a")
+	l.TextStrokeTransparency = 0.2
+	l.Parent = b
+	b.Parent = gui
+	TweenService:Create(b, TweenInfo.new(1.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { StudsOffsetWorldSpace = Vector3.new(0, 24, 0) }):Play()
+	TweenService:Create(l, TweenInfo.new(1.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	task.delay(1.5, function()
+		b:Destroy()
+	end)
 end
 
 -- ---------- placas e bolhas (BillboardGui no PlayerGui para serem clicáveis) ----------
@@ -6141,14 +6209,30 @@ local function clear(v: SlotView)
 end
 
 local function rebuild(s, sl, v: SlotView, lvl: number, inQueue: boolean, unlocked: boolean)
+	local prev = (v :: any).lvl
 	clear(v)
+	;(v :: any).lvl = lvl
+	if prev ~= nil and lvl > prev then
+		local c0 = City.slotCenter(sl)
+		task.defer(function()
+			City.levelFx(c0, sl.type == "hq")
+			if v.anchor then
+				City.floatText(v.anchor, "Nível " .. lvl .. "!", "#ffe69a")
+			end
+		end)
+	end
 	local m = Instance.new("Model")
 	m.Name = sl.id
 	m:SetAttribute("Tap", "slot:" .. sl.id)
 	local c = City.slotCenter(sl)
 	local w, d = sl.w * C, sl.d * C
-	-- terreno
-	B.part(m, Vector3.new(w, 0.3, d), CFrame.new(c.X, 0.55, c.Z), unlocked and "#8f7a52" or "#6b5f48", Enum.Material.Ground)
+	-- terreno vazio: chão batido com estacas nos cantos
+	if lvl == 0 then
+		B.part(m, Vector3.new(w * 0.94, 0.3, d * 0.94), CFrame.new(c.X, 0.55, c.Z), unlocked and "#8f7a52" or "#6b5f48", Enum.Material.Ground)
+		for _, p in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
+			B.box(m, 0.4, 1.4, 0.4, c.X + p[1] * w * 0.44, 0.5, c.Z + p[2] * d * 0.44, unlocked and "#e9b949" or "#6b6b66", Enum.Material.Wood)
+		end
+	end
 	local anchor = B.part(m, Vector3.new(1, 1, 1), CFrame.new(c.X, 6, c.Z), "#ffffff")
 	anchor.Transparency = 1
 	anchor.CastShadow = false
@@ -6160,16 +6244,35 @@ local function rebuild(s, sl, v: SlotView, lvl: number, inQueue: boolean, unlock
 		end
 	end
 	if inQueue then
-		-- andaimes
+		-- andaimes, guindaste girando e poeira
 		for _, p in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
-			B.box(m, 0.5, 14, 0.5, c.X + p[1] * w * 0.45, 0, c.Z + p[2] * d * 0.45, "#b08850", Enum.Material.Wood)
+			B.box(m, 0.5, 12, 0.5, c.X + p[1] * w * 0.46, 0, c.Z + p[2] * d * 0.46, "#b08850", Enum.Material.Wood)
 		end
-		for _, y in { 5, 10 } do
-			B.box(m, w * 0.92, 0.4, 0.4, c.X, y, c.Z - d * 0.45, "#b08850", Enum.Material.Wood)
-			B.box(m, w * 0.92, 0.4, 0.4, c.X, y, c.Z + d * 0.45, "#b08850", Enum.Material.Wood)
+		for _, y in { 4, 8, 12 } do
+			for _, sz in { -1, 1 } do
+				local p = B.box(m, w * 0.94, 0.3, 0.6, c.X, y, c.Z + sz * d * 0.46, "#c49a5c", Enum.Material.WoodPlanks)
+				p.CastShadow = false
+			end
 		end
-		B.box(m, 0.8, 18, 0.8, c.X + w * 0.5, 0, c.Z, "#e9b949", Enum.Material.Metal)
-		B.box(m, 12, 0.8, 0.8, c.X + w * 0.5 - 5, 18, c.Z, "#e9b949", Enum.Material.Metal)
+		local cx, cz = c.X - w * 0.5 + 1, c.Z - d * 0.5 + 1
+		for i = 0, 4 do
+			B.box(m, 1.2, 4, 1.2, cx, i * 4, cz, "#e9b949", Enum.Material.Metal)
+		end
+		local piv = CFrame.new(cx, 20, cz)
+		local jib = B.box(m, 16, 0.9, 0.9, cx + 5, 20, cz, "#e9b949", Enum.Material.Metal)
+		local cab = B.box(m, 1.6, 1.4, 1.6, cx, 20.9, cz, "#3a3a36", Enum.Material.Metal)
+		local cw = B.box(m, 2, 1.6, 1.6, cx - 3, 18.6, cz, "#6b6b66", Enum.Material.Concrete)
+		local hook = B.box(m, 0.15, 9, 0.15, cx + 10, 11.5, cz, "#2a2a2a", Enum.Material.Metal)
+		local load = B.box(m, 2, 1, 2, cx + 10, 10.5, cz, "#8a6a3a", Enum.Material.WoodPlanks)
+		for _, p in { jib, cab, cw, hook, load } do
+			Anim.sway(p, piv, 1.1, 0.5, 0)
+		end
+		local dust = Instance.new("Smoke")
+		dust.Color = Color3.fromHex("#c9b38f")
+		dust.Size = 6
+		dust.RiseVelocity = 1.5
+		dust.Opacity = 0.12
+		dust.Parent = anchor
 	end
 	m.Parent = slotsFolder
 	v.model = m
@@ -6273,7 +6376,12 @@ local function updateBubble(s, sl, v: SlotView)
 	elseif not show and v.bubble then
 		v.bubble:Destroy()
 		v.bubble = nil
+		local amt = (v :: any).lastAmt
+		if amt and amt >= 1 and v.anchor and res then
+			City.floatText(v.anchor, "+" .. U.fmt(amt) .. " " .. Data.RES_ICON[res], "#f3ecd6")
+		end
 	end
+	;(v :: any).lastAmt = b and b.acc or 0
 	if v.bubbleAmt and b then
 		v.bubbleAmt.Text = U.fmt(b.acc or 0)
 	end
@@ -6324,12 +6432,964 @@ function City.bubbleButton(id: string): GuiObject?
 	return nil
 end
 
-scenery()
+Scene.build(root)
 return City
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="21">
+        <Item class="ModuleScript" referent="26">
+          <Properties>
+            <string name="Name">CityBuild</string>
+            <string name="Source"><![CDATA[-- 7x Kingdom — modelos 3D dos edifícios da base.
+-- A câmera olha de +X/+Z para o centro, então as fachadas ficam viradas para +Z (sul) e +X (leste).
+-- Cada edifício muda de visual em 5 estágios (níveis 1-4, 5-9, 10-14, 15-19, 20+).
+local B = require(script.Parent:WaitForChild("Build3D"))
+local Anim = require(script.Parent:WaitForChild("Anim"))
+local M = Enum.Material
+
+local BUILD = {}
+
+local function tier(lvl: number): number
+	return lvl >= 20 and 5 or lvl >= 15 and 4 or lvl >= 10 and 3 or lvl >= 5 and 2 or 1
+end
+local function grow(lvl: number): number
+	return 1 + math.min(lvl, 25) * 0.025
+end
+BUILD.tier = tier
+
+-- base de concreto com borda
+local function pad(m, x, z, w, d, col: string?)
+	B.box(m, w * 0.96, 0.7, d * 0.96, x, 0.4, z, col or "#a39d8d", M.Concrete)
+	B.box(m, w * 0.9, 0.12, d * 0.9, x, 1.1, z, "#b7b1a1", M.Pavement)
+end
+-- janela com moldura numa face: cf aponta para fora da parede (+Z local)
+local function win(m, cf: CFrame, w: number, h: number, frame: string?)
+	local f = B.part(m, Vector3.new(w + 0.35, h + 0.35, 0.16), cf, frame or "#e8e1cf", M.SmoothPlastic)
+	f.CastShadow = false
+	local g = B.part(m, Vector3.new(w, h, 0.2), cf * CFrame.new(0, 0, 0.04), "#2b3440", M.Glass)
+	g.CastShadow = false
+end
+-- fileira de janelas na face +Z (rot = 0) ou +X (rot = math.pi/2) de um bloco centrado em (x, z)
+local function windowRow(m, x, z, face: number, span: number, y: number, n: number, rot: number, w: number?, h: number?, frame: string?)
+	for i = 1, n do
+		local ox = -span / 2 + (i - 0.5) * span / n
+		win(m, CFrame.new(x, 0, z) * CFrame.Angles(0, rot, 0) * CFrame.new(ox, y, face), w or 1.3, h or 1.7, frame)
+	end
+end
+-- bloco com cornija (beiral) por cima
+local function block(m, sx, sy, sz, x, y, z, col, mat, trim: string?)
+	B.box(m, sx, sy, sz, x, y, z, col, mat)
+	B.box(m, sx + 0.6, 0.5, sz + 0.6, x, y + sy, z, trim or "#8f8a7c", M.Concrete)
+end
+local function door(m, cf: CFrame, w: number, h: number, col: string?)
+	local p = B.part(m, Vector3.new(w, h, 0.25), cf * CFrame.new(0, h / 2, 0), col or "#3a2a1e", M.Wood)
+	p.CastShadow = false
+end
+local function smoke(p: BasePart, size: number, dark: boolean?)
+	local s = Instance.new("Smoke")
+	s.Color = dark and Color3.fromRGB(70, 70, 72) or Color3.fromRGB(200, 200, 200)
+	s.Size = size
+	s.RiseVelocity = 5
+	s.Opacity = dark and 0.18 or 0.1
+	s.Parent = p
+end
+local function chimney(m, x, y, z, h, d, col: string?)
+	local c = B.cyl(m, d, h, x, y, z, col or "#7a4a36", M.Brick)
+	B.cyl(m, d + 0.5, 0.6, x, y + h - 0.6, z, "#4a3a30", M.Brick)
+	smoke(c, d * 1.2, true)
+	return c
+end
+
+-- ===================== Quartel-General =====================
+BUILD.hq = function(m, x, z, w, d, lvl)
+	local t = tier(lvl)
+	local k = grow(lvl)
+	pad(m, x, z, w, d, "#9a9484")
+	-- escadaria para +Z
+	for i = 0, 2 do
+		B.box(m, 9 - i, 0.5, 2.2, x, 1.2 + i * 0.5, z + d * 0.36 - i * 0.9, "#cfc8b4", M.Marble)
+	end
+	-- bloco principal
+	local bw, bd, bh = w * 0.62, d * 0.42, 8 * k
+	local by = 1.2
+	block(m, bw, bh, bd, x, by, z - 1, "#d6c7a5", M.Limestone, "#a8987a")
+	B.box(m, bw * 0.98, 0.6, bd * 0.98, x, by + bh * 0.5, z - 1, "#b9a985", M.Limestone)
+	windowRow(m, x, z - 1, bd / 2 + 0.08, bw * 0.9, by + bh * 0.28, 6, 0)
+	windowRow(m, x, z - 1, bd / 2 + 0.08, bw * 0.9, by + bh * 0.75, 6, 0)
+	windowRow(m, x, z - 1, bw / 2 + 0.08, bd * 0.8, by + bh * 0.28, 3, math.pi / 2)
+	windowRow(m, x, z - 1, bw / 2 + 0.08, bd * 0.8, by + bh * 0.75, 3, math.pi / 2)
+	-- pórtico com colunas e frontão
+	local pz = z - 1 + bd / 2 + 1.6
+	for i = 0, 5 do
+		B.cyl(m, 1, bh - 0.4, x - 5 + i * 2, by, pz, "#f1ecdf", M.Marble)
+	end
+	B.box(m, 12.4, 0.8, 3.6, x, by + bh - 0.4, pz - 0.2, "#e6dfcc", M.Marble)
+	B.gable(m, 12.4, 3.6, x, by + bh + 0.4, pz - 0.2, "#e6dfcc", M.Marble, 0)
+	door(m, CFrame.new(x, by, z - 1 + bd / 2 + 0.1), 2.6, 3.6, "#4a3420")
+	-- torre central com relógio e cúpula
+	local th = 7 * k + t * 1.5
+	local ty = by + bh + 0.5
+	block(m, 6, th, 6, x, ty, z - 2, "#d6c7a5", M.Limestone, "#a8987a")
+	for _, f in { { 0, 3.05, 0 }, { 3.05, 0, math.pi / 2 } } do
+		local cf = CFrame.new(x + f[1], ty + th * 0.68, z - 2 + f[2]) * CFrame.Angles(0, f[3], 0)
+		B.part(m, Vector3.new(0.2, 3.6, 3.6), cf * CFrame.Angles(0, math.pi / 2, 0), "#f3eee0", M.SmoothPlastic, Enum.PartType.Cylinder)
+		local hand = B.part(m, Vector3.new(0.25, 1.4, 0.1), cf * CFrame.new(0, 0.5, 0.15), "#1d1d1d", M.SmoothPlastic)
+		hand.CastShadow = false
+		local hand2 = B.part(m, Vector3.new(1.1, 0.25, 0.1), cf * CFrame.new(0.45, 0, 0.16), "#1d1d1d", M.SmoothPlastic)
+		hand2.CastShadow = false
+	end
+	local domeY = ty + th + 0.5
+	local domeCol = t >= 5 and "#e9b949" or "#5f8f7a"
+	B.cyl(m, 5.4, 1, x, domeY, z - 2, "#a8987a", M.Concrete)
+	B.part(m, Vector3.new(5.2, 5.2, 5.2), CFrame.new(x, domeY + 1, z - 2), domeCol, t >= 5 and M.Foil or M.Metal, Enum.PartType.Ball)
+	B.flag(m, x, domeY + 3.4, z - 2, 6, "#8b3a2b")
+	-- alas laterais (estágio 2+)
+	if t >= 2 then
+		for _, sx in { -1, 1 } do
+			local wx = x + sx * (bw / 2 + 2.6)
+			block(m, 5, bh * 0.75, bd * 0.85, wx, by, z - 1, "#cdbd99", M.Limestone, "#a8987a")
+			windowRow(m, wx, z - 1, bd * 0.425 + 0.08, 4, by + bh * 0.35, 2, 0)
+			if t >= 3 then
+				B.cyl(m, 2.6, bh * 0.75 + 3, wx, by, z - 1 - bd * 0.3, "#cdbd99", M.Limestone)
+				B.part(m, Vector3.new(3, 3, 3), CFrame.new(wx, by + bh * 0.75 + 3, z - 1 - bd * 0.3), "#5f8f7a", M.Metal, Enum.PartType.Ball)
+			end
+		end
+	end
+	-- mastros na frente
+	for _, sx in { -1, 1 } do
+		B.flag(m, x + sx * 9.5, 1.2, z + d * 0.4, 9 + t, sx < 0 and "#8b3a2b" or "#56603e")
+	end
+	-- estágio 3+: canteiros e canhões cerimoniais
+	if t >= 3 then
+		for _, sx in { -1, 1 } do
+			B.box(m, 4, 0.8, 2.4, x + sx * 6.5, 1.2, z + d * 0.3, "#5a7a3a", M.Grass)
+			B.cylH(m, 0.6, 3, CFrame.new(x + sx * 6.5, 2.6, z + d * 0.3) * CFrame.Angles(0, -math.pi / 2, math.rad(15)), "#3a3a36", M.Metal)
+		end
+	end
+	-- estágio 4+: emblema dourado e holofotes
+	if t >= 4 then
+		B.box(m, 2.6, 2.6, 0.4, x, by + bh + 1.6, pz + 1.5, "#e9b949", M.Foil)
+		for _, sx in { -1, 1 } do
+			local base = B.cyl(m, 1.2, 1.2, x + sx * bw * 0.42, by + bh + 0.5, z - 1 - bd * 0.3, "#3a3a36", M.Metal)
+			local lamp = B.part(m, Vector3.new(1.2, 1.2, 1.6), CFrame.new(x + sx * bw * 0.42, by + bh + 2.3, z - 1 - bd * 0.3), "#fff2c2", M.Neon)
+			Anim.sway(lamp, CFrame.new(x + sx * bw * 0.42, by + bh + 2.3, z - 1 - bd * 0.3), 1.2, 0.4)
+			base.CastShadow = false
+		end
+	end
+	-- estágio 5: antena de rádio no telhado
+	if t >= 5 then
+		for i = 0, 3 do
+			B.box(m, 0.8 - i * 0.15, 3, 0.8 - i * 0.15, x + bw * 0.35, by + bh + 0.5 + i * 3, z - 1 + bd * 0.2, "#b0b0aa", M.Metal)
+		end
+		B.ball(m, 0.7, x + bw * 0.35, by + bh + 13, z - 1 + bd * 0.2, "#ff3b2f", M.Neon)
+	end
+end
+
+-- ===================== Fortificação (muralha) =====================
+BUILD.defense = function(m, x, z, w, d, lvl)
+	local t = tier(lvl)
+	pad(m, x, z, w, d, "#8f8a7c")
+	-- casamata
+	B.box(m, w * 0.8, 3.6, d * 0.5, x, 1.1, z, "#8a857a", M.Concrete)
+	B.box(m, w * 0.85, 0.8, d * 0.55, x, 4.7, z, "#77736a", M.Concrete)
+	B.box(m, 0.2, 0.6, d * 0.35, x + w * 0.4 + 0.1, 3, z, "#1b1d1f", M.SmoothPlastic)
+	-- sacos de areia na frente
+	for i = -1, 1 do
+		B.sandbags(m, d * 0.28, x + w * 0.42, 1.1, z + i * d * 0.3, math.pi / 2)
+	end
+	-- torre de canhão que gira devagar
+	local tx, tz = x, z - d * 0.05
+	local ty = 5.5
+	local base = B.cyl(m, 4.2, 1.4, tx, ty, tz, "#56603e", M.Metal)
+	local dome = B.part(m, Vector3.new(3.6, 2.4, 3.6), CFrame.new(tx, ty + 1.8, tz), "#5c6b4a", M.Metal, Enum.PartType.Ball)
+	local guns = {}
+	for i = 1, (t >= 3 and 2 or 1) do
+		local off = t >= 3 and (i == 1 and -0.5 or 0.5) or 0
+		table.insert(guns, B.cylH(m, 0.45, 4.5 + t * 0.4, CFrame.new(tx + 3, ty + 1.9, tz + off), "#2a2a2a", M.Metal))
+	end
+	local piv = CFrame.new(tx, ty, tz)
+	for _, p in { base, dome, table.unpack(guns) } do
+		Anim.sway(p, piv, 0.6, 0.3, 1)
+	end
+	-- holofote (estágio 2+) e arame farpado
+	if t >= 2 then
+		B.cyl(m, 0.4, 5, x - w * 0.3, 4.7, z + d * 0.38, "#3a3a36", M.Metal)
+		local l = B.part(m, Vector3.new(1, 1, 1.4), CFrame.new(x - w * 0.3, 10, z + d * 0.38), "#fff2c2", M.Neon)
+		Anim.sway(l, CFrame.new(x - w * 0.3, 10, z + d * 0.38), 1.4, 0.5)
+	end
+	for i = 0, 3 do
+		B.cyl(m, 0.25, 2.2, x + w * 0.48, 1.1, z - d * 0.45 + i * d * 0.3, "#5a4a3a", M.Wood)
+	end
+	if t >= 4 then
+		B.cyl(m, 3, 0.6, x - w * 0.15, 4.7, z - d * 0.35, "#4f5a3a", M.Metal)
+		B.cylH(m, 0.35, 3, CFrame.new(x - w * 0.15 + 1.4, 6, z - d * 0.35) * CFrame.Angles(0, 0, math.rad(35)), "#2a2a2a", M.Metal)
+	end
+end
+
+-- ===================== Fazenda =====================
+BUILD.farm = function(m, x, z, w, d, lvl)
+	local t = tier(lvl)
+	local k = grow(lvl)
+	B.box(m, w * 0.96, 0.5, d * 0.96, x, 0.4, z, "#7a6a45", M.Ground)
+	-- canteiros de trigo e verduras
+	local cols = { "#d4b04a", "#7da140", "#c9a43a", "#93b04a" }
+	for i = 0, 4 do
+		B.box(m, w * 0.5, 0.6 + (i % 2) * 0.35, d * 0.13, x - w * 0.2, 0.9, z - d * 0.38 + i * d * 0.17, cols[i % 4 + 1], M.Grass)
+	end
+	-- celeiro vermelho
+	local bx, bz = x + w * 0.25, z + d * 0.18
+	B.box(m, 6, 4.6 * k, 7, bx, 0.9, bz, "#9b2f24", M.WoodPlanks)
+	B.box(m, 6.2, 0.3, 0.3, bx, 0.9 + 4.6 * k, bz + 3.55, "#f2efe6", M.SmoothPlastic)
+	B.gable(m, 7, 6.4, bx, 0.9 + 4.6 * k, bz, "#4f3b2c", M.WoodPlanks, math.pi / 2)
+	door(m, CFrame.new(bx, 0.9, bz + 3.56), 2.6, 3, "#6d2018")
+	B.box(m, 0.2, 3, 2.6, bx, 0.9, bz + 3.6, "#f2efe6", M.SmoothPlastic, 0.785)
+	-- silo
+	local sx, sz = x + w * 0.3, z - d * 0.3
+	B.cyl(m, 3.4, 8 * k, sx, 0.9, sz, "#c7c3b8", M.Metal)
+	B.part(m, Vector3.new(3.4, 3.4, 3.4), CFrame.new(sx, 0.9 + 8 * k, sz), "#a8a49a", M.Metal, Enum.PartType.Ball)
+	if t >= 2 then
+		B.cyl(m, 3, 6.5 * k, sx - 3.4, 0.9, sz, "#c7c3b8", M.Metal)
+		B.part(m, Vector3.new(3, 3, 3), CFrame.new(sx - 3.4, 0.9 + 6.5 * k, sz), "#a8a49a", M.Metal, Enum.PartType.Ball)
+	end
+	-- trator (estágio 3+)
+	if t >= 3 then
+		local tx, tz = x - w * 0.05, z + d * 0.38
+		B.box(m, 1.8, 1.2, 2.6, tx, 1.3, tz, "#c8322b", M.Metal)
+		B.box(m, 1.4, 1.2, 1.2, tx, 2.5, tz + 0.5, "#c8322b", M.Metal)
+		B.cylH(m, 1.8, 0.5, CFrame.new(tx + 1, 1.8, tz + 0.7), "#1e1e1e")
+		B.cylH(m, 1.8, 0.5, CFrame.new(tx - 1, 1.8, tz + 0.7), "#1e1e1e")
+	end
+	-- moinho com pás girando (estágio 4+)
+	if t >= 4 then
+		local mx, mz = x - w * 0.38, z + d * 0.38
+		for i = 0, 2 do
+			B.box(m, 2.2 - i * 0.5, 3.4, 2.2 - i * 0.5, mx, 0.9 + i * 3.4, mz, "#d8d0bb", M.WoodPlanks)
+		end
+		local hub = CFrame.new(mx + 1.1, 11, mz)
+		for i = 0, 3 do
+			local blade = B.part(m, Vector3.new(0.15, 5, 0.9), hub * CFrame.Angles(i * math.pi / 2, 0, 0) * CFrame.new(0, 2.5, 0), "#f2efe6", M.WoodPlanks)
+			local off = hub:ToObjectSpace(blade.CFrame)
+			Anim.add(blade, function(tt)
+				return hub * CFrame.Angles(tt * 1.2, 0, 0) * off
+			end)
+		end
+	end
+	if t >= 5 then
+		for i = 0, 3 do
+			B.box(m, 1.3, 1.3, 1.3, x - w * 0.42 + i * 1.5, 0.9, z - d * 0.45, "#d4b04a", M.Grass)
+		end
+	end
+end
+
+-- ===================== Siderúrgica =====================
+BUILD.steelmill = function(m, x, z, w, d, lvl)
+	local t = tier(lvl)
+	local k = grow(lvl)
+	pad(m, x, z, w, d, "#8a8478")
+	-- galpão de tijolos com telhado em dente de serra
+	local hw, hd, hh = w * 0.75, d * 0.5, 5.5 * k
+	B.box(m, hw, hh, hd, x - w * 0.05, 1.1, z + d * 0.1, "#7d4a3a", M.Brick)
+	for i = 0, 3 do
+		local px = x - w * 0.05 - hw / 2 + hw / 8 + i * hw / 4
+		local wd = Instance.new("WedgePart")
+		wd.Anchored, wd.CanCollide, wd.CanTouch = true, false, false
+		wd.Size = Vector3.new(hd, 2.2, hw / 4)
+		wd.CFrame = CFrame.new(px, 1.1 + hh + 1.1, z + d * 0.1) * CFrame.Angles(0, math.pi / 2, 0)
+		wd.Color = Color3.fromHex("#5b5f63")
+		wd.Material = M.CorrodedMetal
+		wd.Parent = m
+	end
+	windowRow(m, x - w * 0.05, z + d * 0.1, hd / 2 + 0.08, hw * 0.85, 1.1 + hh * 0.55, 5, 0, 1.6, 1.4, "#c9b38f")
+	-- porta do forno brilhando
+	local fire = B.part(m, Vector3.new(3, 2.4, 0.3), CFrame.new(x + w * 0.2, 2.3, z + d * 0.1 + hd / 2 + 0.1), "#ff8a2a", M.Neon)
+	fire.CastShadow = false
+	-- chaminés
+	chimney(m, x - w * 0.3, 1.1, z - d * 0.3, 13 * k, 2.2)
+	if t >= 2 then
+		chimney(m, x - w * 0.12, 1.1, z - d * 0.3, 15 * k, 2.4)
+	end
+	-- alto-forno (estágio 3+)
+	if t >= 3 then
+		B.cyl(m, 4, 9 * k, x + w * 0.3, 1.1, z - d * 0.28, "#4a4e52", M.CorrodedMetal)
+		B.cyl(m, 2.6, 3, x + w * 0.3, 1.1 + 9 * k, z - d * 0.28, "#3a3e42", M.Metal)
+		B.cylH(m, 0.8, 5, CFrame.new(x + w * 0.1, 7 * k, z - d * 0.28), "#5b5f63", M.Metal)
+	end
+	-- monte de carvão e lingotes
+	for i = 0, 2 do
+		B.ball(m, 2.2 - i * 0.4, x + w * 0.35 + i * 0.6, 1.2, z + d * 0.42 - i * 0.5, "#1e1e20", M.Slate)
+	end
+	if t >= 4 then
+		for i = 0, 3 do
+			B.box(m, 2, 0.5, 0.8, x - w * 0.35, 1.1 + i * 0.5, z + d * 0.42, "#9aa0a6", M.Metal, (i % 2) * 0.2)
+		end
+	end
+	if t >= 5 then
+		local cr = B.box(m, 0.6, 0.6, d * 0.9, x + w * 0.45, 9, z, "#e9b949", M.Metal)
+		cr.CastShadow = false
+		B.box(m, 0.6, 8, 0.6, x + w * 0.45, 1.1, z - d * 0.44, "#e9b949", M.Metal)
+		B.box(m, 0.6, 8, 0.6, x + w * 0.45, 1.1, z + d * 0.44, "#e9b949", M.Metal)
+	end
+end
+
+-- ===================== Poço de petróleo =====================
+local function pumpjack(m, x, z, s)
+	B.box(m, 4.5 * s, 0.6, 1.6 * s, x, 1.1, z, "#3a3a36", M.Metal)
+	-- cavalete
+	B.box(m, 0.4, 3.6 * s, 0.4, x - 0.4 * s, 1.7, z - 0.5 * s, "#5b5f63", M.Metal)
+	B.box(m, 0.4, 3.6 * s, 0.4, x - 0.4 * s, 1.7, z + 0.5 * s, "#5b5f63", M.Metal)
+	local piv = CFrame.new(x - 0.4 * s, 1.7 + 3.6 * s, z)
+	local beam = B.part(m, Vector3.new(5.4 * s, 0.6 * s, 0.6 * s), piv * CFrame.new(0.3 * s, 0.3 * s, 0), "#c8322b", M.Metal)
+	local head = B.part(m, Vector3.new(0.8 * s, 2 * s, 0.9 * s), piv * CFrame.new(3 * s, -0.3 * s, 0), "#c8322b", M.Metal)
+	local cw = B.part(m, Vector3.new(1.2 * s, 1.4 * s, 1 * s), piv * CFrame.new(-2.2 * s, -0.8 * s, 0), "#3a3a36", M.Metal)
+	local ph = math.random() * 6
+	for _, p in { beam, head, cw } do
+		Anim.rock(p, piv, 0.32, 1.8, ph)
+	end
+	B.cyl(m, 0.5, 1.4 * s, x + 2.5 * s, 1.1, z, "#2a2a2a", M.Metal)
+end
+BUILD.oilwell = function(m, x, z, w, d, lvl)
+	local t = tier(lvl)
+	local k = grow(lvl)
+	B.box(m, w * 0.96, 0.5, d * 0.96, x, 0.4, z, "#7d7258", M.Ground)
+	B.cyl(m, 4.5, 0.15, x - w * 0.1, 0.65, z - d * 0.05, "#1a1a1c", M.Slate)
+	pumpjack(m, x - w * 0.12, z + d * 0.25, 1)
+	if t >= 2 then
+		pumpjack(m, x - w * 0.15, z - d * 0.2, 0.85)
+	end
+	-- tanques
+	local n = t >= 4 and 3 or t >= 3 and 2 or 1
+	for i = 1, n do
+		local tx, tz = x + w * 0.3, z + d * 0.32 - (i - 1) * d * 0.3
+		B.cyl(m, 4.4, 4 * k, tx, 0.9, tz, "#d9d5ca", M.Metal)
+		B.cyl(m, 4.6, 0.4, tx, 0.9 + 4 * k, tz, "#a7a398", M.Metal)
+		B.cyl(m, 4.5, 0.5, tx, 0.9 + 2 * k, tz, "#c8322b", M.SmoothPlastic)
+	end
+	-- torre de perfuração (estágio 3+)
+	if t >= 3 then
+		local th = 15 * k
+		local bx, bz = x - w * 0.35, z - d * 0.35
+		for _, c in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
+			local base = Vector3.new(bx + c[1] * 2, 0.9, bz + c[2] * 2)
+			local top = Vector3.new(bx + c[1] * 0.4, th, bz + c[2] * 0.4)
+			B.part(m, Vector3.new(0.35, (top - base).Magnitude, 0.35), CFrame.lookAt((base + top) / 2, top) * CFrame.Angles(math.pi / 2, 0, 0), "#3a3a3a", M.Metal)
+		end
+		for i = 1, 4 do
+			local sz = 4 - i * 0.75
+			B.box(m, sz, 0.25, sz, bx, i * th / 5, bz, "#3a3a3a", M.Metal)
+		end
+		B.ball(m, 0.6, bx, th + 0.3, bz, "#ff3b2f", M.Neon)
+	end
+	-- dutos
+	B.cylH(m, 0.6, w * 0.5, CFrame.new(x + w * 0.05, 1.3, z - d * 0.42), "#5b5f63", M.Metal)
+end
+
+-- ===================== Casa da Moeda =====================
+BUILD.mint = function(m, x, z, w, d, lvl)
+	local t = tier(lvl)
+	local k = grow(lvl)
+	pad(m, x, z, w, d, "#b0a994")
+	for i = 0, 1 do
+		B.box(m, w * 0.72 - i, 0.5, 2, x, 1.1 + i * 0.5, z + d * 0.33 - i * 0.6, "#e6dfcc", M.Marble)
+	end
+	B.box(m, w * 0.72, 6.5 * k, d * 0.42, x, 1.1, z - d * 0.06, "#ece6d6", M.Marble)
+	for i = 0, 5 do
+		B.cyl(m, 1, 6.5 * k, x - w * 0.31 + i * w * 0.124, 1.1, z + d * 0.18, "#f8f4ea", M.Marble)
+	end
+	B.box(m, w * 0.8, 0.8, d * 0.56, x, 1.1 + 6.5 * k, z, "#d8d0bb", M.Marble)
+	B.gable(m, w * 0.8, d * 0.56, x, 1.9 + 6.5 * k, z, "#e0d8c3", M.Marble)
+	-- moeda dourada no frontão
+	B.part(m, Vector3.new(0.3, 2, 2), CFrame.new(x, 3.6 + 6.5 * k, z + d * 0.25) * CFrame.Angles(0, math.pi / 2, 0), "#e9b949", M.Foil, Enum.PartType.Cylinder)
+	door(m, CFrame.new(x, 1.6, z + d * 0.15), 2.4, 3.6, "#7a5a32")
+	if t >= 3 then
+		for _, sx in { -1, 1 } do
+			B.box(m, 1.6, 2.4, 1.6, x + sx * w * 0.42, 1.1, z + d * 0.4, "#d8d0bb", M.Marble)
+			B.ball(m, 1.2, x + sx * w * 0.42, 4.1, z + d * 0.4, "#e9b949", M.Foil)
+		end
+	end
+	if t >= 4 then
+		local tr = B.truck(m, "#3d4630")
+		tr:PivotTo(CFrame.new(x - w * 0.3, 1.1, z + d * 0.38) * CFrame.Angles(0, math.pi / 2, 0))
+	end
+	if t >= 5 then
+		B.part(m, Vector3.new(3.4, 3.4, 3.4), CFrame.new(x, 2 + 6.5 * k + 3.4, z - d * 0.1), "#e9b949", M.Foil, Enum.PartType.Ball)
+	end
+end
+
+-- ===================== Quartel (infantaria) =====================
+BUILD.barracks = function(m, x, z, w, d, lvl)
+	local t = tier(lvl)
+	B.box(m, w * 0.96, 0.5, d * 0.96, x, 0.4, z, "#9c8558", M.Ground)
+	-- alojamentos de madeira
+	local n = t >= 3 and 3 or 2
+	for i = 1, n do
+		local hz = z - d * 0.35 + (i - 1) * 5.2
+		B.box(m, w * 0.55, 3, 4, x - w * 0.18, 0.9, hz, "#7d6a4a", M.WoodPlanks)
+		B.gable(m, w * 0.55, 4, x - w * 0.18, 3.9, hz, "#4f5a3a", M.Slate, 0)
+		windowRow(m, x - w * 0.18, hz, 2.08, w * 0.45, 2.3, 3, 0, 0.9, 1, "#d8d0bb")
+	end
+	-- pátio de formatura com mastro e soldados treinando
+	B.box(m, w * 0.34, 0.12, d * 0.6, x + w * 0.3, 0.92, z + d * 0.1, "#b7a57a", M.Sand)
+	B.flag(m, x + w * 0.42, 0.9, z - d * 0.32, 10 + t, "#56603e")
+	local rows = t >= 2 and 3 or 2
+	for r = 0, rows - 1 do
+		for c = 0, 2 do
+			local s = B.soldier(m, CFrame.new(x + w * 0.2 + c * 2, 0.9, z + d * 0.38 - r * 2.2) * CFrame.Angles(0, math.pi / 2, 0), "#5e6b45")
+			-- marcando passo
+			for _, p in s:GetChildren() do
+				if p:IsA("BasePart") and p.Transparency < 1 then
+					Anim.bob(p, 0.15, 6, (r + c) % 2 * math.pi)
+				end
+			end
+		end
+	end
+	if t >= 4 then
+		B.tent(m, x - w * 0.3, z + d * 0.33, 0)
+	end
+	if t >= 5 then
+		for i = 0, 2 do
+			B.box(m, 0.4, 1.6, 2.4, x - w * 0.05, 0.9, z + d * 0.25 + i * 0.1 - 1, "#6b4a2a", M.Wood)
+		end
+	end
+end
+
+-- ===================== Base de artilharia =====================
+BUILD.artillery = function(m, x, z, w, d, lvl)
+	local t = tier(lvl)
+	local k = 1 + math.min(lvl, 25) * 0.02
+	B.box(m, w * 0.96, 0.5, d * 0.96, x, 0.4, z, "#8f7a52", M.Ground)
+	-- fosso circular de sacos de areia
+	for i = 0, 9 do
+		local a = i / 10 * math.pi * 2
+		B.box(m, 3.4, 1.6, 1.4, x + math.cos(a) * 6, 0.9, z + math.sin(a) * 6, "#b9a77a", M.Fabric, -a + math.pi / 2)
+	end
+	-- obuseiro que vira de um lado para o outro
+	local piv = CFrame.new(x, 2.2, z)
+	local parts = {
+		B.box(m, 3.4, 1.6, 3, x, 1.3, z, "#56603e", M.Metal),
+		B.cylH(m, 1 * k, 7.5 * k, CFrame.new(x + 3 * k, 3.6, z) * CFrame.Angles(0, 0, math.rad(22)), "#4a5238", M.Metal),
+		B.box(m, 2.6, 1.8, 0.2, x + 0.6, 3, z, "#4f5a3a", M.Metal),
+	}
+	for _, sgn in { -1, 1 } do
+		table.insert(parts, B.cylH(m, 2.2, 0.5, CFrame.new(x, 2, z + sgn * 1.7) * CFrame.Angles(0, math.pi / 2, 0), "#2a2a2a"))
+	end
+	for _, p in parts do
+		Anim.sway(p, piv, 0.7, 0.25)
+	end
+	B.crates(m, x - w * 0.42, z + d * 0.3, 3, 4)
+	if t >= 2 then
+		for i = 0, 3 do
+			B.cylH(m, 0.7, 2, CFrame.new(x + w * 0.35, 1.3 + (i % 2) * 0.7, z - d * 0.38 + i * 0.75), "#a88a3a", M.Metal)
+		end
+	end
+	if t >= 3 then
+		B.box(m, 4, 2.6, 3, x - w * 0.32, 0.9, z - d * 0.33, "#6f6b62", M.Concrete)
+	end
+	if t >= 4 then
+		local p2 = CFrame.new(x + w * 0.3, 1.5, z + d * 0.35)
+		B.cylH(m, 0.6, 4, p2 * CFrame.Angles(0, -math.pi / 2, math.rad(30)) * CFrame.new(1.6, 0, 0), "#3a3a36", M.Metal)
+	end
+end
+
+-- ===================== Fábrica de tanques =====================
+BUILD.tankfactory = function(m, x, z, w, d, lvl)
+	local t = tier(lvl)
+	local k = grow(lvl)
+	pad(m, x, z, w, d, "#8a8478")
+	-- hangar em arco com a porta virada para +Z
+	local hx, hz = x - w * 0.05, z - d * 0.12
+	local hw, hl = w * 0.68 * k, d * 0.6
+	B.part(m, Vector3.new(hl, hw, hw), CFrame.new(hx, 1.1, hz) * CFrame.Angles(0, math.pi / 2, 0), "#6f777f", M.CorrodedMetal, Enum.PartType.Cylinder)
+	B.box(m, hw, 1, hl, hx, 0.9, hz, "#8a8478", M.Concrete)
+	B.part(m, Vector3.new(hw * 0.95, hw * 0.48, 0.3), CFrame.new(hx, 1.1 + hw * 0.24, hz + hl / 2 + 0.05), "#56606a", M.DiamondPlate)
+	B.part(m, Vector3.new(hw * 0.5, hw * 0.36, 0.3), CFrame.new(hx, 1.1 + hw * 0.18, hz + hl / 2 + 0.15), "#1f2226", M.SmoothPlastic)
+	for i = 0, 3 do
+		B.box(m, 0.3, 0.3, hl, hx - hw * 0.3 + i * hw * 0.2, 1.1 + hw * 0.47, hz, "#4a5056", M.Metal)
+	end
+	-- tanque pronto na frente
+	B.tank(m, CFrame.new(x + w * 0.22, 1.1, z + d * 0.33) * CFrame.Angles(0, math.rad(-70), 0), t >= 3 and "#5c6b4a" or "#6b6a4a", 0.85)
+	if t >= 2 then
+		B.tank(m, CFrame.new(x - w * 0.28, 1.1, z + d * 0.35) * CFrame.Angles(0, math.rad(-100), 0), "#56603e", 0.75)
+	end
+	-- pórtico rolante (estágio 4+)
+	if t >= 4 then
+		for _, sx in { -1, 1 } do
+			B.box(m, 0.6, 9, 0.6, x + sx * w * 0.44, 1.1, z + d * 0.42, "#e9b949", M.Metal)
+		end
+		B.box(m, w * 0.9, 0.6, 0.8, x, 10, z + d * 0.42, "#e9b949", M.Metal)
+	end
+	chimney(m, x + w * 0.38, 1.1, z - d * 0.38, 9 * k, 1.6, "#5b5f63")
+end
+
+-- ===================== Hospital =====================
+BUILD.hospital = function(m, x, z, w, d, lvl)
+	local t = tier(lvl)
+	local k = grow(lvl)
+	pad(m, x, z, w, d)
+	local floors = t >= 3 and 3 or 2
+	local hh = floors * 2.8 * k
+	block(m, w * 0.72, hh, d * 0.5, x, 1.1, z - d * 0.05, "#f1efe8", M.Concrete, "#c9c6bb")
+	for f = 0, floors - 1 do
+		windowRow(m, x, z - d * 0.05, d * 0.25 + 0.08, w * 0.62, 1.1 + 1.5 + f * 2.8 * k, 5, 0, 1.1, 1.3, "#c9c6bb")
+		windowRow(m, x, z - d * 0.05, w * 0.36 + 0.08, d * 0.4, 1.1 + 1.5 + f * 2.8 * k, 3, math.pi / 2, 1.1, 1.3, "#c9c6bb")
+	end
+	-- cruz vermelha no telhado e na fachada
+	local roof = 1.6 + hh
+	for _, s in { Vector3.new(5, 0.25, 1.5), Vector3.new(1.5, 0.25, 5) } do
+		local p = B.part(m, s, CFrame.new(x, roof + 0.15, z - d * 0.05), "#d9332b", M.SmoothPlastic)
+		p.CastShadow = false
+	end
+	for _, s in { Vector3.new(2.6, 0.8, 0.15), Vector3.new(0.8, 2.6, 0.15) } do
+		local p = B.part(m, s, CFrame.new(x, 1.1 + hh - 1.5, z - d * 0.05 + d * 0.25 + 0.15), "#d9332b", M.SmoothPlastic)
+		p.CastShadow = false
+	end
+	-- entrada coberta e ambulância
+	B.box(m, 4.4, 0.4, 2.6, x - w * 0.18, 3.8, z + d * 0.28, "#c9c6bb", M.Concrete)
+	door(m, CFrame.new(x - w * 0.18, 1.1, z + d * 0.2 + 0.1), 2.2, 2.6, "#8fb3c9")
+	local amb = Instance.new("Model")
+	B.root(amb)
+	B.box(amb, 2.4, 2.2, 4.2, 0, 0.6, 0, "#f1efe8", M.Metal)
+	B.box(amb, 0.8, 0.3, 0.8, 0, 2.8, -1, "#d9332b", M.Neon)
+	for _, wv in { { 1.2, 1.3 }, { -1.2, 1.3 }, { 1.2, -1.3 }, { -1.2, -1.3 } } do
+		B.cylH(amb, 1, 0.4, CFrame.new(wv[1], 0.5, wv[2]), "#1e1e1e")
+	end
+	amb:PivotTo(CFrame.new(x + w * 0.22, 1.1, z + d * 0.35) * CFrame.Angles(0, math.pi / 2, 0))
+	amb.Parent = m
+	if t >= 2 then
+		B.tent(m, x + w * 0.3, z - d * 0.38, math.pi / 2)
+	end
+	if t >= 4 then
+		B.cyl(m, 7, 0.3, x - w * 0.1, roof, z - d * 0.12, "#4a4a4a", M.Concrete)
+	end
+end
+
+-- ===================== Centro de Pesquisa =====================
+BUILD.lab = function(m, x, z, w, d, lvl)
+	local t = tier(lvl)
+	local k = grow(lvl)
+	pad(m, x, z, w, d, "#9a9a96")
+	local hh = 6.5 * k
+	block(m, w * 0.68, hh, d * 0.55, x - w * 0.05, 1.1, z - d * 0.05, "#a9b1b8", M.Concrete, "#7d858c")
+	-- faixa de vidro
+	B.box(m, w * 0.66, hh * 0.35, 0.3, x - w * 0.05, 1.1 + hh * 0.45, z - d * 0.05 + d * 0.275, "#3a5a78", M.Glass)
+	windowRow(m, x - w * 0.05, z - d * 0.05, w * 0.34 + 0.08, d * 0.45, 1.1 + hh * 0.6, 3, math.pi / 2, 1, 1.8, "#7d858c")
+	door(m, CFrame.new(x - w * 0.05, 1.1, z - d * 0.05 + d * 0.275 + 0.05), 2, 2.6, "#2b3440")
+	-- antena parabólica girando
+	local dx, dz = x + w * 0.05, z - d * 0.12
+	local top = 1.6 + hh
+	B.cyl(m, 0.9, 3, dx, top, dz, "#c0c0c0", M.Metal)
+	local dish = B.part(m, Vector3.new(0.5, 6.4, 6.4), CFrame.new(dx, top + 4.2, dz) * CFrame.Angles(0, 0, math.rad(55)), "#e3e3e3", M.Metal, Enum.PartType.Cylinder)
+	local feed = B.part(m, Vector3.new(0.3, 0.3, 2.8), CFrame.new(dx, top + 4.2, dz) * CFrame.Angles(0, 0, math.rad(55)) * CFrame.new(-1.4, 0, 0) * CFrame.Angles(0, math.pi / 2, 0), "#9a9a9a", M.Metal)
+	for _, p in { dish, feed } do
+		Anim.orbit(p, CFrame.new(dx, 0, dz), 0.6)
+	end
+	-- mastro com luz piscando (estágio 2+)
+	if t >= 2 then
+		for i = 0, 2 do
+			B.box(m, 0.6 - i * 0.12, 3, 0.6 - i * 0.12, x - w * 0.3, top + i * 3, z - d * 0.2, "#b0b0aa", M.Metal)
+		end
+		B.ball(m, 0.6, x - w * 0.3, top + 9.3, z - d * 0.2, "#ff3b2f", M.Neon)
+	end
+	if t >= 3 then
+		B.cyl(m, 3, 3.2, x + w * 0.35, 1.1, z + d * 0.33, "#d9dde0", M.Metal)
+		B.part(m, Vector3.new(3, 3, 3), CFrame.new(x + w * 0.35, 4.3, z + d * 0.33), "#d9dde0", M.Metal, Enum.PartType.Ball)
+	end
+	if t >= 4 then
+		for i = 0, 2 do
+			B.box(m, 1.6, 0.2, 2.6, x - w * 0.2 + i * 2, top + 0.25, z + d * 0.1, "#2b3a5a", M.Glass, 0)
+		end
+	end
+end
+
+-- ===================== Gabinete de Guerra (recrutamento) =====================
+BUILD.command = function(m, x, z, w, d, lvl)
+	local t = tier(lvl)
+	local k = grow(lvl)
+	pad(m, x, z, w, d, "#8f8a7c")
+	local hh = 6 * k
+	block(m, w * 0.7, hh, d * 0.55, x, 1.1, z - d * 0.05, "#6b7550", M.Concrete, "#4f5a3a")
+	windowRow(m, x, z - d * 0.05, d * 0.275 + 0.08, w * 0.6, 1.1 + hh * 0.6, 4, 0, 1.2, 1.4, "#d8d0bb")
+	windowRow(m, x, z - d * 0.05, w * 0.35 + 0.08, d * 0.45, 1.1 + hh * 0.6, 3, math.pi / 2, 1.2, 1.4, "#d8d0bb")
+	door(m, CFrame.new(x, 1.1, z - d * 0.05 + d * 0.275 + 0.08), 2.4, 3, "#3a2a1e")
+	-- toldo listrado e placa
+	for i = 0, 4 do
+		local p = B.box(m, 1, 0.3, 1.8, x - 2 + i, 4.4, z + d * 0.3, i % 2 == 0 and "#8b3a2b" or "#f2efe6", M.Fabric)
+		p.CastShadow = false
+	end
+	B.box(m, 4, 1.2, 0.2, x, 1.1 + hh - 1.2, z - d * 0.05 + d * 0.275 + 0.12, "#e9b949", M.Metal)
+	-- antenas de rádio
+	local top = 1.6 + hh
+	B.cyl(m, 0.3, 9, x - w * 0.22, top, z - d * 0.15, "#c0c0c0", M.Metal)
+	B.cyl(m, 0.3, 6 + t, x - w * 0.12, top, z - d * 0.2, "#c0c0c0", M.Metal)
+	B.flag(m, x + w * 0.25, top, z - d * 0.2, 7, "#e9b949")
+	if t >= 3 then
+		local jeep = Instance.new("Model")
+		B.root(jeep)
+		B.box(jeep, 2.4, 1.4, 4, 0, 0.6, 0, "#4f5a3a", M.Metal)
+		for _, wv in { { 1.3, 1.3 }, { -1.3, 1.3 }, { 1.3, -1.3 }, { -1.3, -1.3 } } do
+			B.cylH(jeep, 1.2, 0.5, CFrame.new(wv[1], 0.6, wv[2]), "#1e1e1e")
+		end
+		jeep:PivotTo(CFrame.new(x + w * 0.32, 1.1, z + d * 0.35) * CFrame.Angles(0, 0.4, 0))
+		jeep.Parent = m
+	end
+	if t >= 4 then
+		B.box(m, w * 0.4, 2.6, 0.3, x - w * 0.15, 1.1, z + d * 0.42, "#2c3b2a", M.Wood)
+	end
+end
+
+-- ===================== Armazém =====================
+BUILD.depot = function(m, x, z, w, d, lvl)
+	local t = tier(lvl)
+	local k = grow(lvl)
+	pad(m, x, z, w, d, "#8f8a7c")
+	local hh = 4.5 * k
+	B.box(m, w * 0.78, hh, d * 0.55, x, 1.1, z - d * 0.08, "#9a8c70", M.WoodPlanks)
+	B.gable(m, w * 0.78, d * 0.55, x, 1.1 + hh, z - d * 0.08, "#5b5f63", M.CorrodedMetal, 0)
+	-- portas de carga para +Z
+	for i = -1, 1, 2 do
+		B.part(m, Vector3.new(3.2, 3.4, 0.25), CFrame.new(x + i * w * 0.2, 2.8, z - d * 0.08 + d * 0.275 + 0.05), "#5b5f63", M.DiamondPlate)
+	end
+	B.crates(m, x - w * 0.4, z + d * 0.3, t >= 3 and 6 or 3, 5)
+	B.barrels(m, x + w * 0.15, z + d * 0.36, t >= 2 and 6 or 3, "#3d4630")
+	if t >= 3 then
+		-- empilhadeira
+		B.box(m, 1.4, 1.2, 2, x + w * 0.38, 1.1, z + d * 0.32, "#e9b949", M.Metal)
+		B.box(m, 0.2, 2.6, 0.2, x + w * 0.38 - 0.5, 1.1, z + d * 0.32 - 1.1, "#3a3a36", M.Metal)
+		B.box(m, 0.2, 2.6, 0.2, x + w * 0.38 + 0.5, 1.1, z + d * 0.32 - 1.1, "#3a3a36", M.Metal)
+	end
+	if t >= 4 then
+		B.box(m, w * 0.3, hh * 0.8, d * 0.3, x - w * 0.3, 1.1, z - d * 0.38, "#8a7c60", M.WoodPlanks)
+	end
+end
+
+-- ===================== Embaixada (aliança) =====================
+BUILD.embassy = function(m, x, z, w, d, lvl)
+	local t = tier(lvl)
+	local k = grow(lvl)
+	pad(m, x, z, w, d, "#b0a994")
+	local hh = 5.5 * k
+	block(m, w * 0.7, hh, d * 0.45, x, 1.1, z - d * 0.08, "#e2d8bf", M.Limestone, "#b8ab8a")
+	windowRow(m, x, z - d * 0.08, d * 0.225 + 0.08, w * 0.6, 1.1 + hh * 0.55, 5, 0, 1, 1.8)
+	door(m, CFrame.new(x, 1.1, z - d * 0.08 + d * 0.225 + 0.1), 2, 3, "#4a3420")
+	-- cúpula
+	B.cyl(m, 5, 1.2, x, 1.6 + hh, z - d * 0.08, "#b8ab8a", M.Limestone)
+	B.part(m, Vector3.new(4.8, 4.8, 4.8), CFrame.new(x, 2.8 + hh, z - d * 0.08), t >= 4 and "#e9b949" or "#5f8f7a", t >= 4 and M.Foil or M.Metal, Enum.PartType.Ball)
+	-- fileira de bandeiras das nações amigas
+	local cols = { "#3d5a80", "#c8322b", "#e9b949", "#56603e", "#f2efe6" }
+	local n = math.min(5, 2 + t)
+	for i = 1, n do
+		B.flag(m, x - w * 0.4 + (i - 1) * w * 0.2, 1.1, z + d * 0.4, 8, cols[i])
+	end
+	if t >= 3 then
+		B.box(m, w * 0.6, 0.5, 2, x, 1.1, z + d * 0.24, "#5a7a3a", M.Grass)
+	end
+end
+
+return BUILD
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="27">
+          <Properties>
+            <string name="Name">CityScene</string>
+            <string name="Source"><![CDATA[-- 7x Kingdom — cenário fixo da base: muralha com torres e portão, avenidas, praça do QG,
+-- áreas de apoio (depósito de combustível, estacionamento, acampamento) e o campo ao redor.
+-- Medidas em studs; a base ocupa de 0 a 176 nos eixos X e Z (22 células de 8).
+local U = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Util"))
+local B = require(script.Parent:WaitForChild("Build3D"))
+local Anim = require(script.Parent:WaitForChild("Anim"))
+
+local Scene = {}
+local M = Enum.Material
+
+-- avenidas (livres dos terrenos dos prédios): leste-oeste em z = 64 e norte-sul em x = 100
+Scene.AVE_Z = 64
+Scene.AVE_X = 100
+local LO, HI = -4, 180 -- muralha
+local GATE_Z = Scene.AVE_Z
+
+local function ground(m)
+	-- campo lá fora
+	B.part(m, Vector3.new(1800, 2, 1800), CFrame.new(88, -1.05, 88), "#6e8c3f", M.Grass)
+	-- chão de terra batida dentro da muralha, com manchas
+	B.part(m, Vector3.new(HI - LO, 0.4, HI - LO), CFrame.new(88, 0.2, 88), "#a3916a", M.Ground)
+	local r = U.rng(5)
+	for _ = 1, 26 do
+		local dsz = 10 + r() * 20
+		local p = B.cyl(m, dsz, 0.42, 4 + r() * 168, 0, 4 + r() * 168, r() < 0.5 and "#9e8c65" or "#a69570", M.Ground)
+		p.CastShadow = false
+	end
+	-- gramados
+	for _, g in { { 24, 150, 22 }, { 58, 152, 18 }, { 166, 126, 14 }, { 118, 16, 16 }, { 44, 20, 14 }, { 132, 150, 10 } } do
+		local p = B.cyl(m, g[3], 0.46, g[1], 0, g[2], "#7f9a4a", M.Grass)
+		p.CastShadow = false
+	end
+	-- capim junto da muralha
+	for _, s in { { 88, 2, HI - LO, 6 }, { 88, 174, HI - LO, 6 }, { 2, 88, 6, HI - LO }, { 174, 88, 6, HI - LO } } do
+		B.part(m, Vector3.new(s[3], 0.44, s[4]), CFrame.new(s[1], 0.22, s[2]), "#7f8f4a", M.Grass)
+	end
+end
+
+local function road(m, x, z, sx, sz, alongX)
+	B.part(m, Vector3.new(sx, 0.3, sz), CFrame.new(x, 0.5, z), "#46464a", M.Asphalt)
+	-- meio-fio
+	if alongX then
+		for _, o in { -1, 1 } do
+			B.part(m, Vector3.new(sx, 0.5, 0.8), CFrame.new(x, 0.55, z + o * (sz / 2 + 0.4)), "#bdb8aa", M.Concrete)
+		end
+		for i = 0, math.floor(sx / 8) - 1 do
+			local p = B.part(m, Vector3.new(3.2, 0.32, 0.35), CFrame.new(x - sx / 2 + 4 + i * 8, 0.52, z), "#e8e4d4", M.SmoothPlastic)
+			p.CastShadow = false
+		end
+	else
+		for _, o in { -1, 1 } do
+			B.part(m, Vector3.new(0.8, 0.5, sz), CFrame.new(x + o * (sx / 2 + 0.4), 0.55, z), "#bdb8aa", M.Concrete)
+		end
+		for i = 0, math.floor(sz / 8) - 1 do
+			local p = B.part(m, Vector3.new(0.35, 0.32, 3.2), CFrame.new(x, 0.52, z - sz / 2 + 4 + i * 8), "#e8e4d4", M.SmoothPlastic)
+			p.CastShadow = false
+		end
+	end
+end
+
+local function roads(m)
+	local w = 6
+	-- leste-oeste, atravessa o portão e segue pelo campo
+	road(m, (LO + 340) / 2, Scene.AVE_Z, 340 - LO, w, true)
+	-- norte-sul (interrompe no cruzamento para não sobrepor as faixas)
+	road(m, Scene.AVE_X, (LO + Scene.AVE_Z - w / 2) / 2, w, Scene.AVE_Z - w / 2 - LO, false)
+	road(m, Scene.AVE_X, (Scene.AVE_Z + w / 2 + HI) / 2, w, HI - Scene.AVE_Z - w / 2, false)
+	-- praça do QG (calçada clara com borda)
+	local c = Vector3.new(84, 0, 84)
+	B.part(m, Vector3.new(34, 0.5, 34), CFrame.new(c.X, 0.45, c.Z), "#bfb8a6", M.Pavement)
+	for _, s in { { 0, -17.4, 35, 0.8 }, { 0, 17.4, 35, 0.8 }, { -17.4, 0, 0.8, 35 }, { 17.4, 0, 0.8, 35 } } do
+		B.part(m, Vector3.new(s[3], 0.8, s[4]), CFrame.new(c.X + s[1], 0.6, c.Z + s[2]), "#8f8a7c", M.Concrete)
+	end
+	-- caminho da praça até as avenidas
+	B.part(m, Vector3.new(6, 0.48, 12), CFrame.new(84, 0.44, 70 - 6), "#bfb8a6", M.Pavement)
+	B.part(m, Vector3.new(4, 0.48, 6), CFrame.new(99, 0.44, 84), "#bfb8a6", M.Pavement)
+end
+
+-- muralha de concreto com ameias, torres nos cantos e portão a leste
+local function wallSeg(m, a: Vector3, b: Vector3)
+	local mid = (a + b) / 2
+	local len = (b - a).Magnitude
+	local cf = CFrame.lookAt(mid, b) -- comprimento ao longo de -Z
+	B.part(m, Vector3.new(2.6, 5.5, len), cf + Vector3.new(0, 2.75, 0), "#8f8a7c", M.Concrete)
+	B.part(m, Vector3.new(3.2, 0.6, len), cf + Vector3.new(0, 5.8, 0), "#77736a", M.Concrete)
+	local n = math.floor(len / 4)
+	for i = 0, n - 1 do
+		local p = B.part(m, Vector3.new(0.9, 1.3, 2), cf * CFrame.new(1, 6.7, -len / 2 + 2 + i * 4), "#8f8a7c", M.Concrete)
+		p.CastShadow = false
+	end
+end
+local function tower(m, x, z)
+	B.cyl(m, 10, 11, x, 0, z, "#8a857a", M.Concrete)
+	B.cyl(m, 11.4, 1.2, x, 11, z, "#6f6b62", M.Concrete)
+	for i = 0, 7 do
+		local a = i / 8 * math.pi * 2
+		B.box(m, 1.6, 1.4, 1.6, x + math.cos(a) * 5, 12.2, z + math.sin(a) * 5, "#8a857a", M.Concrete, -a)
+	end
+	-- seteiras
+	for i = 0, 3 do
+		local a = i / 4 * math.pi * 2 + math.pi / 4
+		B.box(m, 0.4, 0.5, 1.8, x + math.cos(a) * 5.05, 7, z + math.sin(a) * 5.05, "#1b1d1f", M.SmoothPlastic, -a)
+	end
+	B.flag(m, x, 12.2, z, 7, "#8b3a2b")
+end
+local function walls(m)
+	local g0, g1 = GATE_Z - 8, GATE_Z + 8
+	local runs = {
+		{ Vector3.new(LO, 0, LO), Vector3.new(HI, 0, LO) },
+		{ Vector3.new(LO, 0, HI), Vector3.new(HI, 0, HI) },
+		{ Vector3.new(LO, 0, LO), Vector3.new(LO, 0, HI) },
+		{ Vector3.new(HI, 0, LO), Vector3.new(HI, 0, g0) },
+		{ Vector3.new(HI, 0, g1), Vector3.new(HI, 0, HI) },
+	}
+	for _, r in runs do
+		wallSeg(m, r[1], r[2])
+	end
+	for _, c in { { LO, LO }, { HI, LO }, { LO, HI }, { HI, HI } } do
+		tower(m, c[1], c[2])
+	end
+	-- portão: duas torres quadradas, viga com o brasão e cancela listrada
+	for _, z in { g0 - 1.5, g1 + 1.5 } do
+		B.box(m, 7, 12, 5, HI, 0, z, "#8a857a", M.Concrete)
+		B.box(m, 7.8, 0.8, 5.8, HI, 12, z, "#6f6b62", M.Concrete)
+		B.flag(m, HI, 12.8, z, 6, "#56603e")
+	end
+	B.box(m, 4, 2.2, g1 - g0 + 6, HI, 9.5, GATE_Z, "#77736a", M.Concrete)
+	B.box(m, 0.3, 1.6, 4, HI + 2.05, 9.8, GATE_Z, "#e9b949", M.Metal)
+	for i = 0, 5 do
+		local p = B.box(m, 0.5, 0.5, 2, HI - 4, 2.4, GATE_Z - 5 + i * 2, i % 2 == 0 and "#c8322b" or "#f2efe6", M.SmoothPlastic)
+		p.CastShadow = false
+	end
+	B.box(m, 0.8, 3, 0.8, HI - 4, 0, GATE_Z - 6.4, "#3a3a36", M.Metal)
+	-- guarita
+	B.box(m, 4, 4.2, 4, HI - 7, 0, GATE_Z + 9, "#d8d0bb", M.Concrete)
+	B.gable(m, 4.4, 4.4, HI - 7, 4.2, GATE_Z + 9, "#5a4a3a")
+	B.box(m, 2.6, 1.2, 0.2, HI - 7, 2.2, GATE_Z + 6.95, "#20262e", M.Glass)
+end
+
+-- áreas de apoio entre os prédios
+local function props(m)
+	-- postes nas avenidas
+	for x = 8, 168, 24 do
+		if math.abs(x - Scene.AVE_X) > 8 then
+			B.lamp(m, x, Scene.AVE_Z - 4.4)
+		end
+	end
+	for z = 10, 170, 24 do
+		if math.abs(z - Scene.AVE_Z) > 8 then
+			B.lamp(m, Scene.AVE_X + 4.4, z)
+		end
+	end
+	-- depósito de combustível (nordeste)
+	for i = 0, 2 do
+		local x = 150 + i * 8
+		B.cyl(m, 6.5, 6, x, 0, 14, "#c9c6bb", M.Metal)
+		B.cyl(m, 6.8, 0.5, x, 6, 14, "#8f8b80", M.Metal)
+		B.box(m, 0.3, 6, 0.3, x + 3.3, 0, 14, "#3a3a36", M.Metal)
+	end
+	B.barrels(m, 148, 22, 8, "#7a2b22")
+	B.barrels(m, 156, 22, 6, "#2f4a2f")
+	-- estacionamento com caminhões (sudeste)
+	B.part(m, Vector3.new(30, 0.46, 22), CFrame.new(160, 0.44, 160), "#5b5b5c", M.Asphalt)
+	for i = 0, 3 do
+		B.part(m, Vector3.new(0.3, 0.47, 9), CFrame.new(147 + i * 8, 0.45, 155), "#e8e4d4", M.SmoothPlastic)
+	end
+	for i, col in { "#56603e", "#5c6b4a", "#4f5a3a" } do
+		local tr = B.truck(m, col, i == 2 and "tank" or nil)
+		tr:PivotTo(CFrame.new(151 + (i - 1) * 8, 0.6, 156) * CFrame.Angles(0, math.pi, 0))
+	end
+	-- acampamento e pista de treino (oeste)
+	for i = 0, 2 do
+		B.tent(m, 12 + i * 9, 30, 0)
+	end
+	B.part(m, Vector3.new(26, 0.45, 16), CFrame.new(22, 0.43, 52), "#9c8558", M.Sand)
+	for i = 0, 3 do
+		B.sandbags(m, 5, 13 + i * 6, 0, 46, 0)
+	end
+	B.crates(m, 8, 70, 6, 1)
+	-- caixas e tambores perto das fábricas e do quartel
+	B.crates(m, 122, 92, 5, 2)
+	B.crates(m, 58, 102, 4, 3)
+	B.barrels(m, 146, 128, 5, "#3d4630")
+	-- bosques dentro da muralha
+	local r = U.rng(9)
+	for _, g in { { 24, 150, 8, 6 }, { 58, 152, 6, 5 }, { 166, 126, 5, 3 }, { 118, 16, 6, 4 }, { 44, 20, 5, 3 }, { 132, 150, 3, 2 } } do
+		for _ = 1, g[4] do
+			local a, dd = r() * math.pi * 2, r() * g[3]
+			B.tree(m, g[1] + math.cos(a) * dd, g[2] + math.sin(a) * dd, 5 + r() * 4, r() < 0.4)
+		end
+	end
+	-- pátio de tanques
+	for i = 0, 2 do
+		B.tank(m, CFrame.new(128 + i * 7, 0.6, 86) * CFrame.Angles(0, -math.pi / 2, 0), i == 1 and "#5c6b4a" or "#56603e", 0.9)
+	end
+	B.part(m, Vector3.new(26, 0.45, 10), CFrame.new(135, 0.43, 86), "#8a8478", M.Concrete)
+	-- heliponto (sul)
+	B.cyl(m, 18, 0.5, 78, 0.4, 158, "#5b5b5c", M.Concrete)
+	B.cyl(m, 14, 0.52, 78, 0.4, 158, "#6a6a6b", M.Concrete)
+	for _, s in { { -2.2, 0, 0.9, 7 }, { 2.2, 0, 0.9, 7 }, { 0, 0, 4.4, 0.9 } } do
+		local p = B.part(m, Vector3.new(s[3], 0.54, s[4]), CFrame.new(78 + s[1], 0.68, 158 + s[2]), "#f2efe6", M.SmoothPlastic)
+		p.CastShadow = false
+	end
+	-- mastro de rádio com luz vermelha
+	for i = 0, 4 do
+		B.box(m, 1.4 - i * 0.2, 6, 1.4 - i * 0.2, 36, i * 6, 104, "#b0b0aa", M.Metal)
+	end
+	local tip = B.ball(m, 1, 36, 30.6, 104, "#ff3b2f", M.Neon)
+	tip.CastShadow = false
+	-- antiaéreas junto da muralha
+	for _, p in { { 20, 160 }, { 160, 104 }, { 128, 10 } } do
+		B.cyl(m, 6, 1.4, p[1], 0, p[2], "#b9a77a", M.Fabric)
+		local base = B.cyl(m, 2.2, 1.6, p[1], 1.4, p[2], "#4f5a3a", M.Metal)
+		local gun = B.cylH(m, 0.4, 4.4, CFrame.new(p[1], 4, p[2]) * CFrame.Angles(0, 0, math.rad(40)) * CFrame.new(1.6, 0, 0), "#2a2a2a", M.Metal)
+		Anim.sway(gun, CFrame.new(p[1], 4, p[2]), 0.9, 0.35)
+		Anim.sway(base, CFrame.new(p[1], 4, p[2]), 0.9, 0.35)
+	end
+end
+
+local function countryside(m)
+	local r = U.rng(77)
+	-- plantações em faixas (oeste e sul)
+	local cols = { "#b59a45", "#8aa04a", "#7a8f3e", "#c2a85a", "#6f8a3b" }
+	for i = 0, 7 do
+		for j = 0, 1 do
+			B.part(m, Vector3.new(26, 0.3, 46), CFrame.new(-40 - j * 30, 0.12, 10 + i * 48) * CFrame.Angles(0, 0, 0), cols[(i + j) % #cols + 1], M.Grass)
+		end
+	end
+	for i = 0, 5 do
+		B.part(m, Vector3.new(46, 0.3, 24), CFrame.new(10 + i * 50, 0.12, 215), cols[(i + 2) % #cols + 1], M.Grass)
+	end
+	-- lago a nordeste
+	local lake = B.cyl(m, 120, 0.4, 290, 0.05, -70, "#3f7fa3", M.Glass)
+	lake.Transparency = 0.15
+	lake.CastShadow = false
+	B.cyl(m, 128, 0.2, 290, 0, -70, "#c9b17d", M.Sand)
+	-- colinas
+	for _ = 1, 14 do
+		local a, d = r() * math.pi * 2, 230 + r() * 260
+		local s = 50 + r() * 70
+		B.part(m, Vector3.new(s, s * 0.32, s * 0.9), CFrame.new(88 + math.cos(a) * d, -s * 0.06, 88 + math.sin(a) * d), "#6a8a3c", M.Grass, Enum.PartType.Ball)
+	end
+	-- bosques
+	for _ = 1, 130 do
+		local a, d = r() * math.pi * 2, 125 + r() * 230
+		local x, z = 88 + math.cos(a) * d, 88 + math.sin(a) * d
+		local onRoad = math.abs(z - Scene.AVE_Z) < 12 and x > 150
+		local inLake = (Vector3.new(x, 0, z) - Vector3.new(290, 0, -70)).Magnitude < 70
+		if not onRoad and not inLake then
+			B.tree(m, x, z, 6 + r() * 7, r() < 0.45)
+		end
+	end
+end
+
+-- tropas e veículos em movimento
+local function life(m)
+	-- jipe patrulhando as avenidas
+	local jeep = Instance.new("Model")
+	jeep.Name = "Jipe"
+	B.root(jeep)
+	B.box(jeep, 2.4, 1.4, 4, 0, 0.6, 0, "#56603e", M.Metal)
+	B.box(jeep, 2.2, 0.9, 1.8, 0, 2, 0.6, "#3d4630", M.Fabric)
+	B.box(jeep, 2.2, 0.8, 0.15, 0, 2, -0.8, "#20262e", M.Glass)
+	for _, w in { { 1.3, 1.3 }, { -1.3, 1.3 }, { 1.3, -1.3 }, { -1.3, -1.3 } } do
+		B.cylH(jeep, 1.2, 0.5, CFrame.new(w[1], 0.6, w[2]), "#1e1e1e")
+	end
+	jeep.Parent = m
+	local az, ax = Scene.AVE_Z, Scene.AVE_X
+	Anim.path(jeep, { Vector3.new(8, 0, az + 1.5), Vector3.new(ax - 1.5, 0, az + 1.5), Vector3.new(ax - 1.5, 0, 172), Vector3.new(ax + 1.5, 0, 172), Vector3.new(ax + 1.5, 0, az - 1.5), Vector3.new(172, 0, az - 1.5), Vector3.new(172, 0, az + 1.5), Vector3.new(ax + 1.5, 0, az + 1.5), Vector3.new(ax + 1.5, 0, 6), Vector3.new(ax - 1.5, 0, 6), Vector3.new(ax - 1.5, 0, az - 1.5), Vector3.new(8, 0, az - 1.5) }, 14, 0.5)
+	-- caminhão de suprimentos entrando e saindo pelo portão
+	local tr = B.truck(m, "#5c6b4a")
+	Anim.path(tr, { Vector3.new(320, 0, az + 1.6), Vector3.new(ax + 6, 0, az + 1.6), Vector3.new(ax + 6, 0, az - 1.6), Vector3.new(320, 0, az - 1.6) }, 11, 0.5)
+	-- pelotão marchando em volta da pista de treino
+	local loop = { Vector3.new(8, 0, 40), Vector3.new(36, 0, 40), Vector3.new(36, 0, 60), Vector3.new(8, 0, 60) }
+	for i = 0, 7 do
+		local s = B.soldier(m, CFrame.new(), "#56603e")
+		-- em fila: cada soldado 2,2 studs à frente do anterior
+		Anim.path(s, loop, 4.5, 0.45, i * 2.2)
+	end
+end
+
+function Scene.build(root: Instance)
+	local m = Instance.new("Model")
+	m.Name = "Cenario"
+	ground(m)
+	roads(m)
+	walls(m)
+	props(m)
+	countryside(m)
+	life(m)
+	m.Parent = root
+	return m
+end
+
+return Scene
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="LocalScript" referent="28">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — cliente: liga câmera, base 3D, mapa, HUD, painéis, loja e tutorial.
@@ -6621,7 +7681,7 @@ end)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="22">
+        <Item class="ModuleScript" referent="29">
           <Properties>
             <string name="Name">Net</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — rede do cliente: recebe o estado do servidor e pede ações.
@@ -6742,7 +7802,7 @@ return Net
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="23">
+        <Item class="ModuleScript" referent="30">
           <Properties>
             <string name="Name">Sfx</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — efeitos sonoros e música
@@ -6906,11 +7966,11 @@ return Sfx
 ]]></string>
           </Properties>
         </Item>
-        <Item class="Folder" referent="24">
+        <Item class="Folder" referent="31">
           <Properties>
             <string name="Name">UI</string>
           </Properties>
-          <Item class="ModuleScript" referent="25">
+          <Item class="ModuleScript" referent="32">
             <Properties>
               <string name="Name">Ally</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — painel da aliança de jogadores: geral, membros, ajuda, chat e ataque em grupo
@@ -7332,7 +8392,7 @@ return A
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="26">
+          <Item class="ModuleScript" referent="33">
             <Properties>
               <string name="Name">Guide</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — tutorial: seta que mostra onde tocar para cumprir cada missão inicial
@@ -7552,7 +8612,7 @@ return Guide
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="27">
+          <Item class="ModuleScript" referent="34">
             <Properties>
               <string name="Name">Hud</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — HUD: perfil, recursos, filas, missão, atalhos (Loja, Ofertas, VIP, Campanha, Login), menu e avisos
@@ -7933,7 +8993,7 @@ return H
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="28">
+          <Item class="ModuleScript" referent="35">
             <Properties>
               <string name="Name">Kit</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — kit de interface (cores, fontes e componentes reutilizáveis)
@@ -8171,7 +9231,7 @@ return K
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="29">
+          <Item class="ModuleScript" referent="36">
             <Properties>
               <string name="Name">Missions</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — missões (principal, diárias, conquistas), correio e ranking
@@ -8419,7 +9479,7 @@ return M
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="30">
+          <Item class="ModuleScript" referent="37">
             <Properties>
               <string name="Name">Panels</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — painéis (janela central com rolagem) de todas as telas do jogo
@@ -9523,7 +10583,7 @@ return P
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="31">
+          <Item class="ModuleScript" referent="38">
             <Properties>
               <string name="Name">Portrait</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — retratos estilizados dos comandantes, feitos só com Frames
@@ -9675,7 +10735,7 @@ return P
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="32">
+          <Item class="ModuleScript" referent="39">
             <Properties>
               <string name="Name">Shop</string>
               <string name="Source"><![CDATA[-- 7x Kingdom — Loja (Robux): Diamantes, Ofertas do QG, VIP 0–15 e Campanha do Deserto (Lawrence)
@@ -9886,7 +10946,7 @@ return S
             </Properties>
           </Item>
         </Item>
-        <Item class="ModuleScript" referent="33">
+        <Item class="ModuleScript" referent="40">
           <Properties>
             <string name="Name">World</string>
             <string name="Source"><![CDATA[-- 7x Kingdom — mapa-múndi 3D (Capital Central, 4 Fortes, nações rivais, recursos, inimigos e marchas)
@@ -10341,7 +11401,7 @@ return World
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="34">
+  <Item class="Workspace" referent="41">
     <Properties>
       <string name="Name">Workspace</string>
       <float name="Gravity">196.2</float>

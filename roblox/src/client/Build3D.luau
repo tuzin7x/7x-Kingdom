@@ -1,4 +1,5 @@
 -- 7x Kingdom — peças 3D reutilizáveis (caixas, cilindros, telhados, tanques, soldados, bandeiras)
+local Anim = require(script.Parent:WaitForChild("Anim"))
 local B = {}
 
 function B.part(parent: Instance, size: Vector3, cf: CFrame, color: Color3 | string, material: Enum.Material?, shape: Enum.PartType?): Part
@@ -48,9 +49,19 @@ function B.gable(m: Instance, sx: number, sz: number, x: number, y: number, z: n
 	end
 	return rise
 end
-function B.flag(m: Instance, x: number, y: number, z: number, h: number, color: Color3 | string)
+-- bandeira que tremula (dois panos que balançam em tempos diferentes)
+function B.flag(m: Instance, x: number, y: number, z: number, h: number, color: Color3 | string): Part
 	B.cyl(m, 0.35, h, x, y, z, "#d0d0d0", Enum.Material.Metal)
-	B.part(m, Vector3.new(0.15, 2.2, 3.4), CFrame.new(x, y + h - 1.3, z + 1.8), color, Enum.Material.Fabric)
+	B.ball(m, 0.6, x, y + h + 0.1, z, "#e9b949", Enum.Material.Metal)
+	local top = y + h - 1.3
+	local f = B.part(m, Vector3.new(0.15, 2.2, 1.8), CFrame.new(x, top, z + 1), color, Enum.Material.Fabric)
+	f.CastShadow = false
+	local f2 = B.part(m, Vector3.new(0.12, 2.1, 1.7), CFrame.new(x, top, z + 2.7), color, Enum.Material.Fabric)
+	f2.CastShadow = false
+	local ph = math.random() * 6
+	Anim.sway(f, CFrame.new(x, top, z), 0.25, 2.4, ph)
+	Anim.sway(f2, CFrame.new(x, top, z), 0.45, 2.4, ph - 0.7)
+	return f
 end
 function B.windows(m: Instance, n: number, w: number, y: number, x: number, z: number, faceZ: number, rotY: number?)
 	for i = 1, n do
@@ -75,11 +86,72 @@ end
 function B.soldier(m: Instance, cf: CFrame, uniform: Color3 | string): Model
 	local s = Instance.new("Model")
 	s.Name = "Soldier"
+	B.root(s, cf)
 	B.part(s, Vector3.new(0.9, 1.6, 0.6), cf * CFrame.new(0, 0.8, 0), uniform, Enum.Material.Fabric)
 	B.part(s, Vector3.new(0.7, 0.7, 0.7), cf * CFrame.new(0, 2, 0), "#e3b58e", Enum.Material.SmoothPlastic, Enum.PartType.Ball)
 	B.part(s, Vector3.new(0.9, 0.35, 0.9), cf * CFrame.new(0, 2.35, 0), "#4f5a3a", Enum.Material.Metal)
 	s.Parent = m
 	return s
+end
+-- peça invisível no chão: vira o pivô do modelo (PivotTo coloca o modelo apoiado no chão)
+function B.root(m: Model, cf: CFrame?): Part
+	local r = B.part(m, Vector3.new(0.2, 0.2, 0.2), cf or CFrame.new(), "#ffffff")
+	r.Transparency = 1
+	r.CastShadow = false
+	r.Name = "Raiz"
+	m.PrimaryPart = r
+	return r
+end
+-- caminhão (frente para -Z, como CFrame.lookAt): devolve o modelo, pivô no chão
+function B.truck(parent: Instance, color: Color3 | string, cargo: string?): Model
+	local m = Instance.new("Model")
+	m.Name = "Caminhao"
+	B.root(m)
+	B.box(m, 2.6, 1.6, 2.4, 0, 0.7, -2.6, color, Enum.Material.Metal)
+	B.box(m, 2.4, 0.9, 0.2, 0, 1.4, -3.85, "#20262e", Enum.Material.Glass)
+	B.box(m, 2.8, 0.5, 6, 0, 0.6, 0.8, "#3a3a36", Enum.Material.Metal)
+	if cargo == "tank" then
+		B.cyl(m, 2.2, 4.4, 0, 1.1, 0.8, "#b8b8b0", Enum.Material.Metal).CFrame = CFrame.new(0, 2.2, 0.8) * CFrame.Angles(math.pi / 2, 0, 0)
+	else
+		B.box(m, 2.8, 2.2, 5, 0, 1.1, 1, "#56603e", Enum.Material.Fabric)
+	end
+	for _, w in { { 1.35, -2.6 }, { -1.35, -2.6 }, { 1.35, 1.8 }, { -1.35, 1.8 }, { 1.35, 3 }, { -1.35, 3 } } do
+		B.cylH(m, 1.2, 0.5, CFrame.new(w[1], 0.6, w[2]), "#1e1e1e")
+	end
+	m.Parent = parent
+	return m
+end
+-- poste de luz com lâmpada que acende de noite
+function B.lamp(m: Instance, x: number, z: number)
+	B.cyl(m, 0.35, 6, x, 0, z, "#3a3a36", Enum.Material.Metal)
+	B.box(m, 1.6, 0.25, 0.4, x + 0.6, 6, z, "#3a3a36", Enum.Material.Metal)
+	local bulb = B.box(m, 0.7, 0.4, 0.7, x + 1.2, 5.6, z, "#ffd98a", Enum.Material.Neon)
+	bulb.CastShadow = false
+	local l = Instance.new("PointLight")
+	l.Range = 14
+	l.Brightness = 0.8
+	l.Color = Color3.fromHex("#ffd98a")
+	l.Shadows = false
+	l.Parent = bulb
+end
+function B.crates(m: Instance, x: number, z: number, n: number, seed: number)
+	for i = 0, n - 1 do
+		local ox, oz = (i % 3) * 2.2, math.floor(i / 3) * 2.2
+		local h = ((seed + i) % 3 == 0) and 2 or 0
+		B.box(m, 2, 2, 2, x + ox, h * 0, z + oz, (seed + i) % 2 == 0 and "#7a5a32" or "#8a6a3a", Enum.Material.WoodPlanks, ((seed * 7 + i) % 5) * 0.08)
+		if h > 0 then
+			B.box(m, 1.8, 1.8, 1.8, x + ox, 2, z + oz, "#6d5030", Enum.Material.WoodPlanks, 0.3)
+		end
+	end
+end
+function B.barrels(m: Instance, x: number, z: number, n: number, color: Color3 | string)
+	for i = 0, n - 1 do
+		B.cyl(m, 1.3, 1.8, x + (i % 4) * 1.4, 0, z + math.floor(i / 4) * 1.4, color, Enum.Material.Metal)
+	end
+end
+function B.tent(m: Instance, x: number, z: number, rotY: number?)
+	B.box(m, 5.6, 0.2, 7, x, 0, z, "#6f6a52", Enum.Material.Fabric, rotY)
+	B.gable(m, 7, 5.6, x, 0.2, z, "#5e6b45", Enum.Material.Fabric, (rotY or 0) + math.pi / 2)
 end
 function B.tree(m: Instance, x: number, z: number, h: number, pine: boolean?)
 	B.cyl(m, 0.8, h * 0.4, x, 0, z, "#6b4a2a", Enum.Material.Wood)
