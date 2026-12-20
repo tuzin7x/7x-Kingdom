@@ -398,7 +398,8 @@ local function buildTerrain(seed: number, objs: { any }?, home: any?)
 		end
 	end
 	-- vilarejos (posições vindas do jogo: o servidor sabe onde ficam): casinhas, igreja e plantação
-	local ROOFS = { "#8a3b2a", "#6b4a3a", "#5a5a52", "#7a4a2a" }
+	local ROOFS = { "#c0432f", "#2f6fb0", "#d0702a", "#4a8a4a" }
+	local WALLS = { "#f2e6c8", "#f5d9b8", "#e8eef2", "#f3e2a8" }
 	for _, v in G.villages(seed) do
 		local p = World.tilePos(v.x, v.y)
 		-- modelo do Blender do vilarejo (quando já foi enviado); senão as casinhas por código
@@ -410,7 +411,10 @@ local function buildTerrain(seed: number, objs: { any }?, home: any?)
 		for h = 0, 3 do
 			local hx, hz = p.X + (h - 1.5) * 5.2, p.Z + (h % 2) * 4.5 - 2
 			local rot = (h % 2) * math.pi / 2
-			B.box(m, 3.6, 2.6, 3, hx, 0, hz, h == 2 and "#e3d6b4" or "#d8c9a0", Enum.Material.Concrete, rot)
+			B.box(m, 3.6, 2.6, 3, hx, 0, hz, WALLS[(h + v.id * 3) % #WALLS + 1], Enum.Material.SmoothPlastic, rot)
+			-- porta de madeira e vigas escuras (enxaimel)
+			B.box(m, 0.9, 1.5, 0.1, hx - math.sin(rot) * 1.52, 0, hz - math.cos(rot) * 1.52, "#7a4a2a", Enum.Material.Wood, rot)
+			B.box(m, 3.7, 0.22, 3.1, hx, 2.45, hz, "#6b4a32", Enum.Material.Wood, rot).CastShadow = false
 			B.gable(m, 3.6, 3, hx, 2.6, hz, ROOFS[(h + v.id) % #ROOFS + 1], Enum.Material.Slate, rot)
 			B.box(m, 0.6, 1.6, 0.6, hx + 1, 3.4, hz, "#6b5a4a", Enum.Material.Brick)
 			-- janelas que acendem à noite
@@ -422,13 +426,15 @@ local function buildTerrain(seed: number, objs: { any }?, home: any?)
 		end
 		-- igreja com torre pontuda (marco de cada vilarejo europeu)
 		local cx, cz = p.X - 1, p.Z - 9
-		B.box(m, 4.2, 4, 6, cx, 0, cz, "#cfc4a6", Enum.Material.Concrete)
-		B.gable(m, 4.2, 6, cx, 4, cz, "#5a5a52", Enum.Material.Slate)
-		B.box(m, 2.4, 7, 2.4, cx, 0, cz - 3.6, "#cfc4a6", Enum.Material.Concrete)
+		B.box(m, 4.2, 4, 6, cx, 0, cz, "#f4efe2", Enum.Material.SmoothPlastic)
+		B.gable(m, 4.2, 6, cx, 4, cz, "#3e6fa8", Enum.Material.Slate)
+		B.box(m, 2.4, 7, 2.4, cx, 0, cz - 3.6, "#f4efe2", Enum.Material.SmoothPlastic)
+		B.lit(B.box(m, 1.2, 1.2, 0.1, cx, 4.6, cz - 4.82, "#ffd86a", Enum.Material.Glass)) -- rosácea
 		for k, w in { 2.0, 1.5, 1.0, 0.55 } do
-			B.box(m, w, 1, w, cx, 6 + k, cz - 3.6, "#4a4a44", Enum.Material.Slate, math.pi / 4)
+			B.box(m, w, 1, w, cx, 6 + k, cz - 3.6, "#3e6fa8", Enum.Material.Slate, math.pi / 4)
 		end
-		B.box(m, 0.15, 1.4, 0.15, cx, 11, cz - 3.6, "#2a2a2a", Enum.Material.Metal)
+		B.box(m, 0.15, 1.4, 0.15, cx, 11, cz - 3.6, "#e2b33a", Enum.Material.Metal)
+		B.ball(m, 0.5, cx, 12.4, cz - 3.6, "#e2b33a", Enum.Material.Metal)
 		-- poço e plantação
 		B.cyl(m, 1.4, 1, p.X + 6, 0, p.Z - 7, "#8a8578", Enum.Material.Cobblestone)
 		terrain:FillBlock(CFrame.new(p.X + 1, -2, p.Z + 9), Vector3.new(16, 4.3, 6), Enum.Material.LeafyGrass)
