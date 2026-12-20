@@ -1246,7 +1246,12 @@ function P.armyPanel(c, s)
 		local rays = Fx.rays(stage, { n = 10, color = Color3.fromHex("#fff4c2"), len = 300, width = 40, z = 1, alpha = 0.6, period = 22 })
 		rays.Position = UDim2.fromScale(0.5, 0.55)
 		local spare = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.55), Size = UDim2.fromOffset(80, 80), BackgroundTransparency = 1, Text = SPEC_ICON[ty] or "🪖", TextSize = 56, Font = K.BOLD, ZIndex = 2 }, stage)
-		local vpf = unitViewport(stage, ty, best)
+		-- foto de estúdio da tropa (arte enviada) ou, sem ela, a tropa 3D montada por código
+		local foto = K.Art.image(stage, "carta_" .. ty .. best, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 0), Size = UDim2.new(1, -8, 1, -6), ZIndex = 3 })
+		local vpf = if foto then nil else unitViewport(stage, ty, best)
+		if foto then
+			spare.TextTransparency = 1
+		end
 		if vpf then
 			vpf.Position = UDim2.fromOffset(0, 0)
 			vpf.Size = UDim2.fromScale(1, 1)
@@ -1288,8 +1293,10 @@ function P.armyPanel(c, s)
 					fe.Transparency = 0
 				end
 			end
-			K.new("TextLabel", { Position = UDim2.fromOffset(8, 4), Size = UDim2.new(1, -16, 0, 18), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 13, TextColor3 = K.C.khaki, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 3,
+			local nm = K.new("TextLabel", { Position = UDim2.fromOffset(8, 4), Size = UDim2.new(1, -16, 0, 18), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 13, TextScaled = true, TextColor3 = K.C.khaki, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3,
 				Text = "T" .. t .. " · " .. u.name }, tile)
+			-- nome longo encolhe até caber (sem cortar no meio da palavra)
+			K.new("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 9 }, nm)
 			K.new("TextLabel", { Position = UDim2.fromOffset(8, 22), Size = UDim2.new(1, -16, 0, 30), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 26, TextColor3 = n > 0 and K.C.paper or K.C.dim, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3,
 				Text = U.fmt(n) }, tile)
 			K.new("TextLabel", { Position = UDim2.fromOffset(8, 58), Size = UDim2.new(1, -16, 0, 30), BackgroundTransparency = 1, Font = K.BODY, TextSize = 12, TextColor3 = K.C.dim, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true, ZIndex = 3,
