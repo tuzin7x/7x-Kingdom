@@ -4263,6 +4263,92 @@ do
 	T = keepT
 end
 
+-- ======================================================================
+-- Álbum de Figurinhas da Guerra
+-- ======================================================================
+do
+	local AL = G.Album
+	local keepT = T
+	local sa = G.newState("Figurinhas")
+	sa.b.hq.lvl = 2
+	ok(G.act(sa, "albumPack") ~= nil, "QG 2: álbum fechado")
+	sa.b.hq.lvl = 5
+	ok(#AL.CARDS == 32 and G.albumReady(sa) >= 1, "32 figurinhas e pacote grátis pronto")
+	local err, res = G.act(sa, "albumPack")
+	ok(err == nil and #res.cards == AL.PACK and G.albumFreeIn(sa) > 0, "pacote grátis com 3 figurinhas")
+	ok(G.act(sa, "albumPack") ~= nil, "grátis só a cada 8 horas")
+	sa.gems = 10
+	ok(G.act(sa, "albumPack", { paid = true }) ~= nil, "pacote pago sem diamantes recusado")
+	sa.gems = 1000
+	err = G.act(sa, "albumPack", { paid = true })
+	ok(err == nil and sa.gems == 1000 - AL.PACK_GEMS, "pacote pago cobra os diamantes")
+	-- repetidas viram pontos
+	local d = G.albumState(sa)
+	local pts0 = d.pts
+	d.have = { t1 = 1 }
+	for _ = 1, 40 do
+		G.act(sa, "albumPack", { paid = true })
+	end
+	ok(d.pts > pts0, "repetidas dão pontos de troca")
+	-- troca: só figurinha que falta e com pontos suficientes
+	d.have.t2 = nil
+	d.pts = 5
+	ok(G.act(sa, "albumTrade", { id = "t2" }) ~= nil, "troca sem pontos recusada")
+	d.pts = 50
+	ok(G.act(sa, "albumTrade", { id = "t2" }) == nil and d.have.t2 == 1 and d.pts == 40, "troca cola a figurinha")
+	ok(G.act(sa, "albumTrade", { id = "t2" }) ~= nil and G.act(sa, "albumTrade", { id = "zz" }) ~= nil, "não troca a que já tem nem figurinha inválida")
+	-- página e álbum completos
+	d.have = {}
+	for _, c in AL.CARDS do
+		if c.p == 1 then
+			d.have[c.id] = 1
+		end
+	end
+	ok(G.albumPageDone(sa, 1) and not G.albumPageDone(sa, 2), "página 1 completa")
+	local g0 = sa.gems
+	ok(G.act(sa, "albumClaim", { p = 1 }) == nil and sa.gems > g0, "prêmio da página")
+	ok(G.act(sa, "albumClaim", { p = 1 }) ~= nil and G.act(sa, "albumClaim", { p = 2 }) ~= nil, "prêmio só uma vez e só de página completa")
+	ok(G.act(sa, "albumClaim", { p = 0 }) ~= nil, "álbum incompleto não dá prêmio final")
+	for _, c in AL.CARDS do
+		d.have[c.id] = 1
+	end
+	ok(G.albumOwned(sa) == 32 and G.act(sa, "albumClaim", { p = 0 }) == nil and d.all, "prêmio do álbum completo")
+	-- chances
+	local sum, sumCards = 0, 0
+	for _, o in G.albumOdds() do
+		sum += o
+	end
+	for _, c in AL.CARDS do
+		sumCards += G.albumCardOdds(c.id)
+	end
+	ok(math.abs(sum - 1) < 1e-9 and math.abs(sumCards - 1) < 1e-9, "chances do pacote somam 100%")
+	local per = { 0, 0, 0, 0 }
+	for _, c in AL.CARDS do
+		per[c.p] += 1
+	end
+	ok(per[1] == 8 and per[2] == 8 and per[3] == 8 and per[4] == 8, "8 figurinhas por página")
+	ok(jsonSafe(sa.album, "album"), "álbum pode ser salvo")
+	local en, es = require("../src/client/Locale/EN12"), require("../src/client/Locale/ES12")
+	local bad = 0
+	for pt, tr in en do
+		local _, a = string.gsub(pt, "{}", "")
+		local _, b = string.gsub(tr, "{}", "")
+		local _, c = string.gsub(es[pt] or "", "{}", "")
+		if a ~= b or a ~= c or es[pt] == nil then
+			bad += 1
+			print("tradução do álbum com problema: " .. pt)
+		end
+	end
+	for _, c in AL.CARDS do
+		if en[c.fact] == nil then
+			bad += 1
+			print("curiosidade da figurinha sem tradução: " .. c.id)
+		end
+	end
+	ok(bad == 0, "Álbum traduzido em inglês e espanhol")
+	T = keepT
+end
+
 -- todos os produtos válidos
 for _, p in P.list do
 	ok(p.robux > 0 and p.name ~= nil, "produto " .. p.key)

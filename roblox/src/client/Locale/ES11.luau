@@ -11,7 +11,6 @@ local T: { [string]: string } = {
 	["Você já soltou os {} foguetes de hoje. Volte amanhã!"] = "Ya lanzaste los {} cohetes de hoy. ¡Vuelve mañana!",
 	["🎆 Foguete do Réveillon: {}{} {}!"] = "🎆 Cohete de Nochevieja: {}{} {}!",
 	["O Réveillon do Reino acabou"] = "La Nochevieja del Reino terminó",
-	["Baú inválido"] = "Cofre inválido",
 	["Você já abriu este baú"] = "Ya abriste este cofre",
 	["Solte {} foguetes para abrir ({}/{})"] = "Lanza {} cohetes para abrir ({}/{})",
 	["🎆 {} aberto!"] = "🎆 ¡{} abierto!",

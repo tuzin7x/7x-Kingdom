@@ -103,6 +103,7 @@ local Pigeon = require(script.Parent:WaitForChild("Pigeon"))
 local PigeonMail = require(UI:WaitForChild("PigeonMail"))
 local MazeUI = require(UI:WaitForChild("Maze"))
 local NewYearUI = require(UI:WaitForChild("NewYear"))
+local AlbumUI = require(UI:WaitForChild("Album"))
 local NewYearSky = require(script.Parent:WaitForChild("NewYearSky"))
 CityFest.init(City.root)
 
@@ -485,6 +486,10 @@ end
 Hud.handlers.pigeon = PigeonMail.open
 Hud.handlers.maze = MazeUI.open
 Hud.handlers.newyear = NewYearUI.open
+Hud.handlers.album = AlbumUI.open
+AlbumUI.rootFn = function()
+	return Hud.root
+end
 MazeUI.revealHook = function(head, ic, label, col)
 	Sfx.play("fanfare")
 	Specials.reveal(Hud.root, head, ic, label, col)
