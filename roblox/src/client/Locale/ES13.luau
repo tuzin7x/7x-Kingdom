@@ -61,6 +61,8 @@ local T: { [string]: string } = {
 	["Prêmios: {} de ouro por gol e {} de comida por defesa (× nível do QG), mais {} 💎 por vitória, {} 💎 por empate e {} 💎 por derrota."] = "Premios: {} de oro por gol y {} de comida por atajada (× nivel del CG), más {} 💎 por victoria, {} 💎 por empate y {} 💎 por derrota.",
 	["⚽ FUTEBOL DA TRÉGUA · NATAL DE 1914"] = "⚽ FÚTBOL DE LA TREGUA · NAVIDAD DE 1914",
 	["⚽ Futebol"] = "⚽ Fútbol",
+	["Artilheiro da Trégua"] = "Goleador de la Tregua",
+	["Gols no Futebol da Trégua: %s"] = "Goles en el Fútbol de la Tregua: %s",
 }
 
 return T
