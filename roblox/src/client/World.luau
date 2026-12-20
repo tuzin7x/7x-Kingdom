@@ -2358,7 +2358,7 @@ RunService.RenderStepped:Connect(function()
 		updateBoard(v.info, G.marchStatus and G.marchStatus(s, m), now, not (v.info and v.info.headIn))
 		if v.ty ~= m.type then
 			v.ty = m.type
-			v.line.Color = Color3.fromHex(m.type == "gather" and "#7fd6ff" or (m.type == "move" and "#9be37a" or "#e9b949"))
+			v.line.Color = Color3.fromHex(m.type == "gather" and "#7fd6ff" or (m.type == "move" and "#9be37a" or (m.type == "icpt" and "#ff7a4a" or "#e9b949")))
 		end
 		-- chegou no alvo de ataque: explosão
 		if v.phase == "out" and m.phase ~= "out" and m.type ~= "gather" and m.type ~= "move" and m.phase ~= "camp" then
