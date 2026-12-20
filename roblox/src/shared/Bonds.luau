@@ -115,7 +115,7 @@ return function(G: any)
 		local r = G.bondsReady(s)
 		local n = #book(s).list
 		local text = r > 0 and (r .. " título(s) vencido(s)") or (n > 0 and (n .. " título(s) rendendo") or "Aplique Ouro com juros")
-		table.insert(out, #out - 1, { id = "bonds", ic = "📜", name = "Títulos de Guerra", hq = Data.BOND_HQ, open = hq >= Data.BOND_HQ, ready = hq >= Data.BOND_HQ and (r > 0 or n == 0), text = text })
+		table.insert(out, #out - 1, { id = "bonds", ic = "📜", name = "Títulos de Guerra", hq = Data.BOND_HQ, open = hq >= Data.BOND_HQ, ready = hq >= Data.BOND_HQ and r > 0, text = text })
 		return out
 	end
 end

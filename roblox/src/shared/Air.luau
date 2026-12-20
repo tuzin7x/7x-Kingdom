@@ -82,7 +82,7 @@ return function(G: any)
 	G.activities = function(s)
 		local out = baseAct(s)
 		local left = G.airLeft(s)
-		table.insert(out, { id = "air", ic = "✈️", name = "Apoio Aéreo", hq = Data.AIR_HQ, open = G.castle(s) >= Data.AIR_HQ, ready = G.castle(s) >= Data.AIR_HQ and left <= 0,
+		table.insert(out, { id = "air", ic = "✈️", name = "Apoio Aéreo", hq = Data.AIR_HQ, open = G.castle(s) >= Data.AIR_HQ, ready = false, -- habilidade do mapa (fica sempre "pronta"): não acende bolinha
 			text = left <= 0 and "Esquadrilha pronta: toque num acampamento inimigo no mapa" or ("Reabastecendo · " .. U.fmtTime(left)) })
 		return out
 	end

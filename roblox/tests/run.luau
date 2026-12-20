@@ -1656,6 +1656,18 @@ do
 	st.b.hq.lvl = 6
 	local n = G.activitiesReady(st)
 	ok(n >= 2, "no QG 6 há coisas para fazer (" .. n .. ")")
+	-- bolinha só no que está pronto de verdade: avisos permanentes não acendem
+	st.b.hq.lvl = 30
+	for _, a in G.activities(st) do
+		if a.id == "bonds" then
+			ok(not a.ready, "Títulos de Guerra sem título vencido não pedem atenção")
+		elseif a.id == "air" then
+			ok(not a.ready, "Apoio Aéreo (habilidade do mapa) não pede atenção")
+		elseif a.id == "villages" then
+			ok(a.ready == G.villageTributeReady(st), "Vilarejos só pedem atenção com tributo pronto")
+		end
+	end
+	st.b.hq.lvl = 6
 end
 -- Sapadores (campo minado)
 do
@@ -4659,6 +4671,32 @@ for _, p in P.list do
 	ok(p.robux > 0 and p.name ~= nil, "produto " .. p.key)
 end
 
+-- textos da interface premium (EN16/ES16): mesmas chaves nos dois idiomas e nenhuma repetida de outro dicionário
+do
+	local en, es = require("../src/client/Locale/EN16"), require("../src/client/Locale/ES16")
+	local bad = 0
+	for pt, tr in en do
+		local _, a = string.gsub(pt, "{}", "")
+		local _, b = string.gsub(tr, "{}", "")
+		local _, c = string.gsub(es[pt] or "", "{}", "")
+		if a ~= b or a ~= c or es[pt] == nil then
+			bad += 1
+		end
+		for n = 1, 15 do
+			local okReq, d2 = pcall(require, "../src/client/Locale/EN" .. n)
+			if okReq and type(d2) == "table" and d2[pt] ~= nil then
+				bad += 1
+				print("chave repetida em EN" .. n .. ": " .. pt)
+			end
+		end
+	end
+	for pt in es do
+		if en[pt] == nil then
+			bad += 1
+		end
+	end
+	ok(bad == 0, "traduções da interface premium completas e sem repetição")
+end
 print(string.format("%d ok, %d falhas", passes, fails))
 if fails > 0 then
 	error("testes falharam")
