@@ -78,6 +78,12 @@ end
 return function(G: any)
 	local A = G.actions
 	local emit = G.emit
+	-- conquista do evento (fica aqui para não pesar no verificador de tipos do Game.luau)
+	local ach = { id = "truce", name = "Artilheiro da Trégua", text = "Gols no Futebol da Trégua: %s", stat = "truceGoals", tiers = { 3, 15, 40, 80 }, gems = { 10, 40, 100, 250 } }
+	if not G.Data.ACH_BY_ID[ach.id] then
+		table.insert(G.Data.ACHIEVEMENTS, ach)
+		G.Data.ACH_BY_ID[ach.id] = ach
+	end
 	G.Truce = TR
 
 	-- temporada = ano do dezembro em que a trégua começou

@@ -1684,6 +1684,30 @@ do
 			end
 			task.delay = keepDelay
 		end },
+		{ "pescaria", function()
+			s.b.hq.lvl = math.max(s.b.hq.lvl, 7)
+			local d = G.fishState(s)
+			d.bait, d.total = 4, 23
+			d.caught = { sardinha = 6, camarao = 4, caranguejo = 3, bota = 2, baiacu = 2, lula = 1, polvo = 1, garrafa = 1 }
+			d.best = { sardinha = 0.21, camarao = 0.08, caranguejo = 1.1, bota = 1.2, baiacu = 1.3, lula = 2.4, polvo = 6.5, garrafa = 0.6 }
+			d.got["1"] = true
+			push()
+			Hud.handlers.fishing()
+		end },
+		{ "pescaria_peixe", function()
+			s.b.hq.lvl = math.max(s.b.hq.lvl, 7)
+			push()
+			local keepDelay = task.delay
+			task.delay = function(t, f, ...)
+				-- só os atrasos da animação (o de fechar sozinho fica de fora)
+				if t < 3 then
+					return task.spawn(f, ...)
+				end
+				return nil
+			end
+			require(scripts["Client/UI/Fishing"]).catchReveal({ id = "polvo", kg = 7.35, rew = { gems = 15 }, new = true })
+			task.delay = keepDelay
+		end },
 		{ "hud_pombo_reveillon", function()
 			local t = math.floor(1798718400 / G.Pigeon.EVERY) * G.Pigeon.EVERY + 30
 			G.now = function()

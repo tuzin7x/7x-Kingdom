@@ -4440,6 +4440,98 @@ do
 	T = keepT
 end
 
+-- ======================================================================
+-- Pescaria do Porto
+-- ======================================================================
+do
+	local FI = G.Fishing
+	local keepT = T
+	T = 1797768000
+	local sp = G.newState("Pescador")
+	sp.b.hq.lvl = 2
+	ok(G.act(sp, "fishCast", { spot = 1 }) ~= nil, "QG 2: pescaria fechada")
+	sp.b.hq.lvl = 5
+	ok(G.act(sp, "fishCast", { spot = 2 }) ~= nil and G.act(sp, "fishCast", { spot = 9 }) ~= nil and G.act(sp, "fishCast", {}) ~= nil, "ponto trancado ou inválido")
+	ok(G.fishState(sp).bait == FI.BAIT_MAX and G.fishNext(sp) == 0, "balde começa cheio")
+	local err, res = G.act(sp, "fishCast", { spot = 1 })
+	local f = res and FI.BY_ID[res.id]
+	ok(err == nil and f ~= nil and res.kg >= f.kg[1] and res.kg <= f.kg[2] and res.new, "pesca sorteia peixe e peso no servidor")
+	ok(FI.SPOTS[1].fish[res.id] ~= nil, "peixe é da tabela do ponto")
+	ok(G.fishState(sp).bait == FI.BAIT_MAX - 1 and G.fishNext(sp) == FI.BAIT_EVERY, "gasta uma isca e o relógio começa")
+	for _ = 2, FI.BAIT_MAX do
+		G.act(sp, "fishCast", { spot = 1 })
+	end
+	ok(G.act(sp, "fishCast", { spot = 1 }) ~= nil, "sem isca não pesca")
+	T += FI.BAIT_EVERY * 2 + 10
+	ok(G.fishState(sp).bait == 2, "iscas grátis chegam com o tempo")
+	T += FI.BAIT_EVERY * 100
+	ok(G.fishState(sp).bait == FI.BAIT_MAX, "balde não passa do máximo")
+	-- iscas pagas
+	sp.gems = FI.BAIT_GEMS * (FI.PAID_DAY + 2)
+	local g0 = sp.gems
+	ok(G.act(sp, "fishCast", { spot = 1, paid = true }) == nil and sp.gems == g0 - FI.BAIT_GEMS and G.fishState(sp).bait == FI.BAIT_MAX, "isca extra custa diamantes e não gasta o balde")
+	for _ = 2, FI.PAID_DAY do
+		G.act(sp, "fishCast", { spot = 1, paid = true })
+	end
+	ok(G.act(sp, "fishCast", { spot = 1, paid = true }) ~= nil, "limite de iscas extras por dia")
+	sp.gems = 0
+	-- coleção e troféus
+	ok(G.act(sp, "fishTrophy", { i = 3 }) ~= nil and G.act(sp, "fishTrophy", { i = 7 }) ~= nil, "troféu trancado ou inválido")
+	local d = G.fishState(sp)
+	d.caught = { bota = 1, concha = 1, sardinha = 1, camarao = 1, caranguejo = 1 }
+	ok(G.fishKinds(sp) == 5 and G.fishTrophies(sp) == 1, "5 espécies liberam o primeiro troféu")
+	ok(G.act(sp, "fishTrophy", { i = 1 }) == nil and sp.gems > 0 and G.act(sp, "fishTrophy", { i = 1 }) ~= nil, "troféu uma vez só")
+	-- tabelas: chances somam 100% e todo peixe aparece em algum ponto
+	local seen, badSum = {}, 0
+	for i, spot in FI.SPOTS do
+		local sum = 0
+		for _, o in G.fishOdds(i) do
+			sum += o
+		end
+		if math.abs(sum - 1) > 1e-9 then
+			badSum += 1
+		end
+		for id in spot.fish do
+			ok(FI.BY_ID[id] ~= nil, "peixe da tabela existe: " .. id)
+			seen[id] = true
+		end
+	end
+	local missing = 0
+	for _, fsh in FI.FISH do
+		if not seen[fsh.id] then
+			missing += 1
+		end
+	end
+	ok(badSum == 0 and missing == 0 and #FI.FISH >= FI.TROPHIES[#FI.TROPHIES].n, "chances somam 100% e todo peixe pode ser pescado")
+	local found = false
+	for _, a in G.activities(sp) do
+		if a.id == "fishing" then
+			found = true
+		end
+	end
+	ok(found, "Pescaria na Central de Atividades")
+	ok(G.Data.ACH_BY_ID.fish ~= nil and G.Data.ACH_BY_ID.truce ~= nil, "conquistas da pescaria e do futebol registradas")
+	local en, es = require("../src/client/Locale/EN14"), require("../src/client/Locale/ES14")
+	local bad = 0
+	for pt, tr in en do
+		local _, a = string.gsub(pt, "{}", "")
+		local _, b = string.gsub(tr, "{}", "")
+		local _, c = string.gsub(es[pt] or "", "{}", "")
+		if a ~= b or a ~= c or es[pt] == nil then
+			bad += 1
+			print("tradução da pescaria com problema: " .. pt)
+		end
+	end
+	for _, fsh in FI.FISH do
+		if en[fsh.name] == nil or en[fsh.fact] == nil then
+			bad += 1
+			print("peixe sem tradução: " .. fsh.id)
+		end
+	end
+	ok(bad == 0, "Pescaria traduzida em inglês e espanhol")
+	T = keepT
+end
+
 -- todos os produtos válidos
 for _, p in P.list do
 	ok(p.robux > 0 and p.name ~= nil, "produto " .. p.key)

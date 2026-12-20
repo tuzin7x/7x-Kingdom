@@ -52,6 +52,9 @@ return function(G: any)
 	-- Futebol da Trégua: pênaltis na terra de ninguém durante a Trégua de Natal
 	local Truce = if script then require(script.Parent.Truce) else require("./Truce")
 	Truce(G)
+	-- Pescaria do Porto: iscas, 3 pontos de pesca e coleção de peixes
+	local Fishing = if script then require(script.Parent.Fishing) else require("./Fishing")
+	Fishing(G)
 	G.EvData = if script then require(script.Parent.EvData) else require("./EvData")
 	local Dev = if script then require(script.Parent.Dev) else require("./Dev")
 	Dev(G)

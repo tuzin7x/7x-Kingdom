@@ -228,6 +228,16 @@ do
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(-22, 5, 12), p + Vector3.new(-14, 1.5, 0))
 	dump("tregua_gol")
 end
+-- Cais da Pescaria na margem sul do lago do porto
+do
+	local FP = require(scripts["Client/FishPier"])
+	FP.update(workspace)
+	local p = FP.SHORE
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(14, 14, 22), p + Vector3.new(-6, 0, -8))
+	dump("pescaria")
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(-2, 4, -2), p + Vector3.new(-8, 1, -12))
+	dump("pescaria_perto")
+end
 -- decoração de Natal da base: luzinhas nas muralhas, guirlandas nas torres e bonecos de neve
 do
 	local XD = require(scripts["Client/XmasDecor"])

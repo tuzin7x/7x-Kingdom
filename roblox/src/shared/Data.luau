@@ -962,7 +962,6 @@ D.ACHIEVEMENTS = {
 	{ id = "maze", name = "Rato de Trincheira", text = "Andar mais alto no Labirinto das Trincheiras: %s", stat = "mazeTop", tiers = { 5, 15, 25, 30 }, gems = { 30, 80, 200, 500 } },
 	{ id = "album", name = "Colecionador", text = "Figurinhas diferentes no álbum: %s", stat = "albumCards", tiers = { 8, 16, 24, 32 }, gems = { 30, 80, 200, 500 } },
 	{ id = "rockets", name = "Pirotécnico", text = "Foguetes soltos no Réveillon: %s", stat = "rockets", tiers = { 1, 8, 20, 35 }, gems = { 10, 40, 100, 250 } },
-	{ id = "truce", name = "Artilheiro da Trégua", text = "Gols no Futebol da Trégua: %s", stat = "truceGoals", tiers = { 3, 15, 40, 80 }, gems = { 10, 40, 100, 250 } },
 	{ id = "airdrops", name = "Ponte Aérea", text = "Caixas de suprimentos abertas: %s", stat = "airdrops", tiers = { 5, 30, 100, 500 }, gems = { 20, 50, 120, 300 } },
 	{ id = "space", name = "Rumo às Estrelas", text = "Lançamentos espaciais feitos: %s", stat = "space", tiers = { 1, 3, 5, 7 }, gems = { 30, 80, 150, 300 } },
 	{ id = "research", name = "Ciência de Guerra", text = "Some %d níveis de pesquisa", stat = "research", tiers = { 5, 20, 50, 100 }, gems = { 20, 50, 100, 200 } },
