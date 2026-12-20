@@ -49,8 +49,8 @@ for k in mods:
 # só perto da câmera)
 WEB_PATCH = {
     'Client/Anim': [('if Anim.lite and frame % 2 == 1 then', 'if false then'),
-                    ('e.vis = shown(e.p)', 'e.vis = shown(e.p) and WEB_NEAR(e.p)'),
-                    ('mv.vis = shown(mv.m)', 'mv.vis = shown(mv.m) and WEB_NEAR(mv.m)')],
+                    ('e.vis = shown(e.p, e.p.Position)', 'e.vis = shown(e.p, e.p.Position) and WEB_NEAR(e.p)'),
+                    ('mv.vis = shown(mv.m, mv.m:GetPivot().Position)', 'mv.vis = shown(mv.m, mv.m:GetPivot().Position) and WEB_NEAR(mv.m)')],
     'Client/CityLife': [('if Anim.lite and frame % 2 == 1 then', 'if false then')],
 }
 for k, f in mods.items():

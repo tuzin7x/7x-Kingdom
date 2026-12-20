@@ -1908,11 +1908,18 @@ function World.skirmish(from: Vector3, target: Vector3)
 end
 
 -- ---------- marchas (posição calculada a cada quadro) ----------
-type MView = { model: Model, line: Part, kind: string, phase: string? }
+type MUnit = { m: Model, x: number, z: number, ty: string, ph: number, hid: boolean? }
+type MInfo = { units: { MUnit }, rest: Model, flag: Part }
+type MView = { model: Model, line: Part, kind: string, phase: string?, info: MInfo?, dots: { Part }?, dustAt: number?, lastP: Vector3?, look: CFrame?, camp: Model?, sel: Part?, ty: string? }
 local mviews: { [number]: MView } = {}
 -- coluna em marcha: mostra a mistura real de tropas (infantaria, artilharia, tanques)
-local function marchModel(enemy: boolean, troops: { [string]: number }?, mascot: string?, form: string?): Model
+local MSC = 1.45 -- tropas em marcha um pouco maiores que na base, para ler bem no mapa
+local function marchModel(enemy: boolean, troops: { [string]: number }?, mascot: string?, form: string?): (Model, MInfo)
 	local m = Instance.new("Model")
+	local rest = Instance.new("Model")
+	rest.Name = "Bandeira"
+	rest.Parent = m
+	local units: { MUnit } = {}
 	local cnt = { inf = 0, art = 0, tnk = 0 }
 	local total = 0
 	for k, v in troops or {} do
@@ -1965,40 +1972,33 @@ local function marchModel(enemy: boolean, troops: { [string]: number }?, mascot:
 				px, pz = -k * 4.6 + (k == 0 and 1.5 or 0), ((i - 1) % 2 == 0 and 1 or -1) * (k == 0 and 5.2 or 3.4)
 			end
 			local u = Units.build(m, ty, tier)
-			u:PivotTo(CFrame.new(px, 0, pz))
+			u:PivotTo(CFrame.new(px * MSC, 0, pz * MSC))
+			u:ScaleTo(MSC)
+			table.insert(units, { m = u, x = px * MSC, z = pz * MSC, ty = ty, ph = math.random() * 6.28 })
 			x = math.min(x, px - 4.6)
 			zMax = math.max(zMax, math.abs(pz))
 		end
 	else
 		for _, ty in list do
 			local u = Units.build(m, ty, tier)
-			u:PivotTo(CFrame.new(x, 0, 0))
+			u:PivotTo(CFrame.new(x * MSC, 0, 0))
+			u:ScaleTo(MSC)
+			table.insert(units, { m = u, x = x * MSC, z = 0, ty = ty, ph = math.random() * 6.28 })
 			x -= ty == "tnk" and 5.4 or (ty == "art" and 4.6 or 3.4)
 		end
 	end
-	local strip = B.part(m, Vector3.new(-x + 2, 0.12, 4.4 + zMax * 2), CFrame.new(x / 2 + 1, 0.06, 0), team, Enum.Material.SmoothPlastic)
-	strip.Transparency = 0.55
-	strip.CastShadow = false
-	-- poeira levantada atrás da coluna (só no jogo; partículas não aparecem no visualizador)
-	local dustSrc = B.part(m, Vector3.new(1, 0.2, 3 + zMax * 2), CFrame.new(x + 1, 0.3, 0), "#ffffff")
-	dustSrc.Transparency = 1
-	dustSrc.CastShadow = false
-	local dust = Instance.new("ParticleEmitter")
-	dust.Rate = 6
-	dust.Lifetime = NumberRange.new(1.4, 2.2)
-	dust.Speed = NumberRange.new(0.5, 1.5)
-	dust.SpreadAngle = Vector2.new(30, 30)
-	dust.Acceleration = Vector3.new(0, 0.8, 0)
-	dust.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 3.2) })
-	dust.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 1) })
-	dust.Color = ColorSequence.new(Color3.fromHex("#c9b48a"))
-	dust.Parent = dustSrc
-	local flag = B.part(m, Vector3.new(0.15, 1.6, 2.4), CFrame.new(1, 4.5, 0), enemy and "#c8322b" or "#e9b949", Enum.Material.Fabric)
+	-- estandarte na frente da coluna (a cor do time fica só na bandeira: visual limpo)
+	local _ = team
+	local flag = B.part(rest, Vector3.new(0.12, 1.5, 2.3), CFrame.new(1, 4.6, 0.05), enemy and "#c8322b" or "#e9b949", Enum.Material.Fabric)
 	flag.Name = "Flag"
-	B.part(m, Vector3.new(0.12, 4.6, 0.12), CFrame.new(1, 2.6, 1.2), "#3a3326", Enum.Material.Wood).CastShadow = false
+	flag.CastShadow = false
+	flag.CanQuery = false
+	B.part(rest, Vector3.new(0.12, 4.8, 0.12), CFrame.new(1, 2.7, 1.2), "#3a3326", Enum.Material.Wood).CastShadow = false
+	local tip = B.part(rest, Vector3.new(0.3, 0.3, 0.3), CFrame.new(1, 5.2, 1.2), "#e9c46a", Enum.Material.Metal, Enum.PartType.Ball)
+	tip.CastShadow = false
 	-- o mascote em campanha vai trotando ao lado da coluna, na frente
 	if mascot and mascot ~= "" then
-		local rig = Pets.build(m, mascot)
+		local rig = Pets.build(rest, mascot)
 		if rig then
 			local base = CFrame.new(1.2, 0, 3.4) * CFrame.Angles(0, -math.pi / 2, 0)
 			if rig.model.PrimaryPart then
@@ -2007,9 +2007,109 @@ local function marchModel(enemy: boolean, troops: { [string]: number }?, mascot:
 			Pets.pose(rig, base, 0.35, 1, 0.25, 0)
 		end
 	end
+	rest.WorldPivot = CFrame.new()
+	rest:ScaleTo(MSC)
 	m.WorldPivot = CFrame.new()
 	m.Parent = marchFolder
-	return m
+	return m, { units = units, rest = rest, flag = flag }
+end
+-- nuvem de poeira (bola que cresce e some) — aparece no jogo e no visualizador
+local puffs = 0
+local function puff(pos: Vector3, big: boolean?)
+	if puffs > 28 then
+		return
+	end
+	puffs += 1
+	local r = big and 2.4 or 1.3
+	local cf = CFrame.new(pos + Vector3.new((math.random() - 0.5) * 1.4, 0.5, (math.random() - 0.5) * 1.4))
+	local p = B.part(marchFolder, Vector3.new(r, r * 0.8, r), cf, "#d2c19a", Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+	p.CastShadow = false
+	p.CanQuery = false
+	p.Transparency = 0.4
+	local g = r * 2.6
+	TweenService:Create(p, TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(g, g * 0.7, g), Transparency = 1, CFrame = cf + Vector3.new(0, 1.4, 0) }):Play()
+	task.delay(1.15, function()
+		puffs -= 1
+		p:Destroy()
+	end)
+end
+World.puff = puff
+-- raio do portão do castelo: dentro dele as tropas ainda estão lá dentro
+local GATE = 11
+local SINK = CFrame.new(0, -60, 0)
+-- posiciona a coluna: cada unidade anda (balança), sai do castelo uma por uma e a bandeira tremula
+local function placeMarch(v: MView, look: CFrame, now: number, moving: boolean, home: Vector3?, axis: Vector3?): Vector3?
+	local info = v.info
+	if not info then
+		v.model:PivotTo(look)
+		return nil
+	end
+	local rear: Vector3? = nil
+	for _, u in info.units do
+		local base = look * CFrame.new(u.x, 0, u.z)
+		local hide = home ~= nil and axis ~= nil and (base.Position - home):Dot(axis) < GATE
+		if hide then
+			if u.hid ~= true then
+				if u.hid == false then
+					puff(base.Position, false) -- entrou no castelo
+				end
+				u.hid = true
+				u.m:PivotTo(base * SINK)
+			end
+		else
+			if u.hid == true then
+				puff(base.Position, true) -- saiu pelo portão
+			end
+			u.hid = false
+			local cf = base
+			if moving then
+				local t = now + u.ph
+				if u.ty == "inf" then
+					cf = base * CFrame.new(0, math.abs(math.sin(t * 9)) * 0.5, 0) * CFrame.Angles(math.sin(t * 4.5) * 0.06, 0, 0)
+				elseif u.ty == "art" then
+					cf = base * CFrame.new(0, math.abs(math.sin(t * 6)) * 0.14, 0) * CFrame.Angles(0, 0, math.sin(t * 6) * 0.03)
+				else
+					cf = base * CFrame.new(0, 0.05 + math.sin(t * 22) * 0.05, 0) * CFrame.Angles(0, 0, math.sin(t * 3) * 0.02)
+				end
+			end
+			u.m:PivotTo(cf)
+			rear = base.Position
+		end
+	end
+	local headIn = home ~= nil and axis ~= nil and (look.Position - home):Dot(axis) < GATE
+	if headIn then
+		info.rest:PivotTo(look * SINK)
+	else
+		info.rest:PivotTo(look)
+		local w = math.sin(now * 3.4) * 0.32 + math.sin(now * 7.1) * 0.08
+		info.flag.CFrame = look * CFrame.new(MSC, 4.6 * MSC, 1.2 * MSC) * CFrame.Angles(0, w, 0) * CFrame.new(0, 0, -1.15 * MSC)
+	end
+	return rear
+end
+-- pontinhos que correm pela linha da rota até o destino
+local function makeDots(color: string): { Part }
+	local d = {}
+	for i = 1, 4 do
+		local p = B.part(marchFolder, Vector3.new(0.75, 0.75, 0.75), CFrame.new(0, -60, 0), color, Enum.Material.Neon, Enum.PartType.Ball)
+		p.CastShadow = false
+		p.CanQuery = false
+		d[i] = p
+	end
+	return d
+end
+local function moveDots(dots: { Part }?, a: Vector3, b: Vector3, now: number, show: boolean)
+	if not dots then
+		return
+	end
+	local len = (b - a).Magnitude
+	for i, p in dots do
+		if show and len > 4 then
+			local f = (now * math.clamp(9 / len, 0.05, 0.6) + i / #dots) % 1
+			p.CFrame = CFrame.new(a:Lerp(b, f) + Vector3.new(0, 0.75, 0))
+		elseif p.Position.Y > -50 then
+			p.CFrame = CFrame.new(0, -60, 0)
+		end
+	end
 end
 -- batedor: jipe leve com antena e luz azul
 local function scoutModel(): Model
@@ -2073,7 +2173,7 @@ end
 local function lineBetween(line: Part, a: Vector3, b: Vector3)
 	local d = (b - a)
 	local len = math.max(0.1, d.Magnitude)
-	line.Size = Vector3.new(0.5, 0.2, len)
+	line.Size = Vector3.new(0.32, 0.12, len)
 	line.CFrame = CFrame.lookAt((a + b) / 2 + Vector3.new(0, 0.6, 0), b + Vector3.new(0, 0.6, 0))
 end
 
@@ -2113,8 +2213,17 @@ RunService.RenderStepped:Connect(function()
 			local line = B.part(marchFolder, Vector3.new(0.5, 0.2, 1), CFrame.new(), m.type == "gather" and "#7fd6ff" or "#e9b949", Enum.Material.Neon)
 			line.CastShadow = false
 			line.CanQuery = false
-			line.Transparency = 0.25
-			v = { model = marchModel(false, m.troops, s.masc and s.masc.active, m.form), line = line, kind = "m" }
+			line.Transparency = 0.45
+			local mdl, info = marchModel(false, m.troops, s.masc and s.masc.active, m.form)
+			v = { model = mdl, info = info, line = line, kind = "m", dots = makeDots(m.type == "gather" and "#bfeaff" or "#fff1b8") }
+			-- acabou de sair: nuvem de poeira e toque de corneta no portão
+			if m.phase == "out" and now - m.start < 1.5 then
+				local tgt = World.tilePos(m.tx, m.ty)
+				local dir = (tgt - home).Magnitude > 0.1 and (tgt - home).Unit or Vector3.new(1, 0, 0)
+				for k = 1, 3 do
+					puff(home + dir * (GATE - 2 + k), true)
+				end
+			end
 			-- tocar no próprio exército abre as ordens (voltar, mudar de destino)
 			v.model:SetAttribute("Tap", "march:" .. m.id)
 			mviews[m.id] = v
@@ -2123,22 +2232,44 @@ RunService.RenderStepped:Connect(function()
 		local p = World.tilePos(x, y)
 		local target = World.tilePos(m.tx, m.ty)
 		local dest = (m.phase == "back" and home) or (m.phase == "camp" and p) or target
+		-- perto do castelo: as unidades ficam escondidas lá dentro até passarem pelo portão
+		local rel = p - home
+		local nearHome = rel.Magnitude < GATE + 40 and (m.phase == "out" or m.phase == "back")
+		local axis: Vector3? = nil
+		if nearHome then
+			axis = rel.Magnitude > 0.5 and rel.Unit or ((dest - home).Magnitude > 0.1 and (dest - home).Unit or nil)
+		end
+		local moving = v.lastP ~= nil and (p - v.lastP).Magnitude > 0.0005
+		v.lastP = p
 		if m.phase == "camp" then
 			-- acampado: fica de frente para a base e monta a barraca
 			local look = (home - p).Magnitude > 0.1 and CFrame.lookAt(p, Vector3.new(home.X, p.Y, home.Z)) or CFrame.new(p)
-			v.model:PivotTo(look * CFrame.Angles(0, math.pi / 2, 0))
+			placeMarch(v, look * CFrame.Angles(0, math.pi / 2, 0), now, false, nil, nil)
 			if not v.camp then
 				v.camp = campModel(look)
 			end
 		else
-			local look = (dest - p).Magnitude > 0.1 and CFrame.lookAt(p, dest) or CFrame.new(p)
-			v.model:PivotTo(look * CFrame.Angles(0, math.pi / 2, 0))
+			local look = v.look
+			if (dest - p).Magnitude > 0.1 then
+				look = CFrame.lookAt(p, Vector3.new(dest.X, p.Y, dest.Z))
+			elseif not look then
+				look = CFrame.new(p)
+			end
+			v.look = look
+			look = CFrame.new(p) * look.Rotation
+			local rear = placeMarch(v, look * CFrame.Angles(0, math.pi / 2, 0), now, moving, nearHome and home or nil, axis)
+			-- poeira levantada atrás da coluna enquanto anda
+			if moving and rear and now - (v.dustAt or 0) > 0.32 then
+				v.dustAt = now
+				puff(rear - look.LookVector * 2.5, false)
+			end
 			if v.camp then
 				v.camp:Destroy()
 				v.camp = nil
 			end
 		end
 		lineBetween(v.line, p, dest)
+		moveDots(v.dots, p, dest, now, m.phase == "out" or m.phase == "back")
 		if v.ty ~= m.type then
 			v.ty = m.type
 			v.line.Color = Color3.fromHex(m.type == "gather" and "#7fd6ff" or (m.type == "move" and "#9be37a" or "#e9b949"))
@@ -2149,7 +2280,7 @@ RunService.RenderStepped:Connect(function()
 			World.skirmish(dir.Magnitude > 0.1 and target + dir.Unit * 6 or target + Vector3.new(6, 0, 0), target)
 		end
 		v.phase = m.phase
-		v.line.Transparency = (m.phase == "gather" or m.phase == "camp") and 1 or 0.25
+		v.line.Transparency = (m.phase == "gather" or m.phase == "camp") and 1 or 0.45
 		-- exército escolhido para receber uma ordem: anel azul em volta
 		if World.selected == m.id then
 			if not v.sel then
@@ -2245,19 +2376,24 @@ RunService.RenderStepped:Connect(function()
 		if not v then
 			local line = B.part(marchFolder, Vector3.new(0.5, 0.2, 1), CFrame.new(), "#c8322b", Enum.Material.Neon)
 			line.CastShadow = false
-			v = { model = marchModel(true, inc.troops), line = line, kind = "i" }
+			local mdl, info = marchModel(true, inc.troops)
+			v = { model = mdl, info = info, line = line, kind = "i", dots = makeDots("#ffb3a8") }
 			mviews[id] = v
 		end
 		local f = math.clamp((now - inc.start) / math.max(0.01, inc.arrive - inc.start), 0, 1)
 		local a = World.tilePos(inc.x, inc.y)
 		local p = a:Lerp(home, f)
-		v.model:PivotTo(CFrame.lookAt(p, home + Vector3.new(0.01, 0, 0)) * CFrame.Angles(0, math.pi / 2, 0))
+		placeMarch(v, CFrame.lookAt(p, home + Vector3.new(0.01, 0, 0)) * CFrame.Angles(0, math.pi / 2, 0), now, f < 1, nil, nil)
 		lineBetween(v.line, p, home)
+		moveDots(v.dots, p, home, now, f < 1)
 	end
 	for id, v in mviews do
 		if not alive[id] then
 			v.model:Destroy()
 			v.line:Destroy()
+			for _, d in v.dots or {} do
+				d:Destroy()
+			end
 			if v.camp then
 				v.camp:Destroy()
 			end

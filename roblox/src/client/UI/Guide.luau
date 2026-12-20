@@ -37,6 +37,13 @@ local function shown(o: any): boolean
 	return x ~= nil and o.AbsoluteSize.X > 0
 end
 local function gui(name: string, text: string)
+	-- atalho lateral recolhido: primeiro mostra a aba que abre os atalhos
+	if string.sub(name, 1, 5) == "side:" then
+		local t = K.tags["btn:sideToggle"]
+		if t and t:GetAttribute("Closed") == true and shown(t) then
+			return { gui = t, text = "Abra os atalhos" }
+		end
+	end
 	local o = K.tags[name]
 	if shown(o) then
 		return { gui = o, text = text }

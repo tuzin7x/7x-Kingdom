@@ -420,9 +420,11 @@ function H.init()
 	histBtn, histIcon, histDot = hb, hic, hd
 	hb.Visible = false
 	-- aba de metal para recolher os atalhos e ver a base inteira
-	local open = true
+	-- começa recolhido: a tela fica limpa e a base aparece inteira (a bolinha vermelha avisa novidades)
+	local open = false
 	local TOG_Y = SIDE_Y + 6
-	local tog = K.new("TextButton", { Name = "Recolher", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6 - sideW - 4, 0, TOG_Y), Size = UDim2.fromOffset(22, 52), BackgroundColor3 = Color3.new(1, 1, 1), Text = "▶", Font = K.BOLD, TextSize = 15, TextColor3 = Color3.fromHex("#ffd978"), AutoButtonColor = false }, root)
+	side.Position = UDim2.new(1, sideW + 20, 0, SIDE_Y)
+	local tog = K.new("TextButton", { Name = "Recolher", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, TOG_Y), Size = UDim2.fromOffset(22, 52), BackgroundColor3 = Color3.new(1, 1, 1), Text = "◀", Font = K.BOLD, TextSize = 15, TextColor3 = Color3.fromHex("#ffd978"), AutoButtonColor = false }, root)
 	K.navy(tog, "#3a63a0", "#0d1729")
 	K.corner(tog, 8)
 	K.stroke(tog, Color3.fromHex("#e9b949"), 1.8, 0)
@@ -435,8 +437,10 @@ function H.init()
 		K.tween(side, 0.25, { Position = open and UDim2.new(1, -6, 0, SIDE_Y) or UDim2.new(1, sideW + 20, 0, SIDE_Y) })
 		K.tween(tog, 0.25, { Position = open and UDim2.new(1, -6 - sideW - 4, 0, TOG_Y) or UDim2.new(1, -6, 0, TOG_Y) })
 		tog.Text = open and "▶" or "◀"
+		tog:SetAttribute("Closed", not open)
 		td.Visible = not open and H.anySideDot()
 	end)
+	tog:SetAttribute("Closed", true)
 	H.sideOpen = function()
 		return open
 	end

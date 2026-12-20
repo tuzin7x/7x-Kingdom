@@ -280,7 +280,8 @@ local function rebuild(s, sl, v: SlotView, lvl: number, inQueue: boolean, unlock
 	B.setLift(0)
 	m.Parent = slotsFolder
 	v.model = m
-	if not unlocked then
+	-- cadeado só nos terrenos do próximo nível do QG (tela limpa)
+	if not unlocked and sl.unlock <= G.castle(s) + 1 then
 		local b = bill("Lock_" .. sl.id, anchor, UDim2.fromOffset(70, 26), 0)
 		local l = Instance.new("TextLabel")
 		l.Size = UDim2.fromScale(1, 1)
@@ -610,7 +611,7 @@ function City.update(s)
 		local lvl = G.lvl(s, sl.id)
 		local inQueue = G.buildingInQueue(s, sl.id) ~= nil
 		local unlocked = castle >= sl.unlock
-		local key = lvl .. "|" .. tostring(inQueue) .. "|" .. tostring(unlocked) .. "|" .. (Models3D.building(sl.type, BUILD.tier(math.max(lvl, 1))) or "")
+		local key = lvl .. "|" .. tostring(inQueue) .. "|" .. tostring(unlocked) .. "|" .. tostring(sl.unlock <= castle + 1) .. "|" .. (Models3D.building(sl.type, BUILD.tier(math.max(lvl, 1))) or "")
 		if key ~= v.key then
 			v.key = key
 			rebuild(s, sl, v, lvl, inQueue, unlocked)

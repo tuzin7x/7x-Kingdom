@@ -671,6 +671,7 @@ local T: { [string]: string } = {
 	["Abasteça a nação: colete nos edifícios e traga recursos do mapa."] = "Abastece a la nación: recolecta en los edificios y trae recursos del mapa.",
 	["Abra a Aliança"] = "Abre la Alianza",
 	["Abra a Campanha"] = "Abre la Campaña",
+	["Abra os atalhos"] = "Abre los atajos",
 	["Abra o mapa"] = "Abre el mapa",
 	["Abra um mapa primeiro"] = "Abre un mapa primero",
 	["Abre no QG "] = "Se abre en CG ",

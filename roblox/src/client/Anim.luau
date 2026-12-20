@@ -101,10 +101,33 @@ local function reveal(m: Model)
 	end
 end
 
--- visível = no workspace ou dentro de um WorldModel (cenas em ViewportFrame, como o campo de batalha do replay)
-local function shown(p: Instance): boolean
+-- recorte pela câmera: peças fora do campo de visão (ou muito longe) ficam paradas — poupa o celular
+local camCF = CFrame.new()
+local tanX, tanY = 1, 1
+local function inView(pos: Vector3): boolean
+	local r = camCF:PointToObjectSpace(pos)
+	local z = -r.Z
+	if z < -12 or z > 700 then
+		return false
+	end
+	z = math.max(z, 12)
+	return math.abs(r.X) < z * tanX + 14 and math.abs(r.Y) < z * tanY + 14
+end
+local function updateCam()
+	local cam = workspace.CurrentCamera
+	if not cam then
+		return
+	end
+	camCF = cam.CFrame
+	local vp = cam.ViewportSize
+	local ty = math.tan(math.rad(cam.FieldOfView) / 2) * 1.15
+	tanY = ty
+	tanX = ty * (vp.Y > 0 and vp.X / vp.Y or 1.8)
+end
+-- visível = no workspace (e no campo da câmera) ou dentro de um WorldModel (cenas em ViewportFrame, como o campo de batalha do replay)
+local function shown(p: Instance, pos: Vector3?): boolean
 	if p:IsDescendantOf(workspace) then
-		return true
+		return pos == nil or inView(pos)
 	end
 	local a = p.Parent
 	while a do
@@ -134,18 +157,25 @@ RunService.Heartbeat:Connect(function(step: number?)
 	local dt = math.min((step or (now - last)) + skipped, 0.1)
 	skipped = 0
 	last = now
-	local check = frame % 30 == 0
-	for i = #list, 1, -1 do
-		local e = list[i]
-		if e.p.Parent == nil then
-			table.remove(list, i)
-		else
-			if check then
-				e.vis = shown(e.p)
+	local check = frame % 8 == 0
+	if check then
+		updateCam()
+	end
+	if check then
+		-- de tempos em tempos: tira peças destruídas e recalcula quem está no campo da câmera
+		for i = #list, 1, -1 do
+			local e = list[i]
+			if e.p.Parent == nil then
+				list[i] = list[#list]
+				list[#list] = nil
+			else
+				e.vis = shown(e.p, e.p.Position)
 			end
-			if e.vis then
-				e.p.CFrame = e.fn(now)
-			end
+		end
+	end
+	for _, e in list do
+		if e.vis then
+			e.p.CFrame = e.fn(now)
 		end
 	end
 	for i = #movers, 1, -1 do
@@ -154,7 +184,7 @@ RunService.Heartbeat:Connect(function(step: number?)
 			table.remove(movers, i)
 		else
 			if check then
-				mv.vis = shown(mv.m)
+				mv.vis = shown(mv.m, mv.m:GetPivot().Position)
 			end
 			if mv.wait and mv.wait > 0 then
 				mv.wait -= dt
