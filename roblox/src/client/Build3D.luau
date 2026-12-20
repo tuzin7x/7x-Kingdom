@@ -311,24 +311,43 @@ function B.truck(parent: Instance, color: Color3 | string, cargo: string?): Mode
 end
 -- avião de patrulha de hélice (frente para -Z); pivô no centro da fuselagem
 function B.plane(parent: Instance, color: Color3 | string): Model
+	-- caça de hélice estilizado (frente para -Z): fuselagem afinando, capô escuro, cubo colorido,
+	-- cabine em bolha, asas e lemes com pontas redondas, faixa clara e cocares nas asas
 	local m = Instance.new("Model")
 	m.Name = "Aviao"
 	B.root(m)
 	local col = if typeof(color) == "string" then Color3.fromHex(color) else color
+	local dark = col:Lerp(Color3.new(0, 0, 0), 0.25)
+	local SP, MT = Enum.Material.SmoothPlastic, Enum.Material.Metal
+	local CY = Enum.PartType.Cylinder
 	local turn = CFrame.Angles(0, math.pi / 2, 0)
-	B.cylH(m, 1.8, 10, CFrame.new(0, 0, 0) * turn, col, Enum.Material.SmoothPlastic)
-	B.cylH(m, 2.1, 1.1, CFrame.new(0, 0, -5.1) * turn, "#2a2a2a", Enum.Material.Metal)
-	local prop = B.cylH(m, 3.6, 0.08, CFrame.new(0, 0, -5.75) * turn, "#9a9a9a", Enum.Material.SmoothPlastic)
-	prop.Transparency = 0.65
+	B.cylH(m, 1.9, 6.2, CFrame.new(0, 0, -0.4) * turn, col, SP)
+	B.cylH(m, 1.35, 3.2, CFrame.new(0, 0.1, 4.0) * turn, col, SP)
+	B.ball(m, 1.3, 0, 0.1, 5.6, col, SP)
+	B.cylH(m, 2.05, 1.4, CFrame.new(0, 0, -3.9) * turn, "#2e3136", MT)
+	B.cylH(m, 1.95, 0.4, CFrame.new(0, 0, 2.3) * turn, "#f1e9cf", SP).CastShadow = false
+	B.ball(m, 0.95, 0, 0, -4.75, "#d8b13a", MT)
+	local prop = B.cylH(m, 3.8, 0.08, CFrame.new(0, 0, -4.95) * turn, "#9a9a9a", SP)
+	prop.Transparency = 0.7
 	prop.CastShadow = false
-	B.box(m, 16, 0.35, 2.4, 0, -0.45, -1.2, col:Lerp(Color3.new(0, 0, 0), 0.08), Enum.Material.SmoothPlastic)
-	B.box(m, 1.1, 0.7, 1.9, 0, 1, -1.4, "#2a3440", Enum.Material.Glass)
-	B.box(m, 5, 0.25, 1.4, 0, 0.2, 4.6, col, Enum.Material.SmoothPlastic)
-	B.box(m, 0.25, 2, 1.6, 0, 1.1, 4.5, col, Enum.Material.SmoothPlastic)
-	for _, x in { -5.6, 5.6 } do
-		B.cyl(m, 1.7, 0.06, x, -0.24, -1.2, "#f3ecd6", Enum.Material.SmoothPlastic)
-		B.cyl(m, 1.0, 0.08, x, -0.2, -1.2, "#2f4f7a", Enum.Material.SmoothPlastic)
+	B.ball(m, 1.3, 0, 0.85, -0.9, "#3a5068", Enum.Material.Glass)
+	B.box(m, 0.12, 0.5, 1.0, 0, 0.9, -0.9, dark, SP)
+	-- asas com pontas arredondadas e cocares
+	B.box(m, 14, 0.32, 2.5, 0, -0.5, -0.9, col:Lerp(Color3.new(0, 0, 0), 0.06), SP)
+	for _, x in { -7, 7 } do
+		B.part(m, Vector3.new(0.32, 2.5, 2.5), CFrame.new(x, -0.34, -0.9) * CFrame.Angles(0, 0, math.pi / 2), col:Lerp(Color3.new(0, 0, 0), 0.06), SP, CY)
 	end
+	for _, x in { -4.8, 4.8 } do
+		B.cyl(m, 1.7, 0.06, x, -0.33, -0.9, "#f3ecd6", SP).CastShadow = false
+		B.cyl(m, 1.0, 0.08, x, -0.3, -0.9, "#2f4f7a", SP).CastShadow = false
+	end
+	-- leme horizontal e deriva
+	B.box(m, 4.6, 0.24, 1.4, 0, 0.1, 4.7, col, SP)
+	for _, x in { -2.3, 2.3 } do
+		B.part(m, Vector3.new(0.24, 1.4, 1.4), CFrame.new(x, 0.22, 4.7) * CFrame.Angles(0, 0, math.pi / 2), col, SP, CY)
+	end
+	B.wedge(m, Vector3.new(0.26, 2.0, 1.9), CFrame.new(0, 1.3, 4.7), col, SP)
+	B.box(m, 0.28, 0.5, 0.8, 0, 1.9, 5.3, "#c8322b", SP).CastShadow = false
 	for _, p in m:GetDescendants() do
 		if p:IsA("BasePart") then
 			p.CanCollide = false
