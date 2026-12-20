@@ -4883,18 +4883,21 @@ function P.nationPanel(c, s, st)
 	if changed or enter then
 		K.pop(flag, 0.5, 0.45)
 	end
-	-- comandante de presente num pedestal
+	-- comandante de presente: estátua 3D girando devagar no pedestal (sem 3D: retrato no pedestal)
 	local hd = Data.heroById(na.hero)
-	local floor = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(SW / 2 + 8, 236), Size = UDim2.fromOffset(120, 26), BackgroundColor3 = BLACK, BackgroundTransparency = 0.5, ZIndex = 5 }, stage)
-	K.round(floor)
-	local disc = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(SW / 2 + 8, 231), Size = UDim2.fromOffset(110, 22), BackgroundColor3 = WHITE, ZIndex = 5 }, stage)
-	K.round(disc)
-	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#e9e2cf"), Color3.fromHex("#8f8670")) }, disc)
-	K.new("UIStroke", { Color = Color3.fromHex("#e9b949"), Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, disc)
-	local ring = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromOffset(SW / 2 + 8, 226), Size = UDim2.fromOffset(92, 92), ZIndex = 6 }, stage)
-	local pic = Fx.rarityFrame(ring, hd and hd.rarity or 1, 14, nil, 4)
-	Portrait.make(pic, na.hero)
-	Fx.lift(ring, 6)
+	local vpf = heroPreview(stage, na.hero)
+	if vpf then
+		vpf.Position = UDim2.fromOffset(4, 84)
+		vpf.Size = UDim2.fromOffset(SW - 4, 196)
+		vpf.BackgroundTransparency = 1
+		vpf.ZIndex = 5
+	else
+		local floor = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(SW / 2 + 8, 236), Size = UDim2.fromOffset(120, 26), BackgroundColor3 = BLACK, BackgroundTransparency = 0.5, ZIndex = 5 }, stage)
+		K.round(floor)
+		local ring = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromOffset(SW / 2 + 8, 226), Size = UDim2.fromOffset(92, 92), ZIndex = 6 }, stage)
+		local pic = Fx.rarityFrame(ring, hd and hd.rarity or 1, 14, nil, 4)
+		Portrait.make(pic, na.hero)
+	end
 	K.ribbon(stage, na.name, { Position = UDim2.new(0.5, 4, 0, 276), Size = UDim2.fromOffset(0, 28), TextSize = 18, ZIndex = 8 }, "#c8382e", "#0e182b")
 	-- ficha: título, vantagens e desvantagem em cartões claros, presente, história e o botão
 	local info = K.new("Frame", { Name = "Ficha", Position = UDim2.fromOffset(SW + 8, 12), Size = UDim2.new(1, -(SW + 22), 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, ZIndex = 3 }, show)
