@@ -55,24 +55,44 @@ function P.init(root: Frame)
 	sheet = K.new("Frame", { Name = "Sheet", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0.9, 0, 0.94, 0), BackgroundColor3 = K.C.olive, ZIndex = 21 }, modal)
 	K.new("UISizeConstraint", { MaxSize = Vector2.new(860, 2000) }, sheet)
 	K.corner(sheet, 14)
-	K.stroke(sheet, K.C.gold, 2.5, 0.15)
-	local header = K.new("Frame", { Size = UDim2.new(1, 0, 0, 44), BackgroundColor3 = K.C.olive2, ZIndex = 22 }, sheet)
+	-- janela: azul profundo com moldura dourada chanfrada; cabeçalho escuro com filete de ouro e fita vermelha do título
+	K.navy(sheet, "#203558", "#0e182b")
+	K.ornate(sheet, 14, 26)
+	local header = K.new("Frame", { Size = UDim2.new(1, 0, 0, 50), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 22 }, sheet)
 	K.corner(header, 14)
-	-- leve relevo: topo mais claro, base mais escura (o gradiente multiplica a cor de fundo, por isso fundo branco)
-	header.BackgroundColor3 = Color3.new(1, 1, 1)
-	sheet.BackgroundColor3 = Color3.new(1, 1, 1)
-	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#56603e"), Color3.fromHex("#2f3725")) }, header)
-	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#343c2a"), Color3.fromHex("#20261a")) }, sheet)
-	K.new("Frame", { Position = UDim2.new(0, 10, 0, 44), Size = UDim2.new(1, -20, 0, 2), BackgroundColor3 = K.C.gold, BackgroundTransparency = 0.5, BorderSizePixel = 0, ZIndex = 22 }, sheet)
-	titleL = K.new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(16, 0), Size = UDim2.new(1, -70, 1, 0), Font = K.HEAD, TextSize = 24, TextColor3 = K.C.khaki, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 23, TextTruncate = Enum.TextTruncate.AtEnd }, header) :: TextLabel
+	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#30507f"), Color3.fromHex("#152440")) }, header)
+	K.gold(K.new("Frame", { Name = "Friso", Position = UDim2.fromOffset(0, 50), Size = UDim2.new(1, 0, 0, 3), BorderSizePixel = 0, ZIndex = 23 }, sheet), 90)
+	-- sombra suave sob o friso (dá profundidade ao conteúdo)
+	local shade = K.new("Frame", { Position = UDim2.fromOffset(0, 53), Size = UDim2.new(1, 0, 0, 10), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, ZIndex = 23, Active = false }, sheet)
+	K.new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(0.55, 1) }, shade)
+	-- vinheta: bordas laterais um pouco mais escuras (profundidade sem textura)
+	local vig = K.new("Frame", { Name = "Vinheta", Position = UDim2.fromOffset(0, 53), Size = UDim2.new(1, 0, 1, -53), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, ZIndex = 21, Active = false }, sheet)
+	K.corner(vig, 14)
+	K.new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(0.18, 1), NumberSequenceKeypoint.new(0.82, 1), NumberSequenceKeypoint.new(1, 0.6) }) }, vig)
+	titleL = K.ribbon(header, "", { Position = UDim2.new(0.5, 0, 0, 26), ZIndex = 24 }) :: TextLabel
+	K.new("UISizeConstraint", { MaxSize = Vector2.new(560, 34) }, titleL)
+	-- fecha: botão redondo vermelho com aro dourado
 	local x = K.button(header, "✕", "red", function()
 		P.close()
-	end, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -6, 0.5, 0), Size = UDim2.fromOffset(38, 34), AutomaticSize = Enum.AutomaticSize.None, ZIndex = 23, TextSize = 18 })
+	end, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0, 26), Size = UDim2.fromOffset(38, 38), AutomaticSize = Enum.AutomaticSize.None, ZIndex = 24, TextSize = 20 })
+	local xp = x:FindFirstChildOfClass("UIPadding")
+	if xp then
+		xp:Destroy()
+	end
+	local xc = x:FindFirstChildOfClass("UICorner")
+	if xc then
+		xc.CornerRadius = UDim.new(1, 0)
+	end
+	local xb = x:FindFirstChild("Borda")
+	if xb and xb:IsA("UIStroke") then
+		xb.Color = Color3.fromHex("#f2c14e")
+		xb.Thickness = 2.5
+	end
 	K.tag("close", x)
 	body = K.new("ScrollingFrame", {
-		Position = UDim2.fromOffset(0, 48), Size = UDim2.new(1, 0, 1, -52), BackgroundTransparency = 1, BorderSizePixel = 0,
+		Position = UDim2.fromOffset(0, 54), Size = UDim2.new(1, 0, 1, -60), BackgroundTransparency = 1, BorderSizePixel = 0,
 		CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 6, ZIndex = 22,
-		ScrollingDirection = Enum.ScrollingDirection.Y,
+		ScrollBarImageColor3 = K.C.gold, ScrollingDirection = Enum.ScrollingDirection.Y,
 	}, sheet) :: ScrollingFrame
 end
 
@@ -268,7 +288,7 @@ function P.open(name: string, title: string, fn: (Instance, any, any, ...any) ->
 		-- janela entra com fundo escurecendo e um pequeno salto
 		modal.BackgroundTransparency = 1
 		K.tween(modal, 0.2, { BackgroundTransparency = 0.45 })
-		K.pop(sheet, 0.88, 0.3)
+		K.pop(sheet, 0.82, 0.34)
 	end
 	modal.Visible = true
 	body.CanvasPosition = Vector2.zero

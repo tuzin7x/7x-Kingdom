@@ -7,19 +7,24 @@ local U = require(Shared:WaitForChild("Util"))
 
 local K = {}
 
+-- paleta "azul profundo e latão": painéis azul-marinho, molduras douradas e pergaminho
 K.C = {
-	olive = Color3.fromHex("#2a3122"),
-	olive2 = Color3.fromHex("#3d4630"),
-	olive3 = Color3.fromHex("#56603e"),
-	khaki = Color3.fromHex("#d8c99b"),
-	paper = Color3.fromHex("#f3ecd6"),
-	ink = Color3.fromHex("#1d2117"),
-	red = Color3.fromHex("#c8322b"),
-	gold = Color3.fromHex("#e9b949"),
-	green = Color3.fromHex("#4f8a3a"),
-	blue = Color3.fromHex("#3d5a80"),
+	olive = Color3.fromHex("#16223a"), -- fundo das janelas (nome antigo mantido: todo o jogo usa)
+	olive2 = Color3.fromHex("#213353"), -- cartões
+	olive3 = Color3.fromHex("#3b5684"), -- botões neutros / destaque
+	khaki = Color3.fromHex("#ecd8a4"),
+	paper = Color3.fromHex("#f7f0de"),
+	ink = Color3.fromHex("#0c1220"),
+	red = Color3.fromHex("#d0392f"),
+	gold = Color3.fromHex("#f2c14e"),
+	green = Color3.fromHex("#4f9e3a"),
+	blue = Color3.fromHex("#2f78c4"),
 	gem = Color3.fromHex("#7fd6ff"),
-	dim = Color3.fromHex("#9a9a86"),
+	dim = Color3.fromHex("#9eabc0"),
+	navy = Color3.fromHex("#0f1a2e"),
+	brass = Color3.fromHex("#c8922e"),
+	parch = Color3.fromHex("#f2e4c0"),
+	parchInk = Color3.fromHex("#3a2a14"),
 }
 K.HEAD = Enum.Font.Oswald
 K.BODY = Enum.Font.BuilderSans
@@ -33,12 +38,60 @@ function K.tag(name: string, obj: any): any
 	return obj
 end
 
-function K.new(class: string, props: { [string]: any }?, parent: Instance?): any
-	local o = Instance.new(class)
-	for k, v in props or {} do
+-- tema: os tons oliva antigos espalhados pelas telas viram o azul-marinho equivalente (mesma claridade)
+local THEME: { [string]: Color3 } = {}
+for old, new in {
+	["0b0d08"] = "070b14", ["14170f"] = "0b111d", ["14180f"] = "0b111d", ["1a1f14"] = "0f1728", ["1b2015"] = "0f1728",
+	["1c2015"] = "101829", ["1c2116"] = "101829", ["1d2117"] = "111a2b", ["1e2218"] = "121b2d", ["1e2417"] = "121c2f",
+	["1f2418"] = "131d31", ["20261a"] = "142036", ["22261e"] = "162136", ["23271e"] = "172238", ["262c1c"] = "19253c",
+	["262c1e"] = "19253c", ["26301e"] = "1a273f", ["273020"] = "1b2840", ["2a2e26"] = "1d2a42", ["2a2f22"] = "1d2a42",
+	["2a3122"] = "1e2c46", ["2a3222"] = "1e2c46", ["2c3024"] = "1f2e48", ["2c3324"] = "1f2e48", ["2c3424"] = "203049",
+	["2e3326"] = "213251", ["2f3725"] = "223453", ["30352a"] = "233554", ["313a27"] = "243756", ["343c2a"] = "263a5a",
+	["3a3f30"] = "2b3f62", ["3a4030"] = "2c4064", ["3a4130"] = "2c4064", ["3d4630"] = "2e4468", ["3e4831"] = "2f466b",
+	["414b34"] = "324a70", ["46523a"] = "354f77", ["4a5238"] = "3a547c", ["4a5436"] = "3a547c", ["4a5638"] = "3b567e",
+	["4c5a3a"] = "3c5880", ["56603e"] = "435f8a", ["5a6444"] = "48638e",
+	["0d0f0a"] = "080d14", ["0f120b"] = "0a0f18", ["0f120c"] = "0a0f18", ["0f140c"] = "0b101a", ["151a12"] = "0f1624",
+	["161a12"] = "0f1624", ["161b12"] = "0f1725", ["1d2618"] = "152033", ["1e2618"] = "152033", ["1f2a1c"] = "172439",
+	["23261f"] = "172338", ["232a20"] = "19263c", ["2a2f20"] = "1a2841", ["2b2d2a"] = "1d2c47", ["2f3d2a"] = "223554",
+	["33382c"] = "213352", ["3a3c38"] = "273b5f", ["3a3f33"] = "263a5d", ["3a4630"] = "273c60", ["4a5240"] = "314b77",
+	-- marrons-oliva dos cartões de oferta viram bronze quente (contrasta com o azul)
+	["3a3322"] = "4a3318", ["3b3320"] = "4a3318", ["33301f"] = "40301a", ["3a3524"] = "463420", ["2a2618"] = "2e2214",
+} do
+	THEME[old] = Color3.fromHex(new)
+end
+function K.theme(c: Color3): Color3
+	return THEME[string.lower(c:ToHex())] or c
+end
+local THEMED = { Frame = true, TextLabel = true, TextButton = true, TextBox = true, ScrollingFrame = true, CanvasGroup = true, ViewportFrame = true, ImageLabel = true, ImageButton = true }
+
+-- aplica propriedades já passando as cores pelo tema
+local function set(o: Instance, props: { [string]: any }?)
+	if not props then
+		return
+	end
+	for k, v in props do
 		(o :: any)[k] = v
 	end
+	local cl = o.ClassName
+	if THEMED[cl] and props.BackgroundColor3 then
+		(o :: any).BackgroundColor3 = K.theme(props.BackgroundColor3)
+	elseif cl == "UIStroke" and props.Color then
+		(o :: any).Color = K.theme(props.Color)
+	end
+end
+K.set = set
+
+function K.new(class: string, props: { [string]: any }?, parent: Instance?): any
+	local o = Instance.new(class)
+	set(o, props)
 	if parent then
+		-- degradê/borda pedidos pela tela substituem os padrões do kit (só um vale por objeto)
+		if class == "UIGradient" or class == "UIStroke" then
+			local old = parent:FindFirstChild(class == "UIGradient" and "Volume" or "Borda")
+			if old and old:IsA(class) then
+				old:Destroy()
+			end
+		end
 		o.Parent = parent
 	end
 	return o
@@ -80,18 +133,14 @@ end
 
 function K.frame(parent: Instance?, props: { [string]: any }?)
 	local f = K.new("Frame", { BackgroundColor3 = K.C.olive2, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 40), LayoutOrder = nextOrder() }, parent)
-	for k, v in props or {} do
-		(f :: any)[k] = v
-	end
+	set(f, props)
 	return f
 end
 -- bloco que cresce com o conteúdo (vertical)
 function K.auto(parent: Instance?, gap: number?, props: { [string]: any }?)
 	local f = K.frame(parent, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
 	K.list(f, gap or 6)
-	for k, v in props or {} do
-		(f :: any)[k] = v
-	end
+	set(f, props)
 	return f
 end
 function K.row(parent: Instance?, gap: number?, h: number?)
@@ -106,23 +155,50 @@ function K.label(parent: Instance?, text: string, size: number?, props: { [strin
 		Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true,
 		TextXAlignment = Enum.TextXAlignment.Left, RichText = true, LayoutOrder = nextOrder(),
 	}, parent)
-	for k, v in props or {} do
-		(l :: any)[k] = v
-	end
+	set(l, props)
 	return l
 end
 function K.h(parent: Instance?, text: string, size: number?)
-	return K.label(parent, text, size or 20, { Font = K.HEAD, TextColor3 = K.C.khaki })
+	-- título de seção: dourado-claro com contorno escuro (lê bem sobre qualquer fundo)
+	return K.label(parent, text, size or 20, { Font = K.HEAD, TextColor3 = K.C.khaki, TextStrokeColor3 = Color3.fromHex("#1a1206"), TextStrokeTransparency = 0.45 })
 end
 
+-- botões: cor base, cor do texto e da borda (o degradê de "vidro" escurece a metade de baixo)
 K.STYLES = {
-	gold = { bg = K.C.gold, fg = K.C.ink },
-	red = { bg = K.C.red, fg = K.C.paper },
-	green = { bg = K.C.green, fg = K.C.paper },
-	ghost = { bg = K.C.olive3, fg = K.C.paper },
-	blue = { bg = K.C.blue, fg = K.C.paper },
-	gem = { bg = Color3.fromHex("#2f6f8f"), fg = K.C.paper },
+	gold = { bg = Color3.fromHex("#ffcf5a"), fg = Color3.fromHex("#3a2406"), edge = Color3.fromHex("#8a5410") },
+	red = { bg = Color3.fromHex("#e44c3e"), fg = K.C.paper, edge = Color3.fromHex("#6a140f") },
+	green = { bg = Color3.fromHex("#5cb847"), fg = K.C.paper, edge = Color3.fromHex("#1f4f16") },
+	ghost = { bg = Color3.fromHex("#4a6898"), fg = K.C.paper, edge = Color3.fromHex("#14223c") },
+	blue = { bg = Color3.fromHex("#3d8ee0"), fg = K.C.paper, edge = Color3.fromHex("#123a6a") },
+	gem = { bg = Color3.fromHex("#2ea6cf"), fg = K.C.paper, edge = Color3.fromHex("#0d4760") },
 }
+-- degradê de "vidro": metade de cima clara, corte suave e base mais escura (multiplica a cor de fundo)
+K.GLASS = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)), ColorSequenceKeypoint.new(0.46, Color3.fromRGB(232, 232, 232)),
+	ColorSequenceKeypoint.new(0.54, Color3.fromRGB(196, 196, 196)), ColorSequenceKeypoint.new(1, Color3.fromRGB(150, 150, 150)),
+})
+-- metal dourado (molduras, aros e medalhões): fundo branco + este degradê
+K.GOLD = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromHex("#fff1b8")), ColorSequenceKeypoint.new(0.35, Color3.fromHex("#f2c14e")),
+	ColorSequenceKeypoint.new(0.7, Color3.fromHex("#b9801f")), ColorSequenceKeypoint.new(1, Color3.fromHex("#7a4c10")),
+})
+function K.gold(o: Instance, rot: number?)
+	(o :: any).BackgroundColor3 = Color3.new(1, 1, 1)
+	K.new("UIGradient", { Name = "Metal", Rotation = rot or 90, Color = K.GOLD }, o)
+	return o
+end
+-- painel azul-marinho com degradê vertical (claro em cima)
+function K.navy(o: Instance, top: string?, bottom: string?)
+	(o :: any).BackgroundColor3 = Color3.new(1, 1, 1)
+	K.new("UIGradient", { Name = "Fundo", Rotation = 90, Color = ColorSequence.new(Color3.fromHex(top or "#2b4370"), Color3.fromHex(bottom or "#111c31")) }, o)
+	return o
+end
+-- texto com contorno (números do topo, rótulos sobre a cidade)
+function K.outline(l: Instance, color: Color3?, t: number?)
+	(l :: any).TextStrokeColor3 = color or Color3.fromHex("#0a0f1a");
+	(l :: any).TextStrokeTransparency = t or 0.2
+	return l
+end
 -- animações curtas de interface
 function K.tween(o: Instance, t: number, goal: { [string]: any }, style: Enum.EasingStyle?, dir: Enum.EasingDirection?): Tween
 	local tw = TweenService:Create(o, TweenInfo.new(t, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out), goal)
@@ -165,19 +241,16 @@ function K.button(parent: Instance?, text: string, style: string?, onClick: (() 
 		Text = text, Font = K.BOLD, TextSize = 15, TextColor3 = st.fg, BackgroundColor3 = st.bg, AutoButtonColor = true,
 		Size = UDim2.new(0, 0, 0, 36), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = nextOrder(), RichText = true,
 	}, parent)
-	K.corner(b, 8)
+	K.corner(b, 9)
 	K.pad(b, 12, 4)
-	K.stroke(b, Color3.new(0, 0, 0), 1.5, 0.45)
-	-- volume: degradê claro em cima e escuro embaixo (multiplica a cor, então trocar a cor depois continua funcionando)
-	K.new("UIGradient", { Name = "Volume", Rotation = 90, Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(235, 235, 235)), ColorSequenceKeypoint.new(1, Color3.fromRGB(178, 178, 178)),
-	}) }, b)
-	if st.fg ~= K.C.ink then
-		b.TextStrokeTransparency = 0.75
+	-- borda escura da mesma cor (relevo) + degradê de vidro; trocar a cor depois continua funcionando
+	K.new("UIStroke", { Name = "Borda", Color = st.edge or Color3.new(0, 0, 0), Thickness = 2, Transparency = 0.1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
+	K.new("UIGradient", { Name = "Volume", Rotation = 90, Color = K.GLASS }, b)
+	if st.fg == K.C.paper then
+		b.TextStrokeColor3 = st.edge or Color3.new(0, 0, 0)
+		b.TextStrokeTransparency = 0.35
 	end
-	for k, v in props or {} do
-		(b :: any)[k] = v
-	end
+	set(b, props)
 	if onClick then
 		squish(b)
 		local busy = false
@@ -200,7 +273,17 @@ end
 function K.disable(b: GuiButton, why: string?)
 	b.Active = false
 	b.AutoButtonColor = false
-	b.BackgroundTransparency = 0.45
+	-- cinza-azulado apagado (o degradê de vidro continua dando volume)
+	b.BackgroundColor3 = Color3.fromHex("#5d6a80")
+	b.BackgroundTransparency = 0.25
+	if b:IsA("TextButton") then
+		b.TextColor3 = Color3.fromHex("#d6dbe4")
+		b.TextStrokeTransparency = 0.6
+	end
+	local st = b:FindFirstChild("Borda")
+	if st and st:IsA("UIStroke") then
+		st.Color = Color3.fromHex("#2a3242")
+	end
 	if why and b:IsA("TextButton") then
 		b.Text = why
 	end
@@ -208,10 +291,16 @@ function K.disable(b: GuiButton, why: string?)
 end
 
 function K.bar(parent: Instance?, frac: number, color: Color3?, h: number?)
-	local bg = K.frame(parent, { Size = UDim2.new(1, 0, 0, h or 8), BackgroundColor3 = Color3.fromHex("#1b2015") })
-	K.corner(bg, 4)
+	local hh = h or 8
+	local bg = K.frame(parent, { Size = UDim2.new(1, 0, 0, hh), BackgroundColor3 = Color3.fromHex("#0a1120") })
+	K.corner(bg, math.ceil(hh / 2))
+	K.stroke(bg, Color3.fromHex("#c8922e"), 1, 0.55)
 	local fg = K.frame(bg, { Size = UDim2.new(math.clamp(frac, 0, 1), 0, 1, 0), BackgroundColor3 = color or K.C.gold })
-	K.corner(fg, 4)
+	K.corner(fg, math.ceil(hh / 2))
+	-- brilho de vidro na parte cheia
+	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)), ColorSequenceKeypoint.new(0.45, Color3.fromRGB(225, 225, 225)), ColorSequenceKeypoint.new(1, Color3.fromRGB(140, 140, 140)),
+	}) }, fg)
 	return bg, fg
 end
 
@@ -282,15 +371,18 @@ function K.rewardTiles(parent: Instance?, rew, size: number?)
 	local n = 0
 	local function tile(icon: string, cap: string, count: string?)
 		n += 1
-		local t = K.new("Frame", { BackgroundColor3 = Color3.fromHex("#1f2418"), BackgroundTransparency = 0.15, LayoutOrder = n }, box)
-		K.corner(t, 8)
-		K.stroke(t, K.C.khaki, 1, 0.75)
+		-- medalhão: azul com brilho em cima e aro dourado
+		local t = K.new("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), LayoutOrder = n }, box)
+		K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#3a5a8e"), Color3.fromHex("#14213a")) }, t)
+		K.corner(t, 10)
+		K.stroke(t, K.C.gold, 1.5, 0.25)
 		K.new("TextLabel", { Size = UDim2.new(1, 0, 0.6, 0), BackgroundTransparency = 1, Text = icon, TextSize = math.floor(w * 0.4) }, t)
-		local capL = K.new("TextLabel", { Position = UDim2.fromScale(0, 0.58), Size = UDim2.new(1, -4, 0.4, 0), BackgroundTransparency = 1, Text = cap, Font = K.BOLD, TextSize = 11, TextColor3 = K.C.paper, TextWrapped = w >= 56 and (utf8.len(cap) or 0) <= 9, TextScaled = w < 56 or (utf8.len(cap) or 0) > 9 }, t)
+		local capL = K.new("TextLabel", { Position = UDim2.new(0, 2, 0.58, 0), Size = UDim2.new(1, -4, 0.4, 0), BackgroundTransparency = 1, Text = cap, Font = K.BOLD, TextSize = 11, TextColor3 = K.C.paper, TextStrokeColor3 = Color3.fromHex("#0a0f1a"), TextStrokeTransparency = 0.3, TextWrapped = w >= 56 and (utf8.len(cap) or 0) <= 9, TextScaled = w < 56 or (utf8.len(cap) or 0) > 9 }, t)
 		K.new("UITextSizeConstraint", { MaxTextSize = math.max(11, math.floor(w * 0.18)) }, capL)
 		if count then
 			local c = K.new("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -2, 0, 2), Size = UDim2.fromOffset(0, 16), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = K.C.red, Text = count, Font = K.BOLD, TextSize = 11, TextColor3 = K.C.paper, ZIndex = 3 }, t)
 			K.corner(c, 6)
+			K.stroke(c, Color3.fromHex("#ffe7a0"), 1, 0.2)
 			K.pad(c, 4, 0)
 		end
 	end
@@ -332,7 +424,9 @@ function K.card(parent: Instance?, color: Color3?)
 	K.corner(c, 10)
 	K.pad(c, 10, 8)
 	K.list(c, 6)
-	K.stroke(c, Color3.new(0, 0, 0), 1, 0.7)
+	-- fio dourado e leve relevo (claro em cima); o degradê multiplica, então a cor pode mudar depois
+	K.new("UIStroke", { Name = "Borda", Color = Color3.fromHex("#d9a843"), Thickness = 1, Transparency = 0.6, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, c)
+	K.new("UIGradient", { Name = "Volume", Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(200, 200, 200)) }, c)
 	return c
 end
 
@@ -344,12 +438,99 @@ function K.glow(o: GuiObject)
 	st.Transparency = 0.8
 	local t = TweenService:Create(st, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0 })
 	t:Play()
+	if o:IsA("TextButton") then
+		K.shine(o)
+	end
 	return t
 end
 function K.pulse(o: GuiObject)
 	local t = TweenService:Create(o, TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { BackgroundColor3 = K.C.gold })
 	t:Play()
 	return t
+end
+
+-- faixa de luz passando (ofertas e prêmios prontos); só em objetos sem layout de filhos
+function K.shine(o: GuiObject, period: number?)
+	if o:FindFirstChild("Brilho") or o:FindFirstChildOfClass("UIListLayout") or o:FindFirstChildOfClass("UIGridLayout") then
+		return nil
+	end
+	local f = K.new("Frame", { Name = "Brilho", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = o.ZIndex, Active = false }, o)
+	local cr = o:FindFirstChildOfClass("UICorner")
+	if cr then
+		K.new("UICorner", { CornerRadius = cr.CornerRadius }, f)
+	end
+	local g = K.new("UIGradient", { Rotation = 20, Offset = Vector2.new(-1, 0), Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.4, 1), NumberSequenceKeypoint.new(0.5, 0.45), NumberSequenceKeypoint.new(0.6, 1), NumberSequenceKeypoint.new(1, 1),
+	}) }, f)
+	local t = TweenService:Create(g, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut, -1, false, period or 2.2), { Offset = Vector2.new(1, 0) })
+	t:Play()
+	return t
+end
+-- "batida" de novidade: cresce e volta devagar, sem parar (use num filho, não no botão que afunda ao toque)
+function K.beat(o: GuiObject, amt: number?)
+	local s = K.scale(o)
+	s.Scale = 1
+	local t = TweenService:Create(s, TweenInfo.new(0.55, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Scale = 1 + (amt or 0.08) })
+	t:Play()
+	return t
+end
+-- moldura dourada chanfrada: aro de metal, filete interno e tachas em losango nos cantos (poucos objetos)
+function K.ornate(o: GuiObject, radius: number?, z: number?)
+	local r = radius or 12
+	local zz = z or (o.ZIndex + 2)
+	K.new("UIStroke", { Name = "Borda", Color = Color3.fromHex("#e9b949"), Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, o)
+	local inner = K.new("Frame", { Name = "Filete", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -8, 1, -8), BackgroundTransparency = 1, ZIndex = zz, Active = false }, o)
+	K.corner(inner, math.max(2, r - 4))
+	K.new("UIStroke", { Color = Color3.fromHex("#f6d27a"), Thickness = 1.2, Transparency = 0.55, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, inner)
+	for i, ap in { Vector2.new(0, 0), Vector2.new(1, 0), Vector2.new(0, 1), Vector2.new(1, 1) } do
+		local d = K.new("Frame", { Name = "Tacha" .. i, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(ap.X, ap.X == 0 and 3 or -3, ap.Y, ap.Y == 0 and 3 or -3), Size = UDim2.fromOffset(13, 13), Rotation = 45, ZIndex = zz + 1, Active = false }, o)
+		K.gold(d, 135)
+		K.new("UIStroke", { Color = Color3.fromHex("#4a2c08"), Thickness = 1.2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, d)
+	end
+	return o
+end
+-- fita de título (vermelha com borda dourada e pontas dobradas); devolve o texto. notch = cor do fundo atrás das pontas
+function K.ribbon(parent: Instance?, text: string, props: { [string]: any }?, color: string?, notch: string?)
+	local base = Color3.fromHex(color or "#c8382e")
+	local l = K.new("TextLabel", {
+		Name = "Fita", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(0, 34), AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundColor3 = Color3.new(1, 1, 1), Text = text, Font = K.HEAD, TextSize = 22, TextColor3 = Color3.fromHex("#fff4d6"),
+		TextStrokeColor3 = Color3.fromHex("#3a0d08"), TextStrokeTransparency = 0.25, TextTruncate = Enum.TextTruncate.AtEnd, LayoutOrder = nextOrder(),
+	}, parent)
+	K.new("UIGradient", { Name = "Volume", Rotation = 90, Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, base:Lerp(Color3.new(1, 1, 1), 0.18)), ColorSequenceKeypoint.new(0.5, base), ColorSequenceKeypoint.new(1, base:Lerp(Color3.new(0, 0, 0), 0.4)),
+	}) }, l)
+	K.corner(l, 5)
+	K.pad(l, 28, 0)
+	K.new("UIStroke", { Name = "Borda", Color = Color3.fromHex("#f2c14e"), Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, l)
+	-- pontas: pedaços mais escuros colados na faixa, um pouco abaixo, com corte em "V" na ponta
+	for _, side in { -1, 1 } do
+		local tail = K.new("Frame", {
+			Name = "Ponta", AnchorPoint = Vector2.new(side < 0 and 1 or 0, 0.5), Position = UDim2.new(side < 0 and 0 or 1, side * 28, 0.5, 5), -- 28 = recuo interno
+			Size = UDim2.fromOffset(24, 26), BackgroundColor3 = base:Lerp(Color3.new(0, 0, 0), 0.42), BorderSizePixel = 0, ZIndex = l.ZIndex, ClipsDescendants = true,
+		}, l)
+		K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(170, 170, 170)) }, tail)
+		K.new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(side < 0 and 0 or 1, 0, 0.5, 0), Size = UDim2.fromOffset(17, 17), Rotation = 45,
+			BackgroundColor3 = Color3.fromHex(notch or "#1f3456"), BorderSizePixel = 0, ZIndex = l.ZIndex,
+		}, tail)
+	end
+	set(l, props)
+	return l
+end
+-- ícone num medalhão redondo com aro dourado
+function K.medal(parent: Instance?, icon: string, size: number, color: string?, props: { [string]: any }?)
+	local ring = K.new("Frame", { Name = "Medalhao", Size = UDim2.fromOffset(size, size), LayoutOrder = nextOrder() }, parent)
+	K.gold(ring, 135)
+	K.round(ring)
+	K.new("UIStroke", { Color = Color3.fromHex("#3a2406"), Thickness = 1, Transparency = 0.3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, ring)
+	local base = Color3.fromHex(color or "#2e4a78")
+	local core = K.new("Frame", { Name = "Centro", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -6, 1, -6), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = ring.ZIndex }, ring)
+	K.round(core)
+	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(base:Lerp(Color3.new(1, 1, 1), 0.25), base:Lerp(Color3.new(0, 0, 0), 0.4)) }, core)
+	K.new("TextLabel", { Name = "Icone", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = icon, TextSize = math.floor(size * 0.52), Font = K.BOLD, TextColor3 = K.C.paper, ZIndex = ring.ZIndex }, core)
+	set(ring, props)
+	return ring
 end
 
 -- brasão da aliança: escudo com a sigla; a cor sai da própria sigla (sempre a mesma)
@@ -369,9 +550,7 @@ function K.emblem(parent: Instance?, tag: string, size: number, props: { [string
 	K.new("TextLabel", { Size = UDim2.new(1, 0, 0.3, 0), Position = UDim2.fromScale(0, 0.04), BackgroundTransparency = 1, Text = "★", TextScaled = true, Font = K.BOLD, TextColor3 = K.C.gold, ZIndex = 2 }, e)
 	K.new("TextLabel", { Name = "Tag", Size = UDim2.new(0.9, 0, 0.42, 0), Position = UDim2.fromScale(0.05, 0.36), BackgroundTransparency = 1, Text = tag, TextScaled = true, Font = K.HEAD, TextColor3 = K.C.paper, ZIndex = 2 }, e)
 	e.ClipsDescendants = true
-	for k, v in props or {} do
-		(e :: any)[k] = v
-	end
+	set(e, props)
 	return e
 end
 
