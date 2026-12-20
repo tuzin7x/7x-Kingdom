@@ -22,6 +22,7 @@ local O = Vector3.new(3000, 0, 0)
 World.WT, World.O = WT, O
 local AirFx = nil :: any -- efeitos do Apoio Aéreo (carregado no fim)
 local DigFx = nil :: any -- Caça ao Tesouro (carregado no fim)
+local EvFx = nil :: any -- eventos especiais: Chuva de Suprimentos e Dirigível Colosso (carregado no fim)
 local gui = Players.LocalPlayer:WaitForChild("PlayerGui")
 
 local root = Instance.new("Folder")
@@ -1499,6 +1500,9 @@ function World.update(s)
 	if DigFx then
 		DigFx.update(s)
 	end
+	if EvFx then
+		EvFx.update(s)
+	end
 	-- vilarejos
 	if s.vil then
 		local vseen = {}
@@ -1937,5 +1941,8 @@ DigFx = require(script.Parent:WaitForChild("WorldDig"))(World, objFolder)
 function World.digReveal(x: number, y: number, tier: number)
 	return DigFx.reveal(x, y, tier)
 end
+EvFx = require(script.Parent:WaitForChild("WorldEvents"))
+EvFx.init(World, objFolder)
+World.events = EvFx
 
 return World

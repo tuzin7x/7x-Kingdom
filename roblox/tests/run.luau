@@ -3777,6 +3777,288 @@ do
 	ok(G.act(st, "setting", { key = "intro", value = 1 }) ~= nil, "valor não booleano recusado")
 end
 
+-- ======================================================================
+-- Eventos especiais: Chuva de Suprimentos, Festival da Vitória e Dirigível Colosso
+-- ======================================================================
+do
+	local E = G.EvData
+	-- calendário: janelas periódicas e festival de sexta a domingo
+	local w0, on0, st0, en0 = E.rainWin(T)
+	ok(st0 <= T and en0 - st0 == E.RAIN_DUR and (on0 == (T < en0)), "janela da chuva: início, fim e se está aberta")
+	local w1 = E.rainWin(st0 + E.RAIN_EVERY)
+	ok(w1 == w0 + 1, "a chuva seguinte é a janela seguinte")
+	local _, zon = E.zepWin(st0)
+	ok(type(zon) == "boolean", "janela do dirigível")
+	local fwk, fon, fst, fen = E.festWin(T)
+	ok(fen - fst == 3 * 86400 and E.dow(fst) == 4 and E.dow(fen - 1) == 6, "festival vai de sexta a domingo")
+	ok(fon == (T >= fst and T < fen) and fwk == G.weekNum(T), "festival: id é a semana do jogo")
+	local ag = E.agenda(T)
+	ok(#ag == 3 and (not ag[2].on or ag[1].on), "agenda com os 3 eventos, abertos primeiro")
+	for _, a in ag do
+		ok(a.stop > a.start and (a.on or a.start > T), "agenda: " .. a.id .. " aberto agora ou no futuro")
+	end
+	ok(#G.activities(G.newState("Hub")) >= 3, "eventos especiais na Central de Atividades")
+	-- traduções dos eventos (EN8/ES8): mesmos marcadores {} e textos do servidor traduzidos
+	do
+		local Lg = require("../src/client/Lang")
+		local en, es = require("../src/client/Locale/EN8"), require("../src/client/Locale/ES8")
+		local badM, nEn = 0, 0
+		for pt, tr in en do
+			nEn += 1
+			local _, a = string.gsub(pt, "{}", "")
+			local _, b = string.gsub(tr, "{}", "")
+			local _, c = string.gsub(es[pt] or "", "{}", "")
+			if a ~= b or a ~= c or es[pt] == nil then
+				badM += 1
+				print("tradução de evento com problema: " .. pt)
+			end
+		end
+		ok(nEn > 100 and badM == 0, "traduções dos eventos em inglês e espanhol, com os mesmos marcadores")
+		Lg.setDict(en, "en")
+		Lg.lang = "en"
+		Lg.loaded = false
+		ok(Lg.t("Você já buscou 24 caixas hoje. Volte amanhã!") == "You already picked up 24 crates today. Come back tomorrow!", "erro da chuva em inglês")
+		ok(Lg.t("Caixa de Ouro") == "Gold Crate" and Lg.t("Dirigível Colosso") == "Colossus Airship", "nomes dos eventos em inglês")
+		Lg.setDict(es, "es")
+		Lg.lang = "es"
+		Lg.loaded = false
+		ok(Lg.t("🎆 3 rojão(ões) para soltar") == "🎆 3 cohete(s) para lanzar", "festival em espanhol: " .. Lg.t("🎆 3 rojão(ões) para soltar"))
+		Lg.lang = "pt"
+	end
+
+	-- ---------- Chuva de Suprimentos ----------
+	local keepT = T
+	local _, _, rs = E.rainWin(T + E.RAIN_EVERY)
+	T = rs - 60 -- um minuto antes da chuva
+	local st = G.newState("Chuva")
+	st.b.hq.lvl = E.RAIN_HQ - 1
+	G.tick(st)
+	T = rs + 1
+	G.tick(st)
+	ok(#G.rainState(st).list == 0, "chuva: QG baixo não recebe caixas")
+	ok(G.act(st, "rainSend", { id = 1 }) ~= nil, "chuva: QG baixo não manda patrulha")
+	st.b.hq.lvl = 10
+	T = rs - 60
+	G.tick(st)
+	ok(#G.rainState(st).list == 0 and not G.rainOn(), "antes da chuva: nenhuma caixa")
+	T = rs + 2
+	G.tick(st)
+	local d = G.rainState(st)
+	ok(#d.list == E.RAIN_CRATES, "chuva começou: " .. E.RAIN_CRATES .. " caixas sorteadas no servidor")
+	local h = st.world.home
+	local spotsOk, tiersOk = true, true
+	for _, c in d.list do
+		local dd = math.sqrt((c.x - h.x) ^ 2 + (c.y - h.y) ^ 2)
+		if dd < E.RAIN_DIST[1] - 1 or dd > E.RAIN_DIST[2] + 1 or not G.walkable(st.world.seed, c.x, c.y) then
+			spotsOk = false
+		end
+		if not E.RAIN_TIERS[c.tier] then
+			tiersOk = false
+		end
+	end
+	ok(spotsOk and tiersOk, "caixas em terreno livre em volta da base, com tipo válido")
+	G.tick(st)
+	ok(#d.list == E.RAIN_CRATES, "a mesma chuva não sorteia caixas de novo")
+	local c1, c2, c3 = d.list[1], d.list[2], d.list[3]
+	ok(G.act(st, "rainSend", { id = c1.id }) ~= nil, "caixa ainda descendo de paraquedas: espera pousar")
+	T += E.RAIN_FALL + 6
+	-- anti-trapaça: o cliente só escolhe a caixa
+	ok(G.act(st, "rainSend", { id = "abc" }) ~= nil, "id inválido recusado")
+	ok(G.act(st, "rainSend", { id = 999999 }) ~= nil, "caixa que não existe recusada")
+	ok(G.act(st, "rainSend", { id = 1.5 }) ~= nil, "id quebrado recusado")
+	local tierBefore = c1.tier
+	local err, res = G.act(st, "rainSend", { id = c1.id, tier = 3, loot = { gems = 99999 } })
+	ok(err == nil and res and res.arrive > T and c1.tier == tierBefore, "patrulha sai; o cliente não escolhe tipo nem prêmio")
+	ok(G.act(st, "rainSend", { id = c1.id }) ~= nil, "a mesma caixa não recebe duas patrulhas")
+	ok(G.act(st, "rainSend", { id = c2.id }) == nil, "segunda patrulha")
+	ok(E.RAIN_SQUADS ~= 2 or G.act(st, "rainSend", { id = c3.id }) ~= nil, "limite de patrulhas na rua")
+	local gemsB, foodB, n0 = st.gems, st.res.food, d.n
+	-- a patrulha mais perto chega primeiro
+	T = math.min(c1.go.arrive, c2.go.arrive) + 0.5
+	G.tick(st)
+	local arrived = (c1.go.arrive <= T and 1 or 0) + (c2.go.arrive <= T and 1 or 0)
+	ok(d.n == n0 + arrived and #d.list == E.RAIN_CRATES - arrived and d.last ~= nil, "a patrulha chegou: caixa aberta no servidor")
+	ok(st.gems >= gemsB and st.res.food >= foodB, "prêmio entregue")
+	T = math.max(c1.go.arrive, c2.go.arrive) + 1
+	G.tick(st)
+	-- sorteio do tipo segue os pesos (amostra grande)
+	math.randomseed(11)
+	local cnt = { 0, 0, 0 }
+	for _ = 1, 4000 do
+		local tr = G.digPick(E.RAIN_TIERS)
+		cnt[tr.id] += 1
+	end
+	ok(cnt[1] > cnt[2] and cnt[2] > cnt[3] and cnt[3] > 80 and cnt[3] < 360, "tipos de caixa seguem as chances mostradas (70/25/5)")
+	local wsum = 0
+	for _, tr in E.RAIN_TIERS do
+		wsum += tr.w
+	end
+	ok(wsum == 100, "chances dos tipos de caixa somam 100%")
+	for i, list in E.RAIN_LOOT do
+		local sum = 0
+		for _, g in list do
+			sum += g.w
+			ok(g.res or g.item or g.gems, "item de caixa " .. i .. " tem prêmio: " .. g.label)
+			ok(not g.item or Data.ITEMS[g.item] ~= nil, "item existe: " .. tostring(g.item))
+		end
+		ok(sum == 100, "chances da caixa " .. i .. " somam 100%")
+	end
+	-- limite do dia
+	d.n = E.RAIN_DAY_MAX
+	local free
+	for _, c in d.list do
+		if not c.go then
+			free = c
+		end
+	end
+	ok(free and G.act(st, "rainSend", { id = free.id }) ~= nil, "limite de caixas por dia")
+	d.n = 0
+	-- patrulha a caminho quando a chuva acaba ainda volta com a caixa
+	local _, _, _, rEnd = E.rainWin(T)
+	ok(free and G.act(st, "rainSend", { id = free.id }) == nil, "manda patrulha perto do fim")
+	T = rEnd + 1
+	G.tick(st)
+	ok(G.act(st, "rainSend", { id = d.list[1] and d.list[1].id or 1 }) ~= nil, "fora da janela: nada de patrulha nova")
+	local onlyGo = true
+	for _, c in d.list do
+		if not c.go then
+			onlyGo = false
+		end
+	end
+	ok(onlyGo, "fim da chuva: caixas sem patrulha somem")
+	T += 60
+	G.tick(st)
+	ok(#d.list == 0, "a patrulha atrasada voltou com a caixa")
+	ok(jsonSafe(st.rain, "rain"), "estado da chuva pode ser salvo")
+
+	-- ---------- Festival da Vitória ----------
+	local _, _, fs1 = E.festWin(keepT + 7 * 86400)
+	T = fs1 - 3600 -- quinta à noite: festival fechado
+	local sf = G.newState("Festa")
+	sf.b.hq.lvl = 10
+	G.tick(sf)
+	ok(not G.festOn() and G.act(sf, "festLaunch") ~= nil, "sem festival: nada de rojão")
+	G.track(sf, "build", 3)
+	ok(G.festState(sf).pts == 0, "fora do festival: atividades não dão Confetes")
+	T = fs1 + 60
+	G.tick(sf)
+	local fd = G.festState(sf)
+	ok(G.festOn() and fd.pts == 0, "festival aberto na sexta")
+	G.track(sf, "build", 1)
+	ok(fd.pts == E.FEST_PTS.build, "obra dá Confetes")
+	G.track(sf, "nada", 5)
+	ok(fd.pts == E.FEST_PTS.build, "atividade desconhecida não conta")
+	G.track(sf, "train", -4)
+	ok(fd.pts == E.FEST_PTS.build, "quantidade negativa não conta")
+	for _ = 1, 400 do
+		G.track(sf, "rally", 1)
+	end
+	ok(fd.dayPts == E.FEST_DAY_CAP and fd.pts == E.FEST_DAY_CAP, "teto de Confetes por dia")
+	-- rojões: 1 grátis + 1 a cada 200 Confetes
+	local rockets = G.festRockets(sf)
+	ok(rockets == math.floor(E.FEST_DAY_CAP / E.FEST_ROCKET_PTS) + E.FEST_FREE, "rojões = grátis + Confetes / 200")
+	local okAll, rewSeen = true, true
+	for _ = 1, rockets do
+		local e2, r2 = G.act(sf, "festLaunch", { i = 7, big = true })
+		if e2 or not r2 or not E.FEST_ROCKETS[r2.i] then
+			okAll = false
+		elseif type(r2.rew) ~= "table" then
+			rewSeen = false
+		end
+	end
+	ok(okAll and rewSeen, "todos os rojões estouram com prêmio sorteado no servidor")
+	ok(G.festRockets(sf) == 0 and G.act(sf, "festLaunch") ~= nil, "sem rojões sobrando")
+	ok(fd.n == rockets and (sf.stats.festRockets or 0) == rockets, "conta os rojões soltos")
+	-- baús da trilha
+	ok(G.act(sf, "festClaim", { i = 0 }) ~= nil and G.act(sf, "festClaim", { i = "x" }) ~= nil and G.act(sf, "festClaim", { i = 99 }) ~= nil, "baú inválido recusado")
+	ok(G.act(sf, "festClaim", { i = 1 }) == nil, "baú 1 aberto")
+	ok(G.act(sf, "festClaim", { i = 1 }) ~= nil, "baú não abre duas vezes")
+	ok(G.act(sf, "festClaim", { i = 5 }) ~= nil, "baú sem Confetes suficientes recusado")
+	-- dia seguinte: teto zera e rojão grátis volta
+	T += 86400
+	G.tick(sf)
+	ok(fd.dayPts == 0 and G.festFreeLeft(sf) == 1, "dia novo: teto zera e o rojão grátis volta")
+	-- semana seguinte: baús esquecidos vão pelo correio
+	local mails = #sf.mail
+	T = fs1 + 7 * 86400 + 60
+	G.tick(sf)
+	ok(G.festState(sf).pts == 0 and #sf.mail > mails, "festival novo: baús esquecidos chegam pelo correio")
+	local fsum = 0
+	for _, g in E.FEST_ROCKETS do
+		fsum += g.w
+		ok(not g.item or Data.ITEMS[g.item] ~= nil, "prêmio de rojão existe: " .. g.label)
+	end
+	ok(fsum == 100, "chances dos rojões somam 100%")
+	ok(jsonSafe(sf.fest, "fest"), "estado do festival pode ser salvo")
+
+	-- ---------- Dirigível Colosso ----------
+	local _, _, zs = E.zepWin(keepT + E.ZEP_EVERY)
+	T = zs - 30
+	local sz = G.newState("Zepelim")
+	sz.b.hq.lvl = 10
+	G.tick(sz)
+	ok(G.act(sz, "zepFire") ~= nil, "dirigível fora do céu: não atira")
+	T = zs + 5
+	G.tick(sz)
+	local zd = G.zepState(sz)
+	local low = G.newState("Baixo")
+	low.b.hq.lvl = E.ZEP_HQ - 1
+	ok(G.act(low, "zepFire") ~= nil, "QG baixo não atira")
+	-- dano: cresce com o QG, variação e tiro certeiro dobrado
+	local dLo = G.zepDmg(1, 0, 1)
+	local dHi = G.zepDmg(1, 1, 1)
+	local d10 = G.zepDmg(10, 0.5, 1)
+	local dCrit, isCrit = G.zepDmg(10, 0.5, 0)
+	ok(dLo == math.floor(E.ZEP_BASE * E.ZEP_SPREAD[1]) and dHi == math.floor(E.ZEP_BASE * E.ZEP_SPREAD[2]), "variação do tiro")
+	ok(d10 > dHi and isCrit and dCrit == math.floor(E.ZEP_BASE * (1 + 9 * E.ZEP_HQ_K) * 2), "QG mais alto bate mais; certeiro dobra")
+	-- placar do servidor com 8 jogadores presentes (o dirigível aguenta mais)
+	G.setZep(sz, { w = zd.w, total = 0, hp = E.ZEP_HP_PER * 8, down = false, top = {} })
+	local e1, r1 = G.act(sz, "zepFire", { dmg = 999999999, crit = true })
+	ok(e1 == nil and r1.dmg > 0 and r1.dmg < 100000 and zd.dmg == r1.dmg, "tiro: dano sorteado no servidor (o cliente não manda dano)")
+	ok(G.act(sz, "zepFire") ~= nil, "canhão recarregando")
+	G.setZep(sz, { w = zd.w - 1, total = 9e9, hp = 1, down = true, top = {} })
+	ok(not G.zepDown(sz) and not zd.fell, "placar de outra passagem não vale")
+	G.setZep(sz, { w = zd.w, total = 0, hp = E.ZEP_HP_PER * 8, down = false, top = {} })
+	for _ = 2, E.ZEP_SHOTS do
+		T += E.ZEP_GAP
+		G.act(sz, "zepFire")
+	end
+	ok(zd.shots == E.ZEP_SHOTS and G.zepShotsLeft(sz) == 0, "todos os disparos da passagem")
+	T += E.ZEP_GAP
+	ok(G.act(sz, "zepFire") ~= nil, "sem disparos sobrando")
+	ok(G.zepHp(sz) == E.ZEP_HP_PER * 8 and G.zepHp(low) == E.ZEP_HP_PER and G.zepHpFor(50) == E.ZEP_HP_PER * E.ZEP_HP_MAX_PL and G.zepHpFor(0) == E.ZEP_HP_PER, "blindagem por jogador presente, com teto")
+	-- metas de dano
+	ok(G.act(sz, "zepClaim", { i = 0 }) ~= nil and G.act(sz, "zepClaim", { i = 9 }) ~= nil, "meta inválida recusada")
+	local need1 = zd.dmg >= E.ZEP_TIERS[1].dmg
+	ok(need1 and G.act(sz, "zepClaim", { i = 1 }) == nil, "meta 1 aberta")
+	ok(G.act(sz, "zepClaim", { i = 1 }) ~= nil, "meta não abre duas vezes")
+	-- Baú do Colosso: só com o dirigível abatido pelo servidor
+	G.setZep(sz, { w = zd.w, total = zd.dmg, hp = E.ZEP_HP_PER * 8, down = false, top = {} })
+	ok(not G.zepDown(sz) and G.act(sz, "zepBox") ~= nil, "baú fechado enquanto o dirigível voa")
+	ok(G.act(low, "zepBox") ~= nil, "quem não acertou não abre o baú")
+	G.setZep(sz, { w = zd.w, total = E.ZEP_HP_PER * 8, hp = E.ZEP_HP_PER * 8, down = true, top = {} })
+	ok(G.zepDown(sz) and zd.fell, "servidor derrubou o dirigível")
+	local okB = G.act(sz, "zepBox") == nil
+	ok(okB and zd.box and G.act(sz, "zepBox") ~= nil, "Baú do Colosso abre uma vez")
+	T += E.ZEP_GAP
+	ok(G.act(sz, "zepFire") ~= nil, "dirigível abatido: não atira mais")
+	ok(G.zepRankRew(1) ~= nil and G.zepRankRew(3) ~= nil and G.zepRankRew(10) ~= nil and G.zepRankRew(11) == nil, "prêmios do ranking por faixa")
+	local zsum = 0
+	for _, g in E.ZEP_LOOT do
+		zsum += g.w
+		ok(not g.item or Data.ITEMS[g.item] ~= nil, "prêmio do baú existe: " .. g.label)
+	end
+	ok(zsum == 100, "chances do Baú do Colosso somam 100%")
+	-- metas esquecidas vão pelo correio na passagem seguinte
+	local before = #sz.mail
+	T = zs + E.ZEP_EVERY + 5
+	G.tick(sz)
+	ok(#sz.mail > before and G.zepState(sz).dmg == 0, "passagem nova: metas esquecidas pelo correio")
+	ok(G.saveCopy(sz)._zep == nil, "placar do servidor não é salvo")
+	ok(jsonSafe(sz.zep, "zep"), "estado do dirigível pode ser salvo")
+	T = keepT
+end
+
 -- todos os produtos válidos
 for _, p in P.list do
 	ok(p.robux > 0 and p.name ~= nil, "produto " .. p.key)

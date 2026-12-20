@@ -153,6 +153,10 @@ local function allPanels(deep)
 	for _, tab in { "geral", "membros", "ajuda", "chat", "rally" } do
 		table.insert(list, { "alliance", "x", allyTab, tab })
 	end
+	-- eventos especiais
+	table.insert(list, { "srain", "x", require(scripts["Client/UI/SupplyRain"]).panel })
+	table.insert(list, { "fest", "x", require(scripts["Client/UI/Fest"]).panel })
+	table.insert(list, { "zep", "x", require(scripts["Client/UI/Airship"]).panel })
 	for _, spec in list do
 		exercise(spec, deep)
 	end
@@ -239,6 +243,19 @@ for _, k in { "hq_5", "vip_1", "law_1", "gems_100" } do
 end
 s.hqAt["hq_15"] = G.now()
 s.incoming = { { id = 9, name = "Teste", x = 1, y = 1, start = G.now(), arrive = G.now() + 30, troops = { inf1 = 10 } } }
+-- eventos especiais com conteúdo: caixas no chão (uma com patrulha), festival com Confetes, placar do dirigível
+do
+	local d = G.rainState(s)
+	local h = s.world.home
+	d.w = G.EvData.rainWin(G.now())
+	d.list = { { id = 1, x = h.x + 5, y = h.y + 2, tier = 3, at = 0 }, { id = 2, x = h.x - 4, y = h.y + 6, tier = 1, at = 0, go = { start = G.now(), arrive = G.now() + 20 } }, { id = 3, x = h.x + 1, y = h.y - 7, tier = 2, at = G.now() } }
+	d.last = { tier = 2, ic = "🪙", label = "5.000 Ouro" }
+	local f = G.festState(s)
+	f.pts, f.last = 2600, { i = 3, label = "4.500 Ouro" }
+	local z = G.zepState(s)
+	z.dmg, z.shots = 9000, 3
+	G.setZep(s, { w = z.w, total = 40000, hp = 88000, down = false, top = { { n = "Rival", d = 12000, u = 9 }, { n = s.name, d = 9000, u = s.uid } }, me = 2, pl = 8 })
+end
 push()
 local before = opened
 clicks = 0

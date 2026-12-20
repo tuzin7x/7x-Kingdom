@@ -227,6 +227,9 @@ Chromium do Playwright.
 | Chat do Reino | Faixa 💬 no canto da base com a última mensagem; toque abre o chat de todos os servidores (MemoryStore com 2 dias de histórico + MessagingService). Texto filtrado pelo TextService para todos, respeita quem tem o chat desligado na conta Roblox (essa pessoa só vê os avisos), escrever abre no QG 3, intervalo de 5 s entre mensagens. O **Estado-Maior** anuncia sozinho os grandes feitos: Forte ou Capital tomados, comandante lendário recrutado, QG nos níveis 10/15/20/25 e a Corrida Espacial completa |
 | Novos recursos | Quando o QG sobe de nível, abre um aviso com os recursos que acabaram de liberar (Campo de Tiro, Telégrafo e Criptografia no QG 2; Ponte Aérea, Arena e Trem Blindado no 3; Vilarejos e Desfile no 4; Comboios no 5; PvP no 6; Corrida Espacial no 8), cada um com botão "Ir" |
 | Ponte Aérea | A cada 2 horas (a partir do QG 3) um avião de carga cruza a base e solta uma caixa de suprimentos de paraquedas, que desce balançando até pousar num dos 10 lugares livres dentro da muralha. Até 3 caixas esperam no chão; toque no 📦 para abrir uma ou todas. Conteúdo sorteado no servidor, com as chances mostradas (comida, aço e petróleo que crescem com o QG, aceleração, diamantes e o raro Chocolate do Halvorsen). Painel com a história real da Ponte Aérea de Berlim (1948–49) e conquista própria |
+| Chuva de Suprimentos | A cada 3 horas, por 40 min (a partir do QG 2), 6 caixas descem de paraquedas em volta da sua base no mapa-múndi, em campo aberto (Madeira 70%, Prata 25%, Ouro 5%; a de Ouro tem facho de luz). Toque em Buscar e um jipe da patrulha sai da base até a caixa (até 2 patrulhas ao mesmo tempo e 24 caixas por dia). O tipo, o lugar e o conteúdo são sorteados no servidor, com as chances de cada caixa no painel. Pílula 🪂 no HUD e cartão na Central de Atividades |
+| Festival da Vitória | De sexta a domingo (a partir do QG 2): atividades do jogo (coletar, construir, treinar, pesquisar, marchar, vencer…) dão Confetes, até 2.400 por dia. A cada 200 Confetes você ganha um Rojão (e 1 grátis por dia); cada rojão estoura sobre a base com fogos na cor do prêmio, sorteado no servidor com as chances mostradas (1% de Grande Final com 200 💎). Trilha de 5 baús; baús esquecidos chegam pelo correio quando o festival acaba. Balões coloridos e fogos no céu da base durante a festa |
+| Dirigível Colosso | A cada 4 horas, por 45 min (a partir do QG 3), um zepelim 3D com hélices girando contorna o mapa entre a sua base e a Capital. Cada jogador tem 6 disparos de canhão (um a cada 15 s); o dano é calculado no servidor e somado por todos do servidor, e a blindagem cresce com quem está jogando (até 8). Metas pessoais com baús, ranking de dano do servidor com prêmios por faixa pelo correio e, se o servidor derrubar o dirigível, o Baú do Colosso (chances no painel) para quem acertou |
 | Corrida Espacial | Centro Espacial 3D ao norte da muralha: plataforma de concreto, torre de serviço treliçada, tanques esféricos e bunker de controle. Sete marcos reais de 1957 a 1975 (Sputnik 1, Explorer 1, Vostok 1, Friendship 7, Voskhod 2, Apollo 11, Apollo–Soyuz), cada um com o foguete da época modelado (família R-7, Jupiter-C, Atlas, Saturn V, Soyuz). O lançamento mostra a decolagem com chama, fumaça e inclinação, e dá um bônus permanente e diamantes |
 | Datas Históricas | Oito datas marcantes por ano (Monte Castelo 21/2, Gagarin 12/4, Vitória na Europa 8/5, Dia D 6/6, Pouso na Lua 20/7, Fim da Guerra no Pacífico 15/8, Queda do Muro 9/11, Armistício 11/11): no dia aparece um botão no HUD com o cartaz e a história, um bônus de 24 h para todos e um presente grátis. Calendário do ano no painel |
 | Trégua de Natal | Evento de fim de ano (15/12 a 6/1): árvore de Natal 3D com bolas, luzinhas, estrela e presentes na praça do Museu, guirlanda no portão, muito mais neve no clima e botão 🎄 no HUD. Caixa de Natal diária com as chances mostradas, a história real da Trégua de Natal de 1914 e, de 24 a 26/12, trégua de verdade: as nações rivais não atacam a base. Nas noites de 31/12 e 1/1, fogos de artifício coloridos estouram sobre a base |
@@ -296,6 +299,10 @@ src/shared/Workshop.luau      Oficina de Blindados: linha de montagem, Peças, n
 src/shared/Armory.luau        dados da Oficina (veículos, custos, ritmo da linha)
 src/shared/Sea.luau           Caça aos Submarinos: frota escondida (s._sea, só no servidor) e cada tiro conferido
 src/shared/SeaData.luau       dados da Caça aos Submarinos (quadriculado, frota, tiros, prêmios)
+src/shared/EvData.luau        dados e calendário dos eventos especiais (Chuva de Suprimentos, Festival da Vitória, Dirigível Colosso)
+src/shared/Rain.luau          Chuva de Suprimentos: caixas sorteadas no servidor, patrulhas e limite do dia
+src/shared/Festival.luau      Festival da Vitória: Confetes por atividade, teto diário, rojões e baús
+src/shared/Zeppelin.luau      Dirigível Colosso: disparos com dano calculado no servidor, metas e Baú do Colosso
 src/shared/Systems.luau       carregador dos sistemas mais novos (fora do Game.luau pelo limite do verificador)
 src/shared/AllyGift.luau      Presentes da Aliança (compra de um membro → caixa para todos)
 src/shared/Herald.luau        avisos do Estado-Maior para o Chat do Reino (lendário, QG 10/15/20/25, Corrida Espacial, Forte tomado)
@@ -313,6 +320,7 @@ src/server/Flags.luau         Território da Aliança: registro global das bande
 src/server/NationWar.luau     Guerra das Nações: placar global da semana somado de todos os servidores
 src/server/Monument.luau      Monumento da Vitória: total de blocos da semana somado de todos os servidores
 src/server/Badges.luau        entrega dos Emblemas (BadgeService) e placar (leaderstats)
+src/server/Zeppelin.luau      Dirigível Colosso: soma o dano do servidor, blindagem por jogadores e prêmios do ranking
 src/client/Main.client.luau   liga tudo no cliente
 src/client/Lang.luau          idioma Português/English/Español: traduz na hora todo texto da tela (e das placas 3D)
 src/client/Locale/EN*.luau    dicionário português → inglês (≈3.900 textos, com modelos "{}" para partes variáveis)
@@ -335,6 +343,9 @@ src/client/Range.luau         Campo de Tiro de Artilharia (pista, obuseiro, alvo
 src/client/Flak.luau          Defesa Antiaérea em 3D (canhão, bombardeiros, explosões no céu e aviões caindo)
 src/client/Vehicles.luau      blindados da Oficina em 3D (Willys MB, Mark V, T-34, M48 Patton)
 src/client/Sea.luau           Caça aos Submarinos em 3D (mar, destróier, tiros em arco, splash e navios afundando)
+src/client/WorldEvents.luau   eventos no mapa em 3D: caixas de paraquedas com jipe da patrulha e o Dirigível Colosso
+src/client/CityFest.luau      Festival da Vitória na base: balões e fogos no céu
+src/client/Fireworks.luau     fogos de artifício leves (rastro, estouro em anel e clarão)
 src/client/Sfx.luau           sons e música
 src/client/UI/*.luau          HUD, janelas, loja/VIP, aliança, missões/evento, retratos e tutorial
 tests/run.luau                testes da lógica (rode: luau tests/run.luau)

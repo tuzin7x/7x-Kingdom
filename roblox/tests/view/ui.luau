@@ -1429,6 +1429,122 @@ local screens = {
 		end
 	end },
 }
+-- eventos especiais: sábado 18:35 (UTC), quando a chuva, o dirigível e o festival estão abertos juntos
+do
+	local G = require(scripts["Shared/Game"])
+	local E = require(scripts["Shared/EvData"])
+	local Specials = require(scripts["Client/UI/Specials"])
+	local keepNow = G.now
+	local function evTime()
+		local _, _, fs = E.festWin(keepNow() + 7 * 86400)
+		local t = fs + 86400 + 18 * 3600 + 35 * 60
+		G.now = function()
+			return t
+		end
+		s.b.hq.lvl = math.max(s.b.hq.lvl, 10)
+		s.nation = s.nation or "br"
+		return t
+	end
+	local Lang = require(scripts["Client/Lang"])
+	local function restore()
+		Lang.set("pt")
+		G.now = keepNow
+		push()
+		frames(2)
+	end
+	local function rainSetup(t)
+		G.tick(s)
+		local d = G.rainState(s)
+		for i, c in d.list do
+			c.at = t - 60
+			c.tier = i == 1 and 3 or (i <= 3 and 2 or 1)
+		end
+		if d.list[2] then
+			d.list[2].go = { start = t - 10, arrive = t + 25 }
+		end
+		d.n, d.total = 5, 31
+		d.last = { tier = 2, ic = "🥈", label = "+25 Diamantes" }
+	end
+	local function festSetup()
+		local f = G.festState(s)
+		f.pts, f.dayPts = 1980, 1180
+		f.got = { t1 = true }
+		f.used = 6
+		f.free = -1
+		f.day = G.dayNum()
+	end
+	local function zepSetup(t)
+		local z = G.zepState(s)
+		z.dmg, z.shots = 7400, 4
+		z.last = t - 20
+		G.setZep(s, { w = z.w, total = 41250, hp = 66000, down = false, pl = 6, me = 2, top = {
+			{ n = "Capitã Rocha", d = 9100 }, { n = s.name or "Você", d = 7400 }, { n = "Sargento Lima", d = 6800 },
+			{ n = "Major Teixeira", d = 6200 }, { n = "Tenente Alves", d = 5900 }, { n = "Cabo Nunes", d = 5850 } } })
+	end
+	for _, sc in {
+		{ "eventos_hud", function()
+			local t = evTime()
+			rainSetup(t)
+			festSetup()
+			zepSetup(t)
+			push()
+			frames(2)
+			clean(true)
+		end },
+		{ "chuva_painel", function()
+			rainSetup(evTime())
+			push()
+			Hud.handlers.srain()
+		end },
+		{ "festival_painel", function()
+			evTime()
+			festSetup()
+			push()
+			Hud.handlers.fest()
+		end },
+		{ "dirigivel_painel", function()
+			zepSetup(evTime())
+			push()
+			Hud.handlers.zep()
+		end },
+		{ "dirigivel_ranking", function()
+			zepSetup(evTime())
+			push()
+			Hud.handlers.zep()
+			for _, d in Hud.root:GetDescendants() do
+				if rawget(d, "_c") == "ScrollingFrame" and d.Parent and d.Parent.Name == "Sheet" then
+					d.CanvasPosition = Vector2.new(0, 330)
+				end
+			end
+		end },
+		{ "en_chuva", function()
+			rainSetup(evTime())
+			push()
+			Lang.set("en")
+			Hud.handlers.srain()
+		end },
+		{ "en_festival", function()
+			evTime()
+			festSetup()
+			push()
+			Lang.set("en")
+			Hud.handlers.fest()
+		end },
+		{ "es_dirigivel", function()
+			zepSetup(evTime())
+			push()
+			Lang.set("es")
+			Hud.handlers.zep()
+		end },
+		{ "festival_grande_final", function()
+			evTime()
+			local last = E.FEST_ROCKETS[#E.FEST_ROCKETS]
+			Specials.reveal(Hud.root, "GRANDE FINAL!", last.ic, last.label, last.col)
+		end },
+	} do
+		table.insert(screens, { sc[1], sc[2], restore })
+	end
+end
 local only = SCREENS and string.split(SCREENS, ",") or nil
 local function want(n)
 	if not only then
@@ -1451,6 +1567,13 @@ for _, sc in screens do
 			print("ERRO TELA " .. sc[1] .. ": " .. tostring(err))
 		end
 		dump(sc[1])
+		if sc[3] then
+			sc[3]()
+		end
+		local pr = Hud.root:FindFirstChild("PremioEvento")
+		if pr then
+			pr:Destroy()
+		end
 	end
 end
 local ovOld = Hud.root:FindFirstChild("Overview")
