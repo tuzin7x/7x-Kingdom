@@ -5119,6 +5119,38 @@ do
 	end
 	ok(bad == 0, "traduções da interface premium completas e sem repetição")
 end
+
+-- textos da tela do comandante (EN20/ES20): mesmas chaves, mesmos {} e nenhuma repetida de outro dicionário
+do
+	local en, es = require("../src/client/Locale/EN20"), require("../src/client/Locale/ES20")
+	local bad = 0
+	for pt, tr in en do
+		local _, a = string.gsub(pt, "{}", "")
+		local _, b = string.gsub(tr, "{}", "")
+		local _, c = string.gsub(es[pt] or "", "{}", "")
+		if a ~= b or a ~= c or es[pt] == nil then
+			bad += 1
+			print("tradução do comandante com problema: " .. pt)
+		end
+		for n = 1, 30 do
+			if n ~= 20 then
+				for _, pre in { "EN", "ES" } do
+					local okReq, d2 = pcall(require, "../src/client/Locale/" .. pre .. n)
+					if okReq and type(d2) == "table" and d2[pt] ~= nil then
+						bad += 1
+						print("chave repetida em " .. pre .. n .. ": " .. pt)
+					end
+				end
+			end
+		end
+	end
+	for pt in es do
+		if en[pt] == nil then
+			bad += 1
+		end
+	end
+	ok(bad == 0, "traduções da tela do comandante completas e sem repetição")
+end
 print(string.format("%d ok, %d falhas", passes, fails))
 if fails > 0 then
 	error("testes falharam")
