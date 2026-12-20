@@ -37,5 +37,7 @@ local T: { [string]: string } = {
 	["Mover tropas"] = "Mover tropas",
 	["Exército"] = "Ejército",
 	["🎯 Toque no novo destino: um lugar do mapa, um inimigo ou um recurso"] = "🎯 Toca el nuevo destino: un lugar del mapa, un enemigo o un recurso",
+	["📶 Pontos de recurso vão do Nv 1 (borda do mapa) ao Nv 5 (perto da Capital): quanto maior o nível, mais recurso e mais rápida a coleta."] = "📶 Los puntos de recursos van del Nv 1 (borde del mapa) al Nv 5 (cerca de la Capital): cuanto mayor el nivel, más recursos y más rápida la recolección.",
+	["🚩 Dica: toque e segure num lugar do mapa para mandar tropas para lá. Toque no seu exército para mudar o destino."] = "🚩 Consejo: mantén pulsado un lugar del mapa para enviar tropas allí. Toca tu ejército para cambiar su destino.",
 }
 return T

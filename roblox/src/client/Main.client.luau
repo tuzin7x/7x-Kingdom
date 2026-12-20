@@ -219,6 +219,7 @@ end
 local view = "city"
 local visiting: any = nil -- objeto do jogador cuja base está sendo visitada
 local endVisit: () -> ()
+local holdHints = 0
 local function setView(v: string)
 	if visiting and v ~= "city" then
 		endVisit()
@@ -232,6 +233,15 @@ local function setView(v: string)
 	if v == "world" and Net.s then
 		local h = Net.s.world.home
 		Cam.focus(World.tilePos(h.x, h.y), true)
+		-- dica do movimento livre nas primeiras vezes que abre o mapa
+		holdHints += 1
+		if holdHints <= 3 then
+			task.delay(1.2, function()
+				if view == "world" then
+					Hud.toast("🚩 Dica: toque e segure num lugar do mapa para mandar tropas para lá. Toque no seu exército para mudar o destino.", "info")
+				end
+			end)
+		end
 	end
 end
 

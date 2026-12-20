@@ -4092,6 +4092,9 @@ function P.objPanel(c, s, st, id: number)
 		P.retitle(Data.NODE[o.res].name .. " Nv " .. o.lvl)
 		K.label(c, Data.RES_ICON[o.res] .. " Restante: <b>" .. U.fmt(o.amt) .. "</b> " .. Data.RES_NAME[o.res], 16)
 		K.label(c, o.res == "gems" and "Jazida rara: os Diamantes coletados vão direto para você quando a marcha voltar. Corra antes que outro comandante chegue!" or "Envie tropas para coletar. Quanto mais carga as tropas levam, mais trazem.", 14, { TextColor3 = o.res == "gems" and Color3.fromHex("#9fe8ff") or K.C.khaki })
+		if o.res ~= "gems" then
+			K.label(c, "📶 Pontos de recurso vão do Nv 1 (borda do mapa) ao Nv 5 (perto da Capital): quanto maior o nível, mais recurso e mais rápida a coleta.", 13, { TextColor3 = K.C.dim })
+		end
 		local b = K.tag("btn:gather", K.button(c, "Coletar", "gold", function()
 			P.open("march", "Marcha de coleta", P.marchPanel, id, "gather")
 		end))
