@@ -563,4 +563,117 @@ function K.hex(c: string): Color3
 	return Color3.fromHex(c)
 end
 
+-- ---------- acabamentos do HUD e da loja (cartoon "metal e vidro") ----------
+local WHITE = Color3.new(1, 1, 1)
+local BLACK = Color3.new(0, 0, 0)
+-- degradê vertical de uma cor: clara em cima, escura embaixo
+function K.shade(o: Instance, base: Color3, light: number?, dark: number?, rot: number?)
+	(o :: any).BackgroundColor3 = WHITE
+	K.new("UIGradient", { Name = "Volume", Rotation = rot or 90, Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, base:Lerp(WHITE, light or 0.3)), ColorSequenceKeypoint.new(0.5, base), ColorSequenceKeypoint.new(1, base:Lerp(BLACK, dark or 0.45)),
+	}) }, o)
+	return o
+end
+-- reflexo de vidro: meia-lua clara no alto, sumindo para baixo
+function K.gloss(parent: Instance, h: number?, alpha: number?, z: number?)
+	local g = K.new("Frame", { Name = "Vidro", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.04, 0), Size = UDim2.new(0.78, 0, h or 0.46, 0), BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = z or 1, Active = false }, parent)
+	K.round(g)
+	K.new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(alpha or 0.45, 1) }, g)
+	return g
+end
+-- medalhão redondo: aro escuro, anel de ouro, chanfro invertido e miolo colorido de vidro; devolve (aro, miolo)
+function K.medallion(parent: Instance?, size: number, color: string?, props: { [string]: any }?): (Frame, Frame)
+	local rim = K.new("Frame", { Name = "Medalha", Size = UDim2.fromOffset(size, size), BackgroundColor3 = Color3.fromHex("#1a1004"), BorderSizePixel = 0, LayoutOrder = nextOrder() }, parent)
+	K.round(rim)
+	local ring = K.new("Frame", { Name = "Aro", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -2, 1, -2), BorderSizePixel = 0, Active = false }, rim)
+	K.gold(ring, 135)
+	K.round(ring)
+	local bevel = K.new("Frame", { Name = "Chanfro", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(math.floor(size * 0.86), math.floor(size * 0.86)), BackgroundColor3 = WHITE, BorderSizePixel = 0, Active = false }, rim)
+	K.new("UIGradient", { Rotation = -45, Color = K.GOLD }, bevel)
+	K.round(bevel)
+	local core = K.new("Frame", { Name = "Miolo", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(math.floor(size * 0.74), math.floor(size * 0.74)), BorderSizePixel = 0, Active = false }, rim)
+	K.round(core)
+	K.shade(core, Color3.fromHex(color or "#33507e"), 0.35, 0.5)
+	K.new("UIStroke", { Color = Color3.fromHex("#3a2406"), Thickness = 1, Transparency = 0.3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, core)
+	K.gloss(core, 0.46, 0.5)
+	set(rim, props)
+	return rim, core
+end
+-- selo de aviso: bolinha vermelha com borda branca e "!" (a bolinha é o próprio Frame; ligue com .Visible)
+function K.alertDot(parent: Instance?, size: number?, props: { [string]: any }?): Frame
+	local sz = size or 16
+	local d = K.new("Frame", { Name = "Aviso", Size = UDim2.fromOffset(sz, sz), BorderSizePixel = 0, Visible = false, ZIndex = 6 }, parent)
+	K.round(d)
+	K.shade(d, Color3.fromHex("#e0362b"), 0.35, 0.35)
+	K.new("UIStroke", { Color = WHITE, Thickness = 1.6, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, d)
+	K.new("TextLabel", { Name = "Marca", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "!", Font = K.BOLD, TextSize = math.floor(sz * 0.72), TextColor3 = WHITE, ZIndex = 7, TextStrokeColor3 = Color3.fromHex("#5a0a06"), TextStrokeTransparency = 0.4 }, d)
+	set(d, props)
+	return d
+end
+-- selo estrelado (oito pontas) com texto no meio: "350% de valor", "1ª compra em dobro"...
+function K.seal(parent: Instance?, text: string, size: number, color: string?, props: { [string]: any }?): Frame
+	local base = Color3.fromHex(color or "#d0392f")
+	local h = K.new("Frame", { Name = "Selo", Size = UDim2.fromOffset(size, size), BackgroundTransparency = 1, ZIndex = 8, LayoutOrder = nextOrder() }, parent)
+	for _, r in { 0, 45 } do
+		local sq = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.72, 0.72), Rotation = r, BorderSizePixel = 0, ZIndex = 8, Active = false }, h)
+		K.corner(sq, 4)
+		K.shade(sq, base, 0.25, 0.35)
+		K.new("UIStroke", { Color = Color3.fromHex("#ffd76a"), Thickness = 1.6, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, sq)
+	end
+	local disc = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.7, 0.7), BorderSizePixel = 0, ZIndex = 9, Active = false }, h)
+	K.round(disc)
+	K.shade(disc, base, 0.15, 0.25)
+	K.new("UIStroke", { Color = Color3.fromHex("#fff1b8"), Thickness = 1, Transparency = 0.3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, disc)
+	-- tamanho fixo pelo comprimento (texto longo quebra em até três linhas)
+	local n = utf8.len(text) or #text
+	local oneWord = string.find(text, " ", 1, true) == nil
+	local ts = math.max(8, math.floor(size * (n <= 6 and 0.24 or (n <= 12 and 0.17 or 0.15))))
+	if oneWord then
+		-- palavra única não quebra: encolhe para caber na largura (até "DOUBLE"/"DOBLE")
+		ts = math.max(8, math.min(ts, math.floor(size * 0.84 / (math.max(n, 6) * 0.64))))
+	end
+	K.new("TextLabel", { Name = "Texto", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.84, 0.7), BackgroundTransparency = 1, Text = text, Font = K.BOLD, TextSize = ts, TextWrapped = not oneWord,
+		TextColor3 = Color3.fromHex("#fff8e0"), TextStrokeColor3 = Color3.fromHex("#3a0806"), TextStrokeTransparency = 0.2, ZIndex = 10 }, h)
+	set(h, props)
+	return h
+end
+-- faixa diagonal no canto de cima à direita (o cartão precisa de ClipsDescendants)
+function K.sash(card: Instance, text: string, color: string?, z: number?): TextLabel
+	local base = Color3.fromHex(color or "#d0392f")
+	local l = K.new("TextLabel", { Name = "Faixa", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -21, 0, 21), Size = UDim2.fromOffset(96, 17), Rotation = 45, Text = text, Font = K.BOLD, TextSize = 11,
+		TextColor3 = WHITE, TextStrokeColor3 = Color3.fromHex("#3a0806"), TextStrokeTransparency = 0.3, BorderSizePixel = 0, ZIndex = z or 9 }, card)
+	K.shade(l, base, 0.25, 0.3)
+	K.new("UIStroke", { Color = Color3.fromHex("#ffd76a"), Thickness = 1.2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, l)
+	return l
+end
+-- pílula de informação (ícone opcional fora do texto: o texto continua traduzível)
+function K.pill(parent: Instance?, text: string, color: string?, icon: string?, props: { [string]: any }?): Frame
+	local f = K.new("Frame", { Name = "Pilula", Size = UDim2.fromOffset(0, 22), AutomaticSize = Enum.AutomaticSize.X, BorderSizePixel = 0, LayoutOrder = nextOrder() }, parent)
+	K.corner(f, 11)
+	K.shade(f, Color3.fromHex(color or "#1d3358"), 0.15, 0.4)
+	K.new("UIStroke", { Color = Color3.fromHex("#e9b949"), Thickness = 1, Transparency = 0.45, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, f)
+	K.pad(f, 9, 0)
+	local l = K.list(f, 4, true)
+	l.VerticalAlignment = Enum.VerticalAlignment.Center
+	if icon then
+		K.new("TextLabel", { Size = UDim2.fromOffset(16, 22), BackgroundTransparency = 1, Text = icon, TextSize = 13, LayoutOrder = 1 }, f)
+	end
+	K.new("TextLabel", { Name = "Texto", Size = UDim2.fromOffset(0, 22), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, Text = text, Font = K.BOLD, TextSize = 12, TextColor3 = K.C.paper, RichText = true,
+		TextStrokeColor3 = Color3.fromHex("#060a12"), TextStrokeTransparency = 0.45, LayoutOrder = 2 }, f)
+	set(f, props)
+	return f
+end
+-- botão de preço: verde grande com aro dourado e brilho passando ("80 Robux")
+function K.priceButton(parent: Instance?, text: string, onClick: (() -> ())?, props: { [string]: any }?): TextButton
+	local b = K.button(parent, text, "green", onClick, { TextSize = 18 })
+	local st = b:FindFirstChild("Borda")
+	if st and st:IsA("UIStroke") then
+		st.Color = Color3.fromHex("#f6cf5c")
+		st.Thickness = 2.4
+		st.Transparency = 0
+	end
+	set(b, props)
+	return b
+end
+
 return K
