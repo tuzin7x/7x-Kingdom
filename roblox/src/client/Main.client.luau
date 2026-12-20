@@ -127,6 +127,7 @@ local WarRoom = require(script.Parent:WaitForChild("WarRoom"))
 local NavyPond = require(script.Parent:WaitForChild("NavyPond"))
 local HillBoard = require(script.Parent:WaitForChild("HillBoard"))
 local HeraldHall = require(script.Parent:WaitForChild("HeraldHall"))
+local PipeWorks = require(script.Parent:WaitForChild("PipeWorks"))
 local SpyUI = require(UI:WaitForChild("Spy"))
 local LiftUI = require(UI:WaitForChild("Lift"))
 local LabUI = require(UI:WaitForChild("Lab"))
@@ -140,6 +141,7 @@ local PuzzleUI = require(UI:WaitForChild("Puzzle"))
 local NavyUI = require(UI:WaitForChild("Navy"))
 local HillUI = require(UI:WaitForChild("Hill"))
 local SudokuUI = require(UI:WaitForChild("Sudoku"))
+local PipeUI = require(UI:WaitForChild("Pipe"))
 local NewYearSky = require(script.Parent:WaitForChild("NewYearSky"))
 CityFest.init(City.root)
 
@@ -585,6 +587,14 @@ Hud.handlers.hill = HillUI.open
 HillBoard.onTap = HillUI.open
 Hud.handlers.sudoku = SudokuUI.open
 HeraldHall.onTap = SudokuUI.open
+Hud.handlers.pipe = PipeUI.open
+PipeWorks.onTap = PipeUI.open
+PipeUI.rootFn = function()
+	return Hud.root
+end
+PipeUI.soundHook = function(n)
+	Sfx.play(n)
+end
 SudokuUI.rootFn = function()
 	return Hud.root
 end
@@ -973,6 +983,7 @@ Net.on(function(s, events)
 	NavyPond.update(if visiting then nil else City.root, G.castle(s))
 	HillBoard.update(if visiting then nil else City.root, G.castle(s))
 	HeraldHall.update(if visiting then nil else City.root, G.castle(s))
+	PipeWorks.update(if visiting then nil else City.root, G.castle(s))
 	for _, e in events or {} do
 		if e.fx and e.fx.t == "pigeon" then
 			Sfx.play("fanfare")

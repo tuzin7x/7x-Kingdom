@@ -103,6 +103,9 @@ return function(G: any)
 	-- Enigma dos Brasões: sudoku de brasões gerado no servidor, com solução única e conferido lá
 	local Sudoku = if script then require(script.Parent.Sudoku) else require("./Sudoku")
 	Sudoku(G)
+	-- Oleoduto do Reino: girar canos, quadro gerado no servidor sempre com solução
+	local Pipe = if script then require(script.Parent.Pipe) else require("./Pipe")
+	Pipe(G)
 	G.EvData = if script then require(script.Parent.EvData) else require("./EvData")
 	local Dev = if script then require(script.Parent.Dev) else require("./Dev")
 	Dev(G)

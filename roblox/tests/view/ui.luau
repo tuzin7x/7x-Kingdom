@@ -2552,6 +2552,41 @@ do
 				end
 			end
 		end },
+		{ "oleoduto_inicio", function()
+			s.b.hq.lvl = math.max(s.b.hq.lvl, 10)
+			local d = G.pipeState(s)
+			d.board = nil
+			d.solved, d.best, d.used = 4, 2, 1
+			push()
+			Hud.handlers.pipe()
+		end },
+		{ "oleoduto_partida", function()
+			local KT = require(scripts["Client/UI/Kit"]).tags
+			local PI = G.Pipe
+			local d = G.pipeState(s)
+			d.board = nil
+			d.used = 0
+			G.act(s, "pipeNew")
+			-- deixa quase tudo ligado: refaz a rede e embaralha só alguns canos
+			local sol = PI.network(math.random)
+			local b = table.clone(sol)
+			local n = 0
+			for i = 25, 1, -1 do
+				if n < 5 and sol[i] ~= 5 and sol[i] ~= 10 and sol[i] ~= 15 then
+					b[i] = PI.rot(sol[i])
+					n += 1
+				end
+			end
+			d.board, d.min, d.moves = b, n * 3, 7
+			push()
+			Hud.handlers.pipe()
+			for i = 25, 1, -1 do
+				if b[i] ~= sol[i] then
+					KT["btn:pipe-" .. i].Activated:Fire()
+					break
+				end
+			end
+		end },
 		{ "atividades_minijogos", function()
 			Hud.handlers.hub()
 			local KT = require(scripts["Client/UI/Kit"]).tags

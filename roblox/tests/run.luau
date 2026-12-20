@@ -6910,6 +6910,140 @@ do
 	T = keepT
 end
 
+-- Oleoduto do Reino
+do
+	local PI = G.Pipe
+	local keepT = T
+	T = 1797768000
+	local sp = G.newState("Encanador")
+	sp.b.hq.lvl = 1
+	ok(G.act(sp, "pipeNew") ~= nil, "QG 1: oleoduto fechado")
+	sp.b.hq.lvl = PI.HQ
+	ok(PI.rot(PI.UP) == PI.RIGHT and PI.rot(PI.LEFT) == PI.UP and PI.rot(5) == 10 and PI.rot(15) == 15, "girar cano")
+	ok(PI.turns(1, 2) == 1 and PI.turns(1, 8) == 3 and PI.turns(5, 5) == 0 and PI.turns(5, 10) == 1, "giros mínimos")
+	local netOk, scrOk = true, true
+	for _ = 1, 60 do
+		local sol = PI.network(math.random)
+		netOk = netOk and PI.solved(sol)
+		for i, m in sol do
+			netOk = netOk and m ~= 0
+			local r, c = PI.rc(i)
+			-- nunca aponta para fora (só o poço, na esquerda da fileira do poço)
+			if r == 0 then netOk = netOk and bit32.band(m, PI.UP) == 0 end
+			if r == PI.N - 1 then netOk = netOk and bit32.band(m, PI.DOWN) == 0 end
+			if c == PI.N - 1 then netOk = netOk and bit32.band(m, PI.RIGHT) == 0 end
+			if c == 0 and r ~= PI.SRC - 1 then netOk = netOk and bit32.band(m, PI.LEFT) == 0 end
+		end
+		local b, need = PI.scramble(sol, math.random)
+		scrOk = scrOk and not PI.solved(b) and need >= 1
+		local back = 0
+		for i, m in b do
+			back += PI.turns(m, sol[i])
+		end
+		scrOk = scrOk and back == need
+	end
+	ok(netOk, "rede de canos passa por todas as casas sem sair do quadro")
+	ok(scrOk, "quadro embaralhado não vem resolvido")
+	ok(PI.tier(10, 10) == 1 and PI.tier(15, 10) == 2 and PI.tier(30, 10) == 3 and PI.reward(1, 2).gems == 15 and PI.reward(3, 2).gems == nil and PI.reward(2, 3).gold == 1500, "estrelas e prêmios")
+	local d = G.pipeState(sp)
+	ok(G.act(sp, "pipeTurn", { i = 1 }) ~= nil, "sem quadro não gira")
+	local _, r0 = G.act(sp, "pipeNew")
+	ok(r0 and d.board and d.min == r0.min and G.pipeFree(sp) == PI.FREE_DAY - 1 and G.act(sp, "pipeNew") ~= nil, "começa oleoduto (um por vez)")
+	ok(G.act(sp, "pipeTurn", { i = 0 }) ~= nil and G.act(sp, "pipeTurn", { i = 26 }) ~= nil and G.act(sp, "pipeTurn", { i = 1.5 }) ~= nil and G.act(sp, "pipeTurn") ~= nil, "giro inválido")
+	-- resolver: gira cada cano até a posição certa, sem saber a solução (busca pela forma mais simples: força bruta por cano não serve)
+	-- usamos uma solução calculada: refaz a rede a partir do quadro? Mais simples: troca o quadro por um conhecido
+	local sol = PI.network(math.random)
+	local b = {}
+	for i, m in sol do
+		b[i] = m
+	end
+	local i1 = PI.idx(PI.SRC - 1, 0)
+	b[i1] = PI.rot(PI.rot(PI.rot(sol[i1])))
+	d.board, d.min, d.moves = b, PI.turns(b[i1], sol[i1]), 0
+	local g0 = sp.res.gold
+	local last
+	repeat
+		_, last = G.act(sp, "pipeTurn", { i = i1 })
+	until last.done or d.moves > 4
+	ok(last.done and last.win and last.stars == 3 and d.board == nil and d.solved == 1 and sp.stats.pipeSolved == 1 and d.best <= 1, "oleoduto ligado com 3 estrelas")
+	ok(sp.res.gold - g0 == PI.TIERS[1].gold * G.castle(sp) and last.rew.gems == PI.TIERS[1].gems, "prêmio de 3 estrelas")
+	-- limite de giros
+	G.act(sp, "pipeNew")
+	local res
+	local n = 0
+	repeat
+		-- gira sempre um canto que nunca liga sozinho: a ponta (1,1) gira e volta
+		_, res = G.act(sp, "pipeTurn", { i = 1 })
+		n += 1
+	until res.done or n > PI.MAX_MOVES + 5
+	ok(res.done and n <= PI.MAX_MOVES and d.board == nil, "oleoduto acaba no limite de giros ou ligado")
+	sp.gems = 100
+	ok(G.act(sp, "pipeNew") == nil and d.paid == 0, "último grátis")
+	ok(G.act(sp, "pipeQuit") == nil and d.board == nil and G.act(sp, "pipeQuit") ~= nil, "desistir")
+	ok(G.act(sp, "pipeNew") ~= nil, "sem grátis precisa pagar")
+	ok(G.act(sp, "pipeNew", { paid = true }) == nil and sp.gems == 100 - PI.EXTRA_GEMS and d.paid == 1, "oleoduto extra pago")
+	G.act(sp, "pipeQuit")
+	G.act(sp, "pipeNew", { paid = true })
+	G.act(sp, "pipeQuit")
+	G.act(sp, "pipeNew", { paid = true })
+	G.act(sp, "pipeQuit")
+	ok(G.act(sp, "pipeNew", { paid = true }) ~= nil, "limite de oleodutos extras")
+	d.solved = 15
+	ok(G.pipeTrophies(sp) == 2 and G.act(sp, "pipeTrophy", { i = 2 }) == nil and G.act(sp, "pipeTrophy", { i = 2 }) ~= nil and G.act(sp, "pipeTrophy", { i = 3 }) ~= nil and G.act(sp, "pipeTrophy", { i = 9 }) ~= nil, "troféus")
+	T += 86400
+	ok(G.pipeFree(sp) == PI.FREE_DAY and G.pipeState(sp).paid == 0, "dia novo")
+	local found, unl = false, 0
+	for _, a in G.activities(sp) do
+		if a.id == "pipe" then
+			found = true
+		end
+	end
+	for _, u in G.Data.UNLOCKS do
+		if u.go == "pipe" then
+			unl += 1
+		end
+	end
+	ok(found and unl == 1 and G.Data.ACH_BY_ID.pipe ~= nil, "Oleoduto na Central, no aviso de novos recursos e conquista")
+	local all2 = {}
+	for kk = 1, 40 do
+		local okReq, dd = pcall(require, "../src/client/Locale/EN" .. kk)
+		if okReq and type(dd) == "table" then
+			for key in dd do
+				all2[key] = true
+			end
+		end
+	end
+	local en, es = require("../src/client/Locale/EN36"), require("../src/client/Locale/ES36")
+	local badT = 0
+	for pt, tr in en do
+		local _, a1 = string.gsub(pt, "{}", "")
+		local _, a2 = string.gsub(tr, "{}", "")
+		local _, a3 = string.gsub(es[pt] or "", "{}", "")
+		if a1 ~= a2 or a1 ~= a3 or es[pt] == nil then
+			badT += 1
+			print("tradução do oleoduto com problema: " .. pt)
+		end
+	end
+	local need = { "Oleoduto do Reino" }
+	for _, x in PI.TIERS do
+		table.insert(need, x.name)
+	end
+	for _, x in PI.TROPHIES do
+		table.insert(need, x.name)
+	end
+	for _, x in PI.TIPS do
+		table.insert(need, x)
+	end
+	for _, x in need do
+		if not all2[x] then
+			badT += 1
+			print("oleoduto sem tradução: " .. x)
+		end
+	end
+	ok(badT == 0, "Oleoduto do Reino traduzido em inglês e espanhol")
+	T = keepT
+end
+
 -- ======================================================================
 -- todos os produtos válidos
 for _, p in P.list do
