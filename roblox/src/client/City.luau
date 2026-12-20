@@ -492,7 +492,7 @@ local function updateGuard(s)
 	B.flag(m, x - 1.2, y, z - 2.6, 4.5, "#e9b949")
 	local ok, fig = pcall(Figure.build, m, id, Data.equippedSkins[id])
 	if ok and fig then
-		fig:PivotTo(CFrame.new(x, y, z) * CFrame.Angles(0, math.rad(-90), 0))
+		fig:PivotTo(CFrame.new(x, y, z) * CFrame.Angles(0, math.rad(90), 0)) -- frente (+Z do boneco) para +X: a estrada lá fora
 	end
 	m:SetAttribute("Tap", "guard")
 	m.Parent = root
