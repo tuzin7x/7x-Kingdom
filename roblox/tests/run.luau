@@ -7665,6 +7665,195 @@ do
 	T = keepT
 end
 
+-- Pátio Travado
+do
+	local JM = G.Jam
+	local keepT = T
+	T = 1797768000
+	local sj = G.newState("Manobrista")
+	sj.b.hq.lvl = 1
+	ok(G.act(sj, "jamNew", { lvl = 1 }) ~= nil, "QG 1: pátio fechado")
+	sj.b.hq.lvl = JM.HQ
+	-- todo pátio: 36 casas, jipe A deitado na fileira da saída, veículos de 2 ou 3 casas e mínimo conferido
+	local badL, lastTier, lastMin = 0, 1, 0
+	for i, L in JM.LEVELS do
+		local good = #L.board == 36 and JM.TIERS[L.tier] ~= nil and L.tier >= lastTier
+		local vs = JM.parse(L.board)
+		local a = vs.A
+		if not a or not a.h or a.len ~= 2 or (a.a - 1) // 6 ~= JM.ROW then
+			good = false
+		end
+		for ch, v in vs do
+			local step = if v.h then 1 else 6
+			if v.len < 2 or v.len > 3 then
+				good = false
+			end
+			for j = 0, v.len - 1 do
+				if string.sub(L.board, v.a + j * step, v.a + j * step) ~= ch then
+					good = false
+				end
+			end
+			if v.h and (v.a - 1) % 6 + v.len > 6 then
+				good = false
+			end
+			if ch ~= "A" and v.h and (v.a - 1) // 6 == JM.ROW then
+				good = false
+			end
+		end
+		if good and JM.solve(L.board) ~= L.min then
+			good = false
+		end
+		if good and L.min < lastMin then
+			good = false
+		end
+		lastTier, lastMin = L.tier, L.min
+		if not good then
+			badL += 1
+			print("pátio com problema: " .. i)
+		end
+	end
+	ok(badL == 0 and #JM.LEVELS == 12, "12 pátios válidos, mínimo de manobras conferido pelo resolvedor")
+	local b1 = JM.LEVELS[1].board
+	ok(JM.move(b1, "A", 13) == nil and JM.move(b1, "A", 99) == nil and JM.move(b1, "Z", 1) == nil and JM.move(b1, ".", 1) == nil, "manobra impossível recusada")
+	local r1 = JM.reach(b1, "H")
+	ok(#r1 == 4 and JM.move(b1, "H", r1[1]) ~= nil, "jipe anda nas casas livres")
+	ok(JM.stars(5, 5) == 3 and JM.stars(8, 5) == 2 and JM.stars(9, 5) == 1 and JM.reward(12, 3, 10).gems == 28 and JM.reward(1, 1, 10).gems == nil, "estrelas e prêmios")
+	local d = G.jamState(sj)
+	ok(G.act(sj, "jamNew", { lvl = 2 }) ~= nil and G.act(sj, "jamNew", { lvl = 13 }) ~= nil and G.act(sj, "jamMove", { v = "A", to = 15 }) ~= nil, "pátio trancado / inválido / sem partida")
+	ok(G.act(sj, "jamNew", { lvl = 1 }) == nil and d.game and d.game.board == b1 and G.jamFree(sj) == JM.FREE_DAY - 1 and G.act(sj, "jamNew", { lvl = 1 }) ~= nil, "começa pátio (um por vez)")
+	ok(G.act(sj, "jamMove", { v = "A", to = 30 }) ~= nil and G.act(sj, "jamMove", { v = "A" }) ~= nil and G.act(sj, "jamMove", { v = "AB", to = 1 }) ~= nil and d.game.moves == 0, "manobra inválida não conta")
+	-- resolve pela busca: reconstrói o caminho mínimo
+	local function path(b: string): { { string | number } }
+		local prev: { [string]: any } = { [b] = false }
+		local q, head = { b }, 1
+		local goal
+		while head <= #q do
+			local x = q[head]
+			head += 1
+			if JM.solved(x) then
+				goal = x
+				break
+			end
+			for ch in JM.parse(x) do
+				for _, to in JM.reach(x, ch) do
+					local y = JM.move(x, ch, to) :: string
+					if prev[y] == nil then
+						prev[y] = { x, ch, to }
+						table.insert(q, y)
+					end
+				end
+			end
+		end
+		local out = {}
+		while goal and prev[goal] do
+			local p = prev[goal]
+			table.insert(out, 1, { p[2], p[3] })
+			goal = p[1]
+		end
+		return out
+	end
+	local steps = path(b1)
+	local gold0 = sj.res.gold
+	local res
+	for _, sp in steps do
+		local e, r = G.act(sj, "jamMove", { v = sp[1], to = sp[2] })
+		ok(e == nil, "manobra certa")
+		res = r
+	end
+	ok(#steps == 5 and res and res.done and res.win and res.stars == 3 and d.stars["1"] == 3 and sj.res.gold > gold0 and d.game == nil and G.jamOpen(sj, 2) and sj.stats.jamStars == 3, "pátio 1 liberado com 3 estrelas e abre o 2")
+	-- recomeçar e desistir
+	G.act(sj, "jamNew", { lvl = 2 })
+	local v2 = JM.reach(d.game.board, "E")
+	local mv = nil
+	for ch in JM.parse(d.game.board) do
+		local rr = JM.reach(d.game.board, ch)
+		if #rr > 0 and not mv then
+			mv = { ch, rr[1] }
+		end
+	end
+	ok(v2 ~= nil and mv ~= nil and G.act(sj, "jamMove", { v = mv[1], to = mv[2] }) == nil and d.game.board ~= JM.LEVELS[2].board, "manobra muda o pátio")
+	ok(G.act(sj, "jamReset") == nil and d.game.board == JM.LEVELS[2].board and d.game.moves == 1, "arrumar de novo mantém as manobras")
+	ok(G.act(sj, "jamQuit") == nil and d.game == nil and G.act(sj, "jamQuit") ~= nil and G.act(sj, "jamReset") ~= nil, "desistir")
+	-- pior estrela não apaga a melhor
+	G.act(sj, "jamNew", { lvl = 1 })
+	local bb = d.game.board
+	for _ = 1, 4 do
+		local rr = JM.reach(d.game.board, "H")
+		G.act(sj, "jamMove", { v = "H", to = rr[1] })
+	end
+	for _, sp in path(d.game.board) do
+		G.act(sj, "jamMove", { v = sp[1], to = sp[2] })
+	end
+	ok(bb == b1 and d.game == nil and d.last.win and d.last.stars < 3 and d.stars["1"] == 3, "estrela melhor fica guardada")
+	-- sem grátis, pago
+	ok(G.act(sj, "jamNew", { lvl = 1 }) ~= nil, "sem pátio grátis")
+	sj.gems = 100
+	ok(G.act(sj, "jamNew", { lvl = 1, paid = true }) == nil and sj.gems == 100 - JM.EXTRA_GEMS and d.paid == 1, "pátio extra com diamantes")
+	G.act(sj, "jamQuit")
+	-- limite de manobras
+	G.act(sj, "jamNew", { lvl = 1, paid = true })
+	d.game.moves = JM.MAX_MOVES - 1
+	local rr = JM.reach(d.game.board, "H")
+	local _, rl = G.act(sj, "jamMove", { v = "H", to = rr[1] })
+	ok(rl and rl.done and rl.win == false and d.game == nil, "manobras demais encerram o pátio")
+	for i = 1, 12 do
+		d.stars[tostring(i)] = 2
+	end
+	ok(G.jamStars(sj) == 24 and G.jamTrophies(sj) == 2 and G.act(sj, "jamTrophy", { i = 2 }) == nil and G.act(sj, "jamTrophy", { i = 2 }) ~= nil and G.act(sj, "jamTrophy", { i = 3 }) ~= nil and G.act(sj, "jamTrophy", { i = 9 }) ~= nil, "troféus")
+	T += 86400
+	ok(G.jamFree(sj) == JM.FREE_DAY and G.jamState(sj).paid == 0, "dia novo")
+	local found, unl = false, 0
+	for _, a in G.activities(sj) do
+		if a.id == "jam" then
+			found = true
+		end
+	end
+	for _, u in G.Data.UNLOCKS do
+		if u.go == "jam" then
+			unl += 1
+		end
+	end
+	ok(found and unl == 1 and G.Data.ACH_BY_ID.jam ~= nil, "Pátio na Central, no aviso de novos recursos e conquista")
+	local all2 = {}
+	for kk = 1, 60 do
+		local okReq, dd = pcall(require, "../src/client/Locale/EN" .. kk)
+		if okReq and type(dd) == "table" then
+			for key in dd do
+				all2[key] = true
+			end
+		end
+	end
+	local en, es = require("../src/client/Locale/EN41"), require("../src/client/Locale/ES41")
+	local badT = 0
+	for pt, tr in en do
+		local _, a1 = string.gsub(pt, "{}", "")
+		local _, a2 = string.gsub(tr, "{}", "")
+		local _, a3 = string.gsub(es[pt] or "", "{}", "")
+		if a1 ~= a2 or a1 ~= a3 or es[pt] == nil then
+			badT += 1
+			print("tradução do pátio com problema: " .. pt)
+		end
+	end
+	local need = { "Pátio Travado", "Pátio {}" }
+	for _, x in JM.TIERS do
+		table.insert(need, x.name)
+	end
+	for _, x in JM.TROPHIES do
+		table.insert(need, x.name)
+	end
+	for _, x in JM.TIPS do
+		table.insert(need, x)
+	end
+	for _, x in need do
+		if not all2[x] then
+			badT += 1
+			print("pátio sem tradução: " .. x)
+		end
+	end
+	ok(badT == 0, "Pátio Travado traduzido em inglês e espanhol")
+	T = keepT
+end
+
 -- ======================================================================
 -- todos os produtos válidos
 for _, p in P.list do

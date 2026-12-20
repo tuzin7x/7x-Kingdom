@@ -2711,6 +2711,33 @@ do
 			local KT = require(scripts["Client/UI/Kit"]).tags
 			KT["btn:mosaic-x"].Activated:Fire()
 		end },
+		{ "patio_inicio", function()
+			s.b.hq.lvl = math.max(s.b.hq.lvl, 10)
+			local d = G.jamState(s)
+			d.game = nil
+			d.used = 1
+			for i = 1, 6 do
+				d.stars[tostring(i)] = if i % 3 == 0 then 2 else 3
+			end
+			push()
+			Hud.handlers.jam()
+		end },
+		{ "patio_partida", function()
+			local KT = require(scripts["Client/UI/Kit"]).tags
+			local d = G.jamState(s)
+			d.game = nil
+			d.used = 0
+			G.act(s, "jamNew", { lvl = 7 })
+			push()
+			Hud.handlers.jam()
+			KT["btn:jam-v-A"].Activated:Fire()
+			for ch in G.Jam.parse(d.game.board) do
+				if #G.Jam.reach(d.game.board, ch) >= 2 and ch ~= "A" then
+					KT["btn:jam-v-" .. ch].Activated:Fire()
+					break
+				end
+			end
+		end },
 		{ "atividades_minijogos", function()
 			Hud.handlers.hub()
 			local KT = require(scripts["Client/UI/Kit"]).tags

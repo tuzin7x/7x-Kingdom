@@ -496,6 +496,14 @@ do
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(-4, 7, 12), p + Vector3.new(-2, 6, -4))
 	dump("mosaico_3d_perto")
 end
+do
+	local JY = require(scripts["Client/JamYard"])
+	JY.update(workspace, 10)
+	frames(20)
+	local p = JY.POS
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(14, 22, 30), p + Vector3.new(0, 1, 0))
+	dump("patio_3d")
+end
 -- visão de cima da cidade inteira (para achar lugar livre)
 workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(88, 420, 100), Vector3.new(88, 0, 99))
 dump("cidade_topo")

@@ -118,6 +118,9 @@ return function(G: any)
 	-- Mosaico Secreto: nonograma de fotos aéreas, resposta guardada só no servidor
 	local Mosaic = if script then require(script.Parent.Mosaic) else require("./Mosaic")
 	Mosaic(G)
+	-- Pátio Travado: deslize os veículos para tirar o jipe do comandante; manobras conferidas no servidor
+	local Jam = if script then require(script.Parent.Jam) else require("./Jam")
+	Jam(G)
 	G.EvData = if script then require(script.Parent.EvData) else require("./EvData")
 	local Dev = if script then require(script.Parent.Dev) else require("./Dev")
 	Dev(G)
