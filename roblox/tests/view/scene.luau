@@ -259,6 +259,29 @@ do
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(10, 6, 14), p + Vector3.new(24, 2, -2))
 	dump("rali_perto")
 end
+-- Horta da Vitória fora da muralha oeste: canteiros em fases diferentes, espantalho, galpão e galinheiro
+do
+	local GD = require(scripts["Client/Garden3D"])
+	local d = G.gardenState(s)
+	local now = G.now()
+	local function put(i, id, f, w)
+		local len = G.Garden.BY_ID[id].t
+		d.plots[tostring(i)] = { id = id, t0 = now - math.floor(len * f), t1 = now - math.floor(len * f) + len, w = w }
+	end
+	put(1, "tomate", 1.2, true)
+	put(2, "milho", 1.1, false)
+	put(3, "abobora", 1.5, false)
+	put(4, "cenoura", 0.6, true)
+	put(5, "alface", 0.2, false)
+	push()
+	frames(2)
+	GD.tick()
+	local p = GD.POS
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(34, 30, 30), p + Vector3.new(0, 0, 2))
+	dump("horta")
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(16, 7, -6), p + Vector3.new(-2, 1, -6))
+	dump("horta_perto")
+end
 -- decoração de Natal da base: luzinhas nas muralhas, guirlandas nas torres e bonecos de neve
 do
 	local XD = require(scripts["Client/XmasDecor"])

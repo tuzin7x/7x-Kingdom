@@ -1793,6 +1793,57 @@ do
 			push()
 			Hud.handlers.rally()
 		end },
+		{ "horta", function()
+			local ov = Hud.root:FindFirstChild("Rali")
+			if ov then
+				ov:Destroy()
+			end
+			s.b.hq.lvl = math.max(s.b.hq.lvl, 7)
+			local d = G.gardenState(s)
+			local now = G.now()
+			local function put(i, id, f, w)
+				local len = G.Garden.BY_ID[id].t
+				d.plots[tostring(i)] = { id = id, t0 = now - math.floor(len * f), t1 = now - math.floor(len * f) + len, w = w }
+			end
+			put(1, "tomate", 1.2, true)
+			put(2, "cenoura", 0.55, true)
+			put(3, "batata", 0.2, false)
+			put(4, "alface", 1.1, false)
+			d.total, d.gold = 23, 2
+			d.kinds = { alface = 9, cenoura = 8, batata = 4, tomate = 2 }
+			push()
+			Hud.handlers.garden()
+		end },
+		{ "horta_semente", function()
+			local d = G.gardenState(s)
+			d.plots["5"] = nil
+			push()
+			Hud.handlers.garden()
+			local b = require(scripts["Client/UI/Kit"]).tags["btn:garden-plant-5"]
+			if b then
+				b.Activated:Fire()
+			end
+		end },
+		{ "horta_baixo", function()
+			Hud.handlers.garden()
+			for _, d in Hud.root:GetDescendants() do
+				if rawget(d, "_c") == "ScrollingFrame" and d.Parent and d.Parent.Name == "Sheet" then
+					d.CanvasPosition = Vector2.new(0, 520)
+				end
+			end
+		end },
+		{ "horta_ouro", function()
+			local keepDelay = task.delay
+			task.delay = function(t, f, ...)
+				if t < 3 then
+					return task.spawn(f, ...)
+				end
+				return nil
+			end
+			local SP = require(scripts["Client/UI/Specials"])
+			SP.reveal(Hud.root, "✨ Tomate de ouro!", "🍅", "+5.040 Comida · +720 Ouro · +12 💎", "#ffd75a")
+			task.delay = keepDelay
+		end },
 		{ "hud_pombo_reveillon", function()
 			local t = math.floor(1798718400 / G.Pigeon.EVERY) * G.Pigeon.EVERY + 30
 			G.now = function()

@@ -587,7 +587,8 @@ local function countryside(m)
 		local onMaze = math.abs(x - 8) < 30 and math.abs(z + 40) < 26
 		local onTruce = math.abs(x - 160) < 32 and math.abs(z + 46) < 24 -- Campo da Trégua (Natal)
 		local onRally = math.abs(x - 352) < 38 and z > 66 and z < 186 -- Autódromo do Rali
-		if not onRoad and not inLake and not onRail and not onArena and not onMuseum and not onSpace and not onHarbor and not onStation and not onMaze and not onTruce and not onRally then
+		local onGarden = math.abs(x + 40) < 17 and math.abs(z - 58) < 27 -- Horta da Vitória
+		if not onGarden and not onRoad and not inLake and not onRail and not onArena and not onMuseum and not onSpace and not onHarbor and not onStation and not onMaze and not onTruce and not onRally then
 			B.tree(m, x, z, 6 + r() * 7, r() < 0.45)
 		end
 	end

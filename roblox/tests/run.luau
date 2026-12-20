@@ -4671,6 +4671,105 @@ do
 	T = keepT
 end
 
+-- ======================================================================
+-- Horta da Vitória
+-- ======================================================================
+do
+	local GA = G.Garden
+	local keepT = T
+	T = 1797768000
+	local sg = G.newState("Horteiro")
+	sg.b.hq.lvl = 1
+	ok(G.act(sg, "gardenPlant", { plot = 1, seed = "alface" }) ~= nil, "QG 1: horta fechada")
+	sg.b.hq.lvl = 2
+	ok(GA.open(2) == 2 and GA.open(10) == #GA.PLOTS and G.gardenEmpty(sg) == 2, "QG 2 abre 2 canteiros")
+	ok(G.act(sg, "gardenPlant", { plot = 3, seed = "alface" }) ~= nil and G.act(sg, "gardenPlant", { plot = 1, seed = "abobora" }) ~= nil and G.act(sg, "gardenPlant", { plot = 1, seed = "xx" }) ~= nil and G.act(sg, "gardenPlant", { plot = 1.5, seed = "alface" }) ~= nil, "canteiro ou semente trancada/inválida")
+	ok(G.act(sg, "gardenPlant", { plot = 1, seed = "cenoura" }) == nil and G.gardenStage(sg, 1) == 1, "planta e começa a brotar")
+	ok(G.act(sg, "gardenPlant", { plot = 1, seed = "alface" }) ~= nil, "canteiro ocupado")
+	ok(G.act(sg, "gardenHarvest", { plot = 1 }) ~= nil and G.act(sg, "gardenHarvest", { plot = 2 }) ~= nil, "não colhe verde nem vazio")
+	T += 1800
+	ok(G.gardenStage(sg, 1) == 2, "metade do tempo: crescendo")
+	local t1 = G.gardenPlot(sg, 1).t1
+	ok(G.act(sg, "gardenWater", { plot = 1 }) == nil and G.gardenPlot(sg, 1).t1 == math.floor(t1 - 1800 * GA.WATER), "regar corta 30% do que falta")
+	ok(G.act(sg, "gardenWater", { plot = 1 }) ~= nil and G.act(sg, "gardenWater", { plot = 2 }) ~= nil, "rega uma vez só e não rega vazio")
+	T += 3600
+	ok(G.gardenStage(sg, 1) == 3 and G.gardenRipe(sg) == 1 and G.gardenReady(sg) == 2, "amadurece (e o vazio conta como pronto)")
+	ok(G.act(sg, "gardenWater", { plot = 1 }) ~= nil, "maduro não precisa regar")
+	local f0 = sg.res.food
+	local err, r = G.act(sg, "gardenHarvest", { plot = 1 })
+	ok(err == nil and r.id == "cenoura" and sg.res.food - f0 == r.rew.food and r.rew.food >= GA.BY_ID.cenoura.food * 2, "colhe no servidor e dá comida")
+	ok(G.gardenPlot(sg, 1) == nil and G.gardenState(sg).total == 1 and sg.stats.gardenHarvest == 1, "canteiro esvazia e conta a colheita")
+	-- legume de ouro: a chance aparece e dá diamantes
+	local golds, n = 0, 400
+	sg.b.hq.lvl = 10
+	for _ = 1, n do
+		G.act(sg, "gardenPlant", { plot = 1, seed = "alface" })
+		T += GA.BY_ID.alface.t
+		local _, rr = G.act(sg, "gardenHarvest", { plot = 1 })
+		if rr and rr.golden then
+			golds += 1
+			ok(rr.rew.gems == GA.BY_ID.alface.gems, "ouro dá diamantes")
+		end
+	end
+	ok(golds > 0 and golds < n * 0.15, "legume de ouro é raro (" .. golds .. "/" .. n .. ")")
+	-- colher tudo
+	for i = 1, GA.open(10) do
+		G.act(sg, "gardenPlant", { plot = i, seed = "alface" })
+	end
+	ok(G.act(sg, "gardenHarvestAll") ~= nil, "nada maduro para colher")
+	T += 1200
+	local e2, all = G.act(sg, "gardenHarvestAll")
+	ok(e2 == nil and #all.list == GA.open(10) and all.rew.food > 0 and G.gardenEmpty(sg) == GA.open(10), "colher tudo")
+	-- troféus
+	local d = G.gardenState(sg)
+	ok(d.total >= GA.TROPHIES[1].n and G.act(sg, "gardenTrophy", { i = 1 }) == nil and G.act(sg, "gardenTrophy", { i = 1 }) ~= nil, "troféu uma vez só")
+	d.total = 10
+	ok(G.act(sg, "gardenTrophy", { i = 3 }) ~= nil and G.act(sg, "gardenTrophy", { i = 9 }) ~= nil, "troféu trancado ou inválido")
+	local found = false
+	for _, a in G.activities(sg) do
+		if a.id == "garden" then
+			found = true
+		end
+	end
+	local unl = 0
+	for _, u in G.Data.UNLOCKS do
+		if u.go == "garden" then
+			unl += 1
+		end
+	end
+	ok(found and unl == 1 and G.Data.ACH_BY_ID.garden ~= nil, "Horta na Central, no aviso de novos recursos e conquista")
+	local all2 = {}
+	for k = 1, 30 do
+		local okReq, d2 = pcall(require, "../src/client/Locale/EN" .. k)
+		if okReq and type(d2) == "table" then
+			for key in d2 do
+				all2[key] = true
+			end
+		end
+	end
+	local en, es = require("../src/client/Locale/EN17"), require("../src/client/Locale/ES17")
+	local bad = 0
+	for pt, tr in en do
+		local _, a = string.gsub(pt, "{}", "")
+		local _, b = string.gsub(tr, "{}", "")
+		local _, c = string.gsub(es[pt] or "", "{}", "")
+		if a ~= b or a ~= c or es[pt] == nil then
+			bad += 1
+			print("tradução da horta com problema: " .. pt)
+		end
+	end
+	for _, list in { GA.SEEDS, GA.TROPHIES } do
+		for _, x in list do
+			if not all2[x.name] or (x.fact and not all2[x.fact]) then
+				bad += 1
+				print("horta sem tradução: " .. x.name)
+			end
+		end
+	end
+	ok(bad == 0, "Horta traduzida em inglês e espanhol")
+	T = keepT
+end
+
 -- todos os produtos válidos
 for _, p in P.list do
 	ok(p.robux > 0 and p.name ~= nil, "produto " .. p.key)

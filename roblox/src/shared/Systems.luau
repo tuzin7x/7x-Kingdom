@@ -58,6 +58,9 @@ return function(G: any)
 	-- Rali Pequim–Paris: 10 etapas com ritmo e risco, carro com melhorias e medalhas
 	local Rally = if script then require(script.Parent.Rally) else require("./Rally")
 	Rally(G)
+	-- Horta da Vitória: canteiros que crescem com o tempo, rega e legume de ouro
+	local Garden = if script then require(script.Parent.Garden) else require("./Garden")
+	Garden(G)
 	G.EvData = if script then require(script.Parent.EvData) else require("./EvData")
 	local Dev = if script then require(script.Parent.Dev) else require("./Dev")
 	Dev(G)
