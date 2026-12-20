@@ -221,6 +221,24 @@ do
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(cs[1][1] - 14, 10, cs[1][2] - 14), Vector3.new(cs[1][1], 3, cs[1][2]))
 	dump("decor_c")
 end
+-- Marco da Nação: os cinco monumentos lado a lado, fora da muralha
+do
+	local Decor = require(scripts["Client/Decor"])
+	local f = Instance.new("Folder")
+	f.Parent = workspace
+	local chao = Instance.new("Part")
+	chao.Size = Vector3.new(90, 1, 50)
+	chao.CFrame = CFrame.new(622, -0.5, 600)
+	chao.Color = Color3.fromHex("#7fa84a")
+	chao.Material = Enum.Material.Grass
+	chao.Parent = f
+	for i, n in { "br", "us", "su", "uk", "fr" } do
+		Decor.build(f, "landmark", 600 + (i - 1) * 11, 600, n)
+	end
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(622, 16, 640), Vector3.new(622, 8, 600))
+	dump("marcos")
+	f:Destroy()
+end
 -- bandeiras nas cores da nação (portão e torres)
 s.nation = "br"
 push()

@@ -803,6 +803,7 @@ D.DECOR = {
 	{ id = "tankmon", name = "Monumento do Tanque", icon = "🛡️", desc = "Tanque histórico sobre pedestal", gems = 500, power = 1000 },
 	{ id = "planemon", name = "Caça em Pedestal", icon = "✈️", desc = "Avião de caça erguido em homenagem aos pilotos", gems = 800, power = 1500 },
 	{ id = "arch", name = "Arco da Vitória", icon = "🏛️", desc = "Arco monumental de pedra com estandartes", gems = 1200, power = 2500 },
+	{ id = "landmark", name = "Marco da Nação", icon = "🗼", desc = "O monumento mais famoso da sua nação, aceso à noite", cost = { gold = 20000 }, power = 1800 },
 }
 D.DECOR_BY_ID = {}
 for _, d in D.DECOR do

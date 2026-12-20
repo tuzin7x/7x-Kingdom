@@ -526,19 +526,21 @@ local function updateDecor(s)
 	local spots = s.decor and s.decor.spots or {}
 	for i, p in Data.DECOR_SPOTS do
 		local id = spots[tostring(i)] or ""
+		-- o Marco da Nação muda junto com a nação escolhida
+		local key = if id == "landmark" then id .. ":" .. tostring(s.nation) else id
 		local v = decorViews[i]
-		if not v or v.id ~= id then
+		if not v or v.id ~= key then
 			if v and v.m then
 				v.m:Destroy()
 			end
-			local m = id ~= "" and Decor.build(decorFolder, id, p[1], p[2]) or Decor.empty(decorFolder, p[1], p[2])
+			local m = id ~= "" and Decor.build(decorFolder, id, p[1], p[2], if s.nation then s.nation else nil) or Decor.empty(decorFolder, p[1], p[2])
 			if m then
 				m:SetAttribute("Tap", "decor:" .. i)
 				if v then
 					City.levelFx(Vector3.new(p[1], 0, p[2]), false)
 				end
 			end
-			decorViews[i] = { id = id, m = m }
+			decorViews[i] = { id = key, m = m }
 		end
 	end
 end
