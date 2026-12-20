@@ -159,6 +159,52 @@ local cc = Vector3.new(69.8, 0, 69.8)
 local camSave = workspace.CurrentCamera.CFrame
 workspace.CurrentCamera.CFrame = CFrame.lookAt(cc + Vector3.new(-22, 16, -22), cc + Vector3.new(4, 4, 4))
 dump("praca")
+-- cidade viva (CityLife): moradores nas calçadas, fumaça das chaminés, pássaros no castelo, obra e holofotes
+do
+	local camKeep = workspace.CurrentCamera.CFrame
+	local fovKeep = workspace.CurrentCamera.FieldOfView
+	frames(12)
+	workspace.CurrentCamera.FieldOfView = 40
+	local function look(f: Vector3, yaw: number, pitch: number, dist: number)
+		local dir = Vector3.new(math.sin(yaw) * math.cos(pitch), math.sin(pitch), math.cos(yaw) * math.cos(pitch))
+		workspace.CurrentCamera.CFrame = CFrame.lookAt(f + dir * dist, f)
+	end
+	look(Vector3.new(84, 0, 74), math.rad(45), math.rad(44), 120)
+	dump("cidade_viva")
+	-- crianças acenando na escadaria do castelo (câmera em cima da avenida norte-sul)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(99, 12, 119), Vector3.new(86, 2, 97))
+	dump("cidade_viva_perto")
+	-- calçada da avenida leste-oeste com moradores, bancos e postes
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(150, 11, 82), Vector3.new(136, 1, 64))
+	dump("cidade_viva_rua")
+	-- a fazenda 2 em obra (andaimes, guindaste, operários martelando)
+	local City = require(scripts["Client/City"])
+	local keepB = s.builders[1]
+	local t0 = G.now()
+	s.builders[1] = { slot = "farm2", to = (s.b.farm2 and s.b.farm2.lvl or 0) + 1, start = t0, ["end"] = t0 + 900, helps = 0, ask = false, label = "Fazenda" }
+	City.update(s)
+	frames(20)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(62, 17, 158), Vector3.new(42, 3, 139))
+	dump("cidade_viva_obra")
+	s.builders[1] = keepB
+	City.update(s)
+	look(Vector3.new(130, 6, 40), math.rad(45), math.rad(32), 70)
+	dump("cidade_viva_fabrica")
+	look(Vector3.new(84, 22, 84), math.rad(45), math.rad(24), 110)
+	dump("cidade_viva_ceu")
+	local L = game:GetService("Lighting")
+	local h, st = require(scripts["Client/Sky"]).at(0.86)
+	local keep = { L.ClockTime, L.Ambient, L.OutdoorAmbient, L.Brightness }
+	L.ClockTime, L.Ambient, L.OutdoorAmbient, L.Brightness = h, st.amb, st.out, st.bright
+	require(scripts["Client/Build3D"]).setNight(true)
+	frames(3)
+	look(Vector3.new(88, 10, 88), math.rad(45), math.rad(30), 230)
+	dump("cidade_viva_noite")
+	L.ClockTime, L.Ambient, L.OutdoorAmbient, L.Brightness = keep[1], keep[2], keep[3], keep[4]
+	require(scripts["Client/Build3D"]).setNight(false)
+	workspace.CurrentCamera.CFrame = camKeep
+	workspace.CurrentCamera.FieldOfView = fovKeep
+end
 -- entrada do Labirinto das Trincheiras (noroeste, fora da muralha)
 do
 	local mz = require(scripts["Client/CityScene"]).MAZE

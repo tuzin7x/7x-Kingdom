@@ -119,6 +119,11 @@ local function layBanner(e: NatEntry, nid: string)
 		np.Parent = e.a.Parent
 		e.plate = np
 		plate = np
+		-- a placa acompanha o losango (que balança com o pano)
+		local emp = e.em :: BasePart
+		Anim.add(np, function()
+			return emp.CFrame * CFrame.Angles(0, 0, -math.pi / 4)
+		end)
 	end
 	local pl = plate :: BasePart
 	pl.Size = Vector3.new(w, h, 0.06)
@@ -533,6 +538,16 @@ function B.banner(m: Instance, cf: CFrame, w: number, h: number, color: Color3 |
 	end
 	local em = B.part(m, Vector3.new(w * 0.5, w * 0.5, 0.1), cf * CFrame.new(0, -h * 0.45, 0.22) * CFrame.Angles(0, 0, math.pi / 4), trim or "#e9b949", Enum.Material.SmoothPlastic)
 	em.CastShadow = false
+	-- o pano balança de leve para fora da parede, preso na vara (pivô = vara, já com a altura do platô)
+	local piv = rod.CFrame * CFrame.new(0, 0, -0.11)
+	local ph = math.random() * 6
+	local fr = 1.5 + math.random() * 0.5
+	for _, p in { cloth, em, tips[1], tips[2] } do
+		local off = piv:ToObjectSpace(p.CFrame)
+		Anim.add(p, function(t: number)
+			return piv * CFrame.Angles(-(0.5 + 0.5 * math.sin(t * fr + ph)) * 0.13, 0, 0) * off
+		end)
+	end
 	if nation then
 		local e: NatEntry = { kind = "banner", a = cloth, em = em, tips = tips }
 		table.insert(natFlags, e)
