@@ -2479,6 +2479,46 @@ do
 				end
 			end
 		end },
+		{ "colina_inicio", function()
+			s.b.hq.lvl = math.max(s.b.hq.lvl, 10)
+			local d = G.hillState(s)
+			d.game = nil
+			d.step, d.wins, d.draws, d.used = 2, 5, 1, 1
+			push()
+			Hud.handlers.hill()
+		end },
+		{ "colina_partida", function()
+			local KT = require(scripts["Client/UI/Kit"]).tags
+			local d = G.hillState(s)
+			d.game = nil
+			d.used = 0
+			G.act(s, "hillStart")
+			push()
+			Hud.handlers.hill()
+			for _, cc in { 4, 3, 5 } do
+				if d.game and KT["btn:hill-" .. cc] then
+					KT["btn:hill-" .. cc].Activated:Fire()
+					frames(2)
+				end
+			end
+			frames(60)
+		end },
+		{ "colina_vitoria", function()
+			local KT = require(scripts["Client/UI/Kit"]).tags
+			local d = G.hillState(s)
+			d.game = nil
+			d.used = 0
+			G.act(s, "hillStart")
+			local HL = G.Hill
+			local b = d.game.board
+			b[HL.idx(1, 2)], b[HL.idx(1, 3)], b[HL.idx(1, 4)] = 1, 1, 1
+			b[HL.idx(2, 3)], b[HL.idx(2, 4)], b[HL.idx(1, 6)] = 2, 2, 2
+			d.game.mine = 3
+			push()
+			Hud.handlers.hill()
+			KT["btn:hill-5"].Activated:Fire()
+			frames(60)
+		end },
 		{ "atividades_minijogos", function()
 			Hud.handlers.hub()
 			local KT = require(scripts["Client/UI/Kit"]).tags

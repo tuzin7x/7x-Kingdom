@@ -97,6 +97,9 @@ return function(G: any)
 	-- Batalha Naval do Almirantado: frota inimiga escondida no servidor, tiros do rival sorteados aqui
 	local Navy = if script then require(script.Parent.Navy) else require("./Navy")
 	Navy(G)
+	-- Bandeiras na Colina: quatro em linha contra 3 oficiais, jogada do rival calculada no servidor
+	local Hill = if script then require(script.Parent.Hill) else require("./Hill")
+	Hill(G)
 	G.EvData = if script then require(script.Parent.EvData) else require("./EvData")
 	local Dev = if script then require(script.Parent.Dev) else require("./Dev")
 	Dev(G)

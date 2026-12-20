@@ -6574,6 +6574,194 @@ do
 	T = keepT
 end
 
+-- Bandeiras na Colina
+do
+	local HL = G.Hill
+	local keepT = T
+	T = 1797768000
+	local sb = G.newState("Colina")
+	sb.b.hq.lvl = 1
+	ok(G.act(sb, "hillStart") ~= nil, "QG 1: colina fechada")
+	sb.b.hq.lvl = HL.HQ
+	local b = HL.empty()
+	ok(#b == 42 and HL.dropRow(b, 1) == 1 and #HL.validCols(b) == 7, "painel vazio")
+	for r = 1, 6 do
+		b[HL.idx(r, 3)] = 1
+	end
+	ok(HL.dropRow(b, 3) == nil and #HL.validCols(b) == 6, "coluna cheia")
+	local b2 = HL.empty()
+	b2[HL.idx(1, 1)], b2[HL.idx(1, 2)], b2[HL.idx(1, 3)] = 1, 1, 1
+	ok(HL.winsWith(b2, 4, 1) and not HL.winsWith(b2, 5, 1) and b2[HL.idx(1, 4)] == 0, "deitado: ganha na 4ª coluna")
+	b2[HL.idx(1, 4)] = 1
+	local ln = HL.lineAt(b2, 1, 4, 1)
+	ok(ln ~= nil and #ln == 4, "linha de 4 achada")
+	-- diagonal
+	local b3 = HL.empty()
+	for k = 1, 4 do
+		for r = 1, k - 1 do
+			b3[HL.idx(r, k)] = 2
+		end
+		b3[HL.idx(k, k)] = 1
+	end
+	ok(HL.lineAt(b3, 4, 4, 1) ~= nil and HL.lineAt(b3, 1, 2, 2) == nil, "diagonal")
+	-- sargento e coronel ganham e bloqueiam
+	local b4 = HL.empty()
+	b4[HL.idx(1, 1)], b4[HL.idx(1, 2)], b4[HL.idx(1, 3)] = 1, 1, 1
+	local blockOk = true
+	for _ = 1, 30 do
+		blockOk = blockOk and HL.aiPick(b4, 2, 100, math.random) == 4 and HL.aiPick(b4, 3, 100, math.random) == 4
+	end
+	ok(blockOk, "rival bloqueia a sua vitória")
+	b4[HL.idx(2, 5)], b4[HL.idx(1, 5)], b4[HL.idx(1, 6)], b4[HL.idx(1, 7)] = 0, 2, 2, 2
+	b4[HL.idx(2, 6)], b4[HL.idx(2, 7)] = 2, 2
+	b4[HL.idx(1, 5)] = 0
+	b4[HL.idx(1, 4)] = 2
+	-- agora o rival tem 4,6,7 na fileira 1 e ganha em 5
+	local winOk = true
+	for _ = 1, 30 do
+		winOk = winOk and HL.aiPick(b4, 2, 100, math.random) == 5 and HL.aiPick(b4, 3, 100, math.random) == 5
+	end
+	ok(winOk, "rival ganha quando pode")
+	-- partida
+	local d = G.hillState(sb)
+	ok(G.act(sb, "hillDrop", { c = 1 }) ~= nil, "sem partida não joga")
+	ok(G.act(sb, "hillStart") == nil and d.game and G.hillFree(sb) == HL.FREE_DAY - 1 and G.act(sb, "hillStart") ~= nil, "começa partida (uma por vez)")
+	ok(G.act(sb, "hillDrop", { c = 0 }) ~= nil and G.act(sb, "hillDrop", { c = 8 }) ~= nil and G.act(sb, "hillDrop", { c = 2.5 }) ~= nil, "coluna inválida")
+	local e1, r1 = G.act(sb, "hillDrop", { c = 4 })
+	ok(e1 == nil and r1.r == 1 and type(r1.foe) == "number" and d.game.board[HL.idx(1, 4)] == 1 and d.game.mine == 1, "solta bandeira e o rival responde")
+	local twos = 0
+	for _, v in d.game.board do
+		if v == 2 then
+			twos += 1
+		end
+	end
+	ok(twos == 1, "uma bandeira do rival")
+	-- vitória: monta 3 deitadas e o rival longe
+	local gm = d.game
+	gm.board = HL.empty()
+	gm.board[HL.idx(1, 1)], gm.board[HL.idx(1, 2)], gm.board[HL.idx(1, 3)] = 1, 1, 1
+	gm.board[HL.idx(2, 1)], gm.board[HL.idx(2, 2)] = 2, 2
+	gm.mine = 3
+	local g0, gm0 = sb.res.gold, sb.gems
+	local _, r2 = G.act(sb, "hillDrop", { c = 4 })
+	ok(r2.done and r2.result == "win" and r2.fast and #r2.line == 4 and d.game == nil and d.wins == 1 and d.step == 2 and sb.stats.hillWins == 1, "vitória")
+	ok(sb.res.gold - g0 == HL.WIN_BASE * G.castle(sb) and sb.gems - gm0 == HL.WIN_GEMS + HL.FAST_GEMS, "prêmio com bônus de rapidez")
+	-- derrota
+	G.act(sb, "hillStart")
+	gm = d.game
+	gm.board[HL.idx(1, 5)], gm.board[HL.idx(1, 6)], gm.board[HL.idx(1, 7)] = 2, 2, 2
+	gm.board[HL.idx(1, 1)] = 1
+	local f0 = sb.res.food
+	local _, r3 = G.act(sb, "hillDrop", { c = 1 })
+	ok(r3.done and r3.result == "lose" and r3.foe == 4 and d.game == nil and d.step == 2 and sb.res.food - f0 == HL.LOSE_FOOD * G.castle(sb), "derrota: rival completa a linha")
+	-- empate: painel cheio
+	sb.gems = 100
+	d.used = HL.FREE_DAY
+	ok(G.act(sb, "hillStart", { paid = true }) == nil and sb.gems == 100 - HL.EXTRA_GEMS and d.paid == 1, "partida extra paga")
+	gm = d.game
+	local pat = { 1, 1, 2, 2, 1, 1, 2 }
+	for r = 1, 6 do
+		for c = 1, 7 do
+			local v = pat[((c - 1 + (if (r - 1) % 2 == 1 then 2 else 0)) % 7) + 1]
+			gm.board[HL.idx(r, c)] = v
+		end
+	end
+	gm.board[HL.idx(6, 7)] = 0
+	local fullOk = HL.lineAt(gm.board, 1, 1, 1) == nil
+	local _, r4 = G.act(sb, "hillDrop", { c = 7 })
+	ok(r4 and r4.done and (r4.result == "draw" or r4.result == "win"), "painel cheio termina")
+	ok(fullOk, "padrão do empate sem linha")
+	-- campeão
+	G.act(sb, "hillStart", { paid = true })
+	d.step = #HL.RIVALS
+	gm = d.game
+	gm.rival = #HL.RIVALS
+	gm.board[HL.idx(1, 1)], gm.board[HL.idx(1, 2)], gm.board[HL.idx(1, 3)] = 1, 1, 1
+	gm.board[HL.idx(2, 1)], gm.board[HL.idx(2, 2)] = 2, 2
+	local _, r5 = G.act(sb, "hillDrop", { c = 4 })
+	ok(r5.result == "win" and r5.champ and d.step == 1 and d.champs == 1 and r5.rew.items.token == 1, "campeão da colina")
+	G.act(sb, "hillStart", { paid = true })
+	ok(G.act(sb, "hillQuit") == nil and d.game == nil and G.act(sb, "hillQuit") ~= nil, "desistir")
+	ok(G.act(sb, "hillStart", { paid = true }) ~= nil, "limite de partidas extras")
+	d.wins = 15
+	ok(G.hillTrophies(sb) == 2 and G.act(sb, "hillTrophy", { i = 2 }) == nil and G.act(sb, "hillTrophy", { i = 2 }) ~= nil and G.act(sb, "hillTrophy", { i = 3 }) ~= nil and G.act(sb, "hillTrophy", { i = 9 }) ~= nil, "troféus")
+	T += 86400
+	ok(G.hillFree(sb) == HL.FREE_DAY and G.hillState(sb).paid == 0, "dia novo")
+	-- partidas inteiras ao acaso contra os 3 sempre terminam; o coronel ganha quase sempre de quem joga ao acaso
+	local endOk, colonel = true, 0
+	for k = 1, 30 do
+		local sx = G.newState("C")
+		sx.b.hq.lvl = HL.HQ
+		local dx = G.hillState(sx)
+		dx.step = (k % 3) + 1
+		G.act(sx, "hillStart")
+		local n = 0
+		local res
+		while dx.game and n < 30 do
+			local v = HL.validCols(dx.game.board)
+			_, res = G.act(sx, "hillDrop", { c = v[math.random(1, #v)] })
+			n += 1
+		end
+		endOk = endOk and dx.game == nil
+		if k % 3 == 2 and res and res.result == "lose" then
+			colonel += 1
+		end
+	end
+	ok(endOk, "partidas inteiras terminam")
+	ok(colonel >= 7, "coronel vence quem joga ao acaso (" .. colonel .. "/10)")
+	local found, unl = false, 0
+	for _, a in G.activities(sb) do
+		if a.id == "hill" then
+			found = true
+		end
+	end
+	for _, u in G.Data.UNLOCKS do
+		if u.go == "hill" then
+			unl += 1
+		end
+	end
+	ok(found and unl == 1 and G.Data.ACH_BY_ID.hill ~= nil, "Colina na Central, no aviso de novos recursos e conquista")
+	local all2 = {}
+	for kk = 1, 40 do
+		local okReq, dd = pcall(require, "../src/client/Locale/EN" .. kk)
+		if okReq and type(dd) == "table" then
+			for key in dd do
+				all2[key] = true
+			end
+		end
+	end
+	local en, es = require("../src/client/Locale/EN34"), require("../src/client/Locale/ES34")
+	local badT = 0
+	for pt, tr in en do
+		local _, a1 = string.gsub(pt, "{}", "")
+		local _, a2 = string.gsub(tr, "{}", "")
+		local _, a3 = string.gsub(es[pt] or "", "{}", "")
+		if a1 ~= a2 or a1 ~= a3 or es[pt] == nil then
+			badT += 1
+			print("tradução da colina com problema: " .. pt)
+		end
+	end
+	local need = { "Bandeiras na Colina" }
+	for _, x in HL.RIVALS do
+		table.insert(need, x.name)
+		table.insert(need, x.text)
+	end
+	for _, x in HL.TROPHIES do
+		table.insert(need, x.name)
+	end
+	for _, x in HL.TIPS do
+		table.insert(need, x)
+	end
+	for _, x in need do
+		if not all2[x] then
+			badT += 1
+			print("colina sem tradução: " .. x)
+		end
+	end
+	ok(badT == 0, "Bandeiras na Colina traduzidas em inglês e espanhol")
+	T = keepT
+end
+
 -- ======================================================================
 -- todos os produtos válidos
 for _, p in P.list do

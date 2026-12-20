@@ -421,6 +421,17 @@ do
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(8, 7, 20), p + Vector3.new(-2, 1, 0))
 	dump("naval_3d_perto")
 end
+-- Colina das Bandeiras (quatro em linha)
+do
+	local HB = require(scripts["Client/HillBoard"])
+	HB.update(workspace, 10)
+	frames(20)
+	local p = HB.POS
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(30, 24, 28), p + Vector3.new(0, 3, 0))
+	dump("colina_3d")
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(18, 7, 8), p + Vector3.new(-1, 6, -1))
+	dump("colina_3d_perto")
+end
 -- visão de cima da cidade inteira (para achar lugar livre)
 workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(88, 420, 100), Vector3.new(88, 0, 99))
 dump("cidade_topo")
