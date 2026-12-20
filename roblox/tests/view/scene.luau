@@ -1180,6 +1180,22 @@ do
 	dump("festival")
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(hqc + Vector3.new(34, 22, 46), hqc + Vector3.new(0, 8, 0))
 	dump("festival_baloes")
+	-- Pombo-Correio rodeando o QG com a carta (envelope dourado em cima)
+	do
+		local PigeonC = require(scripts["Client/Pigeon"])
+		local _, _, ps = G.pigeonWin(tnow + G.Pigeon.EVERY)
+		tnow = ps + 40
+		push()
+		frames(3)
+		local pm = PigeonC.model()
+		if pm then
+			local pp = pm:GetPivot().Position
+			workspace.CurrentCamera.CFrame = CFrame.lookAt(pp + Vector3.new(9, 3, 10), pp)
+			dump("pombo")
+			workspace.CurrentCamera.CFrame = CFrame.lookAt(hqc + Vector3.new(60, 50, 70), hqc + Vector3.new(0, 20, 0))
+			dump("pombo_longe")
+		end
+	end
 	G.now = keepNow
 	Hud.handlers.toggleView() -- de volta ao mapa para as vistas seguintes
 	push()

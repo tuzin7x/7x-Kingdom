@@ -4064,6 +4064,58 @@ do
 	T = keepT
 end
 
+-- ======================================================================
+-- Pombo-Correio
+-- ======================================================================
+do
+	local PG = G.Pigeon
+	local keepT = T
+	local sp = G.newState("Pombos")
+	sp.b.hq.lvl = 1
+	local w0, _, st0 = G.pigeonWin(T)
+	T = st0 + PG.EVERY + 10 -- pombo no céu
+	ok(G.act(sp, "pigeonCatch") ~= nil and not G.pigeonReady(sp), "QG 1: pombo ainda não vem")
+	sp.b.hq.lvl = 3
+	ok(G.pigeonReady(sp), "pombo esperando no QG 3")
+	local gold0 = sp.res.gold
+	local err, res = G.act(sp, "pigeonCatch")
+	ok(err == nil and type(res) == "table" and type(res.fact) == "string", "pega a carta com curiosidade")
+	ok(G.pigeonState(sp).n == 1 and (sp.res.gold >= gold0), "carta contada no dia")
+	ok(G.act(sp, "pigeonCatch") ~= nil and not G.pigeonReady(sp), "mesmo pombo não dá duas cartas")
+	T = st0 + PG.EVERY + PG.STAY + 30 -- pombo foi embora
+	ok(G.act(sp, "pigeonCatch") ~= nil, "fora da janela: sem carta")
+	-- limite do dia
+	local d = G.pigeonState(sp)
+	d.n = PG.DAY_MAX
+	T = st0 + 2 * PG.EVERY + 5
+	ok(G.act(sp, "pigeonCatch") ~= nil, "limite de cartas por dia")
+	local sum = 0
+	for _, o in G.pigeonOdds() do
+		sum += o
+	end
+	ok(math.abs(sum - 1) < 1e-9 and w0 >= 0, "chances da carta somam 100%")
+	ok(jsonSafe(sp.pigeon, "pigeon"), "estado do pombo pode ser salvo")
+	local en, es = require("../src/client/Locale/EN9"), require("../src/client/Locale/ES9")
+	local bad = 0
+	for pt, tr in en do
+		local _, a = string.gsub(pt, "{}", "")
+		local _, b = string.gsub(tr, "{}", "")
+		local _, c = string.gsub(es[pt] or "", "{}", "")
+		if a ~= b or a ~= c or es[pt] == nil then
+			bad += 1
+			print("tradução do pombo com problema: " .. pt)
+		end
+	end
+	for _, f in PG.FACTS do
+		if en[f] == nil then
+			bad += 1
+			print("curiosidade sem tradução: " .. f)
+		end
+	end
+	ok(bad == 0, "Pombo-Correio traduzido em inglês e espanhol")
+	T = keepT
+end
+
 -- todos os produtos válidos
 for _, p in P.list do
 	ok(p.robux > 0 and p.name ~= nil, "produto " .. p.key)

@@ -99,6 +99,8 @@ local Sea = require(script.Parent:WaitForChild("Sea"))
 -- eventos especiais: Chuva de Suprimentos, Festival da Vitória e Dirigível Colosso
 local Specials = require(UI:WaitForChild("Specials"))
 local CityFest = require(script.Parent:WaitForChild("CityFest"))
+local Pigeon = require(script.Parent:WaitForChild("Pigeon"))
+local PigeonMail = require(UI:WaitForChild("PigeonMail"))
 CityFest.init(City.root)
 
 -- ---------- tela de carregamento ----------
@@ -477,6 +479,7 @@ Hud.handlers.titles = function()
 	TitlesUI.open()
 end
 -- atalhos do painel "Bem-vindo de volta"
+Hud.handlers.pigeon = PigeonMail.open
 Panels.hooks.go = function(go: string, tab: string?)
 	Panels.close()
 	task.defer(function()
@@ -755,6 +758,14 @@ Net.on(function(s, events)
 	Hud.minimap(s)
 	Hud.update(s)
 	Specials.onState(s, events)
+	-- Pombo-Correio rodeando o QG quando há carta esperando
+	Pigeon.update(if visiting then nil else s, City.root, City.slotPos("hq"))
+	for _, e in events or {} do
+		if e.fx and e.fx.t == "pigeon" then
+			Sfx.play("fanfare")
+			Specials.reveal(Hud.root, "🕊️  CARTA DO POMBO-CORREIO", e.fx.ic, e.fx.label, "#ffe69a")
+		end
+	end
 	if Panels.isOpen() then
 		Panels.refresh()
 	end
