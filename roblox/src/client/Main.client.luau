@@ -125,6 +125,7 @@ local LiftUI = require(UI:WaitForChild("Lift"))
 local LabUI = require(UI:WaitForChild("Lab"))
 local MergeUI = require(UI:WaitForChild("Merge"))
 local BingoUI = require(UI:WaitForChild("Bingo"))
+local SafeUI = require(UI:WaitForChild("Safe"))
 local NewYearSky = require(script.Parent:WaitForChild("NewYearSky"))
 CityFest.init(City.root)
 
@@ -556,6 +557,13 @@ Hud.handlers.merge = MergeUI.open
 MergeFactory.onTap = MergeUI.open
 Hud.handlers.bingo = BingoUI.open
 BingoTent.onTap = BingoUI.open
+Hud.handlers.safe = SafeUI.open
+SafeUI.rootFn = function()
+	return Hud.root
+end
+SafeUI.soundHook = function(n)
+	Sfx.play(n)
+end
 BingoUI.rootFn = function()
 	return Hud.root
 end

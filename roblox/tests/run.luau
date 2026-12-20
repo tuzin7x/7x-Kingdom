@@ -5672,6 +5672,134 @@ do
 end
 
 -- ======================================================================
+-- Cofre do General
+-- ======================================================================
+do
+	local SF = G.Safe
+	local keepT = T
+	T = 1797768000
+	local sb = G.newState("Arrombador")
+	sb.b.hq.lvl = 4
+	ok(G.act(sb, "safeNew") ~= nil, "QG 4: cofre fechado")
+	sb.b.hq.lvl = 5
+	-- pistas
+	local e1, n1 = SF.score({ "r", "y", "g", "b" }, { "r", "g", "p", "o" })
+	local e2, n2 = SF.score({ "r", "y", "g", "b" }, { "b", "g", "y", "r" })
+	local e3 = SF.score({ "r", "y", "g", "b" }, { "r", "y", "g", "b" })
+	ok(e1 == 1 and n1 == 1 and e2 == 0 and n2 == 4 and e3 == 4, "pistas: lugar certo e outro lugar")
+	ok(SF.valid({ "r", "y", "g", "b" }) and not SF.valid({ "r", "r", "g", "b" }) and not SF.valid({ "r", "y", "g" }) and not SF.valid({ "r", "y", "g", "x" }) and not SF.valid("rygb"), "tentativa válida: 4 cores diferentes")
+	local okC = true
+	for _ = 1, 40 do
+		if not SF.valid(SF.makeCode()) then
+			okC = false
+		end
+	end
+	ok(okC and SF.tier(3).stars == 3 and SF.tier(5).stars == 2 and SF.tier(8).stars == 1, "senha sorteada válida e faixas de prêmio")
+	ok(G.act(sb, "safeGuess", { g = { "r", "y", "g", "b" } }) ~= nil and G.act(sb, "safeHint") ~= nil, "sem cofre não tenta nem pede dica")
+	local e4 = G.act(sb, "safeNew")
+	local d = G.safeState(sb)
+	ok(e4 == nil and d.play and sb._safe and SF.valid(sb._safe.code) and G.safeFree(sb) == SF.FREE_DAY - 1 and d.code == nil, "cofre novo com senha só no servidor")
+	ok(G.act(sb, "safeNew") ~= nil and G.act(sb, "safeGuess", { g = { "r", "r", "g", "b" } }) ~= nil and #d.guesses == 0, "um cofre por vez e tentativa inválida não conta")
+	-- acerta na terceira
+	local code = sb._safe.code
+	local wrong = {}
+	for _, cc in SF.COLORS do
+		if not table.find(code, cc.id) then
+			table.insert(wrong, cc.id)
+		end
+	end
+	local _, r5 = G.act(sb, "safeGuess", { g = { code[2], code[1], code[4], code[3] } })
+	ok(r5.ex == 0 and r5.near == 4 and not r5.done and G.safeLeft(sb) == SF.TRIES - 1, "pista: todas as cores em outro lugar")
+	local _, r6 = G.act(sb, "safeGuess", { g = { code[1], code[2], wrong[1], wrong[2] } })
+	ok(r6.ex == 2 and r6.near == 0, "pista: duas no lugar")
+	-- dica
+	sb.gems = 0
+	ok(G.act(sb, "safeHint") ~= nil, "dica sem diamantes")
+	sb.gems = 100
+	local e7, r7 = G.act(sb, "safeHint")
+	ok(e7 == nil and r7.hint and code[r7.hint.i] == r7.hint.c and r7.hint.i >= 3 and sb.gems == 100 - SF.HINT_GEMS, "dica mostra uma luz que você ainda não acertou")
+	ok(G.act(sb, "safeHint") ~= nil, "uma dica por cofre")
+	local gold0 = sb.res.gold
+	local _, r8 = G.act(sb, "safeGuess", { g = { code[1], code[2], code[3], code[4] } })
+	ok(r8.done and r8.win and r8.tries == 3 and r8.stars == 3 and sb.res.gold - gold0 == SF.TIERS[1].gold * 5 and not d.play and sb._safe == nil and d.opened == 1 and sb.stats.safeOpened == 1 and d.best == 3, "abre em 3: prêmio máximo")
+	ok(d.last.code[1] == code[1] and d.last.fact ~= nil, "mostra a senha e a curiosidade")
+	-- perde: 8 tentativas erradas
+	G.act(sb, "safeNew")
+	local c2 = sb._safe.code
+	local bad = { c2[2], c2[1], c2[4], c2[3] }
+	local last
+	for _ = 1, SF.TRIES do
+		local _, r = G.act(sb, "safeGuess", { g = bad })
+		last = r
+	end
+	ok(last.done and not last.win and d.opened == 1 and not d.play and last.rew.gold == SF.LOSE.gold * 5, "8 erros: cofre fecha com consolação")
+	-- extras
+	ok(G.safeFree(sb) == 0 and G.act(sb, "safeNew") ~= nil, "sem cofre grátis precisa pagar")
+	sb.gems = 0
+	ok(G.act(sb, "safeNew", { paid = true }) ~= nil, "extra sem diamantes")
+	sb.gems = 1000
+	for _ = 1, SF.MAX_EXTRA do
+		G.act(sb, "safeNew", { paid = true })
+		local cc = sb._safe.code
+		G.act(sb, "safeGuess", { g = { cc[1], cc[2], cc[3], cc[4] } })
+	end
+	ok(G.act(sb, "safeNew", { paid = true }) ~= nil and d.opened == 1 + SF.MAX_EXTRA and sb.gems == 1000 + (SF.TIERS[1].gems - SF.EXTRA_GEMS) * SF.MAX_EXTRA, "limite de cofres extras")
+	ok(G.safeTrophies(sb) == 1 and G.act(sb, "safeTrophy", { i = 1 }) == nil and G.act(sb, "safeTrophy", { i = 1 }) ~= nil and G.act(sb, "safeTrophy", { i = 2 }) ~= nil and G.act(sb, "safeTrophy", { i = 9 }) ~= nil, "troféus")
+	T += 86400
+	ok(G.safeFree(sb) == SF.FREE_DAY, "dia novo, cofres novos")
+	local found, unl = false, 0
+	for _, a in G.activities(sb) do
+		if a.id == "safe" then
+			found = true
+		end
+	end
+	for _, u in G.Data.UNLOCKS do
+		if u.go == "safe" then
+			unl += 1
+		end
+	end
+	ok(found and unl == 1 and G.Data.ACH_BY_ID.safe ~= nil, "Cofre na Central, no aviso de novos recursos e conquista")
+	local all2 = {}
+	for kk = 1, 30 do
+		local okReq, dd = pcall(require, "../src/client/Locale/EN" .. kk)
+		if okReq and type(dd) == "table" then
+			for key in dd do
+				all2[key] = true
+			end
+		end
+	end
+	local en, es = require("../src/client/Locale/EN27"), require("../src/client/Locale/ES27")
+	local badT = 0
+	for pt, tr in en do
+		local _, a1 = string.gsub(pt, "{}", "")
+		local _, a2 = string.gsub(tr, "{}", "")
+		local _, a3 = string.gsub(es[pt] or "", "{}", "")
+		if a1 ~= a2 or a1 ~= a3 or es[pt] == nil then
+			badT += 1
+			print("tradução do cofre com problema: " .. pt)
+		end
+	end
+	local need = { "Cofre do General" }
+	for _, x in SF.FACTS do
+		table.insert(need, x)
+	end
+	for _, t in SF.TIERS do
+		table.insert(need, t.name)
+	end
+	for _, t in SF.TROPHIES do
+		table.insert(need, t.name)
+	end
+	for _, x in need do
+		if not all2[x] then
+			badT += 1
+			print("cofre sem tradução: " .. x)
+		end
+	end
+	ok(badT == 0, "Cofre traduzido em inglês e espanhol")
+	T = keepT
+end
+
+-- ======================================================================
 -- todos os produtos válidos
 for _, p in P.list do
 	ok(p.robux > 0 and p.name ~= nil, "produto " .. p.key)

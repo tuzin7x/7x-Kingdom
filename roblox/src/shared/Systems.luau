@@ -79,6 +79,9 @@ return function(G: any)
 	-- Bingo do Quartel: bolas sorteadas no servidor, linhas, quatro cantos e cartela cheia
 	local Bingo = if script then require(script.Parent.Bingo) else require("./Bingo")
 	Bingo(G)
+	-- Cofre do General: senha de luzes coloridas sorteada e guardada no servidor, pistas a cada tentativa
+	local Safe = if script then require(script.Parent.Safe) else require("./Safe")
+	Safe(G)
 	G.EvData = if script then require(script.Parent.EvData) else require("./EvData")
 	local Dev = if script then require(script.Parent.Dev) else require("./Dev")
 	Dev(G)

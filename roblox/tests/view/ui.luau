@@ -2192,6 +2192,35 @@ do
 				end
 			end
 		end },
+		{ "cofre", function()
+			s.b.hq.lvl = math.max(s.b.hq.lvl, 8)
+			local d = G.safeState(s)
+			d.play = true
+			s._safe = { code = { "r", "g", "b", "y" } }
+			d.guesses = {
+				{ g = { "r", "y", "g", "b" }, ex = 1, near = 3 },
+				{ g = { "r", "g", "p", "o" }, ex = 2, near = 0 },
+				{ g = { "r", "g", "y", "b" }, ex = 2, near = 2 },
+			}
+			d.hint = nil
+			push()
+			Hud.handlers.safe()
+			local KT = require(scripts["Client/UI/Kit"]).tags
+			KT["btn:safe-color-r"].Activated:Fire()
+			KT = require(scripts["Client/UI/Kit"]).tags
+			KT["btn:safe-color-g"].Activated:Fire()
+			KT = require(scripts["Client/UI/Kit"]).tags
+			KT["btn:safe-color-b"].Activated:Fire()
+		end },
+		{ "cofre_fim", function()
+			local d = G.safeState(s)
+			d.play = false
+			s._safe = nil
+			d.opened, d.best = 4, 3
+			d.last = { win = true, tries = 4, code = { "r", "g", "b", "y" }, rew = G.safeReward(s, 4), stars = 2, fact = 2 }
+			push()
+			Hud.handlers.safe()
+		end },
 		{ "hud_pombo_reveillon", function()
 			local t = math.floor(1798718400 / G.Pigeon.EVERY) * G.Pigeon.EVERY + 30
 			G.now = function()
