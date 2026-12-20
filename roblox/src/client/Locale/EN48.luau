@@ -22,5 +22,7 @@ local T: { [string]: string } = {
 	["🎲 Transferência aleatória: sua base foi para X {} · Y {}!"] = "🎲 Random relocation: your base moved to X {} · Y {}!",
 	["🎲  Transferência aleatória"] = "🎲  Random relocation",
 	["🎲 {}: o servidor sorteia um lugar livre em qualquer parte do mapa, longe da sua base (você tem {})."] = "🎲 {}: the server draws a free spot anywhere on the map, far from your base (you have {}).",
+	["🎲 {}: o servidor sorteia um lugar livre em qualquer parte do mapa, longe da sua base. Custo: {}."] = "🎲 {}: the server draws a free spot anywhere on the map, far from your base. Cost: {}.",
+	["1 item (você tem {})"] = "1 item (you have {})",
 }
 return T

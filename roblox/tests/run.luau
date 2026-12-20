@@ -8688,7 +8688,12 @@ do
 	local e2 = G.relocateCheck(st, o.x + 2, o.y)
 	ok(e2 ~= nil, "não pousa em cima de recurso")
 	-- aleatória
-	ok(G.act(st, "relocateRandom", {}) ~= nil, "aleatória pede o item")
+	st.gems = 100
+	ok(G.act(st, "relocateRandom", {}) ~= nil, "aleatória sem item e sem diamantes é recusada")
+	st.gems = 1000
+	local g0 = st.gems
+	ok(G.act(st, "relocateRandom", {}) == nil and st.gems == g0 - 250, "aleatória sem item custa 250 diamantes")
+	h = st.world.home
 	st.items.tpr = 2
 	local before = { x = h.x, y = h.y }
 	local err, res = G.act(st, "relocateRandom", {})
@@ -8719,7 +8724,7 @@ do
 	st.items.tpr = 1
 	ok(G.act(st, "relocateRandom", {}) ~= nil and st.items.tpr == 1, "não transfere com marcha fora")
 	st.marches = {}
-	ok(Data.ITEMS.tpr.price < Data.ITEMS.tp.price, "aleatória é mais barata que a escolhida")
+	ok(Data.ITEMS.tpr.price == 250 and Data.ITEMS.tp.price == 500 and Data.TP_GEMS == 500, "preços: aleatória 250, escolhida 500")
 end
 print(string.format("%d ok, %d falhas", passes, fails))
 if fails > 0 then

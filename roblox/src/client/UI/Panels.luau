@@ -2306,7 +2306,8 @@ function P.tilePanel(c, s, st, x: number, y: number)
 	end
 	-- sorteio: o servidor escolhe um lugar livre longe daqui, em qualquer parte do mapa
 	local nr = s.items.tpr or 0
-	K.label(box, string.format("🎲 %s: o servidor sorteia um lugar livre em qualquer parte do mapa, longe da sua base (você tem %d).", Data.ITEMS.tpr.name, nr), 13, { TextColor3 = K.C.dim })
+	K.label(box, string.format("🎲 %s: o servidor sorteia um lugar livre em qualquer parte do mapa, longe da sua base. Custo: %s.", Data.ITEMS.tpr.name,
+		nr > 0 and string.format("1 item (você tem %d)", nr) or (U.fmt(Data.ITEMS.tpr.price) .. " 💎")), 13, { TextColor3 = K.C.dim })
 	local brow = K.row(box, 10)
 	local b = K.button(brow, "🏰  Mudar a base para cá", "gold", function()
 		local ok = act("relocate", { x = x, y = y })
@@ -2325,8 +2326,8 @@ function P.tilePanel(c, s, st, x: number, y: number)
 			P.close()
 		end
 	end)
-	if nr < 1 then
-		K.disable(br, "Compre na Loja de itens (💎 " .. Data.ITEMS.tpr.price .. ")")
+	if nr < 1 and s.gems < Data.ITEMS.tpr.price then
+		K.disable(br, "Diamantes insuficientes")
 	end
 end
 

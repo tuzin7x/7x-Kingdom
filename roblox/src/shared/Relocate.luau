@@ -62,8 +62,9 @@ return function(G: any)
 	end
 
 	A.relocateRandom = function(s)
-		if (s.items.tpr or 0) < 1 then
-			return "Você não tem " .. Data.ITEMS.tpr.name
+		local item = (s.items.tpr or 0) > 0
+		if not item and s.gems < Data.ITEMS.tpr.price then
+			return "Diamantes insuficientes"
 		end
 		if #s.marches > 0 then
 			return "Espere todas as marchas voltarem"
@@ -72,7 +73,11 @@ return function(G: any)
 		if not p then
 			return "Nenhum lugar livre encontrado agora; tente de novo"
 		end
-		s.items.tpr -= 1
+		if item then
+			s.items.tpr -= 1
+		else
+			s.gems -= Data.ITEMS.tpr.price -- sem o item, paga o preço dele em diamantes
+		end
 		s.world.home = p
 		s.incoming = {}
 		s.worldVer = (s.worldVer or 0) + 1
@@ -84,6 +89,9 @@ return function(G: any)
 	local baseUse = A.useItem
 	A.useItem = function(s, a)
 		if type(a) == "table" and a.item == "tpr" then
+			if (s.items.tpr or 0) < 1 then
+				return "Item insuficiente" -- pelo inventário só gasta o item, nunca diamantes
+			end
 			return A.relocateRandom(s)
 		end
 		return baseUse(s, a)

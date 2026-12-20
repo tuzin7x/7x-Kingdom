@@ -370,12 +370,12 @@ D.ITEMS = {
 	token = { name = "Ordem de Convocação", kind = "token", price = 100, order = 12 },
 	shield = { name = "Cessar-Fogo (30 min)", kind = "shield", sec = 1800, price = 120, order = 13 },
 	shield8 = { name = "Cessar-Fogo (8 h)", kind = "shield", sec = 28800, price = 600, order = 14 },
-	tp = { name = "Transferência de Base", kind = "tp", price = 1000, order = 15 },
-	tpr = { name = "Transferência Aleatória", kind = "tpr", price = 300, order = 16 },
+	tp = { name = "Transferência de Base", kind = "tp", price = 500, order = 15 },
+	tpr = { name = "Transferência Aleatória", kind = "tpr", price = 250, order = 16 },
 }
 -- mudar a base de lugar no mapa-múndi: grátis uma vez enquanto o QG é baixo, depois item ou diamantes
 D.TP_FREE_HQ = 6 -- QG abaixo disto: primeira transferência grátis
-D.TP_GEMS = 1000
+D.TP_GEMS = 500 -- sem o item, paga o mesmo que ele custa na loja
 
 -- ---------- VIP (0 a 15) ----------
 -- Pontos VIP vêm do login diário (sobe com a sequência de dias) e das compras.
