@@ -129,6 +129,17 @@ do
 		frames(3)
 		workspace.CurrentCamera.CFrame = CFrame.lookAt(hq + Vector3.new(30, 26, 36), hq + Vector3.new(0, 7, 0))
 		dump(v[1])
+		if v[1] == "qg_n5" then
+			-- a base com o QG no estágio 5, na câmera do jogo
+			local fovK = workspace.CurrentCamera.FieldOfView
+			local yaw, pitch = math.rad(45), math.rad(50)
+			local dir = Vector3.new(math.sin(yaw) * math.cos(pitch), math.sin(pitch), math.cos(yaw) * math.cos(pitch))
+			local focus = Vector3.new(88, 0, 92)
+			workspace.CurrentCamera.FieldOfView = 40
+			workspace.CurrentCamera.CFrame = CFrame.lookAt(focus + dir * (160 * 900 / 844), focus)
+			dump("jogo_qg5")
+			workspace.CurrentCamera.FieldOfView = fovK
+		end
 	end
 	s.b.hq.lvl = keepLvl
 	push()
@@ -1484,15 +1495,26 @@ do
 	local dir = Vector3.new(math.sin(yaw) * math.cos(pitch), math.sin(pitch), math.cos(yaw) * math.cos(pitch))
 	local camKeep, fovKeep = workspace.CurrentCamera.CFrame, workspace.CurrentCamera.FieldOfView
 	workspace.CurrentCamera.FieldOfView = 40
-	workspace.CurrentCamera.CFrame = CFrame.lookAt(Q0 + Vector3.new(0, 8, 0) + dir * 175, Q0 + Vector3.new(0, 8, 0))
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(Q0 + Vector3.new(0, 8, 0) + dir * 148, Q0 + Vector3.new(0, 8, 0))
 	dump("qg_estagios")
 	local p5 = Q0 + dg * 72 + Vector3.new(0, 14, 0)
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(p5 + dir * 58, p5)
 	dump("qg_perto")
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(p5 + Vector3.new(14, -2, 30), p5 + Vector3.new(0, -3, 0))
 	dump("qg_perto_frente")
-	workspace.CurrentCamera.CFrame, workspace.CurrentCamera.FieldOfView = camKeep, fovKeep
+	-- de noite: janelas acesas, lanterna da cúpula e fachos dos holofotes
+	local L = game:GetService("Lighting")
+	local h, st = require(scripts["Client/Sky"]).at(0.86)
+	local keep = { L.ClockTime, L.Ambient, L.OutdoorAmbient, L.Brightness }
+	L.ClockTime, L.Ambient, L.OutdoorAmbient, L.Brightness = h, st.amb, st.out, st.bright
+	require(scripts["Client/Build3D"]).setNight(true)
+	frames(2)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p5 + dir * 80, p5)
+	dump("qg_noite")
+	L.ClockTime, L.Ambient, L.OutdoorAmbient, L.Brightness = keep[1], keep[2], keep[3], keep[4]
+	require(scripts["Client/Build3D"]).setNight(false)
 	pg:Destroy()
+	workspace.CurrentCamera.CFrame, workspace.CurrentCamera.FieldOfView = camKeep, fovKeep
 end
 -- galeria dos prédios da cidade por estágio (12 tipos, sem QG e fortificação): predios_t1 … predios_t5
 do

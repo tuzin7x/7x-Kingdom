@@ -300,9 +300,10 @@ end
 
 -- holofote: base, lâmpada e facho (só de noite) girando devagar
 local function hqSearchlight(m, x: number, y: number, z: number, phase: number)
-	B.cyl(m, 1.0, 0.5, x, y, z, "#3a3a36", M.Metal).CastShadow = false
-	local piv = CFrame.new(x, y + 1.0, z) * CFrame.Angles(0, phase, 0)
-	local body = B.part(m, Vector3.new(1.0, 1.0, 1.3), piv * CFrame.Angles(math.rad(35), 0, 0), "#3a3a36", M.Metal)
+	B.cyl(m, 1.1, 0.4, x, y, z, "#3a3a36", M.Metal).CastShadow = false
+	B.cyl(m, 0.35, 0.9, x, y + 0.4, z, "#4a5058", M.Metal).CastShadow = false
+	local piv = CFrame.new(x, y + 1.5, z) * CFrame.Angles(0, phase, 0)
+	local body = B.part(m, Vector3.new(0.9, 0.9, 1.2), piv * CFrame.Angles(math.rad(35), 0, 0), "#4a5058", M.Metal)
 	body.CastShadow = false
 	local lamp = B.part(m, Vector3.new(0.8, 0.8, 0.12), piv * CFrame.Angles(math.rad(35), 0, 0) * CFrame.new(0, 0, -0.66), "#fff2c2", M.Neon)
 	lamp.CastShadow = false
@@ -310,7 +311,7 @@ local function hqSearchlight(m, x: number, y: number, z: number, phase: number)
 	beam.CastShadow = false
 	B.nightOnly(beam, 0.8)
 	for _, p in { body, lamp, beam } do
-		Anim.orbit(p, CFrame.new(x, y + 1.0, z), 0.45)
+		Anim.orbit(p, CFrame.new(x, y + 1.5, z), 0.45)
 	end
 end
 
@@ -550,9 +551,16 @@ BUILD.hq = function(m, x, z, w, d, lvl)
 	for _, s in { -1, 1 } do
 		if t >= 5 then
 			-- baluartes com ameias, bandeirão e holofote
-			local tt = K.tower(m, x + s * X, z + VF, y, tdF, wh + 3.0, { wins = 2, merlons = true })
-			hqBigFlag(m, x + s * X - 0.8, tt - 0.5, z + VF - 0.6, 8.5, HQ_BANNER)
-			hqSearchlight(m, x + s * X + 1.0, tt - 0.5, z + VF + 0.6, s > 0 and 0 or math.pi)
+			local bx, bz = x + s * X, z + VF
+			local tt = K.tower(m, bx, bz, y, tdF, wh + 3.0, { wins = 2 })
+			-- ameias miúdas em volta do terraço do baluarte
+			for i = 0, 11 do
+				local a = (i + 0.5) / 12 * math.pi * 2
+				local r = tdF / 2 + 0.25
+				B.box(m, 0.75, 0.8, 0.6, bx + math.cos(a) * r, tt, bz + math.sin(a) * r, K.STONE, M.Limestone, -a + math.pi / 2).CastShadow = false
+			end
+			hqBigFlag(m, bx - s * 0.9, tt, bz - 0.9, 8.5, HQ_BANNER)
+			hqSearchlight(m, bx + s * 0.8, tt, bz + 0.9, s > 0 and 0 or math.pi)
 		else
 			K.tower(m, x + s * X, z + VF, y, tdF, wh + 3.0 + t * 0.6, { roof = HQ_ROOF, cone = tdF * 1.25, n = 8, wins = 2, flag = 3.2, flagCol = HQ_BANNER })
 		end
