@@ -84,5 +84,7 @@ local T: { [string]: string } = {
 	["<b>🏅 Medalhas pelo tempo total</b> · {}"] = "<b>🏅 Medallas por tiempo total</b> · {}",
 	["Corridas terminadas: {} · melhor tempo: {}"] = "Carreras terminadas: {} · mejor tiempo: {}",
 	["O imprevisto soma horas: +25% quer dizer um quarto a mais do tempo da etapa. O chassi corta essas horas."] = "El imprevisto suma horas: +25% significa un cuarto más del tiempo de la etapa. El chasis reduce esas horas.",
+	["Iscas grátis a cada 30 min: pesque no cais do lago e complete a coleção de 15 peixes."] = "Cebo gratis cada 30 min: pesca en el muelle del lago y completa la colección de 15 peces.",
+	["Refaça a corrida de 1907 em 10 etapas: escolha o ritmo e cuidado com os imprevistos."] = "Rehaz la carrera de 1907 en 10 etapas: elige el ritmo y cuidado con los imprevistos.",
 }
 return T

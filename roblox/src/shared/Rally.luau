@@ -100,6 +100,16 @@ return function(G: any)
 		G.Data.ACH_BY_ID[ach.id] = ach
 	end
 	G.Rally = RA
+	-- aviso de "novos recursos" quando o QG chega ao nível
+	local listed = false
+	for _, x in G.Data.UNLOCKS do
+		if x.go == "rally" then
+			listed = true
+		end
+	end
+	if not listed then
+		table.insert(G.Data.UNLOCKS, { hq = RA.HQ, ic = "🏁", name = "Rali Pequim–Paris", text = "Refaça a corrida de 1907 em 10 etapas: escolha o ritmo e cuidado com os imprevistos.", go = "rally" })
+	end
 
 	local function st(s)
 		local d = s.rally

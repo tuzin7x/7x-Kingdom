@@ -75,6 +75,16 @@ return function(G: any)
 		G.Data.ACH_BY_ID[ach.id] = ach
 	end
 	G.Fishing = FI
+	-- aviso de "novos recursos" quando o QG chega ao nível
+	local function unlock(u)
+		for _, x in G.Data.UNLOCKS do
+			if x.go == u.go and x.name == u.name then
+				return
+			end
+		end
+		table.insert(G.Data.UNLOCKS, u)
+	end
+	unlock({ hq = FI.HQ, ic = "🎣", name = "Pescaria do Porto", text = "Iscas grátis a cada 30 min: pesque no cais do lago e complete a coleção de 15 peixes.", go = "fishing" })
 
 	local function st(s)
 		local d = s.fishing

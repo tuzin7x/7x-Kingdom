@@ -4621,6 +4621,11 @@ do
 		end
 	end
 	ok(found and G.Data.ACH_BY_ID.rally ~= nil, "Rali na Central de Atividades e conquista registrada")
+	local unl = {}
+	for _, u in G.Data.UNLOCKS do
+		unl[u.go] = (unl[u.go] or 0) + 1
+	end
+	ok(unl.rally == 1 and unl.fishing == 1, "Rali e Pescaria no aviso de novos recursos (uma vez só)")
 	local en, es = require("../src/client/Locale/EN15"), require("../src/client/Locale/ES15")
 	local bad = 0
 	for pt, tr in en do
