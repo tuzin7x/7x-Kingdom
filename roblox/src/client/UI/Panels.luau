@@ -16,10 +16,10 @@ local CityBuild = require(script.Parent.Parent:WaitForChild("CityBuild"))
 local Figure = require(script.Parent.Parent:WaitForChild("Figure"))
 local B3 = require(script.Parent.Parent:WaitForChild("Build3D"))
 local Units = require(script.Parent.Parent:WaitForChild("Units"))
+local Battlefield = require(script.Parent.Parent:WaitForChild("Battlefield"))
 local Decor = require(script.Parent.Parent:WaitForChild("Decor"))
 local Pets = require(script.Parent.Parent:WaitForChild("Pets"))
 local Models3D = require(script.Parent.Parent:WaitForChild("Models3D"))
-local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 
 local P = {}
@@ -2595,240 +2595,21 @@ function P.reportsPanel(c, s)
 end
 
 -- replay animado: barras dos dois exércitos caindo rodada a rodada
--- campo de batalha 3D do replay (ViewportFrame): comandantes frente a frente, tropas, tiros e explosões
-local UNITS = 12
+-- campo de batalha 3D do replay (ViewportFrame): o cenário, as tropas e os comandantes vêm do módulo Battlefield
 local function battlefield(parent: Instance, meId: string?, foeId: string?, mixes: { any }?, viceId: string?)
-	local vpf = K.new("ViewportFrame", { Name = "Campo3D", Position = UDim2.fromOffset(0, 40), Size = UDim2.new(1, 0, 1, -150), BackgroundColor3 = Color3.new(1, 1, 1), Ambient = Color3.fromHex("#8c8c8c"), LightColor = Color3.fromHex("#fff1d6"), LightDirection = Vector3.new(-0.6, -1, -0.5), ZIndex = 71 }, parent) :: ViewportFrame
-	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#7d93a8"), Color3.fromHex("#2a2f22")) }, vpf)
+	local vpf = K.new("ViewportFrame", { Name = "Campo3D", Position = UDim2.fromOffset(0, 40), Size = UDim2.new(1, 0, 1, -150), BackgroundColor3 = Color3.new(1, 1, 1), Ambient = Color3.fromHex("#a2a2a2"), LightColor = Color3.fromHex("#fff4dc"), LightDirection = Vector3.new(-0.6, -1, -0.5), ZIndex = 71 }, parent) :: ViewportFrame
+	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#62b4f0"), Color3.fromHex("#cfeeff")) }, vpf)
 	local wm = K.new("WorldModel", {}, vpf)
-	local ok = pcall(function()
-		-- chão: lama no meio (terra de ninguém), grama nos lados, crateras e arame
-		B3.part(wm, Vector3.new(120, 1, 44), CFrame.new(0, -0.5, 0), "#5d6b3a", Enum.Material.Grass)
-		B3.part(wm, Vector3.new(14, 1.02, 44), CFrame.new(0, -0.49, 0), "#6a5a3a", Enum.Material.Mud)
-		for i = -2, 2 do
-			B3.part(wm, Vector3.new(0.6, 0.6, 0.6), CFrame.new(0, 0.4, i * 4.5) * CFrame.Angles(0, 0, math.pi / 4), "#3a3a36", Enum.Material.Metal)
-			B3.part(wm, Vector3.new(0.08, 0.08, 4.5), CFrame.new(0, 0.6, i * 4.5 + 2.25), "#8a8a80", Enum.Material.Metal).CastShadow = false
-		end
-		for _, c in { { -3.5, 6 }, { 4, -5 }, { 2, 9 }, { -5, -9 } } do
-			B3.part(wm, Vector3.new(0.4, 3, 3), CFrame.new(c[1], 0, c[2]) * CFrame.Angles(0, 0, math.pi / 2), "#4a3e2a", Enum.Material.Mud, Enum.PartType.Cylinder)
-		end
-		-- cenário ao fundo (sem borda à vista): campo que continua, colinas, bosque, vilarejo em ruínas e fumaça
-		B3.part(wm, Vector3.new(220, 1, 90), CFrame.new(0, -0.56, -60), "#56653a", Enum.Material.Grass)
-		B3.part(wm, Vector3.new(14, 1.04, 90), CFrame.new(0, -0.54, -60), "#6a5a3a", Enum.Material.Mud)
-		for i, h in { { -70, -95, 34 }, { -28, -105, 42 }, { 18, -98, 30 }, { 62, -104, 44 }, { 100, -92, 30 } } do
-			local hill = B3.part(wm, Vector3.new(h[3] * 2.2, h[3], h[3] * 1.4), CFrame.new(h[1], -h[3] * 0.32, h[2]), i % 2 == 0 and "#5f7046" or "#687a4c", Enum.Material.Grass, Enum.PartType.Ball)
-			hill.CastShadow = false
-		end
-		local r = U.rng(4242)
-		for k = 0, 21 do
-			local x = -64 + k * 6 + r() * 3
-			if math.abs(x) > 9 then
-				B3.tree(wm, x, -27 - r() * 8, 5 + r() * 3, r() > 0.55)
-			end
-		end
-		-- casas em ruínas à esquerda e uma igreja com a torre partida à direita
-		for _, w in { { -30, -16, 6, 3.2, 0.6, 0 }, { -27.4, -18.6, 0.6, 2.2, 5, 0 }, { -24, -14, 5, 1.6, 0.6, 0.3 } } do
-			B3.part(wm, Vector3.new(w[3], w[4], w[5]), CFrame.new(w[1], w[4] / 2, w[2]) * CFrame.Angles(0, w[6], 0), "#a89c84", Enum.Material.Brick)
-		end
-		B3.part(wm, Vector3.new(4, 0.5, 3), CFrame.new(-26, 0.25, -12) * CFrame.Angles(0, 0.5, 0.1), "#7a6e5a", Enum.Material.Brick)
-		B3.part(wm, Vector3.new(5, 5, 8), CFrame.new(36, 2.5, -27), "#b0a68e", Enum.Material.Concrete)
-		B3.part(wm, Vector3.new(3, 7.5, 3), CFrame.new(36, 3.75, -22), "#b0a68e", Enum.Material.Concrete)
-		B3.part(wm, Vector3.new(3.2, 1.4, 3.2), CFrame.new(36.4, 8, -22) * CFrame.Angles(0.2, 0, 0.25), "#8a806a", Enum.Material.Concrete)
-		-- sacos de areia diante de cada lado e postes de telégrafo tortos
-		for _, sx in { -1, 1 } do
-			for z = -3, 3 do
-				B3.part(wm, Vector3.new(1.2, 0.7, 1.9), CFrame.new(sx * 13, 0.35, z * 2) * CFrame.Angles(0, 0.1 * z, 0), "#a89466", Enum.Material.Fabric)
-			end
-			B3.part(wm, Vector3.new(0.3, 6, 0.3), CFrame.new(sx * 20, 3, -9) * CFrame.Angles(0, 0, sx * 0.12), "#4a3a26", Enum.Material.Wood)
-			B3.part(wm, Vector3.new(2.4, 0.2, 0.2), CFrame.new(sx * 20 + sx * 0.36, 5.6, -9) * CFrame.Angles(0, 0, sx * 0.12), "#4a3a26", Enum.Material.Wood)
-		end
-		-- colunas de fumaça subindo ao longe
-		for _, sm in { { -40, -40 }, { 36, -48 }, { 6, -62 } } do
-			for j = 0, 4 do
-				local puff = B3.part(wm, Vector3.new(3 + j * 1.6, 3 + j * 1.6, 3 + j * 1.6), CFrame.new(sm[1] + j * 1.2, 2 + j * 3.2, sm[2]), j < 2 and "#4a4640" or "#7a766e", Enum.Material.SmoothPlastic, Enum.PartType.Ball)
-				puff.Transparency = 0.35 + j * 0.1
-				puff.CastShadow = false
-			end
-		end
-	end)
-	if not ok then
+	local ok, F = pcall(Battlefield.build, wm, { me = meId, foe = foeId, mixes = mixes, vice = viceId })
+	if not ok or not F then
 		vpf:Destroy()
 		return nil
 	end
 	local cam = Instance.new("Camera")
 	cam.FieldOfView = 34
-	cam.CFrame = CFrame.lookAt(Vector3.new(0, 15, 40), Vector3.new(0, 2.2, 0))
+	cam.CFrame = F.cam(0)
 	cam.Parent = vpf
 	vpf.CurrentCamera = cam
-	type Side = { hero: Model?, base: CFrame, units: { Model }, alive: number, dir: number }
-	local sides: { Side } = {}
-	local ids = { meId, foeId }
-	for si = 1, 2 do
-		local id = ids[si]
-		local dir = si == 1 and 1 or -1
-		local col = si == 1 and "#3d5a80" or "#8a2a24"
-		local sd: Side = { hero = nil, base = CFrame.new(), units = {}, alive = UNITS, dir = dir }
-		-- comandante na frente, virado para o inimigo
-		local hx = -8 * dir
-		sd.base = CFrame.new(hx, 0, 3) * CFrame.Angles(0, dir * math.pi / 2, 0)
-		if id and Data.heroById(id) then
-			local okF, fig = pcall(Figure.build, wm, id, si == 1 and Data.equippedSkins[id] or nil)
-			if okF and fig then
-				fig:PivotTo(sd.base)
-				sd.hero = fig
-			end
-			-- vice-comandante ao lado, um passo atrás
-			if si == 1 and viceId and Data.heroById(viceId) then
-				local okV, vfig = pcall(Figure.build, wm, viceId, Data.equippedSkins[viceId])
-				if okV and vfig then
-					vfig:PivotTo(CFrame.new(hx - 2.4 * dir, 0, -1.6) * CFrame.Angles(0, dir * math.pi / 2, 0))
-				end
-			end
-		else
-			B3.flag(wm, hx, 0, 1, 6, col)
-		end
-		-- tropas em formação com os modelos reais (tipo e nível): tanques na frente, infantaria no meio, artilharia atrás.
-		-- as unidades são proporcionais à mistura do exército; as baixas somem de trás para a frente
-		local mix = (mixes and mixes[si]) or { inf = 5, art = 3, tnk = 2, t = 1 }
-		local tot = math.max(1, (mix.inf or 0) + (mix.art or 0) + (mix.tnk or 0))
-		local nT = math.floor(UNITS * (mix.tnk or 0) / tot + 0.5)
-		local nA = math.floor(UNITS * (mix.art or 0) / tot + 0.5)
-		if (mix.tnk or 0) > 0 then
-			nT = math.max(nT, 1)
-		end
-		if (mix.art or 0) > 0 then
-			nA = math.max(nA, 1)
-		end
-		nA = math.min(nA, UNITS - nT)
-		local order = {}
-		for _ = 1, nT do
-			table.insert(order, "tnk")
-		end
-		for _ = 1, UNITS - nT - nA do
-			table.insert(order, "inf")
-		end
-		for _ = 1, nA do
-			table.insert(order, "art")
-		end
-		local tier = math.clamp(mix.t or 1, 1, 3)
-		for u, ty in order do
-			local row, colI = (u - 1) % 4, (u - 1) // 4
-			local x = (-12 - colI * 5.2) * dir
-			local z = -7.8 + row * 5.2 + (colI % 2) * 1.3
-			local okU, m = pcall(Units.build, wm, ty, tier)
-			if okU and m then
-				m:PivotTo(CFrame.new(x, 0, z) * CFrame.Angles(0, dir == 1 and 0 or math.pi, 0))
-				table.insert(sd.units, m)
-			end
-		end
-		sd.alive = #sd.units
-		sides[si] = sd
-	end
-	local fxParts = {}
-	local function flash(pos: Vector3, color: string, size: number, t: number)
-		local p = B3.part(wm, Vector3.new(0.4, 0.4, 0.4), CFrame.new(pos), color, Enum.Material.Neon, Enum.PartType.Ball)
-		p.CastShadow = false
-		table.insert(fxParts, p)
-		TweenService:Create(p, TweenInfo.new(t, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(size, size, size), Transparency = 1 }):Play()
-		task.delay(t + 0.05, function()
-			p:Destroy()
-		end)
-	end
-	local function randomUnit(sd: Side): Vector3
-		local list = {}
-		for i = 1, sd.alive do
-			table.insert(list, sd.units[i])
-		end
-		local u = list[math.random(1, math.max(1, #list))]
-		if u then
-			return u:GetPivot().Position
-		end
-		return sd.base.Position
-	end
-	local F = {}
-	function F.setAlive(si: number, frac: number)
-		local sd = sides[si]
-		local n = math.clamp(math.ceil(frac * UNITS - 0.001), 0, UNITS)
-		-- as baixas somem de trás para a frente (os tanques da frente caem por último)
-		for i = n + 1, sd.alive do
-			local m = sd.units[i]
-			if m and m.Parent then
-				local pos = m:GetPivot().Position
-				flash(pos + Vector3.new(0, 1, 0), "#ffb347", 4, 0.45)
-				m:Destroy()
-			end
-		end
-		sd.alive = math.min(sd.alive, n)
-	end
-	function F.hit(si: number)
-		local sd = sides[si]
-		local p = randomUnit(sd)
-		flash(p + Vector3.new(math.random() - 0.5, 1.2, math.random() - 0.5), "#ff7a2a", 5, 0.5)
-		flash(p + Vector3.new(0, 2.5, 0), "#5a5048", 6, 0.9)
-		if sd.hero then
-			-- comandante balança
-			local base = sd.base
-			sd.hero:PivotTo(base * CFrame.new(0, 0, 0.25))
-			task.delay(0.08, function()
-				if sd.hero and sd.hero.Parent then
-					sd.hero:PivotTo(base)
-				end
-			end)
-		end
-	end
-	function F.volley(meSkill: boolean, foeSkill: boolean)
-		for si, sd in sides do
-			local skill = (si == 1 and meSkill) or (si == 2 and foeSkill)
-			-- clarões dos canos e o comandante avança um passo
-			local foe = sides[3 - si]
-			for k = 1, skill and 5 or 3 do
-				local p = randomUnit(sd)
-				local from = p + Vector3.new(1.8 * sd.dir, 1.6, 0)
-				flash(from, skill and "#ffd76a" or "#fff1b0", skill and 2.2 or 1.4, 0.18)
-				-- traçante voando até um alvo do outro lado (sobe um pouco no meio, como um projétil)
-				local to = randomUnit(foe) + Vector3.new(math.random() - 0.5, 1, math.random() - 0.5)
-				local tr = B3.part(wm, Vector3.new(0.18, 0.18, 1.8), CFrame.lookAt(from, to), skill and "#ffd76a" or "#ffe7a0", Enum.Material.Neon)
-				tr.CastShadow = false
-				table.insert(fxParts, tr)
-				local mid = (from + to) / 2 + Vector3.new(0, 2 + (from - to).Magnitude * 0.06, 0)
-				local dur = 0.22 + k * 0.03
-				TweenService:Create(tr, TweenInfo.new(dur / 2, Enum.EasingStyle.Linear), { CFrame = CFrame.lookAt(mid, to) }):Play()
-				task.delay(dur / 2, function()
-					if tr.Parent then
-						TweenService:Create(tr, TweenInfo.new(dur / 2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { CFrame = CFrame.lookAt(to, to + (to - mid)) }):Play()
-					end
-				end)
-				task.delay(dur + 0.02, function()
-					if tr.Parent then
-						tr:Destroy()
-						flash(to, "#ff9a3a", 2.4, 0.3)
-					end
-				end)
-			end
-			if sd.hero then
-				local base = sd.base
-				sd.hero:PivotTo(base * CFrame.new(0, 0, -0.9))
-				task.delay(0.15, function()
-					if sd.hero and sd.hero.Parent then
-						sd.hero:PivotTo(base)
-					end
-				end)
-			end
-			if skill then
-				flash(sd.base.Position + Vector3.new(0, 3, 0), "#ffd76a", 9, 0.6)
-			end
-		end
-	end
-	function F.finish(win: boolean)
-		local loser = sides[win and 2 or 1]
-		if loser.hero then
-			-- o derrotado cai para trás
-			loser.hero:PivotTo(loser.base * CFrame.new(0, 0.6, 1.5) * CFrame.Angles(-1.35, 0, 0))
-		end
-		local w = sides[win and 1 or 2]
-		flash(w.base.Position + Vector3.new(0, 4, 0), "#ffd76a", 12, 0.9)
-	end
-	-- câmera respira devagar
 	local t0 = os.clock()
 	local conn: RBXScriptConnection
 	conn = RunService.RenderStepped:Connect(function()
@@ -2836,8 +2617,7 @@ local function battlefield(parent: Instance, meId: string?, foeId: string?, mixe
 			conn:Disconnect()
 			return
 		end
-		local t = os.clock() - t0
-		cam.CFrame = CFrame.lookAt(Vector3.new(math.sin(t * 0.25) * 4, 15 + math.sin(t * 0.4) * 0.5, 40 - math.min(t, 4) * 1.2), Vector3.new(0, 2.2, 0))
+		cam.CFrame = F.cam(os.clock() - t0)
 	end)
 	function F.stop()
 		conn:Disconnect()

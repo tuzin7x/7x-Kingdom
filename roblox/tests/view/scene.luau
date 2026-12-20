@@ -1354,6 +1354,28 @@ for r, ty in { "inf", "art", "tnk" } do
 end
 workspace.CurrentCamera.CFrame = CFrame.lookAt(T0 + Vector3.new(6, 16, 30), T0 + Vector3.new(0, 1, 0))
 dump("tropas")
+-- campo de batalha 3D do replay de combate (Battlefield), montado longe do resto: visão do replay e de perto
+do
+	local Battlefield = require(scripts["Client/Battlefield"])
+	local O = Vector3.new(-12000, 0, -6000) -- longe do resto (o Flak usa -3000, 0, -3000)
+	local f = Battlefield.build(workspace, { me = s.heroes[1].id, foe = "konev", origin = O,
+		mixes = { { inf = 500, tnk = 100, art = 200, t = 2 }, { inf = 400, art = 300, tnk = 80, t = 3 } } })
+	frames(3)
+	local camKeep, fovKeep = workspace.CurrentCamera.CFrame, workspace.CurrentCamera.FieldOfView
+	workspace.CurrentCamera.FieldOfView = 34
+	workspace.CurrentCamera.CFrame = f.cam(8)
+	dump("batalha_campo")
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(O + Vector3.new(-4, 6.5, 17), O + Vector3.new(-12, 2, 0))
+	dump("batalha_perto")
+	workspace.CurrentCamera.CFrame, workspace.CurrentCamera.FieldOfView = camKeep, fovKeep
+	-- efeitos do replay (tiros, baixas, vitória) rodam sem erro
+	f.volley(true, false)
+	f.hit(2)
+	f.setAlive(2, 0.4)
+	f.finish(true)
+	frames(3)
+	f.model:Destroy()
+end
 -- galeria dos prédios da cidade no nível 20 (grade 5 × 3) e o QG nos níveis 1, 10 e 20, longe do mapa
 do
 	local CB = require(scripts["Client/CityBuild"])

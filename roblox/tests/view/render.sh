@@ -16,7 +16,7 @@ if [ -n "$VIEWS" ]; then
   python3 - "$OUT/scene.json" "$VIEWS" <<'PY'
 import re, sys
 path, want = sys.argv[1], set(sys.argv[2].split(','))
-d = open(path, 'rb').read()
+d = open(path, 'rb').read().strip()
 marks = [(m.start(), m.group(1).decode()) for m in re.finditer(rb'[{,]"([a-z_0-9]+)":\{"parts":', d)]
 keep = []
 for i, (pos, name) in enumerate(marks):
