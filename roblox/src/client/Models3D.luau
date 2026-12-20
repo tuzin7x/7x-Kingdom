@@ -89,6 +89,12 @@ function M.place(nome: string, base: CFrame, largura: number): Model?
 	return m
 end
 
+-- Prédios-âncora da base (os que mais aparecem e mais valem um modelo de fora): QG, fortificação, Gabinete de
+-- Guerra, Quartel e Arsenal. Cada um procura "predio_<tipo>_<estágio>" (estágio 1-5 = CityBuild.tier) e depois
+-- "predio_<tipo>"; sem nenhum, City.luau e Panels.luau montam as peças por código (CityBuild), que é também o
+-- que a versão web mostra (ela não carrega malhas). Como preparar e enviar: docs/ASSETS.md.
+M.ANCHORS = { "hq", "defense", "command", "barracks", "arsenal" }
+
 -- nome do modelo de um prédio: primeiro a versão do nível ("predio_hq_3"), depois a geral ("predio_hq")
 function M.building(tipo: string, nivel: number): string?
 	for _, n in { "predio_" .. tipo .. "_" .. nivel, "predio_" .. tipo } do

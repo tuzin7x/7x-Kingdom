@@ -319,6 +319,33 @@ function B.soldier(m: Instance, cf: CFrame, uniform: Color3 | string, pecas: boo
 	s.Parent = m
 	return s
 end
+-- soldado enxuto para multidões vistas de longe (pátio do quartel, guardas na muralha): 6 peças em vez de 19
+-- (botas e pernas num bloco, túnica com braços, rosto, capacete com aba). Com o modelo do Blender
+-- ("soldado") enviado, usa o mesmo do B.soldier. Frente para -Z, pé em cf.
+function B.trooper(m: Instance, cf: CFrame, uniform: Color3 | string): Model
+	if Models3D.has("soldado") then
+		return B.soldier(m, cf, uniform)
+	end
+	local s = Instance.new("Model")
+	s.Name = "Soldier"
+	B.root(s, cf)
+	local col = if typeof(uniform) == "string" then Color3.fromHex(uniform) else uniform
+	local dark = col:Lerp(Color3.new(0, 0, 0), 0.35)
+	local F, P = Enum.Material.Fabric, Enum.Material.SmoothPlastic
+	B.part(s, Vector3.new(0.6, 0.95, 0.4), cf * CFrame.new(0, 0.48, 0), dark, F)
+	B.part(s, Vector3.new(0.92, 0.9, 0.46), cf * CFrame.new(0, 1.38, 0), col, F)
+	B.part(s, Vector3.new(0.7, 0.1, 0.48), cf * CFrame.new(0, 1.0, 0), "#4a3322", P)
+	B.part(s, Vector3.new(0.46, 0.46, 0.46), cf * CFrame.new(0, 2.06, 0), "#f0c29c", P, Enum.PartType.Ball)
+	B.part(s, Vector3.new(0.3, 0.62, 0.62), cf * CFrame.new(0, 2.28, 0) * CFrame.Angles(0, 0, math.pi / 2), dark, P, Enum.PartType.Cylinder)
+	B.part(s, Vector3.new(0.08, 0.8, 0.8), cf * CFrame.new(0, 2.16, 0) * CFrame.Angles(0, 0, math.pi / 2), dark, P, Enum.PartType.Cylinder)
+	for _, p in s:GetChildren() do
+		if p:IsA("BasePart") then
+			p.CastShadow = false
+		end
+	end
+	s.Parent = m
+	return s
+end
 -- peça invisível no chão: vira o pivô do modelo (PivotTo coloca o modelo apoiado no chão)
 function B.root(m: Model, cf: CFrame?): Part
 	local r = B.part(m, Vector3.new(0.2, 0.2, 0.2), cf or CFrame.new(), "#ffffff")

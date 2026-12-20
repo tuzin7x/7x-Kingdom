@@ -63,6 +63,8 @@ IMG_JSON = os.path.join(AQUI, "ids_imagens.json")
 IMG_LUAU = os.path.join(RAIZ, "src", "shared", "ImageIds.luau")
 BANDEIRAS = os.path.join(RAIZ, "assets", "bandeiras")
 API = os.environ.get("ROBLOX_API", "https://apis.roblox.com")
+# extensões de modelo 3D aceitas → tipo do conteúdo no envio (veja docs/ASSETS.md)
+TIPOS_MODELO = {".fbx": "model/fbx", ".glb": "model/gltf-binary", ".gltf": "model/gltf+json"}
 
 
 def pedir(metodo, url, chave, corpo=None, tipo=None):
@@ -120,7 +122,8 @@ def gravar(ids, imagens=False):
         json.dump(ids, f, ensure_ascii=False, indent=1, sort_keys=True)
     if imagens:
         linhas = ["-- 7x Kingdom — IDs das imagens enviadas ao Roblox (gerado por tools/enviar_modelos.py --bandeiras/--retratos; não edite à mão).",
-                  "-- bandeira_<nação> → bandeira oficial; retrato_<comandante> → retrato do Blender. Sem ID, o jogo desenha por código.",
+                  "-- bandeira_<nação> → bandeira oficial; retrato_<comandante> → retrato do Blender; ui_*, icone_*, arsenal_*... → arte",
+                  "-- da interface (tools/arte/png). Sem ID, o jogo desenha por código (a versão web usa os PNG direto).",
                   "return {"]
     else:
         linhas = ["-- 7x Kingdom — IDs dos modelos 3D enviados ao Roblox (gerado por tools/enviar_modelos.py; não edite à mão).",
@@ -181,9 +184,15 @@ def main():
                               "Gere com: python tools/blender/retratos/retratos.py <pasta>")
     if not a.pasta:
         ap.error("diga a pasta com os .fbx (ou use --bandeiras)")
-    arquivos = sorted(glob.glob(os.path.join(a.pasta, "*.fbx")))
+    # .fbx (Blender, padrão do projeto); .glb/.gltf também são aceitos pela API (modelos de fora, CC0)
+    # com o mesmo nome, vale o .fbx (o previa_pecas.py grava um <nome>.glb de prévia ao lado de cada .fbx)
+    por_nome = {}
+    for ext in TIPOS_MODELO:
+        for f in glob.glob(os.path.join(a.pasta, "*" + ext)):
+            por_nome.setdefault(os.path.splitext(os.path.basename(f))[0], f)
+    arquivos = sorted(por_nome.values())
     if not arquivos:
-        raise SystemExit("Nenhum .fbx em " + a.pasta + ". Gere com tools/blender/modelos.py primeiro.")
+        raise SystemExit("Nenhum .fbx/.glb em " + a.pasta + ". Gere com tools/blender/modelos.py primeiro.")
     ids = {}
     if os.path.exists(IDS_JSON):
         ids = json.load(open(IDS_JSON, encoding="utf-8"))
@@ -204,12 +213,12 @@ def main():
             continue
         if nome in ids:
             pedido = {"assetType": "Model", "assetId": str(ids[nome]), "creationContext": {"creator": criador}}
-            corpo, tipo = multipart(pedido, arq)
+            corpo, tipo = multipart(pedido, arq, TIPOS_MODELO[os.path.splitext(arq)[1].lower()])
             op = pedir("PATCH", API + "/assets/v1/assets/%d" % ids[nome], chave, corpo, tipo)
         else:
             pedido = {"assetType": "Model", "displayName": "7xKingdom_" + nome, "description": "Modelo 3D do jogo 7x Kingdom (" + nome + ")",
                       "creationContext": {"creator": criador}}
-            corpo, tipo = multipart(pedido, arq)
+            corpo, tipo = multipart(pedido, arq, TIPOS_MODELO[os.path.splitext(arq)[1].lower()])
             op = pedir("POST", API + "/assets/v1/assets", chave, corpo, tipo)
         aid, mod = esperar(op, chave)
         ids[nome] = aid

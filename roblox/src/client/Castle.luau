@@ -170,9 +170,10 @@ function C.tower(m: Instance, x: number, z: number, y0: number, d: number, h: nu
 				local p = B.part(m, V3(0.42, 0.62, 0.42), CFrame.new(x + math.sin(a) * r, y0 + h - 0.35, z + math.cos(a) * r) * CFrame.Angles(0, a, 0), C.STONE_LT, M.Limestone)
 				p.CastShadow = false
 			end
-			-- pedras salientes em tons diferentes no lado da câmera (textura de cantaria)
+			-- pedras salientes em tons diferentes no lado da câmera (textura de cantaria); poucas, que de
+			-- longe só dão o tom (cada torre caprichada custava 6 peças nisso)
 			local st = math.floor(x * 13 + z * 7) % 997
-			for i = 1, (d >= 4 and 6 or 4) do
+			for i = 1, (d >= 4 and 3 or 2) do
 				st = (st * 48271 + 11) % 2147483647
 				local a = math.rad(-20) + (st % 1000) / 1000 * math.rad(130)
 				local fy = 0.12 + ((st // 1000) % 1000) / 1000 * 0.72
@@ -269,7 +270,8 @@ end
 
 -- guarda patrulhando num caminho (ida e volta), na altura y do pé
 function C.patrol(m: Instance, a: Vector3, b: Vector3, y: number, uniform: string?, start: number?)
-	local s = B.soldier(m, CFrame.new(a.X, y, a.Z), uniform or "#3f5a8a")
+	-- soldado enxuto (visto de longe, em cima da muralha): poucas peças por guarda
+	local s = B.trooper(m, CFrame.new(a.X, y, a.Z), uniform or "#3f5a8a")
 	s.Name = "Guarda"
 	B.part(s, V3(0.15, 2.2, 0.15), CFrame.new(a.X + 0.5, y + 1.6, a.Z) * CFrame.Angles(0, 0, 0.15), "#3a2a1e", M.Wood).CastShadow = false
 	Anim.path(s, { a, b }, 2.2, y + B.lift, start)

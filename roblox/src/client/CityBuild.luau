@@ -802,12 +802,18 @@ end
 -- baluarte de pedra clara igual à muralha (ameias, estandarte azul), torre de canhão girando no topo,
 -- sacos de areia e arame farpado; holofote (2+), torreão redondo (3+), antiaéreo (4+)
 local SAND, SAND_DK, SAND_BASE = Castle.STONE, "#c4ad86", Castle.STONE_DK
+local DEF_DECK = "#6b7a45"
 BUILD.defense = function(m, x, z, w, d, lvl)
 	local t = tier(lvl)
 	pad(m, x, z, w, d, "#8f8a7c")
 	local bw, bd, bh = w * 0.66, d * 0.6, 4 + t * 0.3
 	local bx = x - w * 0.08
-	local top = body(m, bw, bh, bd, bx, 1.1, z, SAND, M.Sandstone, SAND_DK, SAND_BASE, "#8f8a7c")
+	-- laje do teto verde-oliva (de cima, a fortificação se lê como casamata militar) e quinas chanfradas
+	local top = body(m, bw, bh, bd, bx, 1.1, z, SAND, M.Sandstone, t >= 5 and P.gold or SAND_DK, SAND_BASE, DEF_DECK)
+	for _, c in { { 1, 1 }, { -1, 1 }, { 1, -1 } } do
+		local q = B.part(m, Vector3.new(0.9, bh - 0.4, 0.9), CFrame.new(bx + c[1] * bw / 2, 1.3 + bh / 2, z + c[2] * bd / 2) * CFrame.Angles(0, math.rad(45), 0), SAND_DK, M.Sandstone)
+		q.CastShadow = false
+	end
 	B.merlons(m, bw + 0.4, bd + 0.4, bx, top, z, SAND, M.Sandstone, 2.4)
 	-- portão escuro e estandarte azul na face +X
 	local fx = bx + bw / 2 + 0.08
@@ -833,6 +839,11 @@ BUILD.defense = function(m, x, z, w, d, lvl)
 	local piv = CFrame.new(tx, ty, tz)
 	for _, p in { base, ring, dome, table.unpack(guns) } do
 		Anim.sway(p, piv, 0.6, 0.3, 1)
+	end
+	-- anel de sacos de areia em volta da torre de canhão (silhueta redonda bem visível de cima)
+	for i = 0, 5 do
+		local a = i / 6 * math.pi * 2 + math.pi / 6
+		B.part(m, Vector3.new(1.7, 0.75, 0.8), CFrame.new(tx + math.cos(a) * 2.5, ty + 0.38, tz + math.sin(a) * 2.5) * CFrame.Angles(0, -a + math.pi / 2, 0), "#b9a77a", M.Fabric).CastShadow = false
 	end
 	-- arame farpado
 	for i = 0, 3 do
@@ -1588,7 +1599,7 @@ BUILD.barracks = function(m, x, z, w, d, lvl)
 	local rows = t >= 2 and 3 or 2
 	for r = 0, rows - 1 do
 		for c = 0, 2 do
-			local s = B.soldier(m, CFrame.new(x + w * 0.2 + c * 2, y0 - 0.2, z + d * 0.38 - r * 2.2) * CFrame.Angles(0, math.pi / 2, 0), "#5e6b45")
+			local s = B.trooper(m, CFrame.new(x + w * 0.2 + c * 2, y0 - 0.2, z + d * 0.38 - r * 2.2) * CFrame.Angles(0, math.pi / 2, 0), "#5e6b45")
 			-- marcando passo
 			for _, p in s:GetChildren() do
 				if p:IsA("BasePart") and p.Transparency < 1 then
@@ -1955,6 +1966,8 @@ end
 -- ===================== Gabinete de Guerra (recrutamento) =====================
 -- barraca de comando com mesa de mapas (1), sobrado de tijolo e verde-oliva (2+) com toldo listrado,
 -- cartazes, placa com estrela, antenas de rádio, sacos de areia, jipe (3+), mural (4+), telhado dourado (5)
+-- telhado do Gabinete: azul em todos os estágios (de longe, o prédio azul é o dos comandantes)
+local CMD_ROOF = { "#3f5f7a", "#3a5d7c", "#2f5a7a", "#2f5a7a", "#2f5a7a" }
 BUILD.command = function(m, x, z, w, d, lvl)
 	local t = tier(lvl)
 	local k = grow(lvl)
@@ -1963,15 +1976,22 @@ BUILD.command = function(m, x, z, w, d, lvl)
 	local bw, bd = w * 0.7, d * 0.52
 	local bz = z - d * 0.07
 	if t == 1 then
-		B.tent(m, x - w * 0.1, bz, math.pi / 2)
-		-- mesa de mapas e rádio
-		B.box(m, 3, 1, 1.8, x + w * 0.22, y0, z + d * 0.3, "#7a5532", M.WoodPlanks)
-		B.box(m, 2.6, 0.08, 1.4, x + w * 0.22, y0 + 1, z + d * 0.3, "#efe6c8", M.SmoothPlastic).CastShadow = false
-		B.box(m, 1.4, 1.2, 1, x - w * 0.34, y0, z + d * 0.34, "#4a4f57", M.Metal)
+		-- posto de comando de tábuas com telhado azul (a cor do Gabinete em todos os estágios), mesa de mapas
+		-- na frente, rádio de campanha, antena com luz e sacos de areia
+		local hx, hz = x - w * 0.14, bz - d * 0.06
+		local hw, hd = w * 0.5, d * 0.42
+		local top = walls(m, hw, 3.0, hd, hx, y0, hz, t)
+		tiles(m, hw + 0.3, hd + 0.3, hx, top - 0.1, hz, 1.9, S.wall, CMD_ROOF[1], 0, t)
+		door(m, CFrame.new(hx + hw * 0.22, y0, hz + hd / 2 + 0.08), 1.4, 2.2, "#3a2a1e", S.trim)
+		windowRow(m, hx - hw * 0.2, hz, hd / 2 + 0.08, hw * 0.3, y0 + 1.7, 1, 0, 1.0, 1.0, S.trim)
+		windowRow(m, hx, hz, hw / 2 + 0.08, hd * 0.5, y0 + 1.7, 2, math.pi / 2, 0.9, 1.0, S.trim)
+		B.box(m, 3, 1, 1.8, x + w * 0.24, y0, z + d * 0.3, "#7a5532", M.WoodPlanks)
+		B.box(m, 2.6, 0.08, 1.4, x + w * 0.24, y0 + 1, z + d * 0.3, "#efe6c8", M.SmoothPlastic).CastShadow = false
+		B.box(m, 1.4, 1.2, 1, x + w * 0.38, y0, z - d * 0.04, "#4a4f57", M.Metal)
 		B.cyl(m, 0.3, 9, x + w * 0.38, y0, z - d * 0.38, "#7a5532", M.Wood)
 		B.ball(m, 0.5, x + w * 0.38, y0 + 9, z - d * 0.38, "#ff3b2f", M.Neon)
-		B.flag(m, x - w * 0.4, y0, z - d * 0.4, 7, "#56603e")
-		B.sandbags(m, 4, x + w * 0.1, y0, z + d * 0.44, 0)
+		B.flag(m, x - w * 0.42, y0, z + d * 0.38, 7, "#56603e")
+		B.sandbags(m, 4, x - w * 0.12, y0, z + d * 0.42, 0)
 		return
 	end
 	local h1, h2 = 3.2 * k, 3 * k
@@ -1983,7 +2003,7 @@ BUILD.command = function(m, x, z, w, d, lvl)
 	windowRow(m, x, bz, bd / 2 + 0.08, bw * 0.84, y0 + 0.35 + h1 + h2 * 0.5, 4, 0, 1.1, 1.3, S.trim)
 	windowRow(m, x, bz, bw / 2 + 0.08, bd * 0.7, y0 + 0.35 + h1 + h2 * 0.5, 3, math.pi / 2, 1.1, 1.3, S.trim)
 	windowRow(m, x, bz, bw / 2 + 0.08, bd * 0.7, y0 + h1 * 0.5, 3, math.pi / 2, 1.1, 1.3, S.trim)
-	tiles(m, bw + 0.3, bd + 0.3, x, top - 0.1, bz, 2.6, t >= 4 and S.wall or P.olive, t >= 3 and "#2f5a7a" or "#5a6448", 0, t)
+	tiles(m, bw + 0.3, bd + 0.3, x, top - 0.1, bz, 2.6, t >= 4 and S.wall or P.olive, CMD_ROOF[t], 0, t)
 	local fz = bz + bd / 2 + 0.08
 	door(m, CFrame.new(x, y0, fz), 2.2, 2.6, "#3a2a1e", S.trim)
 	-- toldo listrado sobre a porta e cartazes de recrutamento
@@ -2148,6 +2168,140 @@ BUILD.embassy = function(m, x, z, w, d, lvl)
 	end
 	if t >= 5 then
 		bunting(m, x - w * 0.45, z + d * 0.33, x + w * 0.45, z + d * 0.33, y0 + 4.2, 8, "#3d5a80", P.gold)
+	end
+end
+
+-- ===================== Arsenal (oficina de equipamentos dos comandantes) =====================
+-- Forja onde se fazem, fundem e refinam os equipamentos. Telhado de cobre (a cor do Arsenal em todos os
+-- estágios) com o oitão virado para a frente e escudo com fuzis cruzados; portão aberto com o brilho da
+-- fornalha lá dentro, bigorna com martelo batendo, esmeril girando e cavalete de fuzis no pátio.
+-- 1 oficina de tábuas com fornalha de pedra; 2 enxaimel e esmeril; 3 tijolo, chaminé alta e escudo dourado;
+-- 4 pedra clara com ala de vitrine (capacete e colete em exposição); 5 mármore, segunda chaminé e bandeirinhas.
+-- Para usar no jogo: um tipo "arsenal" em Data (BUILDINGS e SLOTS); City.luau chama BUILD[tipo] sozinho e,
+-- com o modelo "predio_arsenal_<estágio>" enviado (Models3D), usa o modelo no lugar das peças.
+local ARS_ROOF = "#b0662e"
+local function arsenalEmblem(m, cf: CFrame, s: number, gold: boolean)
+	-- medalhão redondo (aro, miolo vermelho) com dois fuzis cruzados por cima; cf na parede, +Z para fora
+	local disc = CFrame.Angles(0, math.pi / 2, 0)
+	local rim = B.part(m, Vector3.new(0.14, 1.9 * s, 1.9 * s), cf * disc, gold and P.gold or "#7a5534", gold and M.Foil or M.Wood, Enum.PartType.Cylinder)
+	rim.CastShadow = false
+	local fc = B.part(m, Vector3.new(0.12, 1.45 * s, 1.45 * s), cf * CFrame.new(0, 0, 0.05) * disc, "#8f2f25", M.SmoothPlastic, Enum.PartType.Cylinder)
+	fc.CastShadow = false
+	for _, a in { 0.7, -0.7 } do
+		local r = B.part(m, Vector3.new(0.18 * s, 1.7 * s, 0.1), cf * CFrame.new(0, 0, 0.13) * CFrame.Angles(0, 0, a), gold and "#fff0c0" or "#e6d3a3", M.SmoothPlastic)
+		r.CastShadow = false
+	end
+end
+BUILD.arsenal = function(m, x, z, w, d, lvl)
+	local t = tier(lvl)
+	local k = grow(lvl)
+	local S = STY[t]
+	local y0 = plinth(m, x, z, w, d, t, t >= 3 and "#a49c8c" or nil, t >= 3 and M.Concrete or nil)
+	-- oficina: o oitão (frente) fica para +Z
+	local hw, hd = w * 0.5, d * 0.52
+	local hx, hz = x - w * 0.18, z - d * 0.14
+	local hh = (t == 1 and 3.2 or 3.8) * math.min(k, 1.35)
+	local top = walls(m, hw, hh, hd, hx, y0, hz, t)
+	local rh = 2.4 + hw * 0.08
+	tiles(m, hd + 0.3, hw + 0.3, hx, top - 0.1, hz, rh, S.wall, ARS_ROOF, math.pi / 2, t)
+	local fz = hz + hd / 2 + 0.08
+	-- portão aberto, escuro, com o brilho alaranjado da fornalha no fundo
+	local gw, gh = hw * 0.5, math.min(hh - 0.6, 2.8)
+	if t >= 2 then
+		local fr = B.part(m, Vector3.new(gw + 0.6, gh + 0.4, 0.18), CFrame.new(hx, y0 + (gh + 0.4) / 2, fz - 0.04), t >= 4 and P.gold or S.trim, M.SmoothPlastic)
+		fr.CastShadow = false
+	end
+	local hole = B.part(m, Vector3.new(gw, gh, 0.2), CFrame.new(hx, y0 + gh / 2, fz + 0.02), "#1c1612", M.SmoothPlastic)
+	hole.CastShadow = false
+	local glow = B.part(m, Vector3.new(gw * 0.7, gh * 0.38, 0.1), CFrame.new(hx, y0 + gh * 0.2, fz + 0.1), "#ff8a2a", M.Neon)
+	glow.CastShadow = false
+	-- escudo com fuzis cruzados no oitão (madeira no 1–2, dourado do 3 em diante)
+	arsenalEmblem(m, CFrame.new(hx, top + rh * 0.34, fz + 0.12), t >= 3 and 1.25 or 1.0, t >= 3)
+	windowRow(m, hx, hz, hw / 2 + 0.08, hd * 0.66, y0 + hh * 0.55, t >= 3 and 3 or 2, math.pi / 2, 0.9, math.min(1.4, hh * 0.32), S.trim)
+	-- fornalha e chaminé no fundo (pedra no 1–2; tijolo alto com fumaça escura do 3 em diante)
+	if t <= 2 then
+		B.box(m, 2.2, 1.6, 2.2, hx - hw / 2 - 0.6, y0, hz - hd * 0.3, P.stoneD, M.Slate)
+		stack(m, hx - hw / 2 - 0.6, y0 + 1.6, hz - hd * 0.3, top + rh * 0.6 - y0 - 1.6, t, true)
+	else
+		chimney(m, hx - hw * 0.28, top, hz - hd * 0.32, rh + 3.2 * k, 1.5, P.brick)
+		if t >= 5 then
+			chimney(m, hx + hw * 0.28, top, hz - hd * 0.32, rh + 2.2 * k, 1.2, P.brick)
+		end
+	end
+	-- pátio: bigorna no toco com martelo batendo e barra em brasa
+	local ax, az = x + w * 0.2, z + d * 0.3
+	B.cyl(m, 1.4, 0.9, ax, y0, az, "#6b4a2a", M.Wood)
+	B.box(m, 1.5, 0.55, 0.75, ax, y0 + 0.9, az, "#3a3f46", M.Metal)
+	B.box(m, 0.8, 0.35, 0.55, ax, y0 + 1.45, az, "#4a5058", M.Metal)
+	B.wedge(m, Vector3.new(0.55, 0.35, 0.7), CFrame.new(ax + 1.1, y0 + 1.62, az) * CFrame.Angles(0, -math.pi / 2, 0), "#4a5058", M.Metal).CastShadow = false
+	B.box(m, 2.3, 0.45, 1.2, ax, y0 + 1.45 + 0.35, az, "#4a5058", M.Metal).CastShadow = false
+	local hot = B.part(m, Vector3.new(1.2, 0.16, 0.24), CFrame.new(ax - 0.1, y0 + 2.33, az), "#ff9a3a", M.Neon)
+	hot.CastShadow = false
+	local hpiv = CFrame.new(ax - 1.6, y0 + 2.6, az)
+	local handle = B.part(m, Vector3.new(1.4, 0.16, 0.16), hpiv * CFrame.new(0.7, 0, 0), "#6b4a2a", M.Wood)
+	local head = B.part(m, Vector3.new(0.34, 0.5, 0.34), hpiv * CFrame.new(1.4, 0, 0), "#2a2a2a", M.Metal)
+	for _, p in { handle, head } do
+		p.CastShadow = false
+		local piv = hpiv + Vector3.new(0, B.lift, 0)
+		local off = piv:ToObjectSpace(p.CFrame)
+		Anim.add(p, function(tt)
+			-- bate rápido e sobe devagar
+			local f = (tt * 1.3) % 1
+			local a = if f < 0.2 then 0.6 * (1 - f / 0.2) else 0.6 * (f - 0.2) / 0.8
+			return piv * CFrame.Angles(0, 0, a) * off
+		end)
+	end
+	-- tina de água para temperar e cavalete com fuzis encostados
+	local tb = B.cyl(m, 1.3, 1.0, ax + 1.9, y0, az - 1.6, "#6b4a2a", M.WoodPlanks)
+	tb.CastShadow = false
+	B.cyl(m, 1.1, 0.1, ax + 1.9, y0 + 0.92, az - 1.6, "#4f86a8", M.Glass).CastShadow = false
+	local rx, rz = x + w * 0.4, z + d * 0.02
+	for _, sz in { -1, 1 } do
+		B.box(m, 0.25, 1.9, 0.25, rx, y0, rz + sz * d * 0.12, "#6b4a2a", M.Wood).CastShadow = false
+	end
+	B.box(m, 0.3, 0.25, d * 0.28, rx, y0 + 1.7, rz, "#6b4a2a", M.Wood).CastShadow = false
+	for i = 0, (t >= 3 and 3 or 2) do
+		local gz = rz - d * 0.09 + i * d * 0.06
+		local g = B.part(m, Vector3.new(0.18, 2.3, 0.22), CFrame.new(rx - 0.28, y0 + 1.15, gz) * CFrame.Angles(0, 0, -0.14), "#2a2622", M.Metal)
+		g.CastShadow = false
+		local st = B.part(m, Vector3.new(0.24, 0.8, 0.3), CFrame.new(rx - 0.4, y0 + 0.4, gz) * CFrame.Angles(0, 0, -0.14), "#8a5a32", M.Wood)
+		st.CastShadow = false
+	end
+	-- caixas de munição verde-oliva com faixa amarela
+	for i = 0, (t >= 2 and 2 or 1) do
+		local cxp, czp = x - w * 0.4 + i * 1.55, z + d * 0.4
+		B.box(m, 1.4, 0.9, 1.0, cxp, y0, czp, "#56603e", M.Metal, (i % 2) * 0.12)
+		B.box(m, 1.42, 0.16, 1.02, cxp, y0 + 0.55, czp, P.gold, M.SmoothPlastic, (i % 2) * 0.12).CastShadow = false
+	end
+	-- esmeril girando (2+)
+	if t >= 2 then
+		local ex, ez = x + w * 0.05, z + d * 0.38
+		B.box(m, 0.9, 1.1, 0.6, ex, y0, ez, "#5d6670", M.Metal)
+		local wheel = B.part(m, Vector3.new(0.3, 1.2, 1.2), CFrame.new(ex, y0 + 1.55, ez) * CFrame.Angles(0, math.pi / 2, 0), "#b9b2a2", M.Slate, Enum.PartType.Cylinder)
+		wheel.CastShadow = false
+		local c0 = wheel.CFrame
+		Anim.add(wheel, function(tt)
+			return c0 * CFrame.Angles(tt * 4, 0, 0)
+		end)
+	end
+	-- ala da vitrine (4+): bloco baixo com vidraça e um capacete e colete em exposição
+	if t >= 4 then
+		local vx, vz = x + w * 0.26, z - d * 0.34
+		local vw, vd = w * 0.32, d * 0.24
+		local vt = walls(m, vw, 2.8, vd, vx, y0, vz, t)
+		local deck = B.box(m, vw - 0.2, 0.12, vd - 0.2, vx, vt - 0.05, vz, ARS_ROOF, M.Slate)
+		deck.CastShadow = false
+		local gl = B.part(m, Vector3.new(vw * 0.8, 1.7, 0.16), CFrame.new(vx, y0 + 1.5, vz + vd / 2 + 0.06), "#2b3a4c", M.Glass)
+		gl.CastShadow = false
+		B.lit(gl)
+		B.part(m, Vector3.new(0.9, 0.9, 0.9), CFrame.new(vx - 0.9, y0 + 1.9, vz + vd / 2 - 0.4), "#6b7a45", M.Metal, Enum.PartType.Ball).CastShadow = false
+		B.box(m, 0.9, 1.1, 0.5, vx + 0.9, y0 + 0.9, vz + vd / 2 - 0.4, "#56603e", M.Fabric).CastShadow = false
+	end
+	if t >= 3 then
+		B.banner(m, CFrame.new(hx + hw / 2 + 0.08, top - 0.6, hz + hd * 0.32) * CFrame.Angles(0, math.pi / 2, 0), 1.2, hh * 0.45, "#8f2f25", P.gold, true)
+	end
+	if t >= 5 then
+		bunting(m, x - w * 0.46, z + d * 0.47, x + w * 0.46, z + d * 0.47, y0 + 3.2, 7, ARS_ROOF, P.gold)
 	end
 end
 
