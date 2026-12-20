@@ -141,6 +141,11 @@ ok(#sta.chat >= 2, "histórico guarda as mensagens (" .. #sta.chat .. ")")
 
 -- aliança, presentes e Forte tomado
 a.s.gems = 1000
+-- portão do QG 5 (Gates.luau): abaixo do nível o servidor recusa criar ou entrar numa aliança
+a.s.b.hq.lvl = 4
+local eg = A.handle(P, a, "create", { tag = "aco", name = "Brigada de Aço" })
+ok(eg ~= nil and string.find(eg, "QG 5", 1, true) ~= nil and a.s.alliance ~= "ACO", "criar aliança abaixo do QG 5: recusado (" .. tostring(eg) .. ")")
+a.s.b.hq.lvl = 5
 local ec = A.handle(P, a, "create", { tag = "aco", name = "Brigada de Aço" })
 ok(ec == nil and a.s.alliance == "ACO", "aliança criada (" .. tostring(ec) .. ")")
 ok(A.handle(P, b, "join", { tag = "ACO" }) == nil and b.s.alliance == "ACO", "segundo membro entrou")

@@ -4,6 +4,14 @@ local G = require("../src/shared/Game")
 local Data = G.Data
 local AR = G.Armory
 local P = G.Products
+-- portões por QG (Gates.luau): os testes antigos exercitam todos os sistemas em qualquer nível do QG;
+-- as seções "Portões por QG" e "Arsenal" no fim desligam isto e conferem as regras do jogo publicado
+G.allFeatures = true
+-- avisos de desbloqueio: minijogos desligados por bandeira saem da lista (Gates.luau)
+local function unlWant(go: string): number
+	local f = G.featureOfHub(go)
+	return (f and G.featureOff(f)) and 0 or 1
+end
 
 local T = 1_000_000_000
 G.now = function()
@@ -3322,7 +3330,7 @@ do
 end
 -- avisos de recursos novos por nível do QG
 do
-	local hqs = { range = Data.RANGE_HQ, morse = Data.MORSE_HQ, airdrop = Data.AIRDROP_HQ, boss = Data.BOSS_HQ, villages = Data.VIL_HQ, parade = Data.PARADE_HQ, convoy = Data.CONVOY_HQ, chron = Data.CHRON_HQ, bonds = Data.BOND_HQ, air = Data.AIR_HQ, alliance = Data.ASSIST_HQ, reinf = Data.REINF_HQ, flags = Data.FLAG_HQ, treasure = Data.DIG_HQ, nwar = Data.NW_HQ, forge = Data.FORGE_HQ, monu = Data.MONU_HQ, flak = Data.FLAK_HQ, ws = AR.WS_HQ, sea = G.SeaData.SEA_HQ }
+	local hqs = { range = Data.RANGE_HQ, morse = Data.MORSE_HQ, airdrop = Data.AIRDROP_HQ, boss = Data.BOSS_HQ, villages = Data.VIL_HQ, parade = Data.PARADE_HQ, convoy = Data.CONVOY_HQ, chron = Data.CHRON_HQ, bonds = Data.BOND_HQ, air = Data.AIR_HQ, alliance = Data.ASSIST_HQ, reinf = Data.REINF_HQ, flags = Data.FLAG_HQ, treasure = Data.DIG_HQ, nwar = math.max(Data.NW_HQ, G.featureHq("nwar")), forge = Data.FORGE_HQ, monu = Data.MONU_HQ, flak = Data.FLAK_HQ, ws = AR.WS_HQ, sea = G.SeaData.SEA_HQ }
 	local good = true
 	for _, u in Data.UNLOCKS do
 		local want = hqs[u.tab or u.go]
@@ -4637,7 +4645,7 @@ do
 	for _, u in G.Data.UNLOCKS do
 		unl[u.go] = (unl[u.go] or 0) + 1
 	end
-	ok(unl.rally == 1 and unl.fishing == 1, "Rali e Pescaria no aviso de novos recursos (uma vez só)")
+	ok((unl.rally or 0) == unlWant("rally") and (unl.fishing or 0) == unlWant("fishing"), "Rali e Pescaria no aviso de novos recursos (uma vez só)")
 	local en, es = require("../src/client/Locale/EN15"), require("../src/client/Locale/ES15")
 	local bad = 0
 	for pt, tr in en do
@@ -4737,7 +4745,7 @@ do
 			unl += 1
 		end
 	end
-	ok(found and unl == 1 and G.Data.ACH_BY_ID.garden ~= nil, "Horta na Central, no aviso de novos recursos e conquista")
+	ok(found and unl == unlWant("garden") and G.Data.ACH_BY_ID.garden ~= nil, "Horta na Central, no aviso de novos recursos e conquista")
 	local all2 = {}
 	for k = 1, 30 do
 		local okReq, d2 = pcall(require, "../src/client/Locale/EN" .. k)
@@ -4891,7 +4899,7 @@ do
 			unl += 1
 		end
 	end
-	ok(found and unl == 1 and G.Data.ACH_BY_ID.memo ~= nil, "Memória na Central, no aviso de novos recursos e conquista")
+	ok(found and unl == unlWant("memo") and G.Data.ACH_BY_ID.memo ~= nil, "Memória na Central, no aviso de novos recursos e conquista")
 	-- traduções
 	local all2 = {}
 	for k = 1, 30 do
@@ -5039,7 +5047,7 @@ do
 			unl += 1
 		end
 	end
-	ok(found and unl == 1 and G.Data.ACH_BY_ID.spy ~= nil, "Caça ao Espião na Central, no aviso de novos recursos e conquista")
+	ok(found and unl == unlWant("spy") and G.Data.ACH_BY_ID.spy ~= nil, "Caça ao Espião na Central, no aviso de novos recursos e conquista")
 	local all2 = {}
 	for k = 1, 30 do
 		local okReq, d2 = pcall(require, "../src/client/Locale/EN" .. k)
@@ -5181,7 +5189,7 @@ do
 			unl += 1
 		end
 	end
-	ok(found and unl == 1 and G.Data.ACH_BY_ID.airlift ~= nil, "Ponte Aérea na Central, no aviso de novos recursos e conquista")
+	ok(found and unl == unlWant("lift") and G.Data.ACH_BY_ID.airlift ~= nil, "Ponte Aérea na Central, no aviso de novos recursos e conquista")
 	local all2 = {}
 	for k = 1, 30 do
 		local okReq, d2 = pcall(require, "../src/client/Locale/EN" .. k)
@@ -5326,7 +5334,7 @@ do
 			unl += 1
 		end
 	end
-	ok(found and unl == 1 and G.Data.ACH_BY_ID.lab ~= nil, "Laboratório na Central, no aviso de novos recursos e conquista")
+	ok(found and unl == unlWant("lab") and G.Data.ACH_BY_ID.lab ~= nil, "Laboratório na Central, no aviso de novos recursos e conquista")
 	local all2 = {}
 	for k = 1, 30 do
 		local okReq, d2 = pcall(require, "../src/client/Locale/EN" .. k)
@@ -5495,7 +5503,7 @@ do
 			unl += 1
 		end
 	end
-	ok(found and unl == 1 and G.Data.ACH_BY_ID.merge ~= nil, "Linha de Montagem na Central, no aviso de novos recursos e conquista")
+	ok(found and unl == unlWant("merge") and G.Data.ACH_BY_ID.merge ~= nil, "Linha de Montagem na Central, no aviso de novos recursos e conquista")
 	local all2 = {}
 	for kk = 1, 30 do
 		local okReq, d2 = pcall(require, "../src/client/Locale/EN" .. kk)
@@ -5633,7 +5641,7 @@ do
 			unl += 1
 		end
 	end
-	ok(found and unl == 1 and G.Data.ACH_BY_ID.bingo ~= nil, "Bingo na Central, no aviso de novos recursos e conquista")
+	ok(found and unl == unlWant("bingo") and G.Data.ACH_BY_ID.bingo ~= nil, "Bingo na Central, no aviso de novos recursos e conquista")
 	local all2 = {}
 	for kk = 1, 30 do
 		local okReq, dd = pcall(require, "../src/client/Locale/EN" .. kk)
@@ -5758,7 +5766,7 @@ do
 			unl += 1
 		end
 	end
-	ok(found and unl == 1 and G.Data.ACH_BY_ID.safe ~= nil, "Cofre na Central, no aviso de novos recursos e conquista")
+	ok(found and unl == unlWant("safe") and G.Data.ACH_BY_ID.safe ~= nil, "Cofre na Central, no aviso de novos recursos e conquista")
 	local all2 = {}
 	for kk = 1, 30 do
 		local okReq, dd = pcall(require, "../src/client/Locale/EN" .. kk)
@@ -5886,7 +5894,7 @@ do
 			unl += 1
 		end
 	end
-	ok(found and unl == 1 and G.Data.ACH_BY_ID.glide ~= nil, "Aeromodelos na Central, no aviso de novos recursos e conquista")
+	ok(found and unl == unlWant("glide") and G.Data.ACH_BY_ID.glide ~= nil, "Aeromodelos na Central, no aviso de novos recursos e conquista")
 	local all2 = {}
 	for kk = 1, 30 do
 		local okReq, dd = pcall(require, "../src/client/Locale/EN" .. kk)
@@ -6045,7 +6053,7 @@ do
 			unl += 1
 		end
 	end
-	ok(found and unl == 1 and G.Data.ACH_BY_ID.derby ~= nil, "Grande Prêmio na Central, no aviso de novos recursos e conquista")
+	ok(found and unl == unlWant("derby") and G.Data.ACH_BY_ID.derby ~= nil, "Grande Prêmio na Central, no aviso de novos recursos e conquista")
 	local all2 = {}
 	for kk = 1, 32 do
 		local okReq, dd = pcall(require, "../src/client/Locale/EN" .. kk)
@@ -6189,7 +6197,7 @@ do
 			unl += 1
 		end
 	end
-	ok(found and unl == 1 and G.Data.ACH_BY_ID.duel ~= nil, "Duelo na Central, no aviso de novos recursos e conquista")
+	ok(found and unl == unlWant("duel") and G.Data.ACH_BY_ID.duel ~= nil, "Duelo na Central, no aviso de novos recursos e conquista")
 	local all2 = {}
 	for kk = 1, 32 do
 		local okReq, dd = pcall(require, "../src/client/Locale/EN" .. kk)
@@ -6309,7 +6317,7 @@ do
 			unl += 1
 		end
 	end
-	ok(found and unl == 1 and G.Data.ACH_BY_ID.puzzle ~= nil, "Quebra-Cabeça na Central, no aviso de novos recursos e conquista")
+	ok(found and unl == unlWant("puzzle") and G.Data.ACH_BY_ID.puzzle ~= nil, "Quebra-Cabeça na Central, no aviso de novos recursos e conquista")
 	local all2 = {}
 	for kk = 1, 34 do
 		local okReq, dd = pcall(require, "../src/client/Locale/EN" .. kk)
@@ -6529,7 +6537,7 @@ do
 			unl += 1
 		end
 	end
-	ok(found and unl == 1 and G.Data.ACH_BY_ID.navy ~= nil, "Batalha Naval na Central, no aviso de novos recursos e conquista")
+	ok(found and unl == unlWant("navy") and G.Data.ACH_BY_ID.navy ~= nil, "Batalha Naval na Central, no aviso de novos recursos e conquista")
 	local all2 = {}
 	for kk = 1, 60 do
 		local okReq, dd = pcall(require, "../src/client/Locale/EN" .. kk)
@@ -6720,7 +6728,7 @@ do
 			unl += 1
 		end
 	end
-	ok(found and unl == 1 and G.Data.ACH_BY_ID.hill ~= nil, "Colina na Central, no aviso de novos recursos e conquista")
+	ok(found and unl == unlWant("hill") and G.Data.ACH_BY_ID.hill ~= nil, "Colina na Central, no aviso de novos recursos e conquista")
 	local all2 = {}
 	for kk = 1, 60 do
 		local okReq, dd = pcall(require, "../src/client/Locale/EN" .. kk)
@@ -6869,7 +6877,7 @@ do
 			unl += 1
 		end
 	end
-	ok(found and unl == 1 and G.Data.ACH_BY_ID.sudoku ~= nil, "Enigma na Central, no aviso de novos recursos e conquista")
+	ok(found and unl == unlWant("sudoku") and G.Data.ACH_BY_ID.sudoku ~= nil, "Enigma na Central, no aviso de novos recursos e conquista")
 	local all2 = {}
 	for kk = 1, 60 do
 		local okReq, dd = pcall(require, "../src/client/Locale/EN" .. kk)
@@ -7003,7 +7011,7 @@ do
 			unl += 1
 		end
 	end
-	ok(found and unl == 1 and G.Data.ACH_BY_ID.pipe ~= nil, "Oleoduto na Central, no aviso de novos recursos e conquista")
+	ok(found and unl == unlWant("pipe") and G.Data.ACH_BY_ID.pipe ~= nil, "Oleoduto na Central, no aviso de novos recursos e conquista")
 	local all2 = {}
 	for kk = 1, 60 do
 		local okReq, dd = pcall(require, "../src/client/Locale/EN" .. kk)
@@ -7136,7 +7144,7 @@ do
 			unl += 1
 		end
 	end
-	ok(found and unl == 1 and G.Data.ACH_BY_ID.crates ~= nil, "Depósito na Central, no aviso de novos recursos e conquista")
+	ok(found and unl == unlWant("crates") and G.Data.ACH_BY_ID.crates ~= nil, "Depósito na Central, no aviso de novos recursos e conquista")
 	local all2 = {}
 	for kk = 1, 60 do
 		local okReq, dd = pcall(require, "../src/client/Locale/EN" .. kk)
@@ -7294,7 +7302,7 @@ do
 			unl += 1
 		end
 	end
-	ok(found and unl == 1 and G.Data.ACH_BY_ID.lights ~= nil, "Luzes na Central, no aviso de novos recursos e conquista")
+	ok(found and unl == unlWant("lights") and G.Data.ACH_BY_ID.lights ~= nil, "Luzes na Central, no aviso de novos recursos e conquista")
 	-- fora do Natal: some da Central e não começa; temporada nova zera os enfeites
 	T = 1797768000 + 86400 * 60 -- fevereiro
 	local found2 = false
@@ -7468,7 +7476,7 @@ do
 			unl += 1
 		end
 	end
-	ok(found and unl == 1 and G.Data.ACH_BY_ID.reversi ~= nil, "Cerco na Central, no aviso de novos recursos e conquista")
+	ok(found and unl == unlWant("reversi") and G.Data.ACH_BY_ID.reversi ~= nil, "Cerco na Central, no aviso de novos recursos e conquista")
 	local all2 = {}
 	for kk = 1, 60 do
 		local okReq, dd = pcall(require, "../src/client/Locale/EN" .. kk)
@@ -7625,7 +7633,7 @@ do
 			unl += 1
 		end
 	end
-	ok(found and unl == 1 and G.Data.ACH_BY_ID.mosaic ~= nil, "Mosaico na Central, no aviso de novos recursos e conquista")
+	ok(found and unl == unlWant("mosaic") and G.Data.ACH_BY_ID.mosaic ~= nil, "Mosaico na Central, no aviso de novos recursos e conquista")
 	local all2 = {}
 	for kk = 1, 60 do
 		local okReq, dd = pcall(require, "../src/client/Locale/EN" .. kk)
@@ -7817,7 +7825,7 @@ do
 			unl += 1
 		end
 	end
-	ok(found and unl == 1 and G.Data.ACH_BY_ID.jam ~= nil, "Pátio na Central, no aviso de novos recursos e conquista")
+	ok(found and unl == unlWant("jam") and G.Data.ACH_BY_ID.jam ~= nil, "Pátio na Central, no aviso de novos recursos e conquista")
 	local all2 = {}
 	for kk = 1, 60 do
 		local okReq, dd = pcall(require, "../src/client/Locale/EN" .. kk)
@@ -8023,7 +8031,7 @@ do
 			unl += 1
 		end
 	end
-	ok(found and unl == 1 and G.Data.ACH_BY_ID.damas ~= nil, "Damas na Central, no aviso de novos recursos e conquista")
+	ok(found and unl == unlWant("damas") and G.Data.ACH_BY_ID.damas ~= nil, "Damas na Central, no aviso de novos recursos e conquista")
 	local all2 = {}
 	for kk = 1, 60 do
 		local okReq, dd = pcall(require, "../src/client/Locale/EN" .. kk)
@@ -8190,7 +8198,7 @@ do
 			unl = true
 		end
 	end
-	ok(unl, "aparece nas liberações do QG")
+	ok(unl == (unlWant("circuit") == 1), "aparece nas liberações do QG")
 	local all2 = {}
 	for kk = 1, 60 do
 		local okReq, dd = pcall(require, "../src/client/Locale/EN" .. kk)
@@ -8924,6 +8932,339 @@ do
 	ok(act(st, "redirect", { id = m.id, x = x1, y = y1 }) == nil and m.type == "move" and m.radar == nil, "desvio para o campo tira o alerta")
 	ok(st._out and st._out[1] and st._out[1].kind == "plCancel" and st._out[1].to == 7002, "cancelamento enviado")
 	G.castle = oldCastle
+end
+-- ======================================================================
+-- Portões por QG (Gates.luau): regras do jogo publicado (sem o atalho dos testes antigos)
+-- ======================================================================
+do
+	G.allFeatures = false
+	local function has(err, txt)
+		return type(err) == "string" and string.find(err, txt, 1, true) ~= nil
+	end
+	local sg = G.newState("Portões")
+	G.tick(sg)
+	ok(G.castle(sg) == 1 and G.featureOn(sg, "base") and G.featureOn(sg, "march") and G.featureOn(sg, "shop"), "QG 1: base, marcha e loja ligadas")
+	ok(not G.featureOn(sg, "research") and not G.featureOn(sg, "arsenal") and not G.featureOn(sg, "alliance") and not G.featureOn(sg, "militia"), "QG 1: pesquisa, Arsenal, aliança e inimigos fortes trancados")
+	ok(not G.featureOn(sg, "forts") and not G.featureOn(sg, "nwar") and not G.featureOn(sg, "pass") and not G.featureOn(sg, "mascots") and not G.featureOn(sg, "xmas") and not G.featureOn(sg, "quiz"), "QG 1: recursos do QG 9 trancados")
+	ok(G.featureHq("research") == 5 and G.featureHq("arsenal") == 5 and G.featureHq("forts") == 9 and G.featureHq("inexistente") == 1, "níveis dos portões")
+	ok(G.featureOn(sg, "inexistente") == true, "id desconhecido fica ligado")
+	local offAll = true
+	for _, id in { "fishing", "garden", "damas", "reversi", "sudoku", "navy", "memo", "puzzle", "pipe", "lights", "mosaic", "jam", "crates", "bingo", "safe", "glide", "derby", "hill", "duel", "maze", "snowball", "merge", "inventos", "spy", "lift", "rally", "truce", "circuit", "flak", "sea" } do
+		offAll = offAll and G.featureOff(id) and not G.featureOn(sg, id)
+	end
+	ok(offAll, "minijogos casuais desligados por bandeira")
+	-- o servidor recusa as ações dos recursos trancados
+	ok(has(act(sg, "memoNew"), "desativado"), "minijogo desligado: ação recusada")
+	ok(has(act(sg, "fishCast", { spot = 1 }), "desativado") and has(act(sg, "sudoNew"), "desativado") and has(act(sg, "navyStart"), "desativado"), "pesca, sudoku e batalha naval recusados")
+	ok(has(act(sg, "research", { id = "build" }), "libera no QG 5"), "pesquisa recusada no QG 1")
+	ok(has(act(sg, "build", { slot = "lab" }), "libera no QG 5"), "Centro de Pesquisa não pode ser construído no QG 1")
+	ok(has(act(sg, "joinAlliance", { tag = "7XK" }), "libera no QG 5") and sg.alliance == false, "aliança recusada no QG 1")
+	ok(has(act(sg, "quiz", { a = 1 }), "libera no QG 9") and has(act(sg, "mascotAdopt", { id = "stubby" }), "libera no QG 9"), "quiz e mascotes no QG 9")
+	ok(has(act(sg, "claimVipChest"), "libera no QG 9") and has(act(sg, "passClaim", { lvl = 1 }), "libera no QG 9") and has(act(sg, "nwClaim"), "libera no QG 9") and has(act(sg, "xmasGift"), "libera no QG 9"), "VIP, Passe, Guerra das Nações e Natal no QG 9")
+	ok(act(sg, "collect", { slot = "farm1" }) == nil, "coleta segue livre no QG 1")
+	-- bolinhas: nunca em recurso trancado
+	ok(G.quizReady(sg) == 0 and G.mascotReady(sg) == 0 and G.passReady(sg) == 0 and G.fishReady(sg) == 0, "avisos zerados nos recursos trancados")
+	ok(G.sideDotAllowed(sg, "pass") == false and G.sideDotAllowed(sg, "xmas") == false and G.sideDotAllowed(sg, "missions") == true and G.sideDotAllowed(sg, "hub") == true, "bolinha só em atalho liberado")
+	-- Central de Atividades e avisos de desbloqueio
+	local ids = {}
+	for _, a in G.activities(sg) do
+		ids[a.id] = a
+	end
+	ok(ids.fishing == nil and ids.memo == nil and ids.navy == nil and ids.lab == nil and ids.circuit == nil, "minijogos desligados somem da Central")
+	ok(ids.nwar and ids.nwar.hq == 9 and ids.nwar.open == false and ids.nwar.ready == false, "Guerra das Nações aparece no QG 9")
+	ok(ids.arsenal and ids.arsenal.hq == 5 and ids.arsenal.open == false and ids.mascots.hq == 9, "Arsenal no QG 5 e mascotes no QG 9 na Central")
+	local unl = {}
+	for _, u in Data.UNLOCKS do
+		unl[u.go] = u
+	end
+	ok(unl.fishing == nil and unl.memo == nil and unl.navy == nil and unl.nwar.hq == 9 and unl.mascots.hq == 9 and unl.research.hq == 5, "avisos de desbloqueio seguem os portões")
+	-- marchas: Fortes no QG 9 e inimigos Nv 4+ no QG 5 (coleta e milícia Nv 1–3 livres)
+	local h = sg.world.home
+	local fortO = { id = 99301, k = "fort", fid = "fortN", lvl = 3, x = h.x + 9, y = h.y, troops = {} }
+	local monO = { id = 99302, k = "mon", lvl = 5, x = h.x + 7, y = h.y }
+	local milO = { id = 99303, k = "mon", lvl = 2, x = h.x + 6, y = h.y }
+	table.insert(sg.world.objs, fortO)
+	table.insert(sg.world.objs, monO)
+	table.insert(sg.world.objs, milO)
+	ok(has(act(sg, "march", { target = fortO.id, hero = "mascarenhas", troops = { inf1 = 10 }, type = "attack" }), "libera no QG 9"), "ataque a Forte recusado antes do QG 9")
+	ok(has(act(sg, "march", { target = monO.id, hero = "mascarenhas", troops = { inf1 = 10 }, type = "attack" }), "libera no QG 5"), "inimigo Nv 5 recusado antes do QG 5")
+	ok(G.gateTarget(sg, milO, "attack") == nil and G.gateTarget(sg, monO, "gather") == nil, "milícia Nv 2 e coleta liberadas")
+	ok(act(sg, "march", { target = milO.id, hero = "mascarenhas", troops = { inf1 = 10 }, type = "attack" }) == nil, "milícia Nv 2 aceita o ataque no QG 1")
+	ok(G.allyOpGate(sg, "create") ~= nil and G.allyOpGate(sg, "join") ~= nil and G.allyOpGate(sg, "chat") == nil, "aliança de jogadores: criar/entrar só no QG 5")
+	-- compras com Robux de recurso trancado: não abre a janela; recibo que chega vira Diamantes
+	ok(has(G.canBuy(sg, "pass_war"), "libera no QG 9"), "Passe não abre a compra antes do QG 9")
+	local gem0 = sg.gems
+	G.grantProduct(sg, "pass_war", "rcpt-gate-1")
+	ok(sg.pass.prem ~= true and sg.gems > gem0, "recibo do Passe trancado vira Diamantes (nunca perde a compra)")
+	ok(G.grantProduct(sg, "pass_war", "rcpt-gate-1") == true and sg.gems > gem0, "mesmo recibo não entrega duas vezes")
+	-- QG 5 e QG 9 abrem os grupos
+	sg.b.hq.lvl = 5
+	ok(G.featureOn(sg, "research") and G.featureOn(sg, "arsenal") and G.featureOn(sg, "alliance") and G.featureOn(sg, "militia") and not G.featureOn(sg, "forts"), "QG 5 abre pesquisa, Arsenal, aliança e inimigos fortes")
+	ok(act(sg, "joinAlliance", { tag = "7XK" }) == nil and sg.alliance == "7XK", "entra na aliança no QG 5")
+	ok(not has(act(sg, "build", { slot = "lab" }), "libera no QG"), "Centro de Pesquisa liberado no QG 5")
+	ok(G.gateTarget(sg, monO, "attack") == nil and G.gateTarget(sg, fortO, "attack") ~= nil and G.allyOpGate(sg, "rallyStart") ~= nil, "QG 5: inimigos fortes sim, Fortes não")
+	sg.b.hq.lvl = 9
+	ok(G.featureOn(sg, "forts") and G.featureOn(sg, "pass") and G.featureOn(sg, "quiz") and G.gateTarget(sg, fortO, "attack") == nil and G.allyOpGate(sg, "rallyStart") == nil, "QG 9 abre Fortes, Passe e quiz")
+	ok(G.quizReady(sg) == 1 and G.sideDotAllowed(sg, "pass") == true and G.canBuy(sg, "pass_war") == nil, "QG 9: aviso do quiz e compra do Passe")
+	ok(not G.featureOn(sg, "fishing") and has(act(sg, "fishCast", { spot = 1 }), "desativado"), "minijogo desligado continua desligado no QG 9")
+	for _, a in G.activities(sg) do
+		ids[a.id] = a
+	end
+	ok(ids.nwar.open == true, "Guerra das Nações aberta na Central no QG 9")
+	-- save antigo abaixo do nível: quem já usava continua usando (nada é apagado)
+	local so = G.newState("Antigo")
+	so.b.hq.lvl = 3
+	so.b.lab = { lvl = 2, acc = 0 }
+	so.alliance = "FRN"
+	so.masc.active = "stubby"
+	ok(G.featureOn(so, "research") and G.featureOn(so, "alliance") and G.featureOn(so, "mascots") and not G.featureOn(so, "quiz"), "save antigo mantém pesquisa, aliança e mascote")
+	-- Painel do Dono libera tudo para testar
+	ok(G.devApply(so, "features") == nil and so.devAll == true and G.featureOn(so, "fishing") and G.featureOn(so, "forts"), "Painel do Dono: libera tudo")
+	ok(G.devApply(so, "features") == nil and so.devAll == nil and not G.featureOn(so, "fishing"), "Painel do Dono: tranca de novo")
+	-- missões: nova ordem (pesquisa e aliança depois do QG 5) e saves no meio da sequência
+	ok(string.find(Data.QUESTS[14].text, "nível 5", 1, true) ~= nil and string.find(Data.QUESTS[15].text, "Centro de Pesquisa", 1, true) ~= nil and string.find(Data.QUESTS[17].text, "aliança", 1, true) ~= nil, "missões 14–17: QG 5, Centro de Pesquisa, pesquisa e aliança")
+	local qn = 0
+	for _, q in Data.QUESTS do
+		if string.find(q.text, "Forte", 1, true) then
+			qn += 1
+		end
+	end
+	ok(qn == 1 and string.find(Data.QUESTS[#Data.QUESTS].text, "Forte", 1, true) ~= nil, "capturar Forte é a última missão")
+	local sq = G.newState("Missões")
+	ok(sq.qv == 2 and sq.quest == 1 and sq.qskip == nil, "save novo já na ordem nova")
+	sq.qv, sq.quest = nil, 13 -- ordem antiga: lab feito, faltava a pesquisa
+	G.migrate(sq)
+	ok(sq.quest == 12 and sq.qskip and #sq.qskip == 1 and sq.qskip[1] == 15, "save antigo na missão 13: volta à 12 e pula o lab já resgatado")
+	sq.qv, sq.quest, sq.qskip = nil, 17, nil -- faltava só o QG 5
+	G.migrate(sq)
+	ok(sq.quest == 14 and sq.qskip and #sq.qskip == 3, "save antigo na missão 17: vai para a do QG 5")
+	sq.b.hq.lvl = 5
+	ok(act(sq, "claimQuest") == nil and sq.quest == 18 and sq.qskip == nil, "resgatar a do QG 5 pula as já feitas")
+	sq.qv, sq.quest = nil, 20
+	G.migrate(sq)
+	ok(sq.quest == 20, "saves fora do trecho mudado ficam iguais")
+	ok(jsonSafe(sg, "sg") and jsonSafe(sq, "sq"), "estado com portões pode ser salvo")
+	G.allFeatures = true
+end
+
+-- ======================================================================
+-- Arsenal (Equipment.luau): forja, fusão, desmontagem, refino, insígnias, conjuntos e bônus
+-- ======================================================================
+do
+	G.allFeatures = false
+	local E = G.EquipData
+	local function near(a, b)
+		return math.abs(a - b) < 1e-9
+	end
+	local function has(err, txt)
+		return type(err) == "string" and string.find(err, txt, 1, true) ~= nil
+	end
+	local se = G.newState("Arsenal")
+	G.tick(se)
+	ok(has(act(se, "eqForge", { id = "w1" }), "libera no QG 5") and se.eq.kit ~= true, "Arsenal trancado antes do QG 5 (sem presente)")
+	ok(has(act(se, "eqClear"), "libera no QG 5") and has(act(se, "eqFuse", { mat = "aco", g = 1 }), "libera no QG 5"), "todas as ações do Arsenal esperam o QG 5")
+	se.b.hq.lvl = 5
+	G.tick(se)
+	ok(se.eq.kit == true and G.equipMat(se, "aco", 1) == 8 and G.equipMat(se, "polvora", 1) == 4 and G.equipJewel(se, "atk", 1) == 1, "presente de abertura do Arsenal")
+	G.tick(se)
+	ok(G.equipMat(se, "aco", 1) == 8, "presente chega uma vez só")
+	ok(#E.SLOTS == 8 and #E.RARITY == 5 and E.RARITY[5].color == "#f5b700" and E.SOCKETS == 3, "8 espaços, 5 raridades com cor, 3 insígnias")
+	for _, it in E.ITEMS do
+		local sl = false
+		for _, x in E.SLOTS do
+			sl = sl or x.kind == it.kind
+		end
+		ok(sl and E.RARITY[it.rar] and #it.mats == 2 and E.MAT_BY_ID[it.mats[1]] and E.MAT_BY_ID[it.mats[2]], "peça " .. it.id .. " bem definida")
+	end
+	-- forja com fila
+	se.res.gold = 1000000
+	local gold0 = se.res.gold
+	ok(act(se, "eqForge", { id = "zzz" }) == "Inválido" and act(se, "eqForge", { id = 5 }) == "Inválido" and act(se, "eqForge") == "Inválido", "forja: peça inválida recusada")
+	ok(has(act(se, "eqForge", { id = "w1" }), "Construa o prédio do Arsenal"), "forja pede o prédio do Arsenal")
+	ok(Data.BUILDINGS.arsenal and Data.SLOT_BY_ID.arsenal and Data.SLOT_BY_ID.arsenal.unlock == G.featureHq("arsenal") and Data.SLOT_BY_ID.arsenal.type == "arsenal", "prédio do Arsenal na base (QG 5)")
+	se.b.arsenal = { lvl = 11, acc = 0 }
+	ok(G.equipForgeSec(se, "w1") < E.RECIPE_SEC[1] and G.equipForgeSec(se, "w1") == math.floor(E.RECIPE_SEC[1] / (1 + E.LEVEL_SPEED * 10) + 0.5), "nível do prédio acelera a forja")
+	se.b.arsenal.lvl = 1
+	ok(G.equipForgeSec(se, "w1") == E.RECIPE_SEC[1], "Arsenal Nv 1: tempo da receita")
+	ok(has(act(se, "eqForge", { id = "w3" }), "QG 8"), "peça Rara só no QG 8")
+	local e1, r1 = act(se, "eqForge", { id = "w1" })
+	ok(e1 == nil and r1.sec == G.equipForgeSec(se, "w1") and G.equipMat(se, "aco", 1) == 4 and G.equipMat(se, "polvora", 1) == 0 and se.res.gold == gold0 - E.RECIPE_GOLD[1], "forja paga materiais e Ouro")
+	ok(has(act(se, "eqForge", { id = "h1" }), "já está forjando"), "uma peça por vez")
+	local inQ = false
+	for _, q in G.queues(se) do
+		inQ = inQ or (q.kind == "eqforge" and q.q.label == "Forjando Fuzil de Ferrolho")
+	end
+	ok(inQ and G.getQueue(se, "eqforge", 0) == se.eq.q, "forja aparece nas filas")
+	local gemsB = se.gems
+	ok(act(se, "speedGems", { kind = "eqforge", i = 0 }) == nil and se.gems < gemsB, "acelerar a forja com Diamantes")
+	G.tick(se)
+	local w = se.eq.items[1]
+	ok(se.eq.q == false and #se.eq.items == 1 and w.t == "w1" and w.lv == 0 and #w.j == 3, "peça pronta no Arsenal")
+	-- segunda peça com item de aceleração e ajuda da aliança
+	ok(act(se, "eqForge", { id = "f1" }) == nil, "forja as botas")
+	se.items.sp60 = 10
+	se.eq.q["end"] = G.now() + 100000 -- fila longa para a aceleração não terminar a peça
+	local endB = se.eq.q["end"]
+	ok(act(se, "speedItem", { kind = "eqforge", i = 0, item = "sp60", n = 1 }) == nil and se.eq.q["end"] < endB, "acelerar a forja com item")
+	se.alliance = "7XK"
+	ok(act(se, "askHelp", { kind = "eqforge", i = 0 }) == nil and se.eq.q.ask == true, "pedir ajuda na forja")
+	se.eq.q["end"] = G.now() + 30
+	ok(G.devApply(se, "timers") == nil and se.eq.q["end"] <= G.now(), "Painel do Dono termina a forja")
+	G.tick(se)
+	local b = se.eq.items[2]
+	ok(b and b.t == "f1" and b.u ~= w.u, "botas prontas")
+	-- equipar e bônus de verdade
+	local atk0, march0 = G.terr(se, "atk"), G.terr(se, "march")
+	local sp0 = G.marchSpeed(se, { inf1 = 10 }, nil)
+	ok(act(se, "eqEquip", { u = w.u, slot = "head" }) == "Esta peça não serve neste espaço", "peça no espaço errado recusada")
+	ok(act(se, "eqEquip", { u = 999 }) == "Peça não encontrada" and act(se, "eqEquip", { u = "x" }) == "Peça não encontrada" and act(se, "eqEquip", { u = w.u, slot = "zz" }) == "Inválido", "equipar: entrada inválida recusada")
+	ok(act(se, "eqEquip", { u = w.u }) == nil and se.eq.on.weapon == w.u, "arma equipada")
+	ok(act(se, "eqEquip", { u = b.u }) == nil and se.eq.on.feet == b.u, "botas equipadas")
+	local bon = G.equipBonus(se)
+	ok(near(bon.atk, E.BASE) and near(bon.hunt, E.BASE * 0.5) and near(bon.march, E.BASE) and near(bon.def, E.BASE * 0.3), "soma dos bônus das peças")
+	ok(near(G.terr(se, "atk") - atk0, E.BASE) and near(G.terr(se, "march") - march0, E.BASE), "bônus entram na soma geral (batalha e marcha)")
+	ok(G.marchSpeed(se, { inf1 = 10 }, nil) > sp0, "botas deixam a marcha mais rápida")
+	ok(near(G.battleMods(se).atk - (atk0 + G.rbonus(se, "ballistics")), E.BASE), "ataque da arma entra na batalha")
+	local h = se.world.home
+	local mon = { id = 99401, k = "mon", lvl = 2, x = h.x + 5, y = h.y }
+	local pl = { id = 99402, k = "ai", lvl = 2, grow = 0, x = h.x + 6, y = h.y, troops = {}, stash = { food = 0, steel = 0, oil = 0, gold = 0 } }
+	table.insert(se.world.objs, mon)
+	table.insert(se.world.objs, pl)
+	ok(near(G.marchMods(se, { target = mon.id }).atk - G.battleMods(se).atk, E.BASE * 0.5) and near(G.marchMods(se, { target = pl.id }).atk, G.battleMods(se).atk), "dano de caça só contra inimigos do mapa")
+	local res = G.equipResults(se)
+	ok(#res == 6 and res[1].id == "atk" and res[1].text == "+0,6%", "resumo dos bônus para o painel")
+	-- refino
+	se.eq.mat["aco:1"] = 40
+	local c1 = G.equipRefineCost(w)
+	ok(c1.id == "aco" and c1.g == 1 and c1.n == 1 and c1.gold == 500, "custo do refino +1")
+	ok(act(se, "eqRefine", { u = w.u }) == nil and w.lv == 1 and near(G.equipBonus(se).atk, E.BASE * (1 + E.REFINE_PER)), "refino +1 soma 12%")
+	for _ = 1, 10 do
+		act(se, "eqRefine", { u = w.u })
+	end
+	ok(w.lv == E.REFINE_MAX and act(se, "eqRefine", { u = w.u }) == "Refino máximo" and G.equipRefineCost(w) == nil, "refino para no máximo")
+	ok(act(se, "eqRefine", { u = 12345 }) == "Peça não encontrada", "refino de peça inexistente recusado")
+	-- insígnias
+	ok(act(se, "eqSocket", { u = w.u, k = 1, j = "atk", lv = 1 }) == nil and w.j[1] == "atk:1" and G.equipJewel(se, "atk", 1) == 0, "insígnia encaixada")
+	ok(near(G.equipBonus(se).atk, E.BASE * (1 + E.REFINE_PER * E.REFINE_MAX) + E.JEWELS[1].per[1]), "insígnia soma no bônus")
+	ok(has(act(se, "eqSocket", { u = w.u, k = 1, j = "gather", lv = 1 }), "ocupado"), "espaço ocupado recusado")
+	ok(act(se, "eqSocket", { u = w.u, k = 2, j = "atk", lv = 1 }) == "Você não tem esta insígnia", "sem a insígnia: recusado")
+	ok(act(se, "eqSocket", { u = w.u, k = 4, j = "atk", lv = 1 }) == "Inválido" and act(se, "eqSocket", { u = w.u, k = 2, j = "zz", lv = 1 }) == "Inválido" and act(se, "eqSocket", { u = w.u, k = 2, j = "atk", lv = 9 }) == "Inválido", "insígnia: entrada inválida recusada")
+	ok(G.equipUnsocketCost(w, 1) == E.UNSOCKET_GEMS[1] and G.equipUnsocketCost(w, 2) == nil, "custo para tirar insígnia à mostra")
+	se.gems = 100
+	ok(act(se, "eqUnsocket", { u = w.u, k = 1 }) == nil and se.gems == 100 - E.UNSOCKET_GEMS[1] and w.j[1] == "" and G.equipJewel(se, "atk", 1) == 1, "tirar insígnia custa Diamantes e ela volta")
+	ok(act(se, "eqUnsocket", { u = w.u, k = 1 }) == "Espaço vazio", "tirar de espaço vazio recusado")
+	se.gems = 0
+	act(se, "eqSocket", { u = w.u, k = 3, j = "atk", lv = 1 })
+	ok(has(act(se, "eqUnsocket", { u = w.u, k = 3 }), "Diamantes insuficientes") and w.j[3] == "atk:1", "sem Diamantes a insígnia fica")
+	se.eq.jw["hunt:1"] = 7
+	ok(act(se, "eqJewelFuse", { j = "hunt", lv = 1, n = 2 }) == nil and G.equipJewel(se, "hunt", 1) == 1 and G.equipJewel(se, "hunt", 2) == 2, "fusão de insígnias 3→1")
+	ok(has(act(se, "eqJewelFuse", { j = "hunt", lv = 1 }), "Precisa de 3") and act(se, "eqJewelFuse", { j = "hunt", lv = 5 }) == "Inválido", "fusão de insígnias: faltando ou no máximo")
+	-- fusão de materiais 4→1
+	se.eq.mat["couro:1"] = 9
+	local g1 = se.res.gold
+	ok(act(se, "eqFuse", { mat = "couro", g = 1, n = 2 }) == nil and G.equipMat(se, "couro", 1) == 1 and G.equipMat(se, "couro", 2) == 2 and se.res.gold == g1 - 2 * E.FUSE_GOLD[1], "fusão de materiais 4→1")
+	ok(has(act(se, "eqFuse", { mat = "couro", g = 1 }), "Precisa de 4") and act(se, "eqFuse", { mat = "couro", g = 4 }) == "Inválido" and act(se, "eqFuse", { mat = "ouro", g = 1 }) == "Inválido" and act(se, "eqFuse", { mat = "couro", g = 1, n = 0 }) == "Inválido", "fusão: entrada inválida recusada")
+	-- conjuntos rápidos
+	ok(se.eq.pre[1].name == "Guerra" and se.eq.pre[4].name == "Construção" and #se.eq.pre == E.PRESETS, "4 conjuntos com nomes padrão")
+	ok(act(se, "eqPresetSave", { i = 1 }) == nil and se.eq.pre[1].set.weapon == w.u and se.eq.pre[1].set.feet == b.u, "Salvar Set")
+	ok(act(se, "eqClear") == nil and se.eq.on.weapon == 0 and se.eq.on.feet == 0 and G.equipBonus(se).atk == 0, "Limpar Tudo")
+	local ep, rp = act(se, "eqPresetEquip", { i = 1 })
+	ok(ep == nil and rp.n == 2 and se.eq.on.weapon == w.u and se.eq.on.feet == b.u, "Equipar Set: as peças de uma vez")
+	ok(act(se, "eqPresetSave", { i = 5 }) == "Inválido" and act(se, "eqPresetEquip", { i = 0 }) == "Inválido" and act(se, "eqPresetEquip", { i = "1" }) == "Inválido", "conjunto inválido recusado")
+	-- acessórios: 3 espaços
+	se.eq.mat["latao:1"], se.eq.mat["lona:1"] = 20, 20
+	for _ = 1, 4 do
+		act(se, "eqForge", { id = "a1" })
+		se.eq.q["end"] = G.now()
+		G.tick(se)
+	end
+	local accs = {}
+	for _, it in se.eq.items do
+		if it.t == "a1" then
+			table.insert(accs, it)
+		end
+	end
+	ok(#accs == 4, "4 bússolas forjadas")
+	for i = 1, 3 do
+		act(se, "eqEquip", { u = accs[i].u })
+	end
+	ok(se.eq.on.acc1 == accs[1].u and se.eq.on.acc2 == accs[2].u and se.eq.on.acc3 == accs[3].u, "acessórios ocupam os 3 espaços")
+	ok(act(se, "eqEquip", { u = accs[1].u, slot = "acc3" }) == nil and se.eq.on.acc3 == accs[1].u and se.eq.on.acc1 == 0, "acessório muda de espaço sem duplicar")
+	ok(near(G.equipBonus(se).gather, 2 * 0.6 * E.BASE), "dois acessórios somam coleta")
+	-- desmontagem
+	ok(has(act(se, "eqDismantle", { u = w.u }), "Tire a peça"), "não desmonta peça equipada")
+	ok(act(se, "eqUnequip", { slot = "weapon" }) == nil and se.eq.on.weapon == 0 and act(se, "eqUnequip", { slot = "x" }) == "Inválido", "tirar a arma")
+	local gives = G.equipDismantleGives(w)
+	local aco0, pol0, jw0 = G.equipMat(se, "aco", 1), G.equipMat(se, "polvora", 1), G.equipJewel(se, "atk", 1)
+	local ed = act(se, "eqDismantle", { u = w.u })
+	ok(ed == nil and G.equipItem(se, w.u) == nil and se.eq.pre[1].set.weapon == nil, "desmontada some do Arsenal e dos conjuntos")
+	ok(G.equipMat(se, "polvora", 1) == pol0 + 2 and G.equipMat(se, "aco", 1) == aco0 + gives.mats["aco:1"] and gives.mats["aco:1"] > 2 and G.equipJewel(se, "atk", 1) == jw0 + 1, "desmontar devolve metade dos materiais, parte do refino e as insígnias")
+	ok(act(se, "eqDismantle", { u = w.u }) == "Peça não encontrada", "desmontar duas vezes recusado")
+	-- Arsenal cheio
+	local keep = se.eq.items
+	se.eq.items = table.clone(keep)
+	while #se.eq.items < E.BAG_MAX do
+		table.insert(se.eq.items, { u = 5000 + #se.eq.items, t = "a1", lv = 0, j = { "", "", "" }, sp = 0 })
+	end
+	ok(has(act(se, "eqForge", { id = "a1" }), "Arsenal cheio"), "Arsenal cheio recusa forja")
+	se.eq.items = keep
+	-- quedas: chances à mostra e materiais de inimigos do mapa
+	for _, src in { "mon", "boss" } do
+		for _, band in E.DROP[src].bands do
+			local tot = 0
+			for _, x in band.w do
+				tot += x
+			end
+			ok(tot == 100, "chances do grau somam 100% (" .. src .. ")")
+		end
+	end
+	local od = G.equipDropOdds("mon", 2)
+	ok(od.chance == E.DROP.mon.chance and od.grades[1] == 85 and G.equipDropOdds("mon", 11).grades[4] == 20 and G.equipDropOdds("nada") == nil, "chances de queda por nível do inimigo")
+	math.randomseed(11)
+	local gotAny, gotText = false, false
+	for _ = 1, 40 do
+		local r = G.relicRoll(se, "mon")
+		if r and r.eq then
+			gotAny = true
+			gotText = gotText or string.find(G.relicText(r), "Arsenal:", 1, true) ~= nil
+		end
+	end
+	ok(gotAny and gotText, "inimigos do mapa deixam materiais (texto no relatório)")
+	-- batalha de verdade: o relatório mostra os materiais
+	local keepChance = E.DROP.mon.chance
+	E.DROP.mon.chance = 1
+	se.troops.tnk1 = 300
+	local foe = { id = 99403, k = "mon", lvl = 1, x = h.x + 4, y = h.y + 1 }
+	table.insert(se.world.objs, foe)
+	local em = act(se, "march", { target = foe.id, hero = "mascarenhas", troops = { tnk1 = 200 }, type = "attack" })
+	adv(40)
+	G.tick(se)
+	local rep = se.reports[1]
+	local line = false
+	for _, l in rep and rep.lines or {} do
+		line = line or string.find(l, "Arsenal:", 1, true) ~= nil
+	end
+	ok(em == nil and rep and rep.win and line, "relatório da batalha mostra os materiais do Arsenal")
+	E.DROP.mon.chance = keepChance
+	adv(60)
+	G.tick(se)
+	-- saves antigos e estado salvável
+	local so = G.newState("Velho")
+	so.eq = nil
+	so.b.hq.lvl = 6
+	local eo = G.equipState(so)
+	ok(type(eo.items) == "table" and eo.on.weapon == 0 and #eo.pre == 4 and eo.kit == true, "save antigo sem Arsenal: campos novos com padrão")
+	so.eq = "lixo"
+	ok(type(G.equipState(so).items) == "table", "Arsenal corrompido é refeito")
+	ok(G.equipBonus({ res = {} }).atk == 0, "bônus sem Arsenal é zero")
+	local okSave, path = jsonSafe(se, "se")
+	ok(okSave, "estado com Arsenal pode ser salvo " .. tostring(path))
+	local found = false
+	for _, a in G.activities(se) do
+		found = found or (a.id == "arsenal" and a.open == true)
+	end
+	ok(found, "Arsenal na Central de Atividades")
+	G.allFeatures = true
 end
 print(string.format("%d ok, %d falhas", passes, fails))
 if fails > 0 then
