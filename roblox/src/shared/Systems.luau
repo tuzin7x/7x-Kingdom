@@ -124,6 +124,9 @@ return function(G: any)
 	-- Damas do Quartel: damas 8×8 contra 3 oficiais, jogadas do rival calculadas no servidor
 	local Damas = if script then require(script.Parent.Damas) else require("./Damas")
 	Damas(G)
+	-- Trenó de Natal: passa sobre a cidade a cada 10 minutos no Natal; janela conferida pelo relógio do servidor
+	local Sleigh = if script then require(script.Parent.Sleigh) else require("./Sleigh")
+	Sleigh(G)
 	G.EvData = if script then require(script.Parent.EvData) else require("./EvData")
 	local Dev = if script then require(script.Parent.Dev) else require("./Dev")
 	Dev(G)

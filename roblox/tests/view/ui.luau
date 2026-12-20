@@ -1282,6 +1282,20 @@ local screens = {
 	{ "natal", function()
 		Panels.open("xmas", "Trégua de Natal", Panels.xmasPanel)
 	end },
+	{ "natal_treno", function()
+		local G = require(scripts["Shared/Game"])
+		local keep = G.now
+		G.now = function()
+			return 1797768000 + 30
+		end
+		Panels.open("xmas", "Trégua de Natal", Panels.xmasPanel)
+		G.now = keep
+		for _, d in Hud.root:GetDescendants() do
+			if rawget(d, "_c") == "ScrollingFrame" and d.Parent and d.Parent.Name == "Sheet" then
+				d.CanvasPosition = Vector2.new(0, 250)
+			end
+		end
+	end },
 	{ "transferencia", function()
 		local h = s.world.home
 		local G = require(scripts["Shared/Game"])
@@ -2086,7 +2100,7 @@ do
 			Hud.handlers.garden()
 			for _, d in Hud.root:GetDescendants() do
 				if rawget(d, "_c") == "ScrollingFrame" and d.Parent and d.Parent.Name == "Sheet" then
-					d.CanvasPosition = Vector2.new(0, 520)
+					d.CanvasPosition = Vector2.new(0, 250)
 				end
 			end
 		end },

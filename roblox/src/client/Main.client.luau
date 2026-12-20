@@ -107,6 +107,7 @@ local AlbumUI = require(UI:WaitForChild("Album"))
 local TruceUI = require(UI:WaitForChild("Truce"))
 local TrucePitch = require(script.Parent:WaitForChild("TrucePitch"))
 local XmasDecor = require(script.Parent:WaitForChild("XmasDecor"))
+local SleighFly = require(script.Parent:WaitForChild("SleighFly"))
 local FishingUI = require(UI:WaitForChild("Fishing"))
 local FishPier = require(script.Parent:WaitForChild("FishPier"))
 local RallyUI = require(UI:WaitForChild("Rally"))
@@ -630,6 +631,9 @@ JamUI.soundHook = function(n)
 	Sfx.play(n)
 end
 Hud.handlers.damas = DamasUI.open
+SleighFly.onTap = function()
+	Panels.act("sleighCatch")
+end
 DamasCourt.onTap = DamasUI.open
 DamasUI.rootFn = function()
 	return Hud.root
@@ -1027,6 +1031,7 @@ Net.on(function(s, events)
 	NewYearSky.update(if visiting then nil else City.root, City.slotPos("hq"))
 	TrucePitch.update(City.root)
 	XmasDecor.update(City.root)
+	SleighFly.update(if visiting then nil else City.root, s)
 	FishPier.update(if visiting then nil else City.root)
 	RallyTrack.update(if visiting then nil else City.root)
 	Garden3D.update(if visiting then nil else City.root, s)

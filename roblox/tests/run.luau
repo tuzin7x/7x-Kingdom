@@ -8061,6 +8061,60 @@ do
 	T = keepT
 end
 
+-- Trenó de Natal
+do
+	local SL = G.Sleigh
+	local keepT = T
+	local sl = G.newState("Renas")
+	T = 1797768000 + 86400 * 200 -- julho: sem Natal
+	ok(not G.xmasOn() and G.act(sl, "sleighCatch") ~= nil and G.sleighReady(sl) == 0, "fora do Natal o trenó não voa")
+	T = 1797768000 -- 20/12
+	T = math.floor(T / SL.PERIOD) * SL.PERIOD + SL.DUR + 5
+	local k0, left0 = SL.window(T)
+	ok(G.xmasOn() and k0 == nil and left0 == SL.PERIOD - SL.DUR - 5 and G.act(sl, "sleighCatch") ~= nil and G.sleighReady(sl) == 0, "fora da janela: o trenó já foi")
+	T = math.floor(T / SL.PERIOD) * SL.PERIOD + SL.PERIOD + 10
+	local k1, left1 = SL.window(T)
+	ok(k1 ~= nil and left1 == SL.DUR - 10 and math.abs((SL.progress(T) :: number) - 10 / SL.DUR) < 1e-9 and G.sleighReady(sl) == 1, "na janela: dá para pegar")
+	local ch, sum = SL.chances(), 0
+	for _, x in ch do
+		sum += x
+	end
+	ok(math.abs(sum - 1) < 1e-9 and #ch == #SL.GIFTS, "chances somam 100%")
+	local e1, r1 = G.act(sl, "sleighCatch")
+	ok(e1 == nil and r1 and SL.GIFTS[r1.i] ~= nil and G.sleighState(sl).n == 1 and G.sleighReady(sl) == 0, "pega o presente")
+	ok(G.act(sl, "sleighCatch") ~= nil, "uma vez por passagem")
+	T += SL.PERIOD
+	ok(G.act(sl, "sleighCatch") == nil, "próxima passagem")
+	T += SL.PERIOD
+	ok(G.act(sl, "sleighCatch") == nil and G.sleighState(sl).n == SL.MAX_DAY, "terceiro presente")
+	T += SL.PERIOD
+	ok(G.act(sl, "sleighCatch") ~= nil and G.sleighReady(sl) == 0, "no máximo 3 por dia")
+	T += 86400
+	ok(G.sleighReady(sl) == 1 and G.act(sl, "sleighCatch") == nil and G.sleighState(sl).total == 4, "dia novo")
+	local all2 = {}
+	for kk = 1, 60 do
+		local okReq, dd = pcall(require, "../src/client/Locale/EN" .. kk)
+		if okReq and type(dd) == "table" then
+			for key in dd do
+				all2[key] = true
+			end
+		end
+	end
+	local need = { "🎁 Toque no trenó!", "O trenó só voa no Natal", "O trenó já foi embora" }
+	for _, g in SL.GIFTS do
+		table.insert(need, g.label)
+	end
+	local badT = 0
+	for _, x in need do
+		if not all2[x] then
+			badT += 1
+			print("trenó sem tradução: " .. x)
+		end
+	end
+	ok(badT == 0, "Trenó de Natal traduzido")
+	T = keepT
+end
+
 -- ======================================================================
 -- todos os produtos válidos
 for _, p in P.list do

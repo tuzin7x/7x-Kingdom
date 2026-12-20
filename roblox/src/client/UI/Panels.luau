@@ -369,7 +369,7 @@ end
 
 -- executa ação e redesenha
 -- ações cujo resgate abre a janela de recompensas
-local SHOW_REWARDS = { redeemCode = true, bondCash = true, chronClaim = true, merchantBuy = true, newsRead = true, xmasGift = true, airdropOpen = true, cipherSolve = true, convoyClaim = true, histGift = true, villageTribute = true, morseSend = true, agiftOpen = true, minesOpen = true, minesStop = true, mascotPlay = true, opClaim = true, bossClaim = true, bossGlobal = true, claimLogin = true, claimVipChest = true, claimGift = true, claimAch = true, claimMail = true, claimAllMail = true,
+local SHOW_REWARDS = { sleighCatch = true, redeemCode = true, bondCash = true, chronClaim = true, merchantBuy = true, newsRead = true, xmasGift = true, airdropOpen = true, cipherSolve = true, convoyClaim = true, histGift = true, villageTribute = true, morseSend = true, agiftOpen = true, minesOpen = true, minesStop = true, mascotPlay = true, opClaim = true, bossClaim = true, bossGlobal = true, claimLogin = true, claimVipChest = true, claimGift = true, claimAch = true, claimMail = true, claimAllMail = true,
 	claimDailyChest = true, claimEvent = true, claimCard = true, passClaim = true, arenaClaim = true, honorBuy = true }
 local function act(name: string, args: any?): (boolean, any)
 	local ok, res = Net.act(name, args)
@@ -2194,6 +2194,33 @@ function P.xmasPanel(c, s, st)
 		table.insert(parts, string.format("%s <b>%d%%</b>", g.label, math.floor(g.w / total * 100 + 0.5)))
 	end
 	K.label(box, "<b>Chances:</b> " .. table.concat(parts, " · "), 13, { TextColor3 = K.C.khaki })
+	-- trenó de Natal
+	local SL = G.Sleigh
+	if SL then
+		local sd = G.sleighState(s)
+		local sled = K.card(c, Color3.fromHex("#3a1a1e"))
+		K.stroke(sled, Color3.fromHex("#ffd75a"), 2, 0)
+		K.label(sled, string.format("<b>🛷 Trenó de Natal</b> · passa sobre a sua cidade a cada %d minutos e fica %d segundos no céu", SL.PERIOD // 60, SL.DUR), 16)
+		local k, wleft = SL.window(G.now())
+		local status
+		if not G.xmasOn() then
+			status = "O trenó só voa durante a Trégua de Natal."
+		elseif sd.n >= SL.MAX_DAY then
+			status = string.format("✔ Você já pegou os %d presentes de hoje. Volte amanhã!", SL.MAX_DAY)
+		elseif k and sd.pass ~= k then
+			status = string.format("🎁 O trenó está no céu agora! Feche esta janela e toque nele (%d s).", math.ceil(wleft))
+		else
+			status = string.format("Próxima passagem em %s.", U.fmtTime(math.ceil(if k then wleft + SL.PERIOD - SL.DUR else wleft)))
+		end
+		K.label(sled, status, 14, { TextColor3 = Color3.fromHex("#ffe08a") })
+		K.label(sled, string.format("Presentes do trenó hoje: %d/%d · uma vez por passagem", sd.n, SL.MAX_DAY), 13, { TextColor3 = K.C.paper })
+		local ch = SL.chances()
+		local sp = {}
+		for i, g in SL.GIFTS do
+			table.insert(sp, string.format("%s <b>%d%%</b>", g.label, math.floor(ch[i] * 100 + 0.5)))
+		end
+		K.label(sled, "<b>Chances:</b> " .. table.concat(sp, " · "), 13, { TextColor3 = K.C.khaki })
+	end
 end
 
 -- ======================================================================

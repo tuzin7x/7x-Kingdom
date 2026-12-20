@@ -512,6 +512,22 @@ do
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(14, 20, 30), p + Vector3.new(0, 2, 0))
 	dump("damas_3d")
 end
+do
+	local SF = require(scripts["Client/SleighFly"])
+	local keep = G.now
+	G.now = function()
+		return 1797768000 + 30
+	end
+	SF.update(workspace, nil)
+	frames(5)
+	local c = SF.CENTER + Vector3.new(math.cos(math.pi * 4 / 3) * 120, 46, math.sin(math.pi * 4 / 3) * 90)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(c + Vector3.new(16, 5, 14), c + Vector3.new(0, 0, 0))
+	dump("treno_natal")
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(c + Vector3.new(40, 30, 90), c + Vector3.new(0, -10, 0))
+	dump("treno_natal_longe")
+	G.now = keep
+	SF.update(nil, nil)
+end
 -- visão de cima da cidade inteira (para achar lugar livre)
 workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(88, 420, 100), Vector3.new(88, 0, 99))
 dump("cidade_topo")
