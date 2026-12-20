@@ -2519,6 +2519,39 @@ do
 			KT["btn:hill-5"].Activated:Fire()
 			frames(60)
 		end },
+		{ "brasoes_inicio", function()
+			s.b.hq.lvl = math.max(s.b.hq.lvl, 10)
+			local d = G.sudokuState(s)
+			d.game = nil
+			d.solved, d.perfect, d.used = 4, 2, 1
+			d.last = { size = 4, win = true, stars = 3 }
+			push()
+			Hud.handlers.sudoku()
+		end },
+		{ "brasoes_6x6", function()
+			local KT = require(scripts["Client/UI/Kit"]).tags
+			local d = G.sudokuState(s)
+			d.game = nil
+			d.used = 0
+			G.act(s, "sudoNew", { size = 6 })
+			local sol = s._sudo.sol
+			local n = 0
+			for i, v in d.game.grid do
+				if v == 0 and n < 8 then
+					d.game.grid[i] = sol[i]
+					n += 1
+				end
+			end
+			d.game.hearts = 2
+			push()
+			Hud.handlers.sudoku()
+			for i, v in d.game.grid do
+				if v == 0 then
+					KT["btn:sudo-" .. i].Activated:Fire()
+					break
+				end
+			end
+		end },
 		{ "atividades_minijogos", function()
 			Hud.handlers.hub()
 			local KT = require(scripts["Client/UI/Kit"]).tags

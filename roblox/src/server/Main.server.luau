@@ -76,7 +76,7 @@ local function snapshot(sess: Session, withWorld: boolean)
 	local sendBox = withWorld or sig ~= sess.sentBox
 	sess.sentBox = sig
 	for k, v in s do
-		if k ~= "receipts" and k ~= "_ev" and k ~= "_out" and k ~= "_rid" and k ~= "_mines" and k ~= "_memo" and k ~= "_spy" and k ~= "_safe" and k ~= "_sea" and k ~= "_navy" and k ~= "world" and (sendBox or (k ~= "reports" and k ~= "mail")) then
+		if k ~= "receipts" and k ~= "_ev" and k ~= "_out" and k ~= "_rid" and k ~= "_mines" and k ~= "_memo" and k ~= "_spy" and k ~= "_safe" and k ~= "_sea" and k ~= "_navy" and k ~= "_sudo" and k ~= "world" and (sendBox or (k ~= "reports" and k ~= "mail")) then
 			out[k] = v
 		end
 	end

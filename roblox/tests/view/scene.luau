@@ -432,6 +432,17 @@ do
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(18, 7, 8), p + Vector3.new(-1, 6, -1))
 	dump("colina_3d_perto")
 end
+-- Salão dos Brasões (Enigma dos Brasões)
+do
+	local HH = require(scripts["Client/HeraldHall"])
+	HH.update(workspace, 10)
+	frames(20)
+	local p = HH.POS
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(24, 20, 30), p + Vector3.new(0, 4, 0))
+	dump("brasoes_3d")
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(4, 5, 16), p + Vector3.new(0, 4, -4))
+	dump("brasoes_3d_perto")
+end
 -- visão de cima da cidade inteira (para achar lugar livre)
 workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(88, 420, 100), Vector3.new(88, 0, 99))
 dump("cidade_topo")

@@ -6762,6 +6762,154 @@ do
 	T = keepT
 end
 
+-- Enigma dos Brasões
+do
+	local SU = G.Sudoku
+	local keepT = T
+	T = 1797768000
+	local sb = G.newState("Arauto")
+	sb.b.hq.lvl = 1
+	ok(G.act(sb, "sudoNew", { size = 4 }) ~= nil, "QG 1: enigma fechado")
+	sb.b.hq.lvl = SU.HQ
+	local z4, z6 = SU.size(4), SU.size(6)
+	ok(#SU.peers(z4, 1) == 7 and #SU.peers(z6, 1) == 12 and SU.size(5) == nil, "vizinhos da casa (fileira, coluna e bloco)")
+	local fullOk, uniqOk, keepOk = true, true, true
+	for k = 1, 40 do
+		local z = if k % 2 == 0 then z4 else z6
+		local sol = SU.full(z, math.random)
+		fullOk = fullOk and SU.valid(z, sol)
+		local g = SU.puzzle(z, sol, math.random)
+		uniqOk = uniqOk and SU.count(z, g, 2) == 1
+		local givens = 0
+		for i, v in g do
+			if v ~= 0 then
+				givens += 1
+				uniqOk = uniqOk and v == sol[i]
+			end
+		end
+		keepOk = keepOk and givens >= z.keep and givens < z.n * z.n
+	end
+	ok(fullOk, "quadro completo segue as regras")
+	ok(uniqOk, "enigma tem uma única solução")
+	ok(keepOk, "enigma deixa casas vazias")
+	ok(SU.stars(3) == 3 and SU.stars(1) == 1 and SU.reward(z6, 3, 2).gems == 25 and SU.reward(z4, 1, 2).gems == nil and SU.reward(z4, 2, 3).gold == 900, "estrelas e prêmios")
+	local d = G.sudokuState(sb)
+	ok(G.act(sb, "sudoPlace", { i = 1, v = 1 }) ~= nil, "sem enigma não joga")
+	ok(G.act(sb, "sudoNew", { size = 5 }) ~= nil and G.act(sb, "sudoNew") ~= nil, "tamanho inválido")
+	ok(G.act(sb, "sudoNew", { size = 4 }) == nil and d.game and sb._sudo and G.sudokuFree(sb) == SU.FREE_DAY - 1 and G.act(sb, "sudoNew", { size = 4 }) ~= nil, "começa enigma (um por vez)")
+	local sol = sb._sudo.sol
+	local gm = d.game
+	local empty = {}
+	for i, v in gm.grid do
+		if v == 0 then
+			table.insert(empty, i)
+		end
+	end
+	local e1 = empty[1]
+	local wrongV = (sol[e1] % 4) + 1
+	local g1 = empty[2] and gm.grid
+	ok(G.act(sb, "sudoPlace", { i = e1, v = 0 }) ~= nil and G.act(sb, "sudoPlace", { i = 0, v = 1 }) ~= nil and G.act(sb, "sudoPlace", { i = e1, v = 1.5 }) ~= nil, "jogada inválida")
+	local given1
+	for i, v in gm.given do
+		if v then
+			given1 = i
+			break
+		end
+	end
+	ok(G.act(sb, "sudoPlace", { i = given1, v = 1 }) ~= nil, "casa que já veio não muda")
+	local _, rw = G.act(sb, "sudoPlace", { i = e1, v = wrongV })
+	ok(rw.wrong and gm.hearts == SU.HEARTS - 1 and gm.grid[e1] == 0 and gm.wrong == e1, "errou e perde coração")
+	local g0 = sb.res.gold
+	local last
+	for _, i in empty do
+		_, last = G.act(sb, "sudoPlace", { i = i, v = sol[i] })
+	end
+	ok(last.done and last.win and last.stars == 2 and d.game == nil and sb._sudo == nil and d.solved == 1 and sb.stats.sudokuSolved == 1, "enigma resolvido com 2 estrelas")
+	ok(sb.res.gold - g0 == z4.gold * G.castle(sb) and last.rew.gems == z4.gems[2], "prêmio de 2 estrelas")
+	ok(g1 ~= nil, "tinha mais de uma casa vazia")
+	-- perder todos os corações
+	G.act(sb, "sudoNew", { size = 6 })
+	gm = d.game
+	sol = sb._sudo.sol
+	local ev
+	for i, v in gm.grid do
+		if v == 0 then
+			ev = i
+			break
+		end
+	end
+	local res
+	for _ = 1, SU.HEARTS do
+		_, res = G.act(sb, "sudoPlace", { i = ev, v = (sol[ev] % 6) + 1 })
+	end
+	ok(res.done and not res.win and res.sol and #res.sol == 36 and d.game == nil and sb._sudo == nil, "sem corações acaba e mostra a solução")
+	sb.gems = 100
+	ok(G.act(sb, "sudoNew", { size = 4 }) == nil and d.paid == 0, "último grátis")
+	ok(G.act(sb, "sudoQuit") == nil and d.game == nil and G.act(sb, "sudoQuit") ~= nil, "desistir")
+	ok(G.act(sb, "sudoNew", { size = 4 }) ~= nil, "sem grátis precisa pagar")
+	ok(G.act(sb, "sudoNew", { size = 6, paid = true }) == nil and sb.gems == 100 - SU.EXTRA_GEMS and d.paid == 1, "enigma extra pago")
+	G.act(sb, "sudoQuit")
+	G.act(sb, "sudoNew", { size = 4, paid = true })
+	G.act(sb, "sudoQuit")
+	G.act(sb, "sudoNew", { size = 4, paid = true })
+	G.act(sb, "sudoQuit")
+	ok(G.act(sb, "sudoNew", { size = 4, paid = true }) ~= nil, "limite de enigmas extras")
+	d.solved = 15
+	ok(G.sudokuTrophies(sb) == 2 and G.act(sb, "sudoTrophy", { i = 2 }) == nil and G.act(sb, "sudoTrophy", { i = 2 }) ~= nil and G.act(sb, "sudoTrophy", { i = 3 }) ~= nil and G.act(sb, "sudoTrophy", { i = 9 }) ~= nil, "troféus")
+	T += 86400
+	ok(G.sudokuFree(sb) == SU.FREE_DAY and G.sudokuState(sb).paid == 0, "dia novo")
+	local found, unl = false, 0
+	for _, a in G.activities(sb) do
+		if a.id == "sudoku" then
+			found = true
+		end
+	end
+	for _, u in G.Data.UNLOCKS do
+		if u.go == "sudoku" then
+			unl += 1
+		end
+	end
+	ok(found and unl == 1 and G.Data.ACH_BY_ID.sudoku ~= nil, "Enigma na Central, no aviso de novos recursos e conquista")
+	local all2 = {}
+	for kk = 1, 40 do
+		local okReq, dd = pcall(require, "../src/client/Locale/EN" .. kk)
+		if okReq and type(dd) == "table" then
+			for key in dd do
+				all2[key] = true
+			end
+		end
+	end
+	local en, es = require("../src/client/Locale/EN35"), require("../src/client/Locale/ES35")
+	local badT = 0
+	for pt, tr in en do
+		local _, a1 = string.gsub(pt, "{}", "")
+		local _, a2 = string.gsub(tr, "{}", "")
+		local _, a3 = string.gsub(es[pt] or "", "{}", "")
+		if a1 ~= a2 or a1 ~= a3 or es[pt] == nil then
+			badT += 1
+			print("tradução do enigma com problema: " .. pt)
+		end
+	end
+	local need = { "Enigma dos Brasões" }
+	for _, x in SU.SIZES do
+		table.insert(need, x.name)
+	end
+	for _, x in SU.TROPHIES do
+		table.insert(need, x.name)
+	end
+	for _, x in SU.TIPS do
+		table.insert(need, x)
+	end
+	for _, x in need do
+		if not all2[x] then
+			badT += 1
+			print("enigma sem tradução: " .. x)
+		end
+	end
+	ok(badT == 0, "Enigma dos Brasões traduzido em inglês e espanhol")
+	T = keepT
+end
+
 -- ======================================================================
 -- todos os produtos válidos
 for _, p in P.list do
