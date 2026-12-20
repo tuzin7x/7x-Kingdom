@@ -73,9 +73,7 @@ function M.panel(c, s, st)
 	K.list(field, 6)
 	-- rival e preferência
 	local head = K.frame(field, { Size = UDim2.new(1, 0, 0, 50), BackgroundTransparency = 1 })
-	local badge = K.new("TextLabel", { Size = UDim2.fromOffset(48, 48), BackgroundColor3 = Color3.fromHex(rv.col), Text = rv.ic, TextSize = 28 }, head)
-	K.corner(badge, 24)
-	K.stroke(badge, Color3.fromHex("#ffd75a"), 2, 0)
+	K.icon(head, rv.ic, 48, rv.col)
 	K.new("TextLabel", { Position = UDim2.fromOffset(58, 2), Size = UDim2.new(1, -60, 0, 24), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 22, TextColor3 = K.C.paper, TextXAlignment = Enum.TextXAlignment.Left, Text = rv.name }, head)
 	K.new("TextLabel", { Position = UDim2.fromOffset(58, 27), Size = UDim2.new(1, -60, 0, 18), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 12, TextColor3 = Color3.fromHex("#fff3c4"), TextXAlignment = Enum.TextXAlignment.Left,
 		Text = string.format("Rival %d de %d · 🎲 preferência (chance de cada tropa):", rIdx, #DU.RIVALS) }, head)
@@ -172,7 +170,7 @@ function M.panel(c, s, st)
 		end
 		K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex(c1), Color3.fromHex(c2)) }, tc)
 		K.stroke(tc, ready and Color3.fromHex("#ffe08a") or K.C.gold, ready and 3 or 1.5, 0.1)
-		K.new("TextLabel", { Position = UDim2.new(0, 8, 0, 6), Size = UDim2.fromOffset(44, 44), BackgroundTransparency = 1, Text = t.ic, TextSize = 32 }, tc)
+		K.icon(tc, t.ic, 44, ready and "events" or (got and "green" or "gold"), { Position = UDim2.new(0, 8, 0, 6) }, { ready = ready })
 		K.new("TextLabel", { Position = UDim2.new(0, 56, 0, 8), Size = UDim2.new(1, -62, 0, 22), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 18, TextScaled = true, TextColor3 = K.C.paper, TextXAlignment = Enum.TextXAlignment.Left, Text = t.name }, tc)
 		K.new("TextLabel", { Position = UDim2.new(0, 56, 0, 30), Size = UDim2.new(1, -62, 0, 18), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 13, TextColor3 = Color3.fromHex("#fff3c4"), TextXAlignment = Enum.TextXAlignment.Left,
 			Text = string.format("Títulos: %d/%d", math.min(d.champs, t.n), t.n) }, tc)

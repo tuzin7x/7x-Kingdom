@@ -151,7 +151,7 @@ function M.panel(c, s, st)
 		K.corner(cell, 10)
 		K.stroke(cell, picked and K.C.gold or K.C.khaki, picked and 2.5 or 1, picked and 0 or 0.5)
 		K.tag("btn:ws-pick-" .. x.id, cell)
-		K.new("TextLabel", { Position = UDim2.fromOffset(8, 4), Size = UDim2.fromOffset(44, 44), BackgroundTransparency = 1, Text = x.ic, TextSize = 30, TextTransparency = open and 0 or 0.5 }, cell)
+		K.icon(cell, x.ic, 44, picked and "gold" or "steel", { Position = UDim2.fromOffset(8, 4) }, { locked = not open })
 		K.new("TextLabel", { Position = UDim2.fromOffset(56, 8), Size = UDim2.new(1, -62, 0, 22), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 15, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = open and K.C.paper or K.C.dim, Text = x.name }, cell)
 		K.new("TextLabel", { Position = UDim2.fromOffset(56, 30), Size = UDim2.new(1, -62, 0, 18), BackgroundTransparency = 1, Font = K.BODY, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = K.C.khaki,
 			Text = open and string.format("+%s de %s", pct(x.per * l), AR.WS_KEY_NAME[x.key]) or ("🔒 QG " .. x.hq) }, cell)

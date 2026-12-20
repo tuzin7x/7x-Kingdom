@@ -58,7 +58,7 @@ local function orderBoard(c, s)
 		end
 		K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex(c1), Color3.fromHex(c2)) }, cell)
 		K.stroke(cell, full and Color3.fromHex("#b8f0a0") or K.C.gold, 1.4, 0.25)
-		local ic = K.new("TextLabel", { Position = UDim2.new(0, 8, 0, 6), Size = UDim2.fromOffset(46, 46), BackgroundTransparency = 1, Text = cg.ic, TextSize = 36 }, cell)
+		local ic = K.icon(cell, cg.ic, 46, full and "green" or "blue", { Position = UDim2.new(0, 8, 0, 6) })
 		if full then
 			K.pop(ic, 0.6, 0.3)
 		end
@@ -224,7 +224,7 @@ function M.panel(c, s, st)
 		end
 		K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex(c1), Color3.fromHex(c2)) }, card)
 		K.stroke(card, ready and Color3.fromHex("#ffe08a") or K.C.gold, ready and 3 or 1.5, 0.1)
-		K.new("TextLabel", { Position = UDim2.new(0, 8, 0, 6), Size = UDim2.fromOffset(44, 44), BackgroundTransparency = 1, Text = t.ic, TextSize = 32 }, card)
+		K.icon(card, t.ic, 44, ready and "events" or (got and "green" or "gold"), { Position = UDim2.new(0, 8, 0, 6) }, { ready = ready })
 		K.new("TextLabel", { Position = UDim2.new(0, 56, 0, 8), Size = UDim2.new(1, -62, 0, 22), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 18, TextScaled = true, TextColor3 = K.C.paper, TextXAlignment = Enum.TextXAlignment.Left, Text = t.name }, card)
 		K.new("TextLabel", { Position = UDim2.new(0, 56, 0, 30), Size = UDim2.new(1, -62, 0, 18), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 13, TextColor3 = Color3.fromHex("#fff3c4"), TextXAlignment = Enum.TextXAlignment.Left,
 			Text = string.format("%d entregas", t.n) }, card)

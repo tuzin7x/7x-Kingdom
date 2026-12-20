@@ -51,7 +51,7 @@ function M.panel(c, s)
 		local card = K.new("Frame", { LayoutOrder = i, BackgroundColor3 = Color3.fromHex("#252c1e") }, grid)
 		K.corner(card, 10)
 		K.stroke(card, Color3.fromHex(tier.col), tier.id >= 3 and 2.5 or 1.5, 0.1)
-		K.new("TextLabel", { Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(52, 52), BackgroundTransparency = 1, Text = tier.ic, TextSize = 40 }, card)
+		K.icon(card, tier.ic, 52, tier.col, { Position = UDim2.fromOffset(6, 5) }, { ready = tier.id >= 3 })
 		K.new("TextLabel", { Position = UDim2.fromOffset(62, 6), Size = UDim2.new(1, -66, 0, 22), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 15, TextColor3 = Color3.fromHex(tier.col), TextXAlignment = Enum.TextXAlignment.Left, Text = tier.name }, card)
 		local dist = math.floor(math.sqrt((cr.x - h.x) ^ 2 + (cr.y - h.y) ^ 2) + 0.5)
 		K.new("TextLabel", { Position = UDim2.fromOffset(62, 28), Size = UDim2.new(1, -66, 0, 18), BackgroundTransparency = 1, Font = K.BODY, TextSize = 12, TextColor3 = K.C.khaki, TextXAlignment = Enum.TextXAlignment.Left,

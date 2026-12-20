@@ -57,9 +57,7 @@ function M.panel(c, s, st)
 		end
 		K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex(c1), Color3.fromHex(c2)) }, card)
 		K.stroke(card, if ok then Color3.fromHex("#b8f0a0") else K.C.gold, if ok then 2.5 else 1.5, 0.1)
-		local disc = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8), Size = UDim2.fromOffset(56, 56), BackgroundColor3 = K.C.paper, BackgroundTransparency = 0.82 }, card)
-		K.round(disc)
-		K.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = g.ic, TextSize = 36 }, disc)
+		K.icon(card, g.ic, 56, if ok then "green" else "games", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 5) })
 		K.new("TextLabel", { Position = UDim2.new(0, 6, 0, 66), Size = UDim2.new(1, -12, 0, 36), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 15, TextWrapped = true, TextColor3 = K.C.paper, Text = g.name, TextStrokeColor3 = Color3.fromHex("#060a12"), TextStrokeTransparency = 0.5 }, card)
 		if ok then
 			local tick = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 106), Size = UDim2.new(1, -20, 0, 34), BackgroundColor3 = Color3.fromHex("#1d3a1a"), BackgroundTransparency = 0.2, Font = K.BOLD, TextSize = 15, TextColor3 = Color3.fromHex("#b8f0a0"), Text = "✔ Jogado hoje" }, card)
