@@ -1918,7 +1918,7 @@ end
 
 -- ---------- marchas (posição calculada a cada quadro) ----------
 type MUnit = { m: Model, x: number, z: number, ty: string, ph: number, hid: boolean? }
-type MInfo = { units: { MUnit }, rest: Model, flag: Part }
+type MInfo = { units: { MUnit }, rest: Model, flag: Part, bb: BillboardGui?, st: TextLabel?, hpF: Frame?, rgF: Frame?, stAt: number?, headIn: boolean? }
 type MView = { model: Model, line: Part, kind: string, phase: string?, info: MInfo?, dots: { Part }?, dustAt: number?, lastP: Vector3?, look: CFrame?, camp: Model?, sel: Part?, ty: string? }
 local mviews: { [number]: MView } = {}
 -- coluna em marcha: mostra a mistura real de tropas (infantaria, artilharia, tanques)
@@ -2086,6 +2086,7 @@ local function placeMarch(v: MView, look: CFrame, now: number, moving: boolean, 
 		end
 	end
 	local headIn = home ~= nil and axis ~= nil and (look.Position - home):Dot(axis) < GATE
+	info.headIn = headIn
 	if headIn then
 		info.rest:PivotTo(look * SINK)
 	else
@@ -2094,6 +2095,81 @@ local function placeMarch(v: MView, look: CFrame, now: number, moving: boolean, 
 		info.flag.CFrame = look * CFrame.new(MSC, 4.6 * MSC, 1.2 * MSC) * CFrame.Angles(0, w, 0) * CFrame.new(0, 0, -1.15 * MSC)
 	end
 	return rear
+end
+-- plaquinha sobre a coluna: estado (Marchando, Atacando...), barra de vida e barra de fúria
+local function statusBoard(info: MInfo)
+	local b = Instance.new("BillboardGui")
+	b.Adornee = info.flag
+	b.Size = UDim2.fromOffset(92, 30)
+	b.StudsOffsetWorldSpace = Vector3.new(0, 3.2, 0)
+	b.LightInfluence = 0
+	b.MaxDistance = 420
+	b.ResetOnSpawn = false
+	b.Enabled = mapVisible
+	allLabels[b] = true
+	local st = Instance.new("TextLabel")
+	st.Size = UDim2.new(1, 0, 0, 16)
+	st.BackgroundColor3 = Color3.fromHex("#0d1a24")
+	st.BackgroundTransparency = 0.3
+	st.TextColor3 = Color3.fromHex("#f4e7c2")
+	st.TextStrokeTransparency = 0.4
+	st.Font = Enum.Font.BuilderSansBold
+	st.TextSize = 11
+	st.Text = ""
+	st.Parent = b
+	local cr = Instance.new("UICorner")
+	cr.CornerRadius = UDim.new(0, 6)
+	cr.Parent = st
+	local function bar(y: number, color: string): Frame
+		local bg = Instance.new("Frame")
+		bg.Position = UDim2.fromOffset(4, y)
+		bg.Size = UDim2.new(1, -8, 0, 5)
+		bg.BackgroundColor3 = Color3.fromHex("#0d1a24")
+		bg.BackgroundTransparency = 0.2
+		bg.BorderSizePixel = 0
+		bg.Parent = b
+		local f = Instance.new("Frame")
+		f.Size = UDim2.fromScale(1, 1)
+		f.BackgroundColor3 = Color3.fromHex(color)
+		f.BorderSizePixel = 0
+		f.Parent = bg
+		return f
+	end
+	info.hpF = bar(18, "#5fd36a")
+	info.rgF = bar(24, "#ff9a2a")
+	info.bb, info.st = b, st
+	b.Parent = gui
+end
+local function updateBoard(info: MInfo?, st: any, now: number, show: boolean)
+	if not info then
+		return
+	end
+	if not info.bb then
+		statusBoard(info)
+	end
+	local b = info.bb :: BillboardGui
+	local on = show and mapVisible
+	if b.Enabled ~= on then
+		b.Enabled = on
+	end
+	-- texto e barras mudam devagar: atualiza 4x por segundo (poupa o celular)
+	if not on or not st or now - (info.stAt or 0) < 0.25 then
+		return
+	end
+	info.stAt = now
+	local txt = st.state or ""
+	if info.st and info.st.Text ~= txt then
+		info.st.Text = txt
+	end
+	local hp = math.clamp(tonumber(st.hp) or 1, 0, 1)
+	local rg = math.clamp(tonumber(st.rage) or 0, 0, 1)
+	if info.hpF then
+		info.hpF.Size = UDim2.fromScale(hp, 1)
+		info.hpF.BackgroundColor3 = Color3.fromHex(hp > 0.5 and "#5fd36a" or (hp > 0.25 and "#e9c44a" or "#e0533a"))
+	end
+	if info.rgF then
+		info.rgF.Size = UDim2.fromScale(rg, 1)
+	end
 end
 -- pontinhos que correm pela linha da rota até o destino
 local function makeDots(color: string): { Part }
@@ -2279,6 +2355,7 @@ RunService.RenderStepped:Connect(function()
 		end
 		lineBetween(v.line, p, dest)
 		moveDots(v.dots, p, dest, now, m.phase == "out" or m.phase == "back")
+		updateBoard(v.info, G.marchStatus and G.marchStatus(s, m), now, not (v.info and v.info.headIn))
 		if v.ty ~= m.type then
 			v.ty = m.type
 			v.line.Color = Color3.fromHex(m.type == "gather" and "#7fd6ff" or (m.type == "move" and "#9be37a" or "#e9b949"))
@@ -2402,6 +2479,9 @@ RunService.RenderStepped:Connect(function()
 			v.line:Destroy()
 			for _, d in v.dots or {} do
 				d:Destroy()
+			end
+			if v.info and v.info.bb then
+				v.info.bb:Destroy()
 			end
 			if v.camp then
 				v.camp:Destroy()
