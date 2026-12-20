@@ -232,14 +232,33 @@ function B.sandbags(m: Instance, len: number, x: number, y: number, z: number, r
 	B.part(m, Vector3.new(len, 1.6, 1.6), CFrame.new(x, y + 0.8, z) * CFrame.Angles(0, rotY, 0), "#b9a77a", Enum.Material.Fabric)
 end
 function B.tank(m: Instance, cf: CFrame, color: Color3 | string, s: number?)
+	-- tanque estilizado (frente para +X): lagartas arredondadas com rodas, casco com frente inclinada,
+	-- torre redonda, canhão com freio de boca e uma estrela branca na torre
 	local k = s or 1
 	local col = if typeof(color) == "string" then Color3.fromHex(color) else color
-	B.part(m, Vector3.new(4.6, 1.2, 2.8) * k, cf * CFrame.new(0, 0.9 * k, 0), col, Enum.Material.Metal)
-	for _, sgn in { -1, 1 } do
-		B.part(m, Vector3.new(5, 1, 0.8) * k, cf * CFrame.new(0, 0.5 * k, sgn * 1.5 * k), "#2a2a2a", Enum.Material.Metal)
+	local dark = col:Lerp(Color3.new(0, 0, 0), 0.22)
+	local Mt = Enum.Material.Metal
+	local CY = Enum.PartType.Cylinder
+	local track = "#2b2a28"
+	B.part(m, Vector3.new(4.4, 0.8, 2.1) * k, cf * CFrame.new(0, 0.75 * k, 0), dark, Mt)
+	B.part(m, Vector3.new(4.2, 0.7, 2.8) * k, cf * CFrame.new(-0.15 * k, 1.42 * k, 0), col, Mt)
+	B.wedge(m, Vector3.new(2.8 * k, 0.7 * k, 0.9 * k), cf * CFrame.new(2.4 * k, 1.42 * k, 0) * CFrame.Angles(0, -math.pi / 2, 0), col, Mt)
+	for _, sz in { -1, 1 } do
+		local z = sz * 1.45 * k
+		B.part(m, Vector3.new(4.2, 0.95, 0.75) * k, cf * CFrame.new(0, 0.55 * k, z), track, Enum.Material.SmoothPlastic)
+		for _, ex in { -2.1, 2.1 } do
+			B.part(m, Vector3.new(0.75, 0.95, 0.95) * k, cf * CFrame.new(ex * k, 0.55 * k, z) * CFrame.Angles(0, math.pi / 2, 0), track, Enum.Material.SmoothPlastic, CY)
+		end
+		for i = -1.5, 1.5 do
+			B.part(m, Vector3.new(0.12, 0.62 * k, 0.62 * k), cf * CFrame.new(i * 1.15 * k, 0.52 * k, z + sz * 0.39 * k) * CFrame.Angles(0, math.pi / 2, 0), "#7a7666", Mt, CY)
+		end
 	end
-	B.part(m, Vector3.new(2.2, 0.9, 1.9) * k, cf * CFrame.new(-0.3 * k, 1.95 * k, 0), col:Lerp(Color3.new(0, 0, 0), 0.15), Enum.Material.Metal)
-	B.cylH(m, 0.4 * k, 3 * k, cf * CFrame.new(1.9 * k, 2 * k, 0), col:Lerp(Color3.new(0, 0, 0), 0.25), Enum.Material.Metal)
+	B.part(m, Vector3.new(0.85, 2.2, 2.2) * k, cf * CFrame.new(-0.35 * k, 2.2 * k, 0) * CFrame.Angles(0, 0, math.pi / 2), col, Mt, CY)
+	B.part(m, Vector3.new(0.25, 1.8, 1.8) * k, cf * CFrame.new(-0.35 * k, 2.72 * k, 0) * CFrame.Angles(0, 0, math.pi / 2), dark, Mt, CY)
+	B.part(m, Vector3.new(0.55, 0.65, 1.0) * k, cf * CFrame.new(0.85 * k, 2.2 * k, 0), dark, Mt)
+	B.part(m, Vector3.new(3.0, 0.36, 0.36) * k, cf * CFrame.new(2.6 * k, 2.2 * k, 0), col:Lerp(Color3.new(0, 0, 0), 0.4), Mt, CY)
+	B.part(m, Vector3.new(0.4, 0.56, 0.56) * k, cf * CFrame.new(4.1 * k, 2.2 * k, 0), col:Lerp(Color3.new(0, 0, 0), 0.45), Mt, CY)
+	B.part(m, Vector3.new(0.06, 0.6, 0.6) * k, cf * CFrame.new(-0.35 * k, 2.2 * k, 1.11 * k) * CFrame.Angles(0, math.pi / 2, 0), "#f2efe4", Enum.Material.SmoothPlastic, CY)
 end
 function B.soldier(m: Instance, cf: CFrame, uniform: Color3 | string): Model
 	local s = Instance.new("Model")
@@ -387,14 +406,25 @@ function B.campfire(m: Instance, x: number, z: number)
 	l.Parent = logs
 end
 function B.tree(m: Instance, x: number, z: number, h: number, pine: boolean?)
-	B.cyl(m, 0.8, h * 0.4, x, 0, z, "#6b4a2a", Enum.Material.Wood)
+	-- tons variam com a posição para a mata não parecer copiada
+	local v = (math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1
+	local G = Enum.Material.Grass
+	B.cyl(m, 0.8, h * 0.45, x, 0, z, "#6b4a2a", Enum.Material.Wood)
 	if pine then
+		local c1 = Color3.fromHex("#2f5d34"):Lerp(Color3.fromHex("#3f7442"), v)
 		for i = 0, 2 do
 			local d = h * (0.9 - i * 0.25)
-			B.part(m, Vector3.new(h * 0.25, d, d), CFrame.new(x, h * (0.45 + i * 0.22), z) * CFrame.Angles(0, 0, math.pi / 2), "#2f5d34", Enum.Material.Grass, Enum.PartType.Cylinder)
+			local c = c1:Lerp(Color3.fromHex("#5a9a52"), i * 0.12)
+			B.part(m, Vector3.new(h * 0.25, d, d), CFrame.new(x, h * (0.45 + i * 0.22), z) * CFrame.Angles(0, 0, math.pi / 2), c, G, Enum.PartType.Cylinder)
 		end
+		B.ball(m, h * 0.16, x, h * 1.02, z, c1:Lerp(Color3.fromHex("#5a9a52"), 0.35), G).CastShadow = false
 	else
-		B.ball(m, h * 0.75, x, h * 0.65, z, "#4f7d3a", Enum.Material.Grass)
+		-- copa em cachos: uma bola grande e duas menores, mais claras em cima
+		local base = Color3.fromHex("#4f7d3a"):Lerp(Color3.fromHex("#6a9a3e"), v)
+		B.ball(m, h * 0.72, x, h * 0.66, z, base, G)
+		local a = v * 6.283
+		B.ball(m, h * 0.5, x + math.cos(a) * h * 0.26, h * 0.82, z + math.sin(a) * h * 0.26, base:Lerp(Color3.fromHex("#9cc45a"), 0.3), G).CastShadow = false
+		B.ball(m, h * 0.44, x - math.cos(a) * h * 0.28, h * 0.58, z - math.sin(a) * h * 0.28, base:Lerp(Color3.new(0, 0, 0), 0.12), G).CastShadow = false
 	end
 end
 
