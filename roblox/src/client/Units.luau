@@ -1,5 +1,5 @@
 -- 7x Kingdom — modelos 3D das tropas por tipo e nível (frente para +X, apoiados em y = 0)
--- Visual de miniatura estilizada: cabeça grande, formas arredondadas, detalhes dourados nos níveis altos.
+-- Visual de miniatura: soldados com proporção de adulto, formas arredondadas, detalhes dourados nos níveis altos.
 local B = require(script.Parent:WaitForChild("Build3D"))
 local Models3D = require(script.Parent:WaitForChild("Models3D"))
 local M = Enum.Material
@@ -21,29 +21,38 @@ local function disc(m: Instance, d: number, t: number, cf: CFrame, col: Color3 |
 	return B.part(m, Vector3.new(t, d, d), cf * CFrame.Angles(0, 0, math.pi / 2), col, mat, CYL)
 end
 
--- soldado: botas, calça, túnica com cinto, mochila, cabeça grande, capacete com aba (ou boina) e fuzil
+-- soldado com proporção de adulto: botas, pernas, túnica com cinto, mochila, cabeça com rosto, capacete com
+-- aba (ou boina) e fuzil
 local function soldier(m: Instance, cf: CFrame, uni: string, helmet: string, beret: boolean?, badge: boolean?)
 	local dark = shade(uni, 0.28)
-	B.part(m, Vector3.new(0.62, 0.32, 0.78), cf * CFrame.new(0.05, 0.16, 0), "#3b2a1e", M.SmoothPlastic) -- botas
-	B.part(m, Vector3.new(0.5, 0.55, 0.66), cf * CFrame.new(0, 0.58, 0), dark, M.Fabric) -- calça
-	B.part(m, Vector3.new(0.66, 0.88, 0.92), cf * CFrame.new(0, 1.28, 0), uni, M.Fabric) -- túnica
-	B.part(m, Vector3.new(0.7, 0.14, 0.96), cf * CFrame.new(0, 0.98, 0), "#4a3322", M.SmoothPlastic) -- cinto
-	B.part(m, Vector3.new(0.42, 0.62, 0.7), cf * CFrame.new(-0.5, 1.32, 0), dark, M.Fabric) -- mochila
-	if badge then
-		B.part(m, Vector3.new(0.06, 0.18, 0.18), cf * CFrame.new(0.34, 1.45, 0.24), GOLD, M.Metal) -- medalha
+	for _, z in { -0.16, 0.16 } do
+		B.part(m, Vector3.new(0.42, 0.28, 0.3), cf * CFrame.new(0.05, 0.14, z), "#3b2a1e", M.SmoothPlastic) -- botas
+		B.part(m, Vector3.new(0.28, 1.1, 0.28), cf * CFrame.new(0, 0.78, z), dark, M.Fabric) -- pernas
 	end
-	B.part(m, Vector3.new(0.82, 0.82, 0.82), cf * CFrame.new(0.04, 2.12, 0), SKIN, M.SmoothPlastic, BALL) -- cabeça
+	B.part(m, Vector3.new(0.46, 0.86, 0.66), cf * CFrame.new(0, 1.74, 0), uni, M.Fabric) -- túnica
+	B.part(m, Vector3.new(0.48, 0.12, 0.68), cf * CFrame.new(0, 1.36, 0), "#4a3322", M.SmoothPlastic) -- cinto
+	B.part(m, Vector3.new(0.28, 0.54, 0.52), cf * CFrame.new(-0.37, 1.8, 0), dark, M.Fabric) -- mochila
+	if badge then
+		B.part(m, Vector3.new(0.05, 0.12, 0.12), cf * CFrame.new(0.24, 1.9, 0.18), GOLD, M.Metal) -- medalha
+	end
+	B.part(m, Vector3.new(0.17, 0.16, 0.17), cf * CFrame.new(0.02, 2.24, 0), shade(SKIN, 0.08), M.SmoothPlastic) -- pescoço
+	B.part(m, Vector3.new(0.48, 0.48, 0.48), cf * CFrame.new(0.04, 2.5, 0), SKIN, M.SmoothPlastic, BALL) -- cabeça
+	B.part(m, Vector3.new(0.28, 0.2, 0.32), cf * CFrame.new(0.1, 2.36, 0), SKIN, M.SmoothPlastic) -- queixo
+	for _, z in { -0.09, 0.09 } do
+		B.part(m, Vector3.new(0.06, 0.06, 0.06), cf * CFrame.new(0.27, 2.52, z), "#231f1c", M.SmoothPlastic, BALL) -- olhos
+	end
+	B.part(m, Vector3.new(0.09, 0.11, 0.06), cf * CFrame.new(0.29, 2.44, 0), shade(SKIN, 0.06), M.SmoothPlastic) -- nariz
 	if beret then
-		B.part(m, Vector3.new(0.22, 0.9, 0.9), cf * CFrame.new(-0.02, 2.5, -0.06) * CFrame.Angles(0.18, 0, math.pi / 2 - 0.2), helmet, M.Fabric, CYL)
-		B.part(m, Vector3.new(0.08, 0.14, 0.14), cf * CFrame.new(0.38, 2.5, -0.12), GOLD, M.Metal) -- distintivo
+		B.part(m, Vector3.new(0.12, 0.54, 0.54), cf * CFrame.new(0.0, 2.74, -0.04) * CFrame.Angles(0.18, 0, math.pi / 2 - 0.2), helmet, M.Fabric, CYL)
+		B.part(m, Vector3.new(0.05, 0.09, 0.09), cf * CFrame.new(0.24, 2.74, -0.08), GOLD, M.Metal) -- distintivo
 	else
-		B.part(m, Vector3.new(0.92, 0.92, 0.92), cf * CFrame.new(0.02, 2.36, 0), helmet, M.Metal, BALL)
-		disc(m, 1.18, 0.09, cf * CFrame.new(0.02, 2.32, 0), shade(helmet, 0.12), M.Metal) -- aba
+		B.part(m, Vector3.new(0.58, 0.58, 0.58), cf * CFrame.new(0.02, 2.64, 0), helmet, M.Metal, BALL)
+		disc(m, 0.72, 0.06, cf * CFrame.new(0.02, 2.58, 0), shade(helmet, 0.12), M.Metal) -- aba
 	end
 	-- braço e fuzil apontado para a frente
-	B.part(m, Vector3.new(0.7, 0.26, 0.26), cf * CFrame.new(0.3, 1.38, 0.4) * CFrame.Angles(0, 0, -0.35), uni, M.Fabric)
-	B.part(m, Vector3.new(1.3, 0.16, 0.14), cf * CFrame.new(0.62, 1.5, 0.46) * CFrame.Angles(0, 0, 0.22), "#6b4226", M.Wood)
-	B.part(m, Vector3.new(0.7, 0.09, 0.09), cf * CFrame.new(1.45, 1.71, 0.46) * CFrame.Angles(0, 0, 0.22), "#2e3236", M.Metal)
+	B.part(m, Vector3.new(0.56, 0.17, 0.17), cf * CFrame.new(0.24, 1.82, 0.32) * CFrame.Angles(0, 0, -0.35), uni, M.Fabric)
+	B.part(m, Vector3.new(1.1, 0.12, 0.1), cf * CFrame.new(0.5, 1.84, 0.34) * CFrame.Angles(0, 0, 0.22), "#6b4226", M.Wood)
+	B.part(m, Vector3.new(0.6, 0.06, 0.06), cf * CFrame.new(1.2, 2.0, 0.34) * CFrame.Angles(0, 0, 0.22), "#2e3236", M.Metal)
 end
 
 -- roda com cubo claro (eixo ao longo de Z)
@@ -165,10 +174,14 @@ local function tnk(m: Instance, tier: number)
 	local top = ty + 1.1 * k
 	B.cyl(m, 0.75 * k, 0.1, hx, top, 0.3 * k, dark, M.Metal)
 	B.part(m, Vector3.new(0.5, 0.45, 0.6) * k, CFrame.new(hx, top + 0.22 * k, 0.3 * k), ({ "#a99464", "#5f7f3f", "#323a44" })[tier], M.Fabric)
-	B.part(m, Vector3.new(0.6, 0.6, 0.6) * k, CFrame.new(hx, top + 0.7 * k, 0.3 * k), SKIN, M.SmoothPlastic, BALL)
-	B.part(m, Vector3.new(0.66, 0.66, 0.66) * k, CFrame.new(hx, top + 0.85 * k, 0.3 * k), "#2d2a26", M.Fabric, BALL) -- capacete de tanquista
+	B.part(m, Vector3.new(0.42, 0.42, 0.42) * k, CFrame.new(hx, top + 0.72 * k, 0.3 * k), SKIN, M.SmoothPlastic, BALL)
+	B.part(m, Vector3.new(0.24, 0.18, 0.28) * k, CFrame.new(hx + 0.05 * k, top + 0.58 * k, 0.3 * k), SKIN, M.SmoothPlastic) -- queixo
+	for _, z in { 0.22, 0.38 } do
+		B.part(m, Vector3.new(0.05, 0.05, 0.05) * k, CFrame.new(hx + 0.21 * k, top + 0.74 * k, z * k), "#231f1c", M.SmoothPlastic, BALL)
+	end
+	B.part(m, Vector3.new(0.48, 0.48, 0.48) * k, CFrame.new(hx - 0.02 * k, top + 0.84 * k, 0.3 * k), "#2d2a26", M.Fabric, BALL) -- capacete de tanquista
 	if tier >= 2 then
-		B.part(m, Vector3.new(0.2, 0.12, 0.5) * k, CFrame.new(hx + 0.27 * k, top + 0.92 * k, 0.3 * k), GOLD, M.Metal) -- óculos
+		B.part(m, Vector3.new(0.1, 0.1, 0.36) * k, CFrame.new(hx + 0.2 * k, top + 0.92 * k, 0.3 * k), GOLD, M.Metal) -- óculos
 	end
 	if tier == 3 then
 		B.part(m, Vector3.new(0.07, 1.8, 0.07), CFrame.new(-1.6 * k, ty + 1.9 * k, -0.7 * k), "#2a2a2a", M.Metal) -- antena
