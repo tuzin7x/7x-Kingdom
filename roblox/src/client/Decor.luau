@@ -1,6 +1,7 @@
 -- 7x Kingdom — modelos 3D das decorações da base (cada uma cabe num quadrado de ~7 studs)
 local B = require(script.Parent:WaitForChild("Build3D"))
 local Anim = require(script.Parent:WaitForChild("Anim"))
+local Models3D = require(script.Parent:WaitForChild("Models3D"))
 
 local Decor = {}
 local M = Enum.Material
@@ -312,6 +313,9 @@ function BUILD.landmark(m, x, z, nation)
 	end
 end
 
+-- largura dos modelos do Blender (maior medida no chão), para não esticar as torres finas
+local MESH_W = { decor_landmark_br = 7.4, decor_landmark_us = 7, decor_landmark_su = 4.6, decor_landmark_uk = 4, decor_landmark_fr = 7 }
+
 -- monta a decoração no espaço; devolve o modelo
 function Decor.build(parent: Instance, id: string, x: number, z: number, nation: string?): Model?
 	local fn = BUILD[id]
@@ -320,7 +324,14 @@ function Decor.build(parent: Instance, id: string, x: number, z: number, nation:
 	end
 	local m = Instance.new("Model")
 	m.Name = "Decor_" .. id
-	fn(m, x, z, nation)
+	-- modelo do Blender, quando enviado (o Marco da Nação tem um por país, no tamanho original)
+	local nome = if id == "landmark" then "decor_landmark_" .. tostring(nation) else "decor_" .. id
+	local mesh = Models3D.place(nome, CFrame.new(x, 0.4, z), MESH_W[nome] or 7)
+	if mesh then
+		mesh.Parent = m
+	else
+		fn(m, x, z, nation)
+	end
 	m.Parent = parent
 	return m
 end
