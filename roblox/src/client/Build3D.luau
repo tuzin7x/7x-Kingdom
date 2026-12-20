@@ -269,20 +269,31 @@ function B.soldier(m: Instance, cf: CFrame, uniform: Color3 | string): Model
 	local s = Instance.new("Model")
 	s.Name = "Soldier"
 	B.root(s, cf)
-	-- boneco estilizado (frente para -Z): botas, calça, túnica com cinto, braços, cabeça grande e quepe com pala
+	-- soldado com proporção de adulto (frente para -Z): botas, pernas, túnica com cinto, braços, cabeça com rosto
+	-- e quepe com pala
 	local col = if typeof(uniform) == "string" then Color3.fromHex(uniform) else uniform
 	local dark = col:Lerp(Color3.new(0, 0, 0), 0.3)
 	local F, P = Enum.Material.Fabric, Enum.Material.SmoothPlastic
-	B.part(s, Vector3.new(0.72, 0.3, 0.6), cf * CFrame.new(0, 0.15, -0.04), "#3b2a1e", P)
-	B.part(s, Vector3.new(0.62, 0.5, 0.46), cf * CFrame.new(0, 0.55, 0), dark, F)
-	B.part(s, Vector3.new(0.84, 0.86, 0.56), cf * CFrame.new(0, 1.22, 0), col, F)
-	B.part(s, Vector3.new(0.88, 0.12, 0.6), cf * CFrame.new(0, 0.88, 0), "#4a3322", P)
+	local skin = "#f0c29c"
 	for _, sx in { -1, 1 } do
-		B.part(s, Vector3.new(0.22, 0.74, 0.3), cf * CFrame.new(sx * 0.53, 1.2, 0) * CFrame.Angles(0, 0, sx * 0.08), col, F)
+		B.part(s, Vector3.new(0.28, 0.26, 0.42), cf * CFrame.new(sx * 0.15, 0.13, -0.04), "#3b2a1e", P)
+		B.part(s, Vector3.new(0.26, 0.74, 0.28), cf * CFrame.new(sx * 0.15, 0.62, 0), dark, F)
 	end
-	B.part(s, Vector3.new(0.8, 0.8, 0.8), cf * CFrame.new(0, 2.0, 0), "#f0c29c", P, Enum.PartType.Ball)
-	B.part(s, Vector3.new(0.28, 0.76, 0.76), cf * CFrame.new(0, 2.34, 0.02) * CFrame.Angles(0, 0, math.pi / 2), dark, F, Enum.PartType.Cylinder)
-	B.part(s, Vector3.new(0.6, 0.06, 0.3), cf * CFrame.new(0, 2.22, -0.42) * CFrame.Angles(0.25, 0, 0), "#1f1d1a", P)
+	B.part(s, Vector3.new(0.66, 0.84, 0.42), cf * CFrame.new(0, 1.38, 0), col, F)
+	B.part(s, Vector3.new(0.68, 0.1, 0.44), cf * CFrame.new(0, 1.02, 0), "#4a3322", P)
+	for _, sx in { -1, 1 } do
+		B.part(s, Vector3.new(0.18, 0.74, 0.22), cf * CFrame.new(sx * 0.43, 1.38, 0) * CFrame.Angles(0, 0, sx * 0.06), col, F)
+		B.part(s, Vector3.new(0.15, 0.15, 0.15), cf * CFrame.new(sx * 0.45, 0.98, 0), skin, P, Enum.PartType.Ball)
+	end
+	B.part(s, Vector3.new(0.16, 0.14, 0.16), cf * CFrame.new(0, 1.86, 0), skin, P)
+	B.part(s, Vector3.new(0.44, 0.44, 0.44), cf * CFrame.new(0, 2.1, 0), skin, P, Enum.PartType.Ball)
+	B.part(s, Vector3.new(0.28, 0.18, 0.26), cf * CFrame.new(0, 1.97, -0.07), skin, P) -- queixo
+	for _, sx in { -1, 1 } do
+		B.part(s, Vector3.new(0.055, 0.055, 0.055), cf * CFrame.new(sx * 0.08, 2.12, -0.2), "#231f1c", P, Enum.PartType.Ball)
+	end
+	B.part(s, Vector3.new(0.07, 0.1, 0.08), cf * CFrame.new(0, 2.04, -0.22), skin, P) -- nariz
+	B.part(s, Vector3.new(0.16, 0.46, 0.46), cf * CFrame.new(0, 2.32, 0.01) * CFrame.Angles(0, 0, math.pi / 2), dark, F, Enum.PartType.Cylinder)
+	B.part(s, Vector3.new(0.36, 0.04, 0.18), cf * CFrame.new(0, 2.25, -0.25) * CFrame.Angles(0.25, 0, 0), "#1f1d1a", P)
 	s.Parent = m
 	return s
 end

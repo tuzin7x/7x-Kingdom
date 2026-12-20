@@ -290,8 +290,8 @@ local K = 1.1
 local HIP = 0.95 * K
 local LEG = V3(0.3, 0.95, 0.27) * K
 local OFF_TORSO = CF(0, 1.45 * K, 0)
-local OFF_HEAD = CF(0, 2.3 * K, 0)
-local OFF_HELM = CF(0, 2.6 * K, 0)
+local OFF_HEAD = CF(0, 2.2 * K, 0)
+local OFF_HELM = CF(0, 2.37 * K, 0)
 local OFF_CARRY = CF(0.32 * K, 1.5 * K, 0.36 * K) * ANG(0, 0, 0.95)
 local OFF_AIM = CF(0.8 * K, 1.9 * K, 0.3 * K) * ANG(0, 0, 0.18)
 local OFF_POLE = CF(-0.1 * K, 2.6 * K, -0.45 * K)
@@ -303,9 +303,9 @@ local function newSoldier(pos: Vector3, dir: Vector3, enemy: boolean, flag: bool
 	local parts = {
 		P(LEG, FAR, COL.boots),
 		P(LEG, FAR, COL.boots),
-		P(V3(0.55, 1.0, 0.85) * K, FAR, enemy and COL.uni or COL.dUni, M.Fabric),
-		P(V3(0.74, 0.74, 0.74) * K, FAR, COL.skin, M.SmoothPlastic, BALL), -- cabeção de desenho
-		P(V3(0.9, 0.5, 0.9) * K, FAR, enemy and COL.helm or COL.dHelm, M.SmoothPlastic, BALL),
+		P(V3(0.46, 1.0, 0.68) * K, FAR, enemy and COL.uni or COL.dUni, M.Fabric),
+		P(V3(0.46, 0.46, 0.46) * K, FAR, COL.skin, M.SmoothPlastic, BALL), -- cabeça em proporção de adulto
+		P(V3(0.58, 0.34, 0.58) * K, FAR, enemy and COL.helm or COL.dHelm, M.SmoothPlastic, BALL),
 	}
 	local offs = { CF(), CF(), OFF_TORSO, OFF_HEAD, OFF_HELM }
 	if flag then

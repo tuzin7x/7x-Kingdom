@@ -115,18 +115,18 @@ local function track(o: Kit, x: number, len: number, wheels: number, d: number, 
 	return H
 end
 
--- tripulante saindo da escotilha (cabeça grande, capacete, olhinhos) com a tampa aberta atrás
+-- tripulante saindo da escotilha (rosto adulto, capacete acolchoado) com a tampa aberta atrás
 local function crew(o: Kit, x: number, y: number, z: number, lid: Color3 | string)
 	o.cyl(0.84, 0.14, x, y, z, "#2c2e28")
-	o.cyl(0.52, 0.46, x, y + 0.06, z, "#5b6638", M.Fabric)
-	o.ball(0.52, x, y + 0.76, z, SKIN, SM)
-	o.ball(0.56, x, y + 0.9, z + 0.03, HELM, SM)
-	o.cyl(0.72, 0.05, x, y + 0.86, z + 0.03, HELM, SM)
+	o.cyl(0.5, 0.5, x, y + 0.08, z, "#5b6638", M.Fabric)
+	o.cyl(0.16, 0.12, x, y + 0.38, z, SKIN, SM)
+	o.ball(0.36, x, y + 0.6, z, SKIN, SM)
+	o.box(0.22, 0.16, 0.22, x, y + 0.5, z - 0.05, SKIN)
+	o.ball(0.4, x, y + 0.7, z + 0.03, HELM, SM)
 	for _, sx in { -1, 1 } do
-		o.ball(0.09, x + sx * 0.1, y + 0.76, z - 0.23, INK, SM)
-		o.ball(0.035, x + sx * 0.1 + 0.02, y + 0.785, z - 0.27, "#ffffff", M.Neon)
-		o.ball(0.08, x + sx * 0.17, y + 0.69, z - 0.19, "#f4a0a0", SM)
+		o.ball(0.05, x + sx * 0.07, y + 0.62, z - 0.16, INK, SM)
 	end
+	o.box(0.06, 0.08, 0.06, x, y + 0.56, z - 0.18, SKIN)
 	o.part(0.07, 0.74, 0.74, CFrame.new(x, y + 0.42, z + 0.5) * CFrame.Angles(0.45, math.pi / 2, 0), lid, M.Metal, CYL)
 end
 

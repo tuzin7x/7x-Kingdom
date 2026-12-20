@@ -81,7 +81,7 @@ local function pick(list: { string }, r: () -> number): string
 	return list[math.floor(r() * #list) + 1]
 end
 
--- boneco de desenho: pernas, tronco, braços, mão, cabeção e chapéu/cabelo conforme o tipo
+-- morador: pernas, tronco, braços, mão, cabeça com rosto (proporção de adulto) e chapéu/cabelo conforme o tipo
 -- tipos: "cap" (boné), "hat" (chapéu), "woman" (vestido e coque), "kid", "leave" (soldado de folga), "farmer"
 local function citizen(kind: string, r: () -> number): Walker
 	local m = Instance.new("Model")
@@ -109,7 +109,7 @@ local function citizen(kind: string, r: () -> number): Walker
 	for j, sx in { -1, 1 } do
 		add(Vector3.new(0.3, 0.64, 0.32), CFrame.new(sx * 0.17 * k, hip, 0), CFrame.new(0, -0.31 * k, 0), pants, j, M.Fabric)
 	end
-	add(Vector3.new(0.78, 0.8, 0.5), I, CFrame.new(0, 0.99 * k, 0), shirt, 0, M.Fabric)
+	add(Vector3.new(0.66, 0.8, 0.42), I, CFrame.new(0, 0.99 * k, 0), shirt, 0, M.Fabric)
 	if kind == "woman" then
 		-- saia do vestido por cima do quadril
 		add(Vector3.new(0.92, 0.46, 0.64), I, CFrame.new(0, 0.66 * k, 0), shirt, 0, M.Fabric)
@@ -118,36 +118,43 @@ local function citizen(kind: string, r: () -> number): Walker
 		add(Vector3.new(0.5, 0.42, 0.06), I, CFrame.new(0, 1.12 * k, -0.27 * k), pants, 0, M.Fabric)
 	end
 	for j, sx in { -1, 1 } do
-		add(Vector3.new(0.22, 0.62, 0.26), CFrame.new(sx * 0.5 * k, sh, 0), CFrame.new(0, -0.28 * k, 0), shirt, j + 2, M.Fabric)
+		add(Vector3.new(0.2, 0.62, 0.22), CFrame.new(sx * 0.44 * k, sh, 0), CFrame.new(0, -0.28 * k, 0), shirt, j + 2, M.Fabric)
 	end
 	-- mão direita (a que acena)
-	add(Vector3.new(0.26, 0.26, 0.26), CFrame.new(0.5 * k, sh, 0), CFrame.new(0, -0.64 * k, 0), skin, 4, M.SmoothPlastic, BALL)
+	add(Vector3.new(0.2, 0.2, 0.2), CFrame.new(0.44 * k, sh, 0), CFrame.new(0, -0.64 * k, 0), skin, 4, M.SmoothPlastic, BALL)
 	local hp = CFrame.new(0, neck, 0)
-	add(Vector3.new(0.94, 0.94, 0.94), hp, CFrame.new(0, 0.46 * k, 0), skin, 5, M.SmoothPlastic, BALL)
-	if kind == "kid" then
-		-- olhinhos (só nas crianças, que acenam de perto na escadaria)
-		for _, sx in { -1, 1 } do
-			add(Vector3.new(0.14, 0.17, 0.1), hp, CFrame.new(sx * 0.17 * k, 0.5 * k, -0.43 * k), "#1d1a18", 5, M.SmoothPlastic, BALL)
-		end
+	-- cabeça em proporção de adulto (criança um pouco maior): as peças da cabeça usam a escala HK
+	local HK = kind == "kid" and 0.72 or 0.54
+	local function H(size: Vector3, off: CFrame, col: string, mat: Enum.Material?, shape: Enum.PartType?)
+		add(size * HK, hp, (off - off.Position) + off.Position * HK, col, 5, mat, shape)
 	end
+	H(Vector3.new(0.2, 0.2, 0.2), CFrame.new(0, 0.06 * k, 0), skin, M.SmoothPlastic) -- pescoço
+	H(Vector3.new(0.94, 0.94, 0.94), CFrame.new(0, 0.46 * k, 0), skin, M.SmoothPlastic, BALL)
+	-- rosto: olhos, sobrancelhas e nariz (frente para -Z)
+	for _, sx in { -1, 1 } do
+		H(Vector3.new(0.12, 0.13, 0.08), CFrame.new(sx * 0.17 * k, 0.5 * k, -0.43 * k), "#1d1a18", M.SmoothPlastic, BALL)
+		H(Vector3.new(0.2, 0.05, 0.06), CFrame.new(sx * 0.17 * k, 0.63 * k, -0.43 * k), "#3a2c20", M.SmoothPlastic)
+	end
+	H(Vector3.new(0.14, 0.2, 0.14), CFrame.new(0, 0.38 * k, -0.46 * k), skin, M.SmoothPlastic)
+	H(Vector3.new(0.5, 0.36, 0.56), CFrame.new(0, 0.22 * k, -0.08 * k), skin, M.SmoothPlastic) -- queixo
 	local hat = pick(HATS, r)
 	if kind == "hat" then
-		add(Vector3.new(0.5, 0.74, 0.74), hp, CFrame.new(0, 0.98 * k, 0) * CFrame.Angles(0, 0, math.pi / 2), hat, 5, M.Fabric, CYL)
-		add(Vector3.new(0.07, 1.3, 1.3), hp, CFrame.new(0, 0.76 * k, 0) * CFrame.Angles(0, 0, math.pi / 2), hat, 5, M.Fabric, CYL)
+		H(Vector3.new(0.5, 0.74, 0.74), CFrame.new(0, 0.98 * k, 0) * CFrame.Angles(0, 0, math.pi / 2), hat, M.Fabric, CYL)
+		H(Vector3.new(0.07, 1.3, 1.3), CFrame.new(0, 0.76 * k, 0) * CFrame.Angles(0, 0, math.pi / 2), hat, M.Fabric, CYL)
 	elseif kind == "woman" then
 		local hair = pick(HAIRS, r)
-		add(Vector3.new(1.0, 0.72, 1.0), hp, CFrame.new(0, 0.66 * k, 0.07 * k), hair, 5, M.SmoothPlastic, BALL)
-		add(Vector3.new(0.46, 0.46, 0.46), hp, CFrame.new(0, 0.8 * k, 0.5 * k), hair, 5, M.SmoothPlastic, BALL)
+		H(Vector3.new(1.0, 0.72, 1.0), CFrame.new(0, 0.66 * k, 0.07 * k), hair, M.SmoothPlastic, BALL)
+		H(Vector3.new(0.46, 0.46, 0.46), CFrame.new(0, 0.8 * k, 0.5 * k), hair, M.SmoothPlastic, BALL)
 	elseif kind == "leave" then
-		add(Vector3.new(0.5, 0.24, 0.92), hp, CFrame.new(0, 0.88 * k, 0), "#4a5f2e", 5, M.Fabric)
+		H(Vector3.new(0.5, 0.24, 0.92), CFrame.new(0, 0.88 * k, 0), "#4a5f2e", M.Fabric)
 	elseif kind == "farmer" then
-		add(Vector3.new(0.07, 1.7, 1.7), hp, CFrame.new(0, 0.74 * k, 0) * CFrame.Angles(0, 0, math.pi / 2), "#e8c96a", 5, M.Fabric, CYL)
-		add(Vector3.new(0.4, 0.8, 0.8), hp, CFrame.new(0, 0.92 * k, 0) * CFrame.Angles(0, 0, math.pi / 2), "#e0bb55", 5, M.Fabric, CYL)
+		H(Vector3.new(0.07, 1.7, 1.7), CFrame.new(0, 0.74 * k, 0) * CFrame.Angles(0, 0, math.pi / 2), "#e8c96a", M.Fabric, CYL)
+		H(Vector3.new(0.4, 0.8, 0.8), CFrame.new(0, 0.92 * k, 0) * CFrame.Angles(0, 0, math.pi / 2), "#e0bb55", M.Fabric, CYL)
 	else
 		-- boné de pala (as crianças usam cores vivas)
 		local cap = kind == "kid" and pick({ "#e8524a", "#3d8ee0", "#f2c94c", "#5cb847" }, r) or hat
-		add(Vector3.new(0.98, 0.5, 0.98), hp, CFrame.new(0, 0.76 * k, 0.03 * k), cap, 5, M.Fabric, BALL)
-		add(Vector3.new(0.6, 0.08, 0.36), hp, CFrame.new(0, 0.64 * k, -0.5 * k), cap, 5, M.Fabric)
+		H(Vector3.new(0.98, 0.5, 0.98), CFrame.new(0, 0.76 * k, 0.03 * k), cap, M.Fabric, BALL)
+		H(Vector3.new(0.6, 0.08, 0.36), CFrame.new(0, 0.64 * k, -0.5 * k), cap, M.Fabric)
 	end
 	return w
 end
