@@ -355,6 +355,17 @@ do
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(6, 6, -16), p + Vector3.new(2, 2.5, -3))
 	dump("montagem_3d_perto")
 end
+-- Salão do Bingo, ao sul dos trilhos
+do
+	local BT = require(scripts["Client/BingoTent"])
+	BT.update(workspace, 10)
+	frames(3)
+	local p = BT.POS
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(14, 17, -28), p + Vector3.new(0, 3, 0))
+	dump("bingo_3d")
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(-1, 5, -17), p + Vector3.new(-2, 2.5, -6))
+	dump("bingo_3d_perto")
+end
 -- decoração de Natal da base: luzinhas nas muralhas, guirlandas nas torres e bonecos de neve
 do
 	local XD = require(scripts["Client/XmasDecor"])
