@@ -52,11 +52,11 @@ pcall(function()
 	terrain:SetMaterialColor(Enum.Material.Sand, Color3.fromHex("#d4c08a"))
 	terrain:SetMaterialColor(Enum.Material.Slate, Color3.fromHex("#7d786d"))
 	terrain:SetMaterialColor(Enum.Material.Snow, Color3.fromHex("#f1f4f6"))
-	terrain.WaterColor = Color3.fromHex("#3f6f8f")
-	terrain.WaterTransparency = 0.35
-	terrain.WaterWaveSize = 0.08
+	terrain.WaterColor = Color3.fromHex("#2a7fa6")
+	terrain.WaterTransparency = 0.42
+	terrain.WaterWaveSize = 0.1
 	terrain.WaterWaveSpeed = 6
-	terrain.WaterReflectance = 0.4
+	terrain.WaterReflectance = 0.45
 end)
 local decorChunks: { { model: Model, at: Vector3, shown: boolean } } = {}
 local decorParent: Instance? = nil
@@ -1741,6 +1741,20 @@ local function marchModel(enemy: boolean, troops: { [string]: number }?, mascot:
 	local strip = B.part(m, Vector3.new(-x + 2, 0.12, 4.4 + zMax * 2), CFrame.new(x / 2 + 1, 0.06, 0), team, Enum.Material.SmoothPlastic)
 	strip.Transparency = 0.55
 	strip.CastShadow = false
+	-- poeira levantada atrás da coluna (só no jogo; partículas não aparecem no visualizador)
+	local dustSrc = B.part(m, Vector3.new(1, 0.2, 3 + zMax * 2), CFrame.new(x + 1, 0.3, 0), "#ffffff")
+	dustSrc.Transparency = 1
+	dustSrc.CastShadow = false
+	local dust = Instance.new("ParticleEmitter")
+	dust.Rate = 6
+	dust.Lifetime = NumberRange.new(1.4, 2.2)
+	dust.Speed = NumberRange.new(0.5, 1.5)
+	dust.SpreadAngle = Vector2.new(30, 30)
+	dust.Acceleration = Vector3.new(0, 0.8, 0)
+	dust.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 3.2) })
+	dust.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 1) })
+	dust.Color = ColorSequence.new(Color3.fromHex("#c9b48a"))
+	dust.Parent = dustSrc
 	local flag = B.part(m, Vector3.new(0.15, 1.6, 2.4), CFrame.new(1, 4.5, 0), enemy and "#c8322b" or "#e9b949", Enum.Material.Fabric)
 	flag.Name = "Flag"
 	B.part(m, Vector3.new(0.12, 4.6, 0.12), CFrame.new(1, 2.6, 1.2), "#3a3326", Enum.Material.Wood).CastShadow = false
