@@ -399,6 +399,17 @@ do
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(10, 6, 30), p + Vector3.new(-4, 3, 10))
 	dump("hipodromo_3d_perto")
 end
+-- Torre do Cartógrafo e Mesa de Guerra
+do
+	local WR = require(scripts["Client/WarRoom"])
+	WR.update(workspace, 10)
+	frames(20)
+	local p = WR.POS
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(30, 26, 26), p + Vector3.new(0, 4, 0))
+	dump("estrategia_3d")
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(5, 3.2, 19), p + Vector3.new(0, 1.8, 9))
+	dump("estrategia_3d_perto")
+end
 -- visão de cima da cidade inteira (para achar lugar livre)
 workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(88, 420, 100), Vector3.new(88, 0, 99))
 dump("cidade_topo")
