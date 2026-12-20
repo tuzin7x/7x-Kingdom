@@ -28,18 +28,45 @@ export type Ctx = {
 	trees: { [number]: { BasePart } }?,
 	terrain: any?, -- fila do terreno (manchas do chão e estradinhas)
 	roads: { { Vector3 } }?, -- trechos das estradas grandes
+	fine: Instance?, -- camada fina: detalhes que só aparecem com a câmera perto
+	lite: boolean?, -- modo leve: menos animação e fumaça
 }
 
-local function tree(m: Instance, x: number, z: number, h: number, pine: boolean, k: number, dry: boolean?): { BasePart }
-	local out = { B.cyl(m, 0.7, h * 0.4, x, 0, z, "#6b4a2a", M.Wood) :: BasePart }
+-- copas de outono e bétulas de tronco branco salpicadas nas matas (dão cor viva ao mapa visto de cima)
+local AUTUMN = { "#d9822b", "#c8502e", "#e3b23c", "#b8452a", "#e09a3a" }
+local SUNLIT = Color3.fromHex("#c8e07a") -- tom de luz do sol no alto das copas
+-- árvore estilizada: o tronco e a copa principal ficam no cenário; o brilho no alto da copa (e a ponta
+-- do pinheiro) vão para a camada fina (fine), que só monta com a câmera perto
+local function tree(m: Instance, x: number, z: number, h: number, pine: boolean, k: number, dry: boolean?, fine: Instance?): { BasePart }
+	local birch = not pine and k % 11 == 0
+	local out = { B.cyl(m, if birch then 0.6 else 0.7, h * 0.4, x, 0, z, if birch then "#e9e4d6" else "#6b4a2a", M.Wood) :: BasePart }
 	if pine then
 		local col = PINE[k % #PINE + 1]
+		local c3 = Color3.fromHex(col)
 		for i = 0, 1 do
-			local d = h * (0.85 - i * 0.32)
-			table.insert(out, B.part(m, Vector3.new(h * 0.3, d, d), CFrame.new(x, h * (0.5 + i * 0.3), z) * CFrame.Angles(0, 0, math.pi / 2), col, M.Grass, Enum.PartType.Cylinder))
+			local d = h * (0.95 - i * 0.36)
+			-- o andar de cima um pouco mais claro: o pinheiro ganha volume com luz de cima
+			local tint = if i == 0 then c3 else c3:Lerp(SUNLIT, 0.12)
+			table.insert(out, B.part(m, Vector3.new(h * 0.3, d, d), CFrame.new(x, h * (0.5 + i * 0.3), z) * CFrame.Angles(0, 0, math.pi / 2), tint, M.Grass, Enum.PartType.Cylinder))
+		end
+		if fine then
+			local tip = B.part(fine, Vector3.new(h * 0.24, h * 0.26, h * 0.26), CFrame.new(x, h * 1.07, z) * CFrame.Angles(0, 0, math.pi / 2), c3:Lerp(SUNLIT, 0.25), M.Grass, Enum.PartType.Cylinder)
+			tip.CastShadow = false
+			tip.CanQuery = false
+			table.insert(out, tip)
 		end
 	else
-		table.insert(out, B.ball(m, h * 0.72, x, h * 0.66, z, if dry then DRY[k % #DRY + 1] else LEAF[k % #LEAF + 1], M.Grass))
+		local col = if k % 17 == 0 then AUTUMN[(k // 17) % #AUTUMN + 1] elseif dry then DRY[k % #DRY + 1] else LEAF[k % #LEAF + 1]
+		-- copa larga: as matas fecham vistas de cima, sem buracos mostrando o chão
+		local d = h * 0.82
+		table.insert(out, B.ball(m, d, x, h * 0.66, z, col, M.Grass))
+		if fine then
+			-- segunda copa menor, mais clara, deslocada para o lado do sol: a árvore fica "fofa" e 3D
+			local hi = B.ball(fine, d * 0.62, x + d * 0.16, h * 0.66 + d * 0.24, z - d * 0.12, Color3.fromHex(col):Lerp(SUNLIT, 0.28), M.Grass)
+			hi.CastShadow = false
+			hi.CanQuery = false
+			table.insert(out, hi)
+		end
 	end
 	return out
 end
@@ -220,6 +247,67 @@ local function ruin(m: Instance, x: number, z: number, rot: number)
 	B.part(m, Vector3.new(4.6, 0.3, 0.3), cf * CFrame.new(0.2, 0.9, 0.2) * CFrame.Angles(0, -0.5, 0.35), "#5a4128", M.Wood)
 end
 
+-- afloramento de pedra: blocos facetados inclinados (cara de pedra lapidada de desenho), uma laje em
+-- cunha e, de perto, musgo no alto e pedrinhas soltas. Devolve as peças (o mapa abre clareira nelas)
+local CRAG = { { "#8c887d", "#a29e92", "#76736a" }, { "#94897a", "#ab9f8c", "#7b7163" }, { "#7f8487", "#9aa0a3", "#6c7174" } }
+local function outcrop(m: Instance, fine: Instance?, x: number, z: number, s: number, k: number): { BasePart }
+	local pal = CRAG[k % #CRAG + 1]
+	local cf = CFrame.new(x, 0, z) * CFrame.Angles(0, k * 1.7, 0)
+	local out: { BasePart } = {
+		B.part(m, Vector3.new(3.4, 2.6, 2.8) * s, cf * CFrame.new(0, 0.9 * s, 0) * CFrame.Angles(0.3, 0.4, 0.22), pal[1], M.Slate),
+		B.part(m, Vector3.new(2.3, 3.3, 2.1) * s, cf * CFrame.new(1.8 * s, 1.1 * s, 0.8 * s) * CFrame.Angles(-0.2, 0.9, -0.28), pal[2], M.Slate),
+		B.wedge(m, Vector3.new(2.2, 1.5, 3) * s, cf * CFrame.new(-2 * s, 0.6 * s, 0.9 * s) * CFrame.Angles(0, 2.2, 0), pal[3], M.Slate),
+	}
+	if fine then
+		local moss = B.part(fine, Vector3.new(0.5 * s, 2 * s, 2 * s), cf * CFrame.new(0.1 * s, 2 * s, -0.1 * s) * CFrame.Angles(0.25, 0.4, 0.2) * CFrame.Angles(0, 0, math.pi / 2), "#6c9a3e", M.Grass, Enum.PartType.Cylinder)
+		local peb = B.part(fine, Vector3.new(1, 0.7, 0.9) * s, cf * CFrame.new(-0.6 * s, 0.2 * s, -2.1 * s) * CFrame.Angles(0.4, 1, 0), pal[2], M.Slate)
+		local bush = B.ball(fine, 1.7 * s, x + math.cos(k) * 2.6 * s, 0.4 * s, z + math.sin(k) * 2.6 * s, LEAF[k % #LEAF + 1], M.Grass)
+		for _, q in { moss, peb, bush } do
+			q.CastShadow = false
+			q.CanQuery = false
+			table.insert(out, q)
+		end
+	end
+	return out
+end
+
+-- bando de pássaros em V dando voltas no céu, batendo as asas (cada peça calcula a própria posição)
+local function flock(m: Instance, center: Vector3, r: number, y: number, speed: number, n: number, col: string, ph: number)
+	local dir = if speed > 0 then 1 else -1
+	for i = 0, n - 1 do
+		-- posição no V: o líder na frente, os outros atrás alternando os lados
+		local row = (i + 1) // 2
+		local side = if i == 0 then 0 elseif i % 2 == 1 then -1 else 1
+		local off = CFrame.new(side * row * 2.7, (i % 3) * 0.4, row * 2.5)
+		local fp = ph + i * 0.9
+		local function base(t: number): CFrame
+			local a = t * speed / r + ph
+			local pos = center + Vector3.new(math.cos(a) * r, y + math.sin(t * 0.7 + ph) * 1.5, math.sin(a) * r)
+			local tan = Vector3.new(-math.sin(a), 0, math.cos(a)) * dir
+			return CFrame.lookAt(pos, pos + tan) * off
+		end
+		-- corpo: cilindro fino deitado na direção do voo (bola do Roblox é sempre redonda)
+		local body = B.part(m, Vector3.new(2.1, 0.6, 0.6), CFrame.new(center + Vector3.new(0, y, 0)), col, M.SmoothPlastic, Enum.PartType.Cylinder)
+		body.CastShadow = false
+		body.CanQuery = false
+		body:SetAttribute("Movel", true)
+		local AX = CFrame.Angles(0, math.pi / 2, 0)
+		Anim.add(body, function(t: number): CFrame
+			return base(t) * AX
+		end)
+		for _, sx in { -1, 1 } do
+			local wing = B.part(m, Vector3.new(2.5, 0.1, 1), CFrame.new(center + Vector3.new(0, y, 0)), col, M.SmoothPlastic)
+			wing.CastShadow = false
+			wing.CanQuery = false
+			wing:SetAttribute("Movel", true)
+			Anim.add(wing, function(t: number): CFrame
+				local flap = math.sin(t * 9 + fp) * 0.55
+				return base(t) * CFrame.new(sx * 0.3, 0, 0) * CFrame.Angles(0, 0, sx * flap) * CFrame.new(sx * 1.25, 0, 0.15)
+			end)
+		end
+	end
+end
+
 return function(m: Instance, c: Ctx)
 	local O, WT, N, grid = c.O, c.WT, c.N, c.grid
 	local rnd = U.rng(c.seed + 991)
@@ -291,7 +379,7 @@ return function(m: Instance, c: Ctx)
 					local roll = ((x * 37 + y * 91 + i * 13) % 100) / 100
 					local pine = roll < math.clamp(0.85 - f * 1.05, 0.08, 0.85)
 					local dry = not pine and f > 0.62 and ((x * 53 + y * 29 + i) % 100) / 100 < (f - 0.62) * 2.6
-					local parts = tree(m, px, pz, (n == 1 and 8 or 6.5) + ((k + i) % 4) * 1.1, pine, k + i, dry)
+					local parts = tree(m, px, pz, (n == 1 and 8 or 6.5) + ((k + i) % 4) * 1.1, pine, k + i, dry, c.fine)
 					-- guarda as árvores de cada quadrado: o mapa abre clareira onde surgir um ponto de coleta
 					local reg = c.trees
 					if reg then
@@ -302,6 +390,19 @@ return function(m: Instance, c: Ctx)
 						end
 					end
 					trees += 1
+				end
+				-- sub-bosque (de perto): moita escura entre os troncos, a mata fica cheia e fechada
+				local fine = c.fine
+				if fine and not c.lite and (x + y) % 2 == 0 then
+					local ux, uz = at(x, y, 0.3 + ((k * 5) % 7) / 7 * 0.4, 0.3 + ((k * 3) % 5) / 5 * 0.4)
+					local ud = 2.8 + (k % 3) * 0.5
+					local under = B.part(fine, Vector3.new(ud, ud, ud), CFrame.new(ux, ud * 0.12, uz), if y / N > 0.62 then "#5d7a32" else "#3f6a30", M.Grass, Enum.PartType.Ball)
+					under.CastShadow = false
+					under.CanQuery = false
+					local reg = c.trees
+					if reg then
+						table.insert(reg[y * N + x], under)
+					end
 				end
 			end
 		end
@@ -323,8 +424,34 @@ return function(m: Instance, c: Ctx)
 		end
 		if col == "#d4b04a" or col == "#c9a23e" then
 			for b = 0, 1 do
-				local bale = B.cylH(m, 1.3, 1.2, CFrame.new(px - 2 + b * 3.4, 0.65, pz - 0.6 + b * 1.1) * CFrame.Angles(0, 0.4 * b, 0), "#c8a650", M.Fabric)
+				local bale = B.cylH(m, 1.3, 1.2, CFrame.new(px - 2 + b * 3.4, 0.65, pz - 2.6 + b * 1.1) * CFrame.Angles(0, 0.4 * b, 0), "#c8a650", M.Fabric)
 				bale.CastShadow = false
+			end
+			-- metade ainda de trigo em pé, balançando ao vento em ondas (de perto)
+			if c.fine then
+				local rows = {}
+				for r = 0, 1 do
+					local base = CFrame.new(px, 0, pz + 1.4 + r * 1.9)
+					local wheat = B.part(c.fine, Vector3.new(WT - 2.4, 0.9, 1.1), base * CFrame.new(0, 0.45, 0), if r == 0 then "#e6c65c" else "#eed27a", M.Grass)
+					wheat.CastShadow = false
+					wheat.CanQuery = false
+					table.insert(rows, wheat)
+					if not c.lite then
+						local b0 = wheat.CFrame * CFrame.new(0, -0.45, 0)
+						local ph = px * 0.05 + r * 0.6
+						Anim.add(wheat, function(t: number): CFrame
+							return b0 * CFrame.Angles(math.sin(t * 1.7 + ph) * 0.14, 0, 0) * CFrame.new(0, 0.45, 0)
+						end)
+					end
+				end
+				local reg = c.trees
+				if reg then
+					local cur = reg[y * N + x] or {}
+					reg[y * N + x] = cur
+					for _, q in rows do
+						table.insert(cur, q)
+					end
+				end
 			end
 		end
 		-- espantalho em algumas roças verdes e de terra arada
@@ -388,6 +515,16 @@ return function(m: Instance, c: Ctx)
 			local rot = (farms % 4) * math.pi / 2
 			B.box(m, 4, 2.6, 3.2, hx, 0, hz, "#e3d6b4", M.Concrete, rot)
 			B.gable(m, 4, 3.2, hx, 2.6, hz, farms % 2 == 0 and "#8a3b2a" or "#6b4a3a", M.Slate, rot)
+			-- chaminé de tijolo com fumacinha subindo
+			local chim = B.box(m, 0.65, 1.7, 0.65, hx + math.cos(rot) * 1.2, 3.1, hz - math.sin(rot) * 1.2, "#8a5a44", M.Brick)
+			if not c.lite and farms % 2 == 0 then
+				local sm = Instance.new("Smoke")
+				sm.Color = Color3.fromHex("#d8d4cc")
+				sm.Opacity = 0.12
+				sm.RiseVelocity = 2.2
+				sm.Size = 1.2
+				sm.Parent = chim
+			end
 			B.box(m, 3.4, 3, 4.4, hx + 3.6, 0, hz + 0.6, "#7a2e22", M.WoodPlanks, rot)
 			B.gable(m, 3.4, 4.4, hx + 3.6, 3, hz + 0.6, "#3e3a34", M.Slate, rot)
 			if farms % 2 == 1 then
@@ -417,6 +554,161 @@ return function(m: Instance, c: Ctx)
 				ruin(m, px, pz, rnd() * math.pi * 2)
 			end
 			c.busy[y * N + x] = true
+		end
+	end
+
+	-- ---------- bosquetes: 2 a 4 árvores juntas no meio das planícies e colinas (o campo não fica pelado) ----------
+	local function regAll(x: number, y: number, parts: { BasePart })
+		local reg = c.trees
+		if reg then
+			local cur = reg[y * N + x] or {}
+			reg[y * N + x] = cur
+			for _, q in parts do
+				table.insert(cur, q)
+			end
+		end
+	end
+	local function openLand(x: number, y: number): boolean
+		local t = tileT(x, y)
+		return (t == 0 or t == 2) and free(x, y) and dry(x, y) and not net.road[y * N + x] and not nearVillage(x, y, 3) and not nearFort(x, y, 2)
+	end
+	local groves, crags = 0, 0
+	for _ = 1, math.floor(900 * K) do
+		if groves >= 100 * K then
+			break
+		end
+		local x, y = 3 + math.floor(rnd() * (N - 6)), 3 + math.floor(rnd() * (N - 6))
+		if openLand(x, y) then
+			groves += 1
+			c.busy[y * N + x] = true
+			local keep = B.lift
+			B.setLift(keep + (if tileT(x, y) == 2 then 1 else 0))
+			local px, pz = at(x, y, 0.5, 0.5)
+			local n = 2 + math.floor(rnd() * 3)
+			local a0 = rnd() * math.pi * 2
+			local f = y / N
+			local parts = {}
+			for i = 1, n do
+				local a, r = a0 + i / n * math.pi * 2, if i == 1 then 0.6 else 2.4 + rnd() * 1.2
+				local pine = rnd() < math.clamp(0.75 - f * 0.9, 0.1, 0.75)
+				local h = (if i == 1 then 8.5 else 5.5) + rnd() * 2
+				local k = groves * 7 + i * 3 + math.floor(rnd() * 5)
+				for _, q in tree(m, px + math.cos(a) * r, pz + math.sin(a) * r, h, pine, k, f > 0.62, c.fine) do
+					table.insert(parts, q)
+				end
+			end
+			if c.fine then
+				-- moitas em volta do pé das árvores
+				for i = 1, 2 do
+					local a = a0 + i * 2.6 + 0.8
+					local bush = B.ball(c.fine, 1.6 + rnd() * 0.9, px + math.cos(a) * 3.9, 0.4, pz + math.sin(a) * 3.9, LEAF[(groves + i) % #LEAF + 1], M.Grass)
+					bush.CastShadow = false
+					bush.CanQuery = false
+					table.insert(parts, bush)
+				end
+			end
+			B.setLift(keep)
+			regAll(x, y, parts)
+		end
+	end
+	-- ---------- árvores soltas no campo (camada fina: aparecem com o zoom normal, somem bem de longe) ----------
+	local lone = 0
+	if c.fine then
+		for _ = 1, math.floor(2500 * K) do
+			if lone >= 150 * K then
+				break
+			end
+			local x, y = 3 + math.floor(rnd() * (N - 6)), 3 + math.floor(rnd() * (N - 6))
+			if openLand(x, y) then
+				lone += 1
+				c.busy[y * N + x] = true
+				local keep = B.lift
+				B.setLift(keep + (if tileT(x, y) == 2 then 1 else 0))
+				local px, pz = at(x, y, 0.3 + rnd() * 0.4, 0.3 + rnd() * 0.4)
+				local f = y / N
+				local pine = rnd() < math.clamp(0.6 - f * 0.8, 0.08, 0.6)
+				local parts = tree(c.fine, px, pz, 6 + rnd() * 3.5, pine, lone * 5 + 2, f > 0.6, c.fine)
+				if lone % 2 == 0 then
+					-- moita ao pé
+					table.insert(parts, B.ball(c.fine, 1.8, px + 2.2, 0.45, pz + 1.2, LEAF[lone % #LEAF + 1], M.Grass))
+				end
+				for _, q in parts do
+					q.CanQuery = false
+				end
+				B.setLift(keep)
+				regAll(x, y, parts)
+			end
+		end
+	end
+	-- ---------- pedras na borda das colinas: o degrau da colina vira uma beirada rochosa (de perto) ----------
+	local ledges = 0
+	if c.fine then
+		for y = 2, N - 3 do
+			for x = 2, N - 3 do
+				if grid[y][x].t == 2 and ledges < 500 * K then
+					for di, d in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
+						local nt = tileT(x + d[1], y + d[2])
+						if (nt == 0 or nt == 1) and ((x * 17 + y * 23 + di * 11) % 100) < 42 then
+							local s0 = (((x * 7 + y * 5 + di * 3) % 9) / 9 - 0.5) * 6
+							local px, pz = at(x, y, 0.5, 0.5)
+							px += d[1] * (WT / 2 - 0.3) + d[2] * s0
+							pz += d[2] * (WT / 2 - 0.3) + d[1] * s0
+							local k = x * 3 + y * 5 + di
+							local pal = CRAG[k % #CRAG + 1]
+							local sd = 2.2 + (k % 3) * 0.45
+							local st = B.part(c.fine, Vector3.new(sd, sd, sd), CFrame.new(px, 0.55, pz), pal[(k % 2) + 1], M.Rock, Enum.PartType.Ball)
+							st.CastShadow = false
+							st.CanQuery = false
+							regAll(x, y, { st })
+							ledges += 1
+						end
+					end
+				end
+			end
+		end
+	end
+	-- ---------- afloramentos de pedra: mais nas colinas e na beira das matas ----------
+	for _ = 1, math.floor(900 * K) do
+		if crags >= 45 * K then
+			break
+		end
+		local x, y = 3 + math.floor(rnd() * (N - 6)), 3 + math.floor(rnd() * (N - 6))
+		local t = tileT(x, y)
+		-- nas planícies abertas só às vezes: o afloramento gosta das colinas
+		if openLand(x, y) and (t == 2 or rnd() < 0.35) then
+			crags += 1
+			c.busy[y * N + x] = true
+			local keep = B.lift
+			B.setLift(keep + (if t == 2 then 1 else 0))
+			local px, pz = at(x, y, 0.35 + rnd() * 0.3, 0.35 + rnd() * 0.3)
+			regAll(x, y, outcrop(m, c.fine, px, pz, 0.8 + rnd() * 0.55, crags))
+			B.setLift(keep)
+		end
+	end
+	-- ---------- moitas na borda das matas: a mata termina macia, não num corte reto (de perto) ----------
+	local edgeBush = 0
+	if c.fine and not c.lite then
+		local DIR4 = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }
+		for y = 2, N - 3 do
+			for x = 2, N - 3 do
+				if grid[y][x].t == 1 and c.trees and c.trees[y * N + x] and edgeBush < 900 * K then
+					for di, d in DIR4 do
+						local nx, ny = x + d[1], y + d[2]
+						if tileT(nx, ny) == 0 and free(nx, ny) and not net.road[ny * N + nx] and ((x * 31 + y * 17 + di * 7) % 10) < 5 then
+							local s0 = (((x * 13 + y * 29 + di) % 7) / 7 - 0.5) * 6
+							local px, pz = at(x, y, 0.5, 0.5)
+							px += d[1] * (WT / 2 - 0.4) + d[2] * s0
+							pz += d[2] * (WT / 2 - 0.4) + d[1] * s0
+							local bd = 2 + ((x + y + di) % 4) * 0.35
+							local bush = B.ball(c.fine, bd, px, bd * 0.28, pz, LEAF[(x + y * 3 + di) % #LEAF + 1], M.Grass)
+							bush.CastShadow = false
+							bush.CanQuery = false
+							regAll(x, y, { bush })
+							edgeBush += 1
+						end
+					end
+				end
+			end
 		end
 	end
 
@@ -485,6 +777,20 @@ return function(m: Instance, c: Ctx)
 		plane:SetAttribute("Movel", true) -- anda pelo mapa todo: fica fora dos pedaços escondidos
 		Anim.path(plane, ring, 30 + i * 4, 58 + i * 7, i * 400)
 	end
+	-- ---------- bandos de pássaros: andorinhas sobre o continente e gaivotas brancas na costa ----------
+	local nf = if c.lite then 3 else 7
+	for i = 1, nf do
+		local gull = i % 3 == 0
+		local cxp: Vector3
+		if gull then
+			-- na beira do mar, num dos lados do continente
+			local sx = (i // 3) % 2 == 0
+			cxp = O + Vector3.new(if sx then -20 else c.size * (0.3 + rnd() * 0.4), 0, if sx then c.size * (0.3 + rnd() * 0.4) else -20)
+		else
+			cxp = O + Vector3.new(c.size * (0.15 + rnd() * 0.7), 0, c.size * (0.15 + rnd() * 0.7))
+		end
+		flock(m, cxp, 40 + rnd() * 50, 34 + rnd() * 16, (8 + rnd() * 5) * (if i % 2 == 0 then 1 else -1), if gull then 3 else 5, if gull then "#f4f4f0" else "#2e2a2a", rnd() * 6)
+	end
 	-- ---------- patrulha costeira: contratorpedeiros escoltando um comboio em volta do continente ----------
 	local mar = 46
 	local x0, z0 = O.X - mar, O.Z - mar
@@ -543,10 +849,61 @@ return function(m: Instance, c: Ctx)
 			Anim.path(bt, ring, 2 + rnd(), 0.05, rnd() * 40)
 		end
 	end
+	-- ---------- trapiches de pesca: deque de madeira entrando no lago, lanterna na ponta e um bote amarrado ----------
+	local piers = 0
+	for _ = 1, math.floor(4000 * K) do
+		if piers >= 12 * K then
+			break
+		end
+		local x, y = 3 + math.floor(rnd() * (N - 6)), 3 + math.floor(rnd() * (N - 6))
+		if tileT(x, y) == 0 and free(x, y) and not nearFort(x, y, 2) and not nearVillage(x, y, 1) then
+			for _, d in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
+				if tileT(x + d[1], y + d[2]) == 3 and tileT(x + d[1] * 2, y + d[2] * 2) == 3 and tileT(x + d[1] * 3, y + d[2] * 3) == 3 and tileT(x + d[1] + d[2], y + d[2] + d[1]) == 3 and tileT(x + d[1] - d[2], y + d[2] - d[1]) == 3 then
+					piers += 1
+					c.busy[y * N + x] = true
+					local cxp, czp = at(x, y, 0.5, 0.5)
+					local dir = Vector3.new(d[1], 0, d[2])
+					local edge = Vector3.new(cxp, 0, czp) + dir * (WT / 2)
+					local face = CFrame.lookAt(edge, edge + dir) -- -Z aponta para a água
+					local parts = {}
+					local deck = B.part(m, Vector3.new(2.4, 0.3, 11), face * CFrame.new(0, 0.75, -3.5), "#9a7046", M.WoodPlanks)
+					deck.Name = "Trapiche"
+					table.insert(parts, deck)
+					for _, q in { { -1.05, -1 }, { 1.05, -1 }, { -1.05, -5 }, { 1.05, -5 }, { -1.05, -8.8 }, { 1.05, -8.8 } } do
+						table.insert(parts, B.part(m, Vector3.new(0.4, 2.6, 0.4), face * CFrame.new(q[1], -0.5, q[2]), "#5a4128", M.Wood))
+					end
+					-- lanterna na ponta (acende à noite)
+					table.insert(parts, B.part(m, Vector3.new(0.25, 2.2, 0.25), face * CFrame.new(0.95, 2, -8.6), "#3a3a36", M.Metal))
+					local lamp = B.part(m, Vector3.new(0.6, 0.7, 0.6), face * CFrame.new(0.95, 3.3, -8.6), "#ffd98a", M.Glass)
+					B.lit(lamp)
+					table.insert(parts, lamp)
+					-- bote a remo amarrado ao lado, balançando na água
+					local hull = B.part(m, Vector3.new(1.5, 0.6, 3.6), face * CFrame.new(-2.6, 0.15, -6) * CFrame.Angles(0, 0.15, 0), "#b5563a", M.WoodPlanks)
+					local seat = B.part(m, Vector3.new(1.2, 0.15, 0.5), face * CFrame.new(-2.6, 0.5, -6) * CFrame.Angles(0, 0.15, 0), "#e8dcc0", M.WoodPlanks)
+					for i, q in { hull, seat } do
+						q.CastShadow = false
+						local q0 = q.CFrame
+						local ph = piers * 1.3
+						if not c.lite then
+							Anim.add(q, function(t: number): CFrame
+								return q0 * CFrame.new(0, math.sin(t * 1.4 + ph) * 0.12, 0) * CFrame.Angles(math.sin(t * 1.1 + ph) * 0.05, 0, math.sin(t * 0.9 + ph + i) * 0.04)
+							end)
+						end
+						table.insert(parts, q)
+					end
+					for _, q in parts do
+						q.CanQuery = false
+					end
+					regAll(x, y, parts)
+					break
+				end
+			end
+		end
+	end
 	-- faróis nas pontas da costa mais perto da Capital
 	lighthouse(m, x0 + 34, z1 - 34)
 	lighthouse(m, x1 - 34, z0 + 34)
 	-- chão vivo das planícies: manchas, prados, flores, estradinhas, rebanhos e margens dos lagos
 	local g = Ground.build(m, c, net)
-	return { trees = trees, fields = fields, ground = g, farms = farms, wrecks = wrecks, ruins = ruins, rocks = rocks, bushes = bushes, boats = boats }
+	return { trees = trees, fields = fields, ground = g, farms = farms, wrecks = wrecks, ruins = ruins, rocks = rocks, bushes = bushes, boats = boats, groves = groves, crags = crags, edgeBush = edgeBush, lone = lone, ledges = ledges, piers = piers }
 end

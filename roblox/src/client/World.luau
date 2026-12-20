@@ -60,6 +60,8 @@ pcall(function()
 	terrain.WaterReflectance = 0.45
 end)
 local decorChunks: { { model: Model, at: Vector3, shown: boolean } } = {}
+-- detalhes finos (tufos, flores, espuma, copas extras): pedaços menores que só aparecem com a câmera perto
+local fineChunks: { { model: Model, at: Vector3, shown: boolean } } = {}
 local decorParent: Instance? = nil
 local cullDecor: (Vector3, number) -> ()
 -- fila do terreno: as dezenas de milhares de Fill* rodam aos poucos, alguns milissegundos por quadro
@@ -200,6 +202,28 @@ local function buildTerrain(seed: number, objs: { any }?, home: any?)
 	for _, p in shore do
 		terrain:FillCylinder(upright + Vector3.new(p.X, -4.5, p.Z), 9, WT * 0.7, Enum.Material.Water)
 	end
+	-- plataforma rasa de areia junto da costa: a água fica clara e esverdeada na beira (raso de praia)
+	-- e escurece onde o fundo cai para o mar aberto
+	for _, p in shore do
+		terrain:FillCylinder(upright + Vector3.new(p.X, -6.5, p.Z), 5, WT * 0.6, Enum.Material.Sand)
+	end
+	-- beiradas de pedra nas colinas: onde a colina encontra a planície, uma faixa de rocha marca o
+	-- degrau (planaltos com borda rochosa). Só troca o material do chão: nada sobe nem afunda
+	for y = 0, N - 1 do
+		for x = 0, N - 1 do
+			if grid[y][x].t == 2 then
+				for di, d in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
+					local nt = cellT(x + d[1], y + d[2])
+					if (nt == 0 or nt == 1) and ((x * 7 + y * 13 + di * 5) % 10) < 7 then
+						local cxp, czp = O.X + (x + 0.5) * WT + d[1] * (WT / 2 - 2), O.Z + (y + 0.5) * WT + d[2] * (WT / 2 - 2)
+						local along = WT * (0.55 + ((x * 3 + y * 11 + di) % 5) * 0.1)
+						local sz = if d[1] ~= 0 then Vector3.new(4, 3, along) else Vector3.new(along, 3, 4)
+						terrain:FillBlock(CFrame.new(cxp, -0.5, czp), sz, Enum.Material.Rock)
+					end
+				end
+			end
+		end
+	end
 	-- 3) serras: quanto mais para dentro da serra, mais alto o pico; sopé verde, rocha e neve no alto
 	local depth: { [number]: number } = {}
 	local peaks = {}
@@ -307,6 +331,17 @@ local function buildTerrain(seed: number, objs: { any }?, home: any?)
 			trees += 1
 		end
 	end
+	-- pedregulhos facetados nas encostas verdes do sopé (lado oposto aos pinheiros): a serra ganha textura
+	for i, pk in peaks do
+		if pk.d == 1 and i % 4 == 1 then
+			local a, dist = i * 2.4 + math.pi, 3.4
+			local ys = pk.h - RB + math.sqrt(RB * RB - dist * dist)
+			local x, z = pk.p.X + math.cos(a) * dist, pk.p.Z + math.sin(a) * dist
+			local col = if i % 3 == 0 then "#8c887d" elseif i % 3 == 1 then "#94897a" else "#7f8487"
+			B.part(m, Vector3.new(3.2, 2.4, 2.6), CFrame.new(x, ys + 0.2, z) * CFrame.Angles(0.3, a, 0.25), col, Enum.Material.Slate)
+			B.part(m, Vector3.new(1.9, 1.6, 1.7), CFrame.new(x + math.cos(a + 1.2) * 2.2, ys - 0.1, z + math.sin(a + 1.2) * 2.2) * CFrame.Angles(-0.2, a * 2, 0.3), col, Enum.Material.Slate).CastShadow = false
+		end
+	end
 	-- ---------- detalhes do continente (quase tudo em terreno: não pesa no celular) ----------
 	local rnd = U.rng(seed + 77)
 	local function tileT(x: number, y: number): number
@@ -369,6 +404,21 @@ local function buildTerrain(seed: number, objs: { any }?, home: any?)
 	for i = 1, #forts do
 		road(forts[i], forts[i % #forts + 1], false)
 	end
+	-- caminhões de suprimento indo e voltando entre a Capital e os Fortes (do lado direito da estrada)
+	for i, fpos in forts do
+		local dir = (fpos - cap).Unit
+		local side = dir:Cross(Vector3.yAxis) * 1.4
+		local a, b = cap + dir * 48, fpos - dir * 32
+		local tr = B.truck(m, if i % 2 == 0 then "#5a6a3e" else "#6b5a3a", if i % 2 == 0 then "tank" else nil)
+		for _, d in tr:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.CanQuery = false
+			end
+		end
+		tr:SetAttribute("Movel", true)
+		tr:PivotTo(CFrame.new(a + side))
+		Anim.path(tr, { a + side, b + side, b - side, a - side }, 9, 0, i * 37)
+	end
 	-- trincheiras em zigue-zague diante de cada Forte
 	for _, f in Data.FORTS do
 		if not f.capital then
@@ -418,7 +468,16 @@ local function buildTerrain(seed: number, objs: { any }?, home: any?)
 			B.box(m, 0.9, 1.5, 0.1, hx - math.sin(rot) * 1.52, 0, hz - math.cos(rot) * 1.52, "#7a4a2a", Enum.Material.Wood, rot)
 			B.box(m, 3.7, 0.22, 3.1, hx, 2.45, hz, "#6b4a32", Enum.Material.Wood, rot).CastShadow = false
 			B.gable(m, 3.6, 3, hx, 2.6, hz, ROOFS[(h + v.id) % #ROOFS + 1], Enum.Material.Slate, rot)
-			B.box(m, 0.6, 1.6, 0.6, hx + 1, 3.4, hz, "#6b5a4a", Enum.Material.Brick)
+			local chim = B.box(m, 0.6, 1.6, 0.6, hx + 1, 3.4, hz, "#6b5a4a", Enum.Material.Brick)
+			if h == 1 and not Anim.lite then
+				-- fumaça da lareira subindo de uma casa de cada vilarejo
+				local sm = Instance.new("Smoke")
+				sm.Color = Color3.fromHex("#dcd8d0")
+				sm.Opacity = 0.12
+				sm.RiseVelocity = 2.4
+				sm.Size = 1.3
+				sm.Parent = chim
+			end
 			-- janelas que acendem à noite
 			local wx, wz = math.sin(rot) * 1.52, math.cos(rot) * 1.52
 			for _, k in { -0.8, 0.8 } do
@@ -453,7 +512,162 @@ local function buildTerrain(seed: number, objs: { any }?, home: any?)
 	end
 	table.clear(treeAt)
 	table.clear(cleared)
-	WorldDecor(m, { grid = grid, N = N, O = O, WT = WT, seed = seed, villages = G.villages(seed), forts = fl, cap = cap, size = size, busy = busy, trees = treeAt, terrain = terrain, roads = roadSegs })
+	-- camada fina: o WorldDecor põe nela o que só vale a pena de perto (vira pedaços pequenos lá embaixo)
+	local fine = Instance.new("Model")
+	fine.Name = "Fino"
+	WorldDecor(m, { grid = grid, N = N, O = O, WT = WT, seed = seed, villages = G.villages(seed), forts = fl, cap = cap, size = size, busy = busy, trees = treeAt, terrain = terrain, roads = roadSegs, fine = fine, lite = Anim.lite })
+	-- espuma das ondas na beira da água (camada fina): faixas brancas na linha da praia, metade delas
+	-- indo e voltando devagar como onda quebrando na areia
+	local foams = 0
+	-- onde fica a linha d'água de verdade: dentro de algum círculo de água das margens, ou num quadrado
+	-- de água longe dos círculos de areia (mesma conta das margens redondas lá em cima)
+	local shoreAt: { [number]: boolean } = {}
+	local function sk(x: number, y: number): number
+		return (y + 3) * (N + 6) + x + 3
+	end
+	for _, p in shore do
+		shoreAt[sk(math.floor((p.X - O.X) / WT), math.floor((p.Z - O.Z) / WT))] = true
+	end
+	local function wet(q: Vector3): boolean
+		local qx, qy = math.floor((q.X - O.X) / WT), math.floor((q.Z - O.Z) / WT)
+		local sand = false
+		for oy = -1, 1 do
+			for ox = -1, 1 do
+				if shoreAt[sk(qx + ox, qy + oy)] then
+					local cx, cz = O.X + (qx + ox + 0.5) * WT, O.Z + (qy + oy + 0.5) * WT
+					local d2 = (q.X - cx) ^ 2 + (q.Z - cz) ^ 2
+					if d2 < (WT * 0.7) ^ 2 then
+						return true
+					elseif d2 < (WT * 0.98) ^ 2 then
+						sand = true
+					end
+				end
+			end
+		end
+		return not sand and cellT(qx, qy) == 3
+	end
+	for i, p in shore do
+		local tx, ty = math.floor((p.X - O.X) / WT), math.floor((p.Z - O.Z) / WT)
+		local dx, dz, rocky = 0, 0, false
+		for oy = -1, 1 do
+			for ox = -1, 1 do
+				local t = cellT(tx + ox, ty + oy)
+				local inside = tx + ox >= 0 and ty + oy >= 0 and tx + ox < N and ty + oy < N
+				if inside and t == 4 then
+					rocky = true
+				elseif inside and t ~= 3 then
+					dx += ox
+					dz += oy
+				end
+			end
+		end
+		local dir = Vector3.new(dx, 0, dz)
+		if rocky or dir.Magnitude < 0.5 or ((tx * 7 + ty * 3) % 5) == 0 or foams >= 3200 then
+			continue
+		end
+		dir = dir.Unit
+		-- anda do meio da água em direção à terra até sair da água: a espuma fica logo antes da areia
+		local reach = 0
+		while reach < 14 and wet(p + dir * (reach + 0.5)) do
+			reach += 0.5
+		end
+		if reach < 2.5 or reach >= 14 then
+			continue
+		end
+		local fp = Vector3.new(p.X, 0.14, p.Z) + dir * (reach - 1.3)
+		local f = B.part(fine, Vector3.new(7.4, 0.12, 0.9), CFrame.lookAt(fp, fp + dir), "#f6fbfc", Enum.Material.SmoothPlastic)
+		f.Transparency = 0.3
+		f.CastShadow = false
+		f.CanQuery = false
+		foams += 1
+		if not Anim.lite and i % 2 == 0 then
+			local c0 = f.CFrame
+			local ph = (tx * 0.7 + ty * 1.3) % 6.28
+			Anim.add(f, function(t: number): CFrame
+				return c0 + dir * (math.sin(t * 1.1 + ph) * 0.55)
+			end)
+		end
+	end
+	-- cachoeiras: onde a serra encontra um lago ou rio, um paredão de rocha com a água caindo,
+	-- riscos de espuma descendo e a névoa branca no pé
+	local falls, fallAt = 0, {}
+	for _, pk in peaks do
+		if falls >= 6 * Data.MAP_K then
+			break
+		end
+		if pk.d == 1 and pk.v > 0.35 then
+			for _, d in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
+				local wx, wy = pk.x + d[1], pk.y + d[2]
+				local far = true
+				for _, q in fallAt do
+					if math.abs(q[1] - pk.x) + math.abs(q[2] - pk.y) < 30 then
+						far = false
+					end
+				end
+				-- água dos dois lados do pé da cachoeira (não numa quina de margem)
+				if far and cellT(wx, wy) == 3 and cellT(wx + d[1], wy + d[2]) == 3 and wx > 1 and wy > 1 and wx < N - 2 and wy < N - 2 then
+					falls += 1
+					table.insert(fallAt, { pk.x, pk.y })
+					local dir = Vector3.new(d[1], 0, d[2])
+					local H = math.max(7, pk.h - 3)
+					local edge = pk.p + dir * (WT / 2)
+					-- abre o pé da serra na frente (a encosta redonda avança sobre a água) e enche de água
+					local front = CFrame.lookAt(edge + dir * 3, edge + dir * 4)
+					terrain:FillBlock(front + Vector3.new(0, (H + 4) / 2, 0), Vector3.new(WT * 0.9, H + 4, 6), Enum.Material.Air)
+					terrain:FillBlock(front + Vector3.new(0, -4.5, 0), Vector3.new(WT * 0.9, 9, 6), Enum.Material.Water)
+					-- paredão de rocha (terreno) atrás da água
+					terrain:FillBlock(CFrame.lookAt(edge - dir * 2.2 + Vector3.new(0, H / 2 - 1, 0), edge + Vector3.new(0, H / 2 - 1, 0)), Vector3.new(WT * 0.8, H + 2, 4.4), Enum.Material.Rock)
+					-- o paredão também em peças (o terreno tem voxels de 4 studs e arredonda o degrau):
+					-- blocos de pedra facetados atrás e dos lados da queda
+					edge += dir * 1.6
+					local face = CFrame.lookAt(edge, edge + dir)
+					for k, rb in { { 0, 6.2, 3.4, 0, 0 }, { -3.6, 4.6, 3, 0.35, -0.12 }, { 3.6, 4.6, 3, -0.4, 0.1 } } do
+						local hh = if k == 1 then H + 1.4 else H * 0.8
+						local rock = B.part(m, Vector3.new(rb[2], hh, rb[3]), face * CFrame.new(rb[1], hh / 2 - 0.8, 1.6 + math.abs(rb[1]) * 0.15) * CFrame.Angles(rb[5], rb[4], 0), if k == 1 then "#7d7a72" else "#8e8a80", Enum.Material.Slate)
+						rock.CanQuery = false
+					end
+					-- musgo e moitas no alto do paredão
+					for k = -1, 1, 2 do
+						B.part(m, Vector3.new(3.2, 3.2, 3.2), face * CFrame.new(k * 1.6, H + 0.6, 1.8), "#5f8f3c", Enum.Material.Grass, Enum.PartType.Ball).CastShadow = false
+					end
+					local sheet = B.part(m, Vector3.new(4.2, H, 0.4), face * CFrame.new(0, H / 2, -0.3), "#8fd4ee", Enum.Material.SmoothPlastic)
+					sheet.Name = "Cachoeira"
+					sheet.Transparency = 0.18
+					sheet.CastShadow = false
+					sheet.CanQuery = false
+					-- borda branca no alto e riscos de espuma descendo
+					local lip = B.part(m, Vector3.new(4.6, 0.6, 0.9), face * CFrame.new(0, H, -0.2), "#f2fbff", Enum.Material.SmoothPlastic)
+					lip.CastShadow = false
+					for k = 0, 2 do
+						local streak = B.part(m, Vector3.new(0.5, 2.4, 0.2), face * CFrame.new((k - 1) * 1.3, H / 2, -0.6), "#ffffff", Enum.Material.SmoothPlastic)
+						streak.Transparency = 0.15
+						streak.CastShadow = false
+						streak.CanQuery = false
+						local sx, off = (k - 1) * 1.3 + (k % 2) * 0.3, k * H / 3
+						Anim.add(streak, function(t: number): CFrame
+							local yy = H - 1.2 - ((t * 7 + off) % (H - 2.2))
+							return face * CFrame.new(sx, yy, -0.6)
+						end)
+					end
+					-- espuma e névoa no pé, pulsando
+					local pool = face * CFrame.new(0, 0.1, -2.6)
+					for k = 0, 1 do
+						local md = 3.4 - k * 1.2
+						local mist = B.part(m, Vector3.new(md, md, md), pool * CFrame.new((k - 0.5) * 1.8, -md * 0.25 + k * 0.6, k * 0.4), "#ffffff", Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+						mist.Transparency = 0.45 + k * 0.2
+						mist.CastShadow = false
+						mist.CanQuery = false
+						local m0 = mist.CFrame
+						Anim.add(mist, function(t: number): CFrame
+							local sc = math.sin(t * 2.6 + k * 1.7) * 0.18
+							return m0 * CFrame.new(0, sc, 0)
+						end)
+					end
+					break
+				end
+			end
+		end
+	end
 	-- nuvens fofas de desenho passando (com sombra andando pelo chão); não bloqueiam toques
 	local W = size + 160
 	for _ = 1, math.floor(9 * Data.MAP_K) do
@@ -514,6 +728,33 @@ local function buildTerrain(seed: number, objs: { any }?, home: any?)
 			ch.Parent = c.model
 		end
 	end
+	-- camada fina em pedaços de 8×8 quadrados (raio menor: só aparecem com o zoom perto)
+	fineChunks = {}
+	local CHF = 8 * WT
+	local byKeyF: { [number]: any } = {}
+	for _, ch in fine:GetChildren() do
+		local pos: Vector3? = nil
+		if ch:IsA("BasePart") then
+			pos = ch.Position
+		elseif ch:IsA("Model") then
+			pos = ch:GetPivot().Position
+		end
+		if pos then
+			local kx, kz = math.floor((pos.X - O.X) / CHF), math.floor((pos.Z - O.Z) / CHF)
+			local key = (kz + 10) * 1000 + kx + 10
+			local c = byKeyF[key]
+			if not c then
+				local cm = Instance.new("Model")
+				cm.Name = "Fino"
+				cm.Parent = m
+				c = { model = cm, at = O + Vector3.new((kx + 0.5) * CHF, 0, (kz + 0.5) * CHF), shown = true }
+				byKeyF[key] = c
+				table.insert(fineChunks, c)
+			end
+			ch.Parent = c.model
+		end
+	end
+	fine:Destroy()
 	decorParent = m
 	m.Parent = root
 	builtSeed = seed
@@ -542,6 +783,15 @@ cullDecor = function(f: Vector3, h: number): ()
 	local r = math.clamp(h * 2.0, 260, 900) + 8 * WT * 1.42
 	for _, c in decorChunks do
 		local want = (c.at.X - f.X) ^ 2 + (c.at.Z - f.Z) ^ 2 < r * r
+		if want ~= c.shown then
+			c.shown = want
+			c.model.Parent = if want then decorParent else nil
+		end
+	end
+	-- (no zoom bem afastado os detalhes finos nem aparecem na tela: some tudo e o celular respira)
+	local rf = if h < 340 then math.clamp(h * 1.7, 220, 480) + 4 * WT * 1.42 else 0
+	for _, c in fineChunks do
+		local want = (c.at.X - f.X) ^ 2 + (c.at.Z - f.Z) ^ 2 < rf * rf
 		if want ~= c.shown then
 			c.shown = want
 			c.model.Parent = if want then decorParent else nil
@@ -1079,9 +1329,42 @@ local function capitalMonument(m, p, size: number)
 	b.MaxDistance = 220
 	l.TextSize = 12
 end
+-- estandarte alto na cor do dono, com braseiro aceso ao pé (na frente do portão dos Fortes)
+local function fortBanner(m: Instance, x: number, z: number, h: number, col: string)
+	B.cyl(m, 0.45, h, x, 0, z, "#3a2e26", Enum.Material.Wood)
+	B.ball(m, 0.8, x, h + 0.3, z, "#e2b33a", Enum.Material.Metal).CastShadow = false
+	local piv = CFrame.new(x, h - 1.4, z)
+	local cloth = B.part(m, Vector3.new(0.18, 4.4, 3), piv * CFrame.new(0, -1.1, 1.6), col, Enum.Material.Fabric)
+	local trim = B.part(m, Vector3.new(0.22, 0.55, 3), piv * CFrame.new(0, -3.4, 1.6), "#e2b33a", Enum.Material.Fabric)
+	for _, q in { cloth, trim } do
+		q.CastShadow = false
+		Anim.sway(q, piv, 0.22, 1.8)
+	end
+	-- braseiro de ferro com fogo
+	B.cyl(m, 1.6, 0.9, x + 1.6, 0, z + 0.8, "#3a3a36", Enum.Material.Metal)
+	local coal = B.cyl(m, 1.3, 0.3, x + 1.6, 0.9, z + 0.8, "#ff8a2a", Enum.Material.Neon)
+	coal.CastShadow = false
+	if not Anim.lite then
+		local f = Instance.new("Fire")
+		f.Size = 2.2
+		f.Heat = 6
+		f.Color = Color3.fromHex("#ff8a2a")
+		f.SecondaryColor = Color3.fromHex("#ffd36b")
+		f.Parent = coal
+	end
+	local l = Instance.new("PointLight")
+	l.Color = Color3.fromHex("#ffb35a")
+	l.Range = 12
+	l.Brightness = 1.3
+	l.Parent = coal
+end
 KIND.fort = function(m, p, o)
 	local size = o.capital and WT * 7 or WT * 4.4
 	local col = o.owner == "you" and "#e9b949" or "#c0392b"
+	-- par de estandartes com braseiros guardando a entrada (+Z), nos dois modelos
+	for _, sx in { -1, 1 } do
+		fortBanner(m, p.X + sx * (size * 0.22 + 2), p.Z + size / 2 + 5, if o.capital then 13 else 11, col)
+	end
 	-- modelo do Blender: forte ou capital, com bandeirolas na cor do dono nas torres
 	if blender(m, o.capital and "mapa_capital" or "mapa_fort", p, size, 0, "telhado", col) then
 		ownerMarks(m, p, size, col, o.capital and 8 or 6)
@@ -1481,12 +1764,19 @@ function World.update(s)
 		elseif o.k == "fort" and v.text then
 			v.text.Text = (objText(s, o))
 		end
-		if o.k == "node" or o.k == "mon" then
+		-- (bases de outros jogadores e nações também: chegam depois do cenário montado)
+		if o.k == "node" or o.k == "mon" or o.k == "pl" or o.k == "ai" then
 			for dy = -1, 1 do
 				for dx = -1, 1 do
 					clear[(o.y + dy) * Data.MAP + o.x + dx] = true
 				end
 			end
+		end
+	end
+	-- sua base (mesmo depois de transferida para um lugar com árvores)
+	for dy = -2, 2 do
+		for dx = -2, 2 do
+			clear[(s.world.home.y + dy) * Data.MAP + s.world.home.x + dx] = true
 		end
 	end
 	-- clareiras: some com as árvores em volta dos pontos de coleta e acampamentos montados
