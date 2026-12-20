@@ -1313,13 +1313,21 @@ function P.armyPanel(c, s)
 		K.h(c, "Marchas", 18)
 		for _, m in s.marches do
 			local card = K.card(c, K.C.olive3)
-			local phase = ({ out = "indo", gather = "coletando", back = "voltando" })[m.phase] or m.phase
-			K.label(card, "<b>" .. Data.heroById(m.hero).name .. (m.hero2 and Data.heroById(m.hero2) and (" + " .. Data.heroById(m.hero2).name) or "") .. "</b> · " .. (m.type == "gather" and "coleta" or "ataque") .. " · " .. phase, 15)
+			local phase = ({ out = "indo", gather = "coletando", back = "voltando", camp = "acampado" })[m.phase] or m.phase
+			local kind = ({ gather = "coleta", move = "deslocamento" })[m.type] or "ataque"
+			K.label(card, "<b>" .. Data.heroById(m.hero).name .. (m.hero2 and Data.heroById(m.hero2) and (" + " .. Data.heroById(m.hero2).name) or "") .. "</b> · " .. kind .. " · " .. phase, 15)
 			K.label(card, G.fmtTroops(m.troops), 13, { TextColor3 = K.C.khaki })
 			if m.phase ~= "back" then
-				K.button(card, "Chamar de volta", "ghost", function()
+				local br = K.row(card, 8)
+				K.button(br, "Chamar de volta", "ghost", function()
 					act("recall", { id = m.id })
 				end)
+				if (m.phase == "out" or m.phase == "camp") and P.hooks.pickDest then
+					K.button(br, "🎯 Mudar destino", "gold", function()
+						P.close()
+						P.hooks.pickDest(m.id)
+					end)
+				end
 			end
 		end
 	end
@@ -2323,6 +2331,11 @@ function P.tilePanel(c, s, st, x: number, y: number)
 	K.label(info, dist == 0 and "Sua base fica aqui." or string.format("A %d quadrados da sua base (X %d · Y %d).", dist, h.x, h.y), 15, { TextColor3 = K.C.khaki })
 	K.label(info, "⭐ sua base · 🏰 Forte · 🚩 nação rival · 🏴 jogador · 💀 inimigo · 🌾🔩🛢️🪙 recursos", 13, { TextColor3 = K.C.dim })
 	K.label(info, "O quadrado dourado mostra o espaço que a base ocupa (5 × 5).", 13, { TextColor3 = K.C.dim })
+	if dist > 0 and not G.moveCheck(s, x, y) then
+		K.tag("btn:move-here", K.button(info, "🚩 Mandar tropas para cá", "gold", function()
+			P.open("move", "Mover tropas", P.movePanel, x, y)
+		end, { Size = UDim2.new(0, 0, 0, 40) }))
+	end
 	if P.hooks.tileFlag then
 		P.hooks.tileFlag(c, s, x, y)
 	end
@@ -4175,11 +4188,32 @@ local function autoFill(s, hd)
 	end
 	return out
 end
-function P.marchPanel(c, s, st, id: number, mtype: string)
-	local o = G.objAt(s, id)
+function P.marchPanel(c, s, st, id: number, mtype: string, px: number?, py: number?)
+	-- "move": destino é um quadrado livre do mapa (px, py), não um objeto
+	local o = if mtype == "move" then { x = px or 0, y = py or 0 } else G.objAt(s, id)
 	if not o then
 		K.label(c, "Alvo não encontrado.", 15)
 		return
+	end
+	-- exércitos já no campo (a caminho ou acampados) partem de onde estão, sem voltar à base
+	if mtype ~= "move" and P.fieldArmies then
+		local field = P.fieldArmies(s)
+		if #field > 0 then
+			local box = K.card(c, K.C.olive3)
+			K.label(box, "<b>🚩 Exércitos no campo</b> · partem de onde estão", 15)
+			local t = G.now()
+			for _, m in field do
+				local r = K.row(box, 8)
+				local mx, my = G.marchPos(s, m, t)
+				local d = math.sqrt((mx - o.x) ^ 2 + (my - o.y) ^ 2)
+				K.label(r, P.armyLine(m) .. " · ⏱ " .. U.fmtTime(G.travelTime(s, d, m.troops, G.heroData(s, m.hero))), 13, { Size = UDim2.new(1, -170, 0, 36), AutomaticSize = Enum.AutomaticSize.None, TextWrapped = true })
+				K.tag("btn:field-" .. m.id, K.button(r, mtype == "gather" and "Coletar" or "Atacar", mtype == "gather" and "gold" or "red", function()
+					if Net.act("redirect", { id = m.id, target = id, type = mtype }) then
+						P.close()
+					end
+				end, { Size = UDim2.new(0, 150, 0, 36) }))
+			end
+		end
 	end
 	if #s.marches >= G.maxMarches(s) then
 		K.label(c, "Todas as marchas estão ocupadas (" .. G.maxMarches(s) .. "). Aumente o QG ou o VIP para mais marchas.", 15, { TextColor3 = Color3.fromHex("#ff8a7a") })
@@ -4306,8 +4340,14 @@ function P.marchPanel(c, s, st, id: number, mtype: string)
 	if mtype == "attack" and P.hooks.formPicker then
 		P.hooks.formPicker(c, s, st)
 	end
-	local b = K.tag("btn:send", K.button(c, mtype == "gather" and "Enviar coleta" or "Enviar ataque", mtype == "gather" and "gold" or "red", function()
-		local ok = Net.act("march", { target = id, hero = st.hero, hero2 = vice, troops = st.troops, type = mtype, form = mtype == "attack" and st.form or nil })
+	local sendText = (mtype == "move" and "🚩 Marchar para cá") or (mtype == "gather" and "Enviar coleta") or "Enviar ataque"
+	local b = K.tag("btn:send", K.button(c, sendText, mtype == "attack" and "red" or "gold", function()
+		local ok
+		if mtype == "move" then
+			ok = Net.act("move", { x = o.x, y = o.y, hero = st.hero, hero2 = vice, troops = st.troops })
+		else
+			ok = Net.act("march", { target = id, hero = st.hero, hero2 = vice, troops = st.troops, type = mtype, form = mtype == "attack" and st.form or nil })
+		end
 		if ok then
 			P.close()
 		else
@@ -4316,6 +4356,117 @@ function P.marchPanel(c, s, st, id: number, mtype: string)
 	end))
 	if total <= 0 or total > lead then
 		K.disable(b, total > lead and "Acima da liderança" or "Escolha tropas")
+	end
+end
+
+-- ======================================================================
+-- Movimento livre: toque e segure no mapa para mandar tropas; toque no exército para dar ordens
+-- ======================================================================
+local PHASE_NAME = { out = "a caminho", gather = "coletando", back = "voltando", camp = "acampado" }
+local TYPE_NAME = { attack = "ataque", gather = "coleta", move = "deslocamento" }
+P.PHASE_NAME, P.TYPE_NAME = PHASE_NAME, TYPE_NAME
+-- exércitos que podem receber nova ordem (a caminho ou acampados)
+local function fieldArmies(s)
+	local out = {}
+	for _, m in s.marches do
+		if m.phase == "out" or m.phase == "camp" then
+			table.insert(out, m)
+		end
+	end
+	return out
+end
+P.fieldArmies = fieldArmies
+local function armyLine(m): string
+	local name = Data.heroById(m.hero) and Data.heroById(m.hero).name or "?"
+	return string.format("<b>%s</b> · %s · %s · %s tropas", name, TYPE_NAME[m.type] or m.type, PHASE_NAME[m.phase] or m.phase, U.fmt(G.sumTroops(m.troops)))
+end
+P.armyLine = armyLine
+function P.movePanel(c, s, st, x: number, y: number)
+	local h = s.world.home
+	local cell = G.terrain(s.world.seed)[y] and G.terrain(s.world.seed)[y][x]
+	local head = K.card(c, K.C.olive3)
+	K.label(head, string.format("<b>🚩 Destino: X %d · Y %d</b>  ·  %s", x, y, cell and TERRAIN_NAME[cell.t] or "?"), 18)
+	K.label(head, string.format("A %d quadrados da sua base. Ao chegar, o exército acampa aqui até você dar outra ordem.", math.floor(math.sqrt((x - h.x) ^ 2 + (y - h.y) ^ 2) + 0.5)), 14, { TextColor3 = K.C.khaki })
+	local err = G.moveCheck(s, x, y)
+	if err then
+		K.label(head, "⚠️ " .. err, 15, { TextColor3 = Color3.fromHex("#ff8a7a") })
+		return
+	end
+	-- exércitos já no campo: mudam de destino a partir de onde estão
+	local field = fieldArmies(s)
+	if #field > 0 then
+		K.h(c, "Exércitos no campo", 17)
+		local t = G.now()
+		for _, m in field do
+			local card = K.card(c)
+			K.label(card, armyLine(m), 14)
+			local mx, my = G.marchPos(s, m, t)
+			local d = math.sqrt((mx - x) ^ 2 + (my - y) ^ 2)
+			K.label(card, "⏱ Até aqui: " .. U.fmtTime(G.travelTime(s, d, m.troops, G.heroData(s, m.hero))), 13, { TextColor3 = K.C.khaki })
+			K.tag("btn:redirect-" .. m.id, K.button(card, "🚩 Mover para cá", "gold", function()
+				if Net.act("redirect", { id = m.id, x = x, y = y }) then
+					P.close()
+				end
+			end, { Size = UDim2.new(0, 0, 0, 40) }))
+		end
+	end
+	K.h(c, "Novo exército", 17)
+	P.marchPanel(c, s, st, 0, "move", x, y)
+end
+-- ordens para um exército seu no mapa
+function P.armyOrders(c, s, st, mid: number)
+	local m
+	for _, x in s.marches do
+		if x.id == mid then
+			m = x
+		end
+	end
+	if not m then
+		K.label(c, "Este exército já voltou para a base.", 15)
+		return
+	end
+	local top = K.row(c, 10)
+	local pic = K.new("Frame", { Size = UDim2.fromOffset(72, 72), BackgroundTransparency = 1 }, top)
+	Portrait.make(pic, m.hero, Data.equippedSkins[m.hero])
+	local info = K.frame(top, { BackgroundTransparency = 1, Size = UDim2.new(1, -90, 0, 72) })
+	K.list(info, 4)
+	K.label(info, armyLine(m), 16)
+	K.label(info, G.fmtTroops(m.troops), 13, { TextColor3 = K.C.khaki })
+	local t = G.now()
+	local x, y = G.marchPos(s, m, t)
+	if m.phase == "out" then
+		K.label(c, string.format("Indo para X %d · Y %d · chega em %s", m.tx, m.ty, U.fmtTime(math.max(0, m.arrive - t))), 14)
+	elseif m.phase == "camp" then
+		K.label(c, string.format("Acampado em X %d · Y %d", m.tx, m.ty), 14)
+	elseif m.phase == "back" then
+		K.label(c, "Voltando para a base · chega em " .. U.fmtTime(math.max(0, m.backEnd - t)), 14)
+	elseif m.phase == "gather" then
+		K.label(c, "Coletando · termina em " .. U.fmtTime(math.max(0, (m.gatherEnd or t) - t)), 14)
+	end
+	local r = K.row(c, 10)
+	if m.phase == "out" or m.phase == "camp" then
+		K.tag("btn:pick-dest", K.button(r, "🎯 Mudar destino", "gold", function()
+			P.close()
+			if P.hooks.pickDest then
+				P.hooks.pickDest(m.id)
+			end
+		end))
+	end
+	if m.phase ~= "back" then
+		K.tag("btn:recall", K.button(r, "↩️ Chamar de volta", "ghost", function()
+			if Net.act("recall", { id = m.id }) then
+				P.close()
+			end
+		end))
+	end
+	if P.hooks.focusTile then
+		K.button(r, "📍 Ver no mapa", "ghost", function()
+			P.close()
+			P.hooks.focusTile(x, y)
+		end)
+	end
+	if m.phase == "out" or m.phase == "camp" then
+		K.label(c, "Dica: toque em “Mudar destino” e depois num lugar do mapa, num inimigo ou num ponto de recurso. Também dá para tocar e segurar no mapa.", 13, { TextColor3 = K.C.dim })
 	end
 end
 

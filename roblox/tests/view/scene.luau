@@ -1568,6 +1568,28 @@ frames(3)
 local hp = World.tilePos(hx, hy)
 workspace.CurrentCamera.CFrame = CFrame.lookAt(hp + Vector3.new(10, 55, 60), hp + Vector3.new(4, 0, 6))
 dump("march")
+-- exército acampado no campo (movimento livre) e outro escolhido para receber ordem
+do
+	local cx, cy = hx - 7, hy + 6
+	for r = 0, 8 do
+		for dy = -r, r do
+			for dx = -r, r do
+				local tt = G.terrain(s.world.seed)[hy + 6 + dy] and G.terrain(s.world.seed)[hy + 6 + dy][hx - 7 + dx]
+				if cx == hx - 7 and tt and tt.t == 0 and not (dx == 0 and dy == 0) then
+					cx, cy = hx - 7 + dx, hy + 6 + dy
+				end
+			end
+		end
+	end
+	table.insert(s.marches, { id = 9010, hero = s.heroes[1].id, troops = { inf1 = 800, tnk1 = 150 }, type = "move", target = 0, tx = cx, ty = cy, phase = "camp", start = t0 - 40, arrive = t0 - 20, travel = 10, load = {}, wounded = {} })
+	World.selected = 9010
+	push()
+	frames(3)
+	local cp = World.tilePos(cx, cy)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(cp + Vector3.new(-10, 13, 19), cp + Vector3.new(0, 1, 2))
+	dump("acampamento")
+	World.selected = nil
+end
 -- jazida de Diamantes de perto
 do
 	local gx, gy = hx + 9, hy - 7

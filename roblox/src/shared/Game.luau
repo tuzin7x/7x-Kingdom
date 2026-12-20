@@ -148,6 +148,12 @@ function G.migrate(s)
 	s.gear = s.gear or {}
 	s.territory = s.territory or {}
 	s.unread = s.unread or 0
+	-- pontos de recurso agora vão do Nv 1 ao Nv 5 (saves antigos tinham Nv 6)
+	for _, o in s.world and s.world.objs or {} do
+		if o.k == "node" and o.res ~= "gems" and (o.lvl or 1) > 5 then
+			o.lvl = 5
+		end
+	end
 	s.uid = s.uid or 0
 	if s.world and (s.world.seed ~= Data.KINGDOM_SEED or (s.world.n or 72) ~= Data.MAP) then
 		-- mundo compartilhado ou mapa de outro tamanho: devolve as marchas e recria o mapa no continente comum
@@ -1400,6 +1406,11 @@ local function randSpot(s, minD: number, maxD: number)
 	return nil
 end
 G.randSpot = randSpot
+-- nível do ponto de recurso pela distância até a Capital: 5 anéis, do Nv 5 (perto do centro) ao Nv 1 (borda)
+function G.nodeLevelAt(d: number): number
+	local K = Data.MAP_K
+	return math.clamp(5 - math.floor((d - 5 * K) / (29 * K / 5)), 1, 5)
+end
 local function spawnNode(s)
 	local K = Data.MAP_K
 	local p = randSpot(s, 5 * K, 34 * K)
@@ -1409,8 +1420,7 @@ local function spawnNode(s)
 	local c = Data.MAP / 2
 	local d = math.sqrt((p.x - c) ^ 2 + (p.y - c) ^ 2)
 	local res = pick({ "food", "food", "steel", "steel", "oil", "gold" })
-	-- anel interno (perto da Capital) tem os recursos mais ricos
-	local lvl = math.clamp(math.floor(7 - d / (6 * K) + rnd(-1, 1) + 0.5), 1, 6)
+	local lvl = G.nodeLevelAt(d)
 	table.insert(s.world.objs, { id = s.seq, k = "node", res = res, lvl = lvl, x = p.x, y = p.y, amt = 3000 * lvl + rint(0, 1000), busy = 0 })
 	s.seq += 1
 end

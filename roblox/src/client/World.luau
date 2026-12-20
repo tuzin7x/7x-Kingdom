@@ -2037,6 +2037,39 @@ function World.ping(pos: Vector3)
 		ring:Destroy()
 	end)
 end
+-- acampamento do exército parado no campo: barraca de lona, fogueira e bandeira
+World.selected = nil :: number?
+local function campModel(look: CFrame): Model
+	local m = Instance.new("Model")
+	m.Name = "Acampamento"
+	local base = look * CFrame.new(0, 0, 5)
+	local function put(size: Vector3, cf: CFrame, color: string, mat: Enum.Material?, shape: Enum.PartType?): Part
+		local pt = B.part(m, size, cf, color, mat, shape)
+		pt.CanQuery = false
+		return pt
+	end
+	-- duas barracas (prisma de lona: bloco girado 45°, meio enterrado)
+	for i, dx in { -3.2, 3.2 } do
+		local c = base * CFrame.new(dx, 0.2, i == 1 and 0 or 1.2) * CFrame.Angles(0, 0, math.rad(45))
+		put(Vector3.new(2.6, 2.6, 3.6), c, "#6f6a45", Enum.Material.Fabric)
+		put(Vector3.new(0.15, 1.7, 0.1), base * CFrame.new(dx, 0.85, (i == 1 and 0 or 1.2) - 1.82), "#2c2a1c", Enum.Material.Fabric)
+	end
+	-- fogueira
+	put(Vector3.new(0.4, 1.6, 1.6), base * CFrame.new(0, 0.15, -2.4) * CFrame.Angles(0, 0, math.pi / 2), "#4a4038", Enum.Material.Slate, Enum.PartType.Cylinder)
+	local fire = put(Vector3.new(0.7, 0.9, 0.7), base * CFrame.new(0, 0.6, -2.4), "#ff9a3a", Enum.Material.Neon)
+	fire.CastShadow = false
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromHex("#ffb060")
+	light.Range = 12
+	light.Brightness = 1.2
+	light.Parent = fire
+	-- mastro com a bandeira verde de acampamento
+	put(Vector3.new(0.22, 5.2, 0.22), base * CFrame.new(4.8, 2.6, -1.6), "#c9c2a8", Enum.Material.Metal)
+	local f = put(Vector3.new(0.1, 1.3, 2), base * CFrame.new(4.8, 4.5, -0.6), "#2f7a3a", Enum.Material.Fabric)
+	f.CastShadow = false
+	m.Parent = marchFolder
+	return m
+end
 local function lineBetween(line: Part, a: Vector3, b: Vector3)
 	local d = (b - a)
 	local len = math.max(0.1, d.Magnitude)
@@ -2079,24 +2112,60 @@ RunService.RenderStepped:Connect(function()
 		if not v then
 			local line = B.part(marchFolder, Vector3.new(0.5, 0.2, 1), CFrame.new(), m.type == "gather" and "#7fd6ff" or "#e9b949", Enum.Material.Neon)
 			line.CastShadow = false
+			line.CanQuery = false
 			line.Transparency = 0.25
 			v = { model = marchModel(false, m.troops, s.masc and s.masc.active, m.form), line = line, kind = "m" }
+			-- tocar no próprio exército abre as ordens (voltar, mudar de destino)
+			v.model:SetAttribute("Tap", "march:" .. m.id)
 			mviews[m.id] = v
 		end
 		local x, y = G.marchPos(s, m, now)
 		local p = World.tilePos(x, y)
 		local target = World.tilePos(m.tx, m.ty)
-		local dest = m.phase == "back" and home or target
-		local look = (dest - p).Magnitude > 0.1 and CFrame.lookAt(p, dest) or CFrame.new(p)
-		v.model:PivotTo(look * CFrame.Angles(0, math.pi / 2, 0))
+		local dest = (m.phase == "back" and home) or (m.phase == "camp" and p) or target
+		if m.phase == "camp" then
+			-- acampado: fica de frente para a base e monta a barraca
+			local look = (home - p).Magnitude > 0.1 and CFrame.lookAt(p, Vector3.new(home.X, p.Y, home.Z)) or CFrame.new(p)
+			v.model:PivotTo(look * CFrame.Angles(0, math.pi / 2, 0))
+			if not v.camp then
+				v.camp = campModel(look)
+			end
+		else
+			local look = (dest - p).Magnitude > 0.1 and CFrame.lookAt(p, dest) or CFrame.new(p)
+			v.model:PivotTo(look * CFrame.Angles(0, math.pi / 2, 0))
+			if v.camp then
+				v.camp:Destroy()
+				v.camp = nil
+			end
+		end
 		lineBetween(v.line, p, dest)
+		if v.ty ~= m.type then
+			v.ty = m.type
+			v.line.Color = Color3.fromHex(m.type == "gather" and "#7fd6ff" or (m.type == "move" and "#9be37a" or "#e9b949"))
+		end
 		-- chegou no alvo de ataque: explosão
-		if v.phase == "out" and m.phase ~= "out" and m.type ~= "gather" then
+		if v.phase == "out" and m.phase ~= "out" and m.type ~= "gather" and m.type ~= "move" and m.phase ~= "camp" then
 			local dir = home - target
 			World.skirmish(dir.Magnitude > 0.1 and target + dir.Unit * 6 or target + Vector3.new(6, 0, 0), target)
 		end
 		v.phase = m.phase
-		v.line.Transparency = m.phase == "gather" and 1 or 0.25
+		v.line.Transparency = (m.phase == "gather" or m.phase == "camp") and 1 or 0.25
+		-- exército escolhido para receber uma ordem: anel azul em volta
+		if World.selected == m.id then
+			if not v.sel then
+				local r = B.part(marchFolder, Vector3.new(0.2, 16, 16), CFrame.new(), "#8fd0ff", Enum.Material.Neon, Enum.PartType.Cylinder)
+				r.CastShadow = false
+				r.Transparency = 0.45
+				r.CanQuery = false
+				v.sel = r
+			end
+			local k = 1 + 0.08 * math.sin(now * 5)
+			v.sel.Size = Vector3.new(0.2, 16 * k, 16 * k)
+			v.sel.CFrame = CFrame.new(p + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+		elseif v.sel then
+			v.sel:Destroy()
+			v.sel = nil
+		end
 	end
 	-- batedores (espionagem)
 	for _, sc in s.scouts or {} do
@@ -2189,6 +2258,12 @@ RunService.RenderStepped:Connect(function()
 		if not alive[id] then
 			v.model:Destroy()
 			v.line:Destroy()
+			if v.camp then
+				v.camp:Destroy()
+			end
+			if v.sel then
+				v.sel:Destroy()
+			end
 			mviews[id] = nil
 		end
 	end

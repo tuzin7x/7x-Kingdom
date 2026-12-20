@@ -648,6 +648,56 @@ local screens = {
 		s.b.tankfactory.lvl = math.max(s.b.tankfactory.lvl, 5)
 		Panels.open("train", "Treinar", Panels.trainPanel, "tnk")
 	end },
+	{ "mover_tropas", function()
+		local h = s.world.home
+		s.troops.inf1, s.troops.tnk1 = math.max(s.troops.inf1 or 0, 900), math.max(s.troops.tnk1 or 0, 300)
+		local x, y
+		for d = 6, 30 do
+			if not x and G.walkable(s.world.seed, h.x + d, h.y + 3) then
+				x, y = h.x + d, h.y + 3
+			end
+		end
+		s.marches = {
+			{ id = 9001, hero = s.heroes[1].id, troops = { inf1 = 200 }, type = "move", target = 0, tx = x - 4, ty = y + 2, phase = "camp", start = G.now() - 60, arrive = G.now() - 30, travel = 12, load = {}, wounded = {} },
+		}
+		push()
+		Panels.open("move", "Mover tropas", Panels.movePanel, x, y)
+	end },
+	{ "ordens_exercito", function()
+		local h = s.world.home
+		s.marches = {
+			{ id = 9002, hero = s.heroes[1].id, troops = { inf1 = 300, tnk1 = 80 }, type = "move", target = 0, tx = h.x + 9, ty = h.y + 4, phase = "camp", start = G.now() - 60, arrive = G.now() - 30, travel = 12, load = {}, wounded = {} },
+		}
+		push()
+		Panels.open("orders", "Exército", Panels.armyOrders, 9002)
+	end },
+	{ "coleta_campo", function()
+		local h = s.world.home
+		s.troops.inf1 = math.max(s.troops.inf1 or 0, 900)
+		s.marches = {
+			{ id = 9003, hero = s.heroes[1].id, troops = { inf1 = 250 }, type = "move", target = 0, tx = h.x + 9, ty = h.y + 4, phase = "camp", start = G.now() - 60, arrive = G.now() - 30, travel = 12, load = {}, wounded = {} },
+		}
+		push()
+		local node
+		for _, o in s.world.objs do
+			if o.k == "node" and not node then
+				node = o
+			end
+		end
+		Panels.open("march", "Marcha de coleta", Panels.marchPanel, node.id, "gather")
+	end },
+	{ "mapa_vazio", function()
+		local h = s.world.home
+		s.marches = {}
+		push()
+		local x, y
+		for d = 6, 30 do
+			if not x and G.walkable(s.world.seed, h.x + d, h.y - 2) then
+				x, y = h.x + d, h.y - 2
+			end
+		end
+		Panels.open("tile", "Mapa-múndi", Panels.tilePanel, x, y)
+	end },
 	{ "treinar_art", function()
 		s.b.artillery = s.b.artillery or { lvl = 0, acc = 0, at = G.now() }
 		s.b.artillery.lvl = math.max(s.b.artillery.lvl, 10)

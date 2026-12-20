@@ -18,6 +18,11 @@ local VIEWS = {
 }
 Cam.view = "city"
 Cam.onTap = nil :: ((BasePart?, Vector3?) -> ())?
+-- toque e segure (sem arrastar): no mapa-múndi manda tropas para o lugar
+Cam.onHold = nil :: ((BasePart?, Vector3?) -> ())?
+-- enquanto o dedo está parado, de 0 a 1 até disparar o toque longo (para o anel de carga)
+Cam.holdProgress = nil :: ((number, Vector2?) -> ())?
+Cam.HOLD = 0.55
 -- minijogos com toque na tela (Defesa Antiaérea): recebe cada toque e a câmera não arrasta nem sai da cena
 Cam.capture = nil :: ((Vector2) -> ())?
 Cam.include = {} :: { Instance } -- o que pode ser tocado
@@ -109,6 +114,8 @@ local dragStart: Vector2? = nil
 local moved = 0
 local lastPos: Vector2? = nil
 local pinching = false
+local holdT0 = 0
+local holdDone = false
 
 local function count()
 	local n = 0
@@ -147,6 +154,7 @@ UserInputService.InputBegan:Connect(function(input, gp)
 		if count() <= 1 then
 			dragStart, lastPos, moved = p, p, 0
 			goal = nil
+			holdT0, holdDone = os.clock(), false
 		end
 	end
 end)
@@ -189,7 +197,10 @@ UserInputService.InputEnded:Connect(function(input)
 	if t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch then
 		local wasPinch = pinching or count() > 1
 		touches[input] = nil
-		if dragStart and moved < 12 and not wasPinch and not Cam.capture then
+		if Cam.holdProgress then
+			Cam.holdProgress(0, nil)
+		end
+		if dragStart and moved < 12 and not wasPinch and not Cam.capture and not holdDone then
 			local p = Vector2.new(input.Position.X, input.Position.Y)
 			local ray = camera:ScreenPointToRay(p.X, p.Y)
 			local params = RaycastParams.new()
@@ -236,7 +247,38 @@ function Cam.skipIntro()
 		intro = nil
 	end
 end
+-- toque longo: dedo parado no mesmo lugar por Cam.HOLD segundos
+local function holdTick()
+	local ds = dragStart
+	if not ds or holdDone or pinching or count() > 1 or moved >= 12 or Cam.capture or not Cam.onHold then
+		return
+	end
+	local k = (os.clock() - holdT0) / Cam.HOLD
+	if k < 0.2 then
+		return
+	end
+	if Cam.holdProgress then
+		Cam.holdProgress(math.min(1, k), lastPos)
+	end
+	if k >= 1 then
+		holdDone = true
+		if Cam.holdProgress then
+			Cam.holdProgress(0, nil)
+		end
+		local p = lastPos or ds
+		local ray = camera:ScreenPointToRay(p.X, p.Y)
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Include
+		params.FilterDescendantsInstances = Cam.include
+		local hit = workspace:Raycast(ray.Origin, ray.Direction * 2000, params)
+		local f = Cam.onHold
+		if f then
+			f(hit and hit.Instance or nil, hit and hit.Position or nil)
+		end
+	end
+end
 RunService.RenderStepped:Connect(function(dt)
+	holdTick()
 	local v = V()
 	local it = intro
 	if it then

@@ -142,4 +142,7 @@ return function(G: any)
 	Friend(G)
 	local Dev = if script then require(script.Parent.Dev) else require("./Dev")
 	Dev(G)
+	-- movimento livre: segurar no mapa manda o exército, que acampa e pode mudar de destino
+	local Field = if script then require(script.Parent.Field) else require("./Field")
+	Field(G)
 end

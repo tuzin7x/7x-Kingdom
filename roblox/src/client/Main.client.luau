@@ -931,11 +931,128 @@ local function tapOf(inst: Instance?): string?
 	return nil
 end
 Cam.include = { City.root, World.root, workspace.Terrain }
+-- ---------- movimento livre de tropas ----------
+local Orders = require(UI:WaitForChild("Orders"))
+local pickMid: number? = nil -- exército esperando o novo destino
+local function endPick()
+	pickMid = nil
+	World.selected = nil
+	Orders.banner(nil, nil)
+end
+Panels.hooks.pickDest = function(mid: number)
+	if view ~= "world" then
+		setView("world")
+	end
+	pickMid = mid
+	World.selected = mid
+	Orders.banner(Hud.root, "🎯 Toque no novo destino: um lugar do mapa, um inimigo ou um recurso", endPick)
+end
+Panels.hooks.focusTile = function(x: number, y: number)
+	if view ~= "world" then
+		setView("world")
+	end
+	local p = World.tilePos(math.floor(x + 0.5), math.floor(y + 0.5))
+	Cam.focus(p)
+	World.ping(p)
+end
+local function tileOf(pos: Vector3?): (number?, number?)
+	if not pos then
+		return nil, nil
+	end
+	local x = math.floor((pos.X - World.O.X) / World.WT)
+	local y = math.floor((pos.Z - World.O.Z) / World.WT)
+	if x >= 0 and y >= 0 and x < Data.MAP and y < Data.MAP then
+		return x, y
+	end
+	return nil, nil
+end
+-- o exército escolhido recebe o destino tocado (o servidor confere tudo)
+local function pickAt(t: string?, pos: Vector3?)
+	local mid = pickMid
+	if not mid or not Net.s then
+		return
+	end
+	local kind, arg = string.match(t or "", "^(%a+):(.+)$")
+	local ok = false
+	if kind == "obj" and arg then
+		local id = tonumber(arg)
+		local o = id and G.objAt(Net.s, id)
+		if o then
+			ok = Net.act("redirect", { id = mid, target = o.id, type = o.k == "node" and "gather" or "attack" })
+		end
+	elseif kind == "march" then
+		return
+	else
+		local x, y = tileOf(pos)
+		if x and y then
+			World.ping(World.tilePos(x, y))
+			ok = Net.act("redirect", { id = mid, x = x, y = y })
+		end
+	end
+	if ok then
+		Sfx.play("click")
+		endPick()
+	end
+end
+-- a ordem é cancelada se o exército voltou ou se a tela saiu do mapa-múndi
+RunService.Heartbeat:Connect(function()
+	local mid = pickMid
+	if not mid then
+		return
+	end
+	local alive = false
+	for _, m in Net.s and Net.s.marches or {} do
+		if m.id == mid and (m.phase == "out" or m.phase == "camp") then
+			alive = true
+		end
+	end
+	if not alive or Cam.view ~= "world" or visiting then
+		endPick()
+	end
+end)
+Cam.holdProgress = function(k: number, p: Vector2?)
+	if Cam.view ~= "world" or Panels.isOpen() or visiting then
+		Orders.holdRing(Hud.root, 0, nil)
+		return
+	end
+	Orders.holdRing(Hud.root, k, p)
+end
+-- toque e segure no mapa-múndi: manda tropas para o lugar (ou dá o destino ao exército escolhido)
+Cam.onHold = function(part, pos)
+	if Panels.isOpen() or visiting or Cam.view ~= "world" or not Net.s then
+		return
+	end
+	local t = tapOf(part)
+	if pickMid then
+		pickAt(t, pos)
+		return
+	end
+	local kind, arg = string.match(t or "", "^(%a+):(.+)$")
+	if kind == "obj" and arg then
+		local id = tonumber(arg)
+		if id then
+			openObj(id)
+		end
+		return
+	elseif kind == "march" and arg then
+		Panels.open("orders", "Exército", Panels.armyOrders, tonumber(arg))
+		return
+	end
+	local x, y = tileOf(pos)
+	if x and y then
+		World.ping(World.tilePos(x, y))
+		Panels.open("move", "Mover tropas", Panels.movePanel, x, y)
+	end
+end
 Cam.onTap = function(part, pos)
 	if Panels.isOpen() or visiting then
 		return
 	end
 	local t = tapOf(part)
+	if pickMid and Cam.view == "world" then
+		pickAt(t, pos)
+		return
+	end
 	if not t then
 		-- chão vazio do mapa-múndi: informações do lugar e transferência de base
 		if Cam.view == "world" and pos and Net.s then
@@ -956,6 +1073,8 @@ Cam.onTap = function(part, pos)
 		if id then
 			openObj(id)
 		end
+	elseif kind == "march" and arg then
+		Panels.open("orders", "Exército", Panels.armyOrders, tonumber(arg))
 	elseif kind == "vil" and arg then
 		Panels.open("village", "Vilarejo", Panels.villagePanel, tonumber(arg))
 	elseif kind == "drop" and arg then

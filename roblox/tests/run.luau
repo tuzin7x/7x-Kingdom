@@ -8726,6 +8726,205 @@ do
 	st.marches = {}
 	ok(Data.ITEMS.tpr.price == 250 and Data.ITEMS.tp.price == 500 and Data.TP_GEMS == 500, "preços: aleatória 250, escolhida 500")
 end
+-- pontos de recurso: Nv 5 perto da Capital, Nv 1 na borda, em 5 anéis
+do
+	local K = Data.MAP_K
+	ok(G.nodeLevelAt(5 * K) == 5 and G.nodeLevelAt(10 * K) == 5, "anel de dentro: Nv 5")
+	ok(G.nodeLevelAt(34 * K - 0.1) == 1 and G.nodeLevelAt(60 * K) == 1, "borda: Nv 1")
+	local last, all = 6, true
+	for d = 5 * K, 34 * K, 1 do
+		local l = G.nodeLevelAt(d)
+		all = all and l <= last and l >= 1 and l <= 5
+		last = l
+	end
+	ok(all, "o nível só cai com a distância")
+	local seen = {}
+	for d = 5 * K, 34 * K, 1 do
+		seen[G.nodeLevelAt(d)] = true
+	end
+	ok(seen[1] and seen[2] and seen[3] and seen[4] and seen[5], "os 5 níveis existem no mapa")
+	local sw = G.newState("Coletor", 8383)
+	local c = Data.MAP / 2
+	local good = true
+	for _, o in sw.world.objs do
+		if o.k == "node" and o.res ~= "gems" then
+			good = good and o.lvl == G.nodeLevelAt(math.sqrt((o.x - c) ^ 2 + (o.y - c) ^ 2))
+		end
+	end
+	ok(good, "cada ponto do mapa tem o nível do seu anel")
+	local old = G.newState("Antigo", 8384)
+	table.insert(old.world.objs, { id = 99990, k = "node", res = "food", lvl = 6, x = 5, y = 5, amt = 100, busy = 0 })
+	local mig = G.migrate(old)
+	local n6
+	for _, o in (mig or old).world.objs do
+		if o.id == 99990 then
+			n6 = o
+		end
+	end
+	ok(n6 and n6.lvl == 5, "save antigo: ponto Nv 6 vira Nv 5")
+end
+-- movimento livre: segurar no mapa manda o exército, que acampa, muda de destino e volta de onde estiver
+do
+	local st = G.newState("Marechal", 8282)
+	st.troops.inf1 = 2000
+	local h = st.world.home
+	local hero = st.heroes[1].id
+	local function land(dx0: number, dy0: number)
+		for r = 0, 20 do
+			for dy = -r, r do
+				for dx = -r, r do
+					local x, y = h.x + dx0 + dx, h.y + dy0 + dy
+					if G.walkable(st.world.seed, x, y) and (x ~= h.x or y ~= h.y) then
+						return x, y
+					end
+				end
+			end
+		end
+		return nil, nil
+	end
+	local x1, y1 = land(8, 0)
+	local x2, y2 = land(0, 9)
+	ok(x1 ~= nil and x2 ~= nil, "acha terra firme perto da base")
+	ok(act(st, "move", { x = -1, y = 5, hero = hero, troops = { inf1 = 100 } }) ~= nil, "fora do mapa: recusado")
+	ok(act(st, "move", { x = 1.5, y = 5, hero = hero, troops = { inf1 = 100 } }) ~= nil, "coordenada quebrada: recusada")
+	ok(act(st, "move", { x = h.x, y = h.y, hero = hero, troops = { inf1 = 100 } }) ~= nil, "não marcha para a própria base")
+	local agua
+	for y = 10, Data.MAP - 10, 2 do
+		for x = 10, Data.MAP - 10, 2 do
+			if not agua and not G.walkable(st.world.seed, x, y) then
+				agua = { x = x, y = y }
+			end
+		end
+	end
+	ok(agua ~= nil and act(st, "move", { x = agua.x, y = agua.y, hero = hero, troops = { inf1 = 100 } }) ~= nil, "não marcha para água nem montanha")
+	ok(act(st, "move", { x = x1, y = y1, hero = hero, troops = { inf1 = 999999 } }) ~= nil, "tropas que não tem: recusado")
+	ok(act(st, "move", { x = x1, y = y1, hero = "ninguem", troops = { inf1 = 100 } }) ~= nil, "comandante que não tem: recusado")
+	local inf0 = st.troops.inf1
+	ok(act(st, "move", { x = x1, y = y1, hero = hero, troops = { inf1 = 200 } }) == nil, "exército enviado para um quadrado livre")
+	local m = st.marches[#st.marches]
+	ok(m.type == "move" and m.phase == "out" and st.troops.inf1 == inf0 - 200 and G.heroBusy(st, hero), "tropas saem da base e o comandante fica ocupado")
+	ok(act(st, "move", { x = x2, y = y2, hero = hero, troops = { inf1 = 10 } }) ~= nil, "o mesmo comandante não sai duas vezes")
+	local mx, my = G.marchPos(st, m, G.now() + (m.arrive - m.start) / 2)
+	ok(math.abs(mx - (h.x + x1) / 2) < 0.01 and math.abs(my - (h.y + y1) / 2) < 0.01, "no meio do caminho fica no meio da linha")
+	adv(m.arrive - G.now() + 1)
+	G.tick(st)
+	ok(m.phase == "camp" and #st.marches == 1, "chegou: acampa no campo (sem procurar alvo)")
+	local cx, cy = G.marchPos(st, m, G.now())
+	ok(cx == x1 and cy == y1, "acampado fica parado no quadrado")
+	adv(3600)
+	G.tick(st)
+	ok(m.phase == "camp", "continua acampado até receber ordem")
+	-- muda de destino a partir do acampamento
+	ok(act(st, "redirect", { id = m.id, x = x1, y = y1 }) ~= nil, "mesmo lugar: recusado")
+	ok(act(st, "redirect", { id = m.id, x = agua.x, y = agua.y }) ~= nil, "novo destino na água: recusado")
+	ok(act(st, "redirect", { id = m.id, x = x2, y = y2 }) == nil, "muda de destino a partir do acampamento")
+	ok(m.phase == "out" and m.ox == x1 and m.oy == y1 and m.tx == x2 and m.ty == y2, "sai de onde estava")
+	local leg = m.arrive - m.start
+	local d12 = math.sqrt((x1 - x2) ^ 2 + (y1 - y2) ^ 2)
+	ok(math.abs(leg - G.travelTime(st, d12, m.troops, G.heroData(st, hero))) < 0.01, "tempo do trecho calculado do ponto atual")
+	-- desvia no meio do caminho
+	adv(leg / 2)
+	local px, py = G.marchPos(st, m, G.now())
+	ok(act(st, "redirect", { id = m.id, x = x1, y = y1 }) == nil, "desvia no meio do caminho")
+	ok(math.abs(m.ox - px) < 0.01 and math.abs(m.oy - py) < 0.01, "o desvio parte da posição atual")
+	-- chama de volta do meio do caminho: volta em linha reta de onde está
+	adv((m.arrive - m.start) / 2)
+	local qx, qy = G.marchPos(st, m, G.now())
+	ok(act(st, "recall", { id = m.id }) == nil and m.phase == "back", "chamado de volta no meio do desvio")
+	local rx, ry = G.marchPos(st, m, G.now())
+	ok(math.abs(rx - qx) < 0.01 and math.abs(ry - qy) < 0.01, "a volta começa onde o exército estava")
+	adv(m.backEnd - G.now() + 1)
+	G.tick(st)
+	ok(#st.marches == 0 and st.troops.inf1 == inf0, "exército voltou inteiro para a base")
+	-- do campo para um ataque
+	local mon
+	for _, o in st.world.objs do
+		if o.k == "mon" and not mon then
+			mon = o
+		end
+	end
+	local node
+	for _, o in st.world.objs do
+		if o.k == "node" and not node then
+			node = o
+		end
+	end
+	ok(act(st, "move", { x = x1, y = y1, hero = hero, troops = { inf1 = 300 } }) == nil, "novo exército no campo")
+	m = st.marches[#st.marches]
+	adv(m.arrive - G.now() + 1)
+	G.tick(st)
+	ok(m.phase == "camp", "acampou de novo")
+	ok(act(st, "redirect", { id = m.id, target = node.id, type = "attack" }) ~= nil, "não ataca recurso")
+	ok(act(st, "redirect", { id = m.id, target = mon.id, type = "gather" }) ~= nil, "não coleta em inimigo")
+	ok(act(st, "redirect", { id = m.id, target = 987654321, type = "attack" }) ~= nil, "alvo que não existe: recusado")
+	ok(act(st, "redirect", { id = 424242, x = x2, y = y2 }) ~= nil, "marcha que não existe: recusada")
+	ok(act(st, "redirect", { id = m.id, target = mon.id, type = "attack" }) == nil, "do acampamento parte para o ataque")
+	ok(m.type == "attack" and m.target == mon.id and m.ox == x1, "ataque sai do acampamento")
+	local dh = math.sqrt((mon.x - h.x) ^ 2 + (mon.y - h.y) ^ 2)
+	ok(math.abs(m.travel - G.travelTime(st, dh, m.troops, G.heroData(st, hero))) < 0.01, "a volta depois do ataque sai do alvo")
+	local nrep = #st.reports
+	adv(m.arrive - G.now() + 1)
+	G.tick(st)
+	ok(#st.reports > nrep and (m.phase == "back" or #st.marches == 0), "chegou no alvo: batalha calculada no servidor e volta")
+	ok(act(st, "redirect", { id = m.id, x = x2, y = y2 }) ~= nil or #st.marches == 0, "voltando não muda de destino")
+	adv(120)
+	G.tick(st)
+	ok(#st.marches == 0, "voltou para casa depois do ataque")
+	-- do campo para a coleta
+	ok(act(st, "move", { x = x1, y = y1, hero = hero, troops = { inf1 = 100 } }) == nil, "mais um exército no campo")
+	m = st.marches[#st.marches]
+	adv(m.arrive - G.now() + 1)
+	G.tick(st)
+	ok(act(st, "redirect", { id = m.id, target = node.id, type = "gather" }) == nil, "do acampamento vai coletar")
+	adv(m.arrive - G.now() + 1)
+	G.tick(st)
+	ok(m.phase == "gather", "coletando no recurso")
+	ok(act(st, "redirect", { id = m.id, x = x2, y = y2 }) ~= nil, "coletando: chame de volta antes de mudar")
+	ok(act(st, "recall", { id = m.id }) == nil and m.phase == "back", "coleta chamada de volta")
+	adv(120)
+	G.tick(st)
+	ok(#st.marches == 0, "coleta voltou")
+	-- acampado chamado de volta
+	ok(act(st, "move", { x = x2, y = y2, hero = hero, troops = { inf1 = 50 } }) == nil, "exército para acampar")
+	m = st.marches[#st.marches]
+	adv(m.arrive - G.now() + 1)
+	G.tick(st)
+	local hd = G.heroData(st, hero)
+	local back = G.travelTime(st, math.sqrt((x2 - h.x) ^ 2 + (y2 - h.y) ^ 2), m.troops, hd)
+	ok(act(st, "recall", { id = m.id }) == nil and math.abs((m.backEnd - m.backStart) - back) < 0.01, "acampado volta com o tempo da distância")
+	ok(act(st, "redirect", { id = m.id }) ~= nil and act(st, "redirect", { id = m.id, x = "a", y = 2 }) ~= nil, "pedido sem destino: recusado")
+	local okSave = jsonSafe(st, "st")
+	ok(okSave, "estado com exército no campo pode ser salvo")
+	adv(120)
+	G.tick(st)
+	ok(#st.marches == 0, "voltou")
+	-- radar: ataque desviado para outro jogador avisa o novo alvo e cancela o antigo
+	st.troops.inf1 = 2000
+	local ca = { id = 99101, k = "pl", uid = 7001, name = "A", lvl = 5, power = 1, tag = "", x = x1, y = y1 + 1, shield = 0 }
+	local cb = { id = 99102, k = "pl", uid = 7002, name = "B", lvl = 5, power = 1, tag = "", x = x2, y = y2 + 1, shield = 0 }
+	table.insert(st.world.objs, ca)
+	table.insert(st.world.objs, cb)
+	st.buildings = st.buildings or {}
+	local oldCastle = G.castle
+	G.castle = function()
+		return 30
+	end
+	st._out = nil
+	ok(act(st, "march", { target = ca.id, hero = hero, troops = { inf1 = 100 }, type = "attack" }) == nil, "ataque a jogador")
+	m = st.marches[#st.marches]
+	st._out = nil
+	adv(1)
+	ok(act(st, "redirect", { id = m.id, target = cb.id, type = "attack" }) == nil, "ataque desviado para outro jogador")
+	local kinds = {}
+	for _, e in st._out or {} do
+		kinds[e.kind .. ":" .. tostring(e.to)] = true
+	end
+	ok(kinds["plCancel:7001"] and kinds["plIncoming:7002"] and m.radar == 7002, "radar: antigo cancelado, novo avisado")
+	st._out = nil
+	ok(act(st, "redirect", { id = m.id, x = x1, y = y1 }) == nil and m.type == "move" and m.radar == nil, "desvio para o campo tira o alerta")
+	ok(st._out and st._out[1] and st._out[1].kind == "plCancel" and st._out[1].to == 7002, "cancelamento enviado")
+	G.castle = oldCastle
+end
 print(string.format("%d ok, %d falhas", passes, fails))
 if fails > 0 then
 	error("testes falharam")
