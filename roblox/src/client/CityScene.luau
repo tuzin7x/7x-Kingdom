@@ -18,6 +18,52 @@ Scene.RAIL_Z = { 192, 198 }
 local LO, HI = -4, 180 -- muralha
 local GATE_Z = Scene.AVE_Z
 
+-- ===================== mobiliário urbano (visual novo: ferro escuro, remates dourados, pedra clara) =====================
+local IRON, GOLD = "#2f3338", Castle.GOLD
+local FLOWERS = { "#e8524a", "#f2c94c", "#f4f1e8", "#d86fb0", "#ff8a3a" }
+
+-- poste de ferro com lanterna: base, haste, anel dourado, lanterna que brilha e chapéu com remate
+local function streetLamp(m: Instance, x: number, z: number)
+	B.cyl(m, 1, 0.8, x, 0.3, z, IRON, M.Metal)
+	B.cyl(m, 0.36, 5.4, x, 1.1, z, IRON, M.Metal)
+	B.cyl(m, 0.62, 0.28, x, 3.4, z, GOLD, M.Metal).CastShadow = false
+	B.cyl(m, 1.05, 0.2, x, 6.3, z, IRON, M.Metal).CastShadow = false
+	local glass = B.box(m, 0.85, 1.05, 0.85, x, 6.5, z, "#ffe2a0", M.Neon, math.rad(45))
+	glass.CastShadow = false
+	B.cyl(m, 1.25, 0.28, x, 7.55, z, IRON, M.Metal).CastShadow = false
+	B.ball(m, 0.5, x, 8, z, GOLD, M.Metal).CastShadow = false
+	local l = Instance.new("PointLight")
+	l.Range = 14
+	l.Brightness = 0.8
+	l.Color = Color3.fromHex("#ffd98a")
+	l.Shadows = false
+	l.Parent = glass
+end
+
+-- banco de praça de madeira com pés de ferro (rot = para onde a pessoa sentada olha)
+local function bench(m: Instance, x: number, z: number, rot: number)
+	local cf = CFrame.new(x, 0.3, z) * CFrame.Angles(0, rot, 0)
+	B.part(m, Vector3.new(2.8, 0.22, 0.85), cf * CFrame.new(0, 0.95, 0), "#9a6236", M.Wood).CastShadow = false
+	B.part(m, Vector3.new(2.8, 0.7, 0.18), cf * CFrame.new(0, 1.55, 0.42) * CFrame.Angles(math.rad(-10), 0, 0), "#9a6236", M.Wood).CastShadow = false
+	for _, sx in { -1.2, 1.2 } do
+		B.part(m, Vector3.new(0.2, 1.1, 0.9), cf * CFrame.new(sx, 0.55, 0.05), IRON, M.Metal).CastShadow = false
+	end
+end
+
+-- canteiro redondo: borda de pedra clara com friso, terra, arbusto no meio e flores em volta
+local function planter(m: Instance, x: number, z: number, d: number)
+	B.cyl(m, d, 0.9, x, 0.3, z, Castle.STONE_LT, M.Limestone)
+	B.cyl(m, d + 0.3, 0.2, x, 1.1, z, Castle.STONE, M.Limestone).CastShadow = false
+	B.cyl(m, d - 0.6, 0.2, x, 1.15, z, "#5a3f2a", M.Ground).CastShadow = false
+	B.ball(m, d * 0.36, x, 1.35 + d * 0.12, z, "#4f8a35", M.Grass)
+	local n = d >= 4 and 6 or 4
+	for i = 0, n - 1 do
+		local a = i / n * math.pi * 2 + x
+		local fl = B.ball(m, 0.85, x + math.cos(a) * d * 0.33, 1.5, z + math.sin(a) * d * 0.33, FLOWERS[(i + math.floor(z)) % #FLOWERS + 1], M.SmoothPlastic)
+		fl.CastShadow = false
+	end
+end
+
 local function ground(m)
 	-- campo lá fora
 	B.part(m, Vector3.new(1800, 2, 1800), CFrame.new(88, -1.05, 88), "#6e8c3f", M.Grass)
@@ -35,26 +81,24 @@ local function ground(m)
 		local p = B.cyl(m, d[3], 0.44, d[1], 0, d[2], "#b39c6e", M.Ground)
 		p.CastShadow = false
 	end
-	-- canteiros de flores
-	for _, f in { { 70, 70 }, { 98, 98 }, { 70, 98 }, { 112, 40 }, { 40, 130 }, { 150, 150 }, { 160, 40 } } do
-		local bed = B.cyl(m, 5, 0.7, f[1], 0, f[2], "#6b4a32", M.Ground)
-		bed.CastShadow = false
-		for i = 0, 5 do
-			local a = i / 6 * math.pi * 2
-			local col = ({ "#e8524a", "#f2c94c", "#f4f1e8", "#d86fb0" })[i % 4 + 1]
-			local fl = B.ball(m, 0.9, f[1] + math.cos(a) * 1.4, 0.95, f[2] + math.sin(a) * 1.4, col, M.SmoothPlastic)
-			fl.CastShadow = false
-		end
-		B.ball(m, 1.6, f[1], 1.2, f[2], "#4f8a35", M.Grass)
+	-- canteiros de flores com borda de pedra
+	for _, f in { { 98, 98 }, { 70, 98 }, { 112, 40 }, { 40, 130 }, { 150, 150 }, { 160, 40 } } do
+		planter(m, f[1], f[2], 5)
 	end
 end
 
-local function road(m, x, z, sx, sz, alongX)
+-- rua: asfalto, meio-fio de pedra clara, calçada (walk = largura; 0 sem calçada) e faixas
+local function road(m, x, z, sx, sz, alongX, walk: number?)
 	B.part(m, Vector3.new(sx, 0.3, sz), CFrame.new(x, 0.5, z), "#46464a", M.Asphalt)
+	local wk = walk or 1.4
 	-- meio-fio
 	if alongX then
 		for _, o in { -1, 1 } do
-			B.part(m, Vector3.new(sx, 0.5, 0.8), CFrame.new(x, 0.55, z + o * (sz / 2 + 0.4)), "#bdb8aa", M.Concrete)
+			B.part(m, Vector3.new(sx, 0.5, 0.8), CFrame.new(x, 0.55, z + o * (sz / 2 + 0.4)), Castle.STONE_LT, M.Limestone)
+			if wk > 0 then
+				local w = B.part(m, Vector3.new(sx, 0.4, wk), CFrame.new(x, 0.5, z + o * (sz / 2 + 0.8 + wk / 2)), "#cdbf9e", M.Pavement)
+				w.CastShadow = false
+			end
 		end
 		for i = 0, math.floor(sx / 8) - 1 do
 			local p = B.part(m, Vector3.new(3.2, 0.32, 0.35), CFrame.new(x - sx / 2 + 4 + i * 8, 0.52, z), "#e8e4d4", M.SmoothPlastic)
@@ -62,7 +106,11 @@ local function road(m, x, z, sx, sz, alongX)
 		end
 	else
 		for _, o in { -1, 1 } do
-			B.part(m, Vector3.new(0.8, 0.5, sz), CFrame.new(x + o * (sx / 2 + 0.4), 0.55, z), "#bdb8aa", M.Concrete)
+			B.part(m, Vector3.new(0.8, 0.5, sz), CFrame.new(x + o * (sx / 2 + 0.4), 0.55, z), Castle.STONE_LT, M.Limestone)
+			if wk > 0 then
+				local w = B.part(m, Vector3.new(wk, 0.4, sz), CFrame.new(x + o * (sx / 2 + 0.8 + wk / 2), 0.5, z), "#cdbf9e", M.Pavement)
+				w.CastShadow = false
+			end
 		end
 		for i = 0, math.floor(sz / 8) - 1 do
 			local p = B.part(m, Vector3.new(0.35, 0.32, 3.2), CFrame.new(x, 0.52, z - sz / 2 + 4 + i * 8), "#e8e4d4", M.SmoothPlastic)
@@ -73,20 +121,53 @@ end
 
 local function roads(m)
 	local w = 6
+	local az, ax = Scene.AVE_Z, Scene.AVE_X
 	-- leste-oeste, atravessa o portão e segue pelo campo
-	road(m, (LO + 340) / 2, Scene.AVE_Z, 340 - LO, w, true)
+	road(m, (LO + 340) / 2, az, 340 - LO, w, true, 0)
 	-- norte-sul (interrompe no cruzamento para não sobrepor as faixas)
-	road(m, Scene.AVE_X, (LO + Scene.AVE_Z - w / 2) / 2, w, Scene.AVE_Z - w / 2 - LO, false)
-	road(m, Scene.AVE_X, (Scene.AVE_Z + w / 2 + HI) / 2, w, HI - Scene.AVE_Z - w / 2, false)
-	-- praça do QG (calçada clara com borda)
-	local c = Vector3.new(84, 0, 84)
-	B.part(m, Vector3.new(34, 0.5, 34), CFrame.new(c.X, 0.45, c.Z), "#bfb8a6", M.Pavement)
-	for _, s in { { 0, -17.4, 35, 0.8 }, { 0, 17.4, 35, 0.8 }, { -17.4, 0, 0.8, 35 }, { 17.4, 0, 0.8, 35 } } do
-		B.part(m, Vector3.new(s[3], 0.8, s[4]), CFrame.new(c.X + s[1], 0.6, c.Z + s[2]), "#8f8a7c", M.Concrete)
+	road(m, ax, (LO + az - w / 2) / 2, w, az - w / 2 - LO, false, 0)
+	road(m, ax, (az + w / 2 + HI) / 2, w, HI - az - w / 2, false, 0)
+	-- calçadas dentro da muralha (param no cruzamento e na praça do QG)
+	local function walk(x0: number, x1: number, z0: number, z1: number, y: number)
+		local p = B.part(m, Vector3.new(x1 - x0, 0.4, z1 - z0), CFrame.new((x0 + x1) / 2, y, (z0 + z1) / 2), "#cdbf9e", M.Pavement)
+		p.CastShadow = false
 	end
-	-- caminho da praça até as avenidas
-	B.part(m, Vector3.new(6, 0.48, 12), CFrame.new(84, 0.44, 70 - 6), "#bfb8a6", M.Pavement)
-	B.part(m, Vector3.new(4, 0.48, 6), CFrame.new(99, 0.44, 84), "#bfb8a6", M.Pavement)
+	local e = w / 2 + 0.8 -- borda de fora do meio-fio
+	for _, sp in { { 2, ax - e }, { ax + e, 174 } } do
+		walk(sp[1], sp[2], az - e - 1.4, az - e, 0.5)
+	end
+	for _, sp in { { 2, 66 }, { ax + e, 174 } } do
+		walk(sp[1], sp[2], az + e, az + e + 1.4, 0.5)
+	end
+	for _, sp in { { 2, az - e - 1.4 }, { 102, 174 } } do
+		walk(ax - e - 1.4, ax - e, sp[1], sp[2], 0.52)
+	end
+	for _, sp in { { 2, az - e - 1.4 }, { az + e + 1.4, 174 } } do
+		walk(ax + e, ax + e + 1.4, sp[1], sp[2], 0.52)
+	end
+	-- praça do QG: piso claro, faixa dourada embutida e borda de pedra com cornija
+	local c = Vector3.new(84, 0, 84)
+	B.part(m, Vector3.new(34, 0.5, 34), CFrame.new(c.X, 0.45, c.Z), "#d6c9a8", M.Pavement)
+	for _, s in { { 0, -15.6, 31.6, 0.35 }, { 0, 15.6, 31.6, 0.35 }, { -15.6, 0, 0.35, 31.6 }, { 15.6, 0, 0.35, 31.6 } } do
+		local g = B.part(m, Vector3.new(s[3], 0.52, s[4]), CFrame.new(c.X + s[1], 0.46, c.Z + s[2]), GOLD, M.Metal)
+		g.CastShadow = false
+	end
+	for _, s in { { 0, -17.4, 35, 0.8 }, { 0, 17.4, 35, 0.8 }, { -17.4, 0, 0.8, 35 }, { 17.4, 0, 0.8, 35 } } do
+		B.part(m, Vector3.new(s[3], 0.8, s[4]), CFrame.new(c.X + s[1], 0.6, c.Z + s[2]), Castle.STONE, M.Limestone)
+		local cap = B.part(m, Vector3.new(s[3] + 0.2, 0.18, s[4] + 0.2), CFrame.new(c.X + s[1], 1.06, c.Z + s[2]), Castle.STONE_LT, M.Limestone)
+		cap.CastShadow = false
+	end
+	-- postes nos cantos livres (no canto noroeste fica a estátua do comandante)
+	for _, q in { { 1, 1 }, { 1, -1 }, { -1, 1 } } do
+		streetLamp(m, c.X + q[1] * 16.2, c.Z + q[2] * 16.2)
+	end
+	-- caminho da praça até as avenidas (faixas de pedestre)
+	B.part(m, Vector3.new(6, 0.48, 12), CFrame.new(84, 0.44, 70 - 6), "#cdbf9e", M.Pavement)
+	for k = -2, 2 do
+		local z = B.part(m, Vector3.new(0.75, 0.5, 5.2), CFrame.new(84 + k * 1.2, 0.46, az), "#f4f1e8", M.SmoothPlastic)
+		z.CastShadow = false
+	end
+	B.part(m, Vector3.new(4, 0.48, 6), CFrame.new(99, 0.44, 84), "#cdbf9e", M.Pavement)
 end
 
 -- muralha de castelo: pedra clara em blocos com talude, friso dourado, caminho de ronda com ameias por fora,
@@ -314,20 +395,35 @@ local function props(m)
 	-- postes nas avenidas
 	for x = 8, 168, 24 do
 		if math.abs(x - Scene.AVE_X) > 8 then
-			B.lamp(m, x, Scene.AVE_Z - 4.4)
+			streetLamp(m, x, Scene.AVE_Z - 4.5)
 		end
 	end
 	for z = 10, 170, 24 do
 		if math.abs(z - Scene.AVE_Z) > 8 then
-			B.lamp(m, Scene.AVE_X + 4.4, z)
+			streetLamp(m, Scene.AVE_X + 4.5, z)
 		end
 	end
+	-- bancos nas calçadas, olhando para a avenida
+	for _, x in { 20, 44, 140, 164 } do
+		bench(m, x, Scene.AVE_Z - 4.5, math.pi)
+	end
+	for _, x in { 20, 44, 128, 152 } do
+		bench(m, x, Scene.AVE_Z + 4.5, 0)
+	end
+	for _, z in { 22, 93, 124, 160 } do
+		bench(m, Scene.AVE_X + 4.5, z, math.pi / 2)
+	end
 	-- depósito de combustível (nordeste)
+	-- tanques creme com faixa vermelha, tampa clara, válvula dourada e escadinha
 	for i = 0, 2 do
 		local x = 150 + i * 8
-		B.cyl(m, 6.5, 6, x, 0, 14, "#c9c6bb", M.Metal)
-		B.cyl(m, 6.8, 0.5, x, 6, 14, "#8f8b80", M.Metal)
-		B.box(m, 0.3, 6, 0.3, x + 3.3, 0, 14, "#3a3a36", M.Metal)
+		B.cyl(m, 7, 0.6, x, 0.3, 14, Castle.STONE_DK, M.Cobblestone)
+		B.cyl(m, 6.5, 6, x, 0.6, 14, "#ece6d4", M.SmoothPlastic)
+		B.cyl(m, 6.62, 1, x, 3.2, 14, "#c8322b", M.SmoothPlastic).CastShadow = false
+		B.cyl(m, 6.8, 0.5, x, 6.6, 14, "#d9d2bd", M.SmoothPlastic)
+		B.cyl(m, 3.6, 0.4, x, 7.1, 14, "#ece6d4", M.SmoothPlastic).CastShadow = false
+		B.ball(m, 0.8, x, 7.6, 14, GOLD, M.Metal).CastShadow = false
+		B.box(m, 0.3, 6.5, 0.6, x + 3.3, 0.6, 14, IRON, M.Metal).CastShadow = false
 	end
 	B.barrels(m, 148, 22, 8, "#7a2b22")
 	B.barrels(m, 156, 22, 6, "#2f4a2f")
@@ -367,11 +463,32 @@ local function props(m)
 	end
 	B.part(m, Vector3.new(26, 0.45, 10), CFrame.new(135, 0.43, 86), "#8a8478", M.Concrete)
 	-- heliponto (sul)
-	B.cyl(m, 18, 0.5, 78, 0.4, 158, "#5b5b5c", M.Concrete)
-	B.cyl(m, 14, 0.52, 78, 0.4, 158, "#6a6a6b", M.Concrete)
+	-- borda de pedra, piso escuro, anel amarelo, H branco, luzes verdes em volta e biruta balançando
+	local hx, hz = 78, 158
+	B.cyl(m, 19.2, 0.5, hx, 0.3, hz, Castle.STONE_LT, M.Limestone)
+	B.cyl(m, 19.4, 0.12, hx, 0.62, hz, GOLD, M.Metal).CastShadow = false
+	B.cyl(m, 17.4, 0.6, hx, 0.3, hz, "#4b5058", M.Concrete)
+	B.cyl(m, 15, 0.04, hx, 0.9, hz, "#f2c94c", M.SmoothPlastic).CastShadow = false
+	B.cyl(m, 13.8, 0.05, hx, 0.9, hz, "#4b5058", M.Concrete).CastShadow = false
 	for _, s in { { -2.2, 0, 0.9, 7 }, { 2.2, 0, 0.9, 7 }, { 0, 0, 4.4, 0.9 } } do
-		local p = B.part(m, Vector3.new(s[3], 0.54, s[4]), CFrame.new(78 + s[1], 0.68, 158 + s[2]), "#f2efe6", M.SmoothPlastic)
+		local p = B.part(m, Vector3.new(s[3], 0.08, s[4]), CFrame.new(hx + s[1], 0.92, hz + s[2]), "#f2efe6", M.SmoothPlastic)
 		p.CastShadow = false
+	end
+	for i = 0, 7 do
+		local a = i / 8 * math.pi * 2 + math.pi / 8
+		local lt = B.ball(m, 0.55, hx + math.cos(a) * 9.1, 0.95, hz + math.sin(a) * 9.1, "#6dff8a", M.Neon)
+		lt.CastShadow = false
+	end
+	local wx, wz = hx + 11.5, hz - 6
+	B.cyl(m, 0.9, 0.5, wx, 0.3, wz, Castle.STONE_DK, M.Cobblestone)
+	B.cyl(m, 0.25, 6.2, wx, 0.8, wz, IRON, M.Metal)
+	B.ball(m, 0.45, wx, 7.1, wz, GOLD, M.Metal).CastShadow = false
+	local piv = CFrame.new(wx, 6.7, wz)
+	for k, col in { "#ff7a2a", "#f4f1e8", "#ff7a2a" } do
+		local d = 0.95 - (k - 1) * 0.2
+		local sock = B.part(m, Vector3.new(0.95, d, d), piv * CFrame.Angles(0, math.rad(-140), 0) * CFrame.new(0.5 + (k - 1) * 0.92, -0.1 * k, 0), col, M.Fabric, Enum.PartType.Cylinder)
+		sock.CastShadow = false
+		Anim.sway(sock, piv, 0.35, 0.8, k * 0.3)
 	end
 	-- mastro de rádio com luz vermelha
 	for i = 0, 4 do
@@ -433,7 +550,10 @@ local function countryside(m)
 		end
 	end
 	for i = 0, 5 do
-		B.part(m, Vector3.new(46, 0.3, 24), CFrame.new(10 + i * 50, 0.12, 215), cols[(i + 2) % #cols + 1], M.Grass)
+		-- o terreno da estação (i = 2) fica livre
+		if i ~= 2 then
+			B.part(m, Vector3.new(46, 0.3, 24), CFrame.new(10 + i * 50, 0.12, 215), cols[(i + 2) % #cols + 1], M.Grass)
+		end
 	end
 	-- lago a nordeste
 	local lake = B.cyl(m, 120, 0.4, 290, 0.05, -70, "#3f7fa3", M.Glass)
@@ -461,7 +581,8 @@ local function countryside(m)
 		local onMuseum = math.abs(x - 246) < 42 and z > -8 and z < Scene.AVE_Z - 3
 		local onSpace = math.abs(x - 86) < 40 and z > -80 and z < -20
 		local onHarbor = x > 192 and x < 240 and z > -100 and z < -40
-		if not onRoad and not inLake and not onRail and not onArena and not onMuseum and not onSpace and not onHarbor then
+		local onStation = x > 84 and x < 136 and z > 184 and z < 224
+		if not onRoad and not inLake and not onRail and not onArena and not onMuseum and not onSpace and not onHarbor and not onStation then
 			B.tree(m, x, z, 6 + r() * 7, r() < 0.45)
 		end
 	end
@@ -562,64 +683,99 @@ local function car(m, len: number): Model
 	B.box(c, 2.4, 0.5, len, 0, 0.9, 0, "#2a2a2a", M.Metal)
 	for _, zz in { -len / 2 + 1.3, len / 2 - 1.3 } do
 		for _, x in { -1.25, 1.25 } do
-			B.cylH(c, 1.1, 0.3, CFrame.new(x, 0.55, zz), "#1e1e1e", M.Metal)
+			B.cylH(c, 1.1, 0.3, CFrame.new(x, 0.55, zz), "#a8322b", M.Metal).CastShadow = false
+			B.cylH(c, 0.45, 0.34, CFrame.new(x, 0.55, zz), GOLD, M.Metal).CastShadow = false
 		end
 	end
 	c.Parent = m
 	return c
 end
+-- teto arredondado (meio cilindro deitado ao longo do vagão) com beiral
+-- (w = largura do corpo, len = comprimento do corpo, y = topo do corpo)
+local function roundRoof(c: Model, w: number, len: number, y: number, col: string)
+	local d = w - 0.02
+	B.part(c, Vector3.new(len - 0.1, d, d), CFrame.new(0, y - d * 0.35, 0) * CFrame.Angles(0, math.pi / 2, 0), col, M.Metal, Enum.PartType.Cylinder).CastShadow = false
+	B.box(c, w + 0.25, 0.2, len + 0.3, 0, y - 0.1, 0, col, M.Metal).CastShadow = false
+end
 local function train(m)
 	local cars = {}
-	-- locomotiva (frente para -Z)
+	-- locomotiva verde com frisos dourados, rodas vermelhas, cabine vinho e chaminé de boca larga (frente para -Z)
 	local loco = car(m, 10)
 	loco.Name = "Locomotiva"
+	local GREEN = "#2f6b45"
 	local boilerCf = CFrame.new(0, 2.5, -1.4) * CFrame.Angles(0, math.pi / 2, 0)
-	B.cylH(loco, 2.3, 6.4, boilerCf, "#22262a", M.Metal)
-	B.cylH(loco, 2.42, 0.5, CFrame.new(0, 2.5, -4.5) * CFrame.Angles(0, math.pi / 2, 0), "#3a3f44", M.Metal)
+	B.cylH(loco, 2.3, 6.4, boilerCf, GREEN, M.SmoothPlastic)
+	B.cylH(loco, 2.42, 0.6, CFrame.new(0, 2.5, -4.5) * CFrame.Angles(0, math.pi / 2, 0), "#22262a", M.Metal)
+	local face = B.cylH(loco, 1.6, 0.12, CFrame.new(0, 2.5, -4.84) * CFrame.Angles(0, math.pi / 2, 0), GOLD, M.Metal)
+	face.CastShadow = false
 	for _, zz in { -3, -0.6, 1.4 } do
-		B.cylH(loco, 2.38, 0.2, CFrame.new(0, 2.5, zz) * CFrame.Angles(0, math.pi / 2, 0), "#b08a3a", M.Metal)
+		B.cylH(loco, 2.38, 0.2, CFrame.new(0, 2.5, zz) * CFrame.Angles(0, math.pi / 2, 0), GOLD, M.Metal).CastShadow = false
 	end
-	B.cyl(loco, 0.8, 1.5, 0, 3.4, -3.7, "#1a1a1a", M.Metal)
-	B.ball(loco, 0.95, 0, 3.75, -1, "#b08a3a", M.Metal)
-	B.box(loco, 2.7, 2.6, 2.8, 0, 1.2, 2.9, "#5a2420", M.Metal)
-	B.box(loco, 3, 0.25, 3.2, 0, 3.8, 2.9, "#1a1a1a", M.Metal)
-	B.box(loco, 2.72, 0.7, 1.2, 0, 2.4, 2.9, "#20262e", M.Glass)
+	B.cyl(loco, 0.85, 1.3, 0, 3.4, -3.7, "#22262a", M.Metal)
+	B.cyl(loco, 1.35, 0.5, 0, 4.6, -3.7, "#22262a", M.Metal).CastShadow = false
+	B.cyl(loco, 1.45, 0.14, 0, 5.05, -3.7, GOLD, M.Metal).CastShadow = false
+	B.ball(loco, 1.05, 0, 3.75, -1, GOLD, M.Metal).CastShadow = false
+	B.ball(loco, 0.7, 0, 3.7, 0.7, GOLD, M.Metal).CastShadow = false
+	-- cabine com janelas acesas e teto curvo
+	B.box(loco, 2.7, 2.6, 2.8, 0, 1.2, 2.9, "#8a2a2a", M.SmoothPlastic)
+	B.box(loco, 2.74, 0.2, 2.84, 0, 2.2, 2.9, GOLD, M.Metal).CastShadow = false
+	local win = B.box(loco, 2.76, 0.8, 1.3, 0, 2.6, 2.9, Castle.GLASS, M.Glass)
+	win.CastShadow = false
+	B.lit(win)
+	roundRoof(loco, 2.7, 2.8, 3.8, "#22262a")
+	-- rodas motrizes grandes com cubo dourado e biela
 	for _, zz in { -2.6, -0.8, 1 } do
 		for _, x in { -1.3, 1.3 } do
-			B.cylH(loco, 1.6, 0.25, CFrame.new(x, 0.85, zz), "#9a2a22", M.Metal)
+			B.cylH(loco, 1.6, 0.25, CFrame.new(x, 0.85, zz), "#a8322b", M.Metal).CastShadow = false
+			B.cylH(loco, 0.6, 0.3, CFrame.new(x, 0.85, zz), GOLD, M.Metal).CastShadow = false
 		end
 	end
-	B.part(loco, Vector3.new(2.6, 0.9, 0.9), CFrame.new(0, 0.75, -5.1) * CFrame.Angles(math.rad(35), 0, 0), "#9a2a22", M.Metal)
-	local lamp = B.ball(loco, 0.6, 0, 2.6, -4.85, "#fff6c8", M.Neon)
+	for _, x in { -1.48, 1.48 } do
+		B.box(loco, 0.12, 0.22, 3.8, x, 0.75, -0.8, "#c9c6bb", M.Metal).CastShadow = false
+	end
+	-- limpa-trilhos vermelho e farol
+	B.part(loco, Vector3.new(2.6, 0.9, 0.9), CFrame.new(0, 0.75, -5.1) * CFrame.Angles(math.rad(35), 0, 0), "#a8322b", M.Metal)
+	local lamp = B.ball(loco, 0.6, 0, 3.4, -4.7, "#fff6c8", M.Neon)
 	lamp.CastShadow = false
 	B.lit(lamp)
-	local stack = B.part(loco, Vector3.new(0.4, 0.4, 0.4), CFrame.new(0, 4.4, -3.7), "#1a1a1a", M.Metal)
+	local stack = B.part(loco, Vector3.new(0.4, 0.4, 0.4), CFrame.new(0, 5.4, -3.7), "#1a1a1a", M.Metal)
 	stack.Transparency = 1
 	local smoke = Instance.new("Smoke")
-	smoke.Color = Color3.fromRGB(205, 205, 200)
-	smoke.Opacity = 0.18
+	smoke.Color = Color3.fromRGB(235, 235, 230)
+	smoke.Opacity = 0.2
 	smoke.RiseVelocity = 3
-	smoke.Size = 1.2
+	smoke.Size = 1.4
 	smoke.Parent = stack
 	table.insert(cars, { loco, 10 })
-	-- tênder com carvão
+	-- tênder verde com friso dourado e carvão
 	local tender = car(m, 5)
-	B.box(tender, 2.6, 1.8, 4.6, 0, 1.15, 0, "#22262a", M.Metal)
-	B.box(tender, 2.2, 0.4, 3.8, 0, 2.9, 0, "#141414", M.Slate)
+	B.box(tender, 2.6, 1.8, 4.6, 0, 1.15, 0, GREEN, M.SmoothPlastic)
+	B.box(tender, 2.64, 0.2, 4.64, 0, 2.5, 0, GOLD, M.Metal).CastShadow = false
+	B.box(tender, 2.2, 0.5, 3.8, 0, 2.9, 0, "#1c1c1c", M.Slate)
 	table.insert(cars, { tender, 5 })
-	-- vagões: carga fechada, prancha com tanque, carga fechada
-	local box1 = car(m, 8)
-	B.box(box1, 2.7, 2.6, 7.6, 0, 1.15, 0, "#6b3a26", M.WoodPlanks)
-	B.box(box1, 2.9, 0.2, 7.8, 0, 3.75, 0, "#3a2a20", M.Metal)
-	B.box(box1, 2.72, 1.6, 1.6, 0, 1.5, 0, "#4a2a1c", M.Wood)
-	table.insert(cars, { box1, 8 })
+	-- carro de passageiros creme e verde com janelas que acendem
+	local coach = car(m, 9)
+	B.box(coach, 2.7, 1.2, 8.6, 0, 1.15, 0, GREEN, M.SmoothPlastic)
+	B.box(coach, 2.7, 1.4, 8.6, 0, 2.35, 0, "#f1e5c8", M.SmoothPlastic)
+	B.box(coach, 2.74, 0.16, 8.64, 0, 2.3, 0, GOLD, M.Metal).CastShadow = false
+	local cw = B.box(coach, 2.76, 0.8, 7.2, 0, 2.6, 0, Castle.GLASS, M.Glass)
+	cw.CastShadow = false
+	B.lit(cw)
+	roundRoof(coach, 2.7, 8.6, 3.75, "#8a2a2a")
+	table.insert(cars, { coach, 9 })
+	-- prancha com um tanque
 	local flat = car(m, 8)
 	B.tank(flat, CFrame.new(0, 1.15, 0) * CFrame.Angles(0, math.pi / 2, 0), "#56603e", 0.75)
 	table.insert(cars, { flat, 8 })
-	local box2 = car(m, 8)
-	B.box(box2, 2.7, 2.6, 7.6, 0, 1.15, 0, "#4f5a3a", M.WoodPlanks)
-	B.box(box2, 2.9, 0.2, 7.8, 0, 3.75, 0, "#2a3020", M.Metal)
-	table.insert(cars, { box2, 8 })
+	-- vagões de carga com teto curvo (vermelho e azul) e porta de correr
+	for _, col in { "#a8322b", "#2f62b8" } do
+		local bx = car(m, 8)
+		B.box(bx, 2.7, 2.5, 7.6, 0, 1.15, 0, col, M.WoodPlanks)
+		roundRoof(bx, 2.7, 7.6, 3.65, "#f1e5c8")
+		B.box(bx, 2.76, 1.7, 2, 0, 1.45, 0, "#f1e5c8", M.Wood).CastShadow = false
+		B.box(bx, 2.8, 0.14, 2.1, 0, 3.2, 0, GOLD, M.Metal).CastShadow = false
+		table.insert(cars, { bx, 8 })
+	end
 	-- via de ida (z1, para leste) e de volta (z2, para oeste); as pontas ficam longe da vista
 	local z1, z2 = Scene.RAIL_Z[1], Scene.RAIL_Z[2]
 	local pts = { Vector3.new(RAIL_X0 + 20, 0, z2), Vector3.new(RAIL_X1 - 20, 0, z2), Vector3.new(RAIL_X1 - 20, 0, z1), Vector3.new(RAIL_X0 + 20, 0, z1) }
@@ -632,120 +788,295 @@ local function train(m)
 		end
 	end
 end
+
+-- Estação da cidade ao sul dos trilhos: plataforma com faixa amarela, cobertura em colunas de ferro,
+-- prédio de pedra clara com telhado azul e torre do relógio, bancos, postes e floreiras
+Scene.STATION = Vector3.new(110, 0, 207)
+local function station(m)
+	local c = Scene.STATION
+	local pz = Scene.RAIL_Z[2] + 4.6 -- meio da plataforma
+	local L = 38
+	B.part(m, Vector3.new(L, 1.3, 4.4), CFrame.new(c.X, 0.65, pz), Castle.STONE, M.Limestone)
+	B.part(m, Vector3.new(L + 0.2, 0.2, 4.6), CFrame.new(c.X, 1.35, pz), Castle.STONE_LT, M.Limestone).CastShadow = false
+	local edge = B.part(m, Vector3.new(L, 0.06, 0.4), CFrame.new(c.X, 1.47, pz - 1.8), "#f2c94c", M.SmoothPlastic)
+	edge.CastShadow = false
+	-- cobertura: colunas de ferro com capitel dourado e telhado inclinado listrado
+	for i = 0, 4 do
+		local x = c.X - 16 + i * 8
+		B.cyl(m, 0.45, 4.6, x, 1.45, pz + 0.8, IRON, M.Metal)
+		B.cyl(m, 0.8, 0.25, x, 5.8, pz + 0.8, GOLD, M.Metal).CastShadow = false
+	end
+	local roof = B.part(m, Vector3.new(L - 2, 0.35, 5), CFrame.new(c.X, 6.4, pz) * CFrame.Angles(math.rad(8), 0, 0), "#2f62b8", M.Slate)
+	roof.CastShadow = true
+	for i = 0, 11 do
+		local st = B.part(m, Vector3.new((L - 2) / 12, 0.7, 0.16), CFrame.new(c.X - (L - 2) / 2 + (i + 0.5) * (L - 2) / 12, 5.75, pz - 2.45), i % 2 == 0 and "#c8322b" or "#f2efe6", M.Fabric)
+		st.CastShadow = false
+	end
+	-- bancos e postes na plataforma
+	B.setLift(1.15)
+	for _, x in { -12, 4 } do
+		bench(m, c.X + x, pz + 0.9, 0)
+	end
+	for _, x in { -18, 18 } do
+		streetLamp(m, c.X + x, pz)
+	end
+	B.setLift(0)
+	-- prédio da estação: corpo de pedra, telhado azul, portas e janelas em arco, torre do relógio
+	local bz = c.Z + 2.5
+	local top = Castle.body(m, 16, 6, 6, c.X, 0, bz, 21, 2)
+	B.roof(m, 17, 7, c.X, top - 0.1, bz, 3, Castle.STONE_LT, Castle.ROOF, 0, M.Slate, GOLD)
+	for _, face in { -1, 1 } do
+		local fz = bz + face * 3.02
+		local rot = face < 0 and math.pi or 0
+		Castle.gate(m, CFrame.new(c.X, 0, fz) * CFrame.Angles(0, rot, 0), 2.4, 2.4, false, 5)
+		for _, wx in { -5, 5 } do
+			Castle.window(m, CFrame.new(c.X + wx, 3, fz + face * 0.02) * CFrame.Angles(0, rot, 0), 1.3, 1.8)
+		end
+	end
+	-- torre do relógio no meio, com mostrador dos dois lados e cone azul
+	local tTop = Castle.body(m, 3.6, 5, 3.6, c.X, top + 1.6, bz, 22, 0)
+	for _, face in { -1, 1 } do
+		local cf = CFrame.new(c.X, top + 4.4, bz + face * 1.82) * CFrame.Angles(0, face < 0 and math.pi or 0, 0)
+		B.part(m, Vector3.new(0.12, 2.5, 2.5), cf * CFrame.Angles(0, math.pi / 2, 0), GOLD, M.Metal, Enum.PartType.Cylinder).CastShadow = false
+		local dial = B.part(m, Vector3.new(0.14, 2.1, 2.1), cf * CFrame.new(0, 0, 0.03) * CFrame.Angles(0, math.pi / 2, 0), "#f6f1dc", M.SmoothPlastic, Enum.PartType.Cylinder)
+		dial.CastShadow = false
+		B.lit(dial)
+		local hand = B.part(m, Vector3.new(0.12, 0.85, 0.06), cf * CFrame.new(0, 0.35, 0.12), "#1f1d1a", M.Metal)
+		hand.CastShadow = false
+		local piv = cf * CFrame.new(0, 0, 0.12)
+		Anim.add(hand, function(t: number)
+			return piv * CFrame.Angles(0, 0, -t * 0.3) * CFrame.new(0, 0.35, 0)
+		end)
+	end
+	Castle.roofCone(m, 2.6, 3.4, c.X, tTop, bz, Castle.ROOF, 4)
+	-- calçada da frente com floreiras
+	B.part(m, Vector3.new(22, 0.4, 4), CFrame.new(c.X, 0.3, bz + 5), "#d6c9a8", M.Pavement)
+	for _, x in { -9, 9 } do
+		planter(m, c.X + x, bz + 5, 3)
+	end
+end
 local function railway(m)
 	for _, z in Scene.RAIL_Z do
 		track(m, z)
 	end
 	train(m)
+	station(m)
 end
 
--- estádio da Arena de Guerra, fora da muralha a leste (toque abre a Arena)
+-- estádio da Arena de Guerra, fora da muralha a leste (toque abre a Arena): coliseu de pedra clara com
+-- arcos e friso dourado, duas arquibancadas com a torcida, cobertura listrada no lado oeste, telão,
+-- refletores, bandeirolas no alto e o portão entre duas torres de cone azul (de frente para a avenida)
 Scene.ARENA = Vector3.new(246, 0, 128)
+local FANS = { "#e9b949", "#f2efe6", "#c8322b", "#2f62b8", "#56a04a", "#e07b39", "#7a3b5a", "#5fb8d9" }
+local PENNANT = { "#c8322b", "#e9b949", "#2f62b8", "#f2efe6" }
 local function stadium(root: Instance)
 	local m = Instance.new("Model")
 	m.Name = "Arena"
 	m:SetAttribute("Tap", "arena")
 	local c = Scene.ARENA
 	local RX, RZ = 30, 20 -- raios do campo (elipse)
+	local V3 = Vector3.new
+	local ST, ST_DK, ST_LT = Castle.STONE, Castle.STONE_DK, Castle.STONE_LT
 	-- acesso a partir da avenida
-	road(m, c.X, (Scene.AVE_Z + 3 + c.Z - RZ - 10) / 2, 6, c.Z - RZ - 10 - Scene.AVE_Z - 3, false)
-	-- praça de entrada
-	B.part(m, Vector3.new(30, 0.5, 10), CFrame.new(c.X, 0.45, c.Z - RZ - 13), "#bfb8a6", M.Pavement)
+	road(m, c.X, (Scene.AVE_Z + 3 + c.Z - RZ - 32) / 2, 6, c.Z - RZ - 32 - Scene.AVE_Z - 3, false)
+	-- praça de entrada com canteiros e postes
+	B.part(m, V3(34, 0.5, 12), CFrame.new(c.X, 0.45, c.Z - RZ - 26), "#d6c9a8", M.Pavement)
+	for _, x in { -13, 13 } do
+		planter(m, c.X + x, c.Z - RZ - 27, 4)
+		streetLamp(m, c.X + x * 0.62, c.Z - RZ - 30)
+	end
 	-- campo: gramado com faixas, pista de terra em volta e linhas brancas
-	B.part(m, Vector3.new(RX * 2 + 10, 0.4, RZ * 2 + 10), CFrame.new(c.X, 0.2, c.Z), "#a5653d", M.Ground)
-	B.part(m, Vector3.new(0.5, RX * 2 - 2, RZ * 2 - 2), CFrame.new(c.X, 0.5, c.Z) * CFrame.Angles(0, 0, math.pi / 2), "#5e8f3a", M.Grass, Enum.PartType.Cylinder)
+	B.part(m, V3(RX * 2 + 12, 0.4, RZ * 2 + 12), CFrame.new(c.X, 0.2, c.Z), "#b5683d", M.Ground)
+	B.part(m, V3(0.5, RX * 2 - 2, RZ * 2 - 2), CFrame.new(c.X, 0.5, c.Z) * CFrame.Angles(0, 0, math.pi / 2), "#5e9a3a", M.Grass, Enum.PartType.Cylinder)
 	for i = -3, 3 do
-		local p = B.part(m, Vector3.new(4.2, 0.52, RZ * 1.4), CFrame.new(c.X + i * 8.4, 0.5, c.Z), i % 2 == 0 and "#6a9a40" or "#5e8f3a", M.Grass)
+		local p = B.part(m, V3(4.2, 0.52, RZ * 1.4), CFrame.new(c.X + i * 8.4, 0.5, c.Z), i % 2 == 0 and "#6fa944" or "#5e9a3a", M.Grass)
 		p.CastShadow = false
 	end
 	for _, z in { -1, 1 } do
-		local p = B.part(m, Vector3.new(RX * 1.5, 0.56, 0.4), CFrame.new(c.X, 0.52, c.Z + z * RZ * 0.7), "#f2efe6", M.SmoothPlastic)
+		local p = B.part(m, V3(RX * 1.5, 0.56, 0.4), CFrame.new(c.X, 0.52, c.Z + z * RZ * 0.7), "#f2efe6", M.SmoothPlastic)
 		p.CastShadow = false
 	end
-	local ml = B.part(m, Vector3.new(0.4, 0.56, RZ * 1.4), CFrame.new(c.X, 0.52, c.Z), "#f2efe6", M.SmoothPlastic)
+	local ml = B.part(m, V3(0.4, 0.56, RZ * 1.4), CFrame.new(c.X, 0.52, c.Z), "#f2efe6", M.SmoothPlastic)
 	ml.CastShadow = false
-	-- arquibancadas: 3 degraus em anel, com a torcida em cubos coloridos
-	local r = U.rng(4242)
-	local crowd = { "#c8322b", "#3d5a80", "#e9b949", "#f2efe6", "#56603e", "#7a3b5a", "#d98c3a" }
-	local N = 28
-	for i = 0, N - 1 do
-		local a0 = i / N * math.pi * 2
-		local a1 = (i + 1) / N * math.pi * 2
+	local cc = B.part(m, V3(0.1, 9, 9), CFrame.new(c.X, 0.55, c.Z) * CFrame.Angles(0, 0, math.pi / 2), "#f2efe6", M.SmoothPlastic, Enum.PartType.Cylinder)
+	cc.CastShadow = false
+	local ci = B.part(m, V3(0.12, 8.2, 8.2), CFrame.new(c.X, 0.56, c.Z) * CFrame.Angles(0, 0, math.pi / 2), "#6fa944", M.Grass, Enum.PartType.Cylinder)
+	ci.CastShadow = false
+
+	-- ponto da elipse afastado k studs da borda do campo
+	local function at(a: number, k: number): Vector3
+		return V3(c.X + math.cos(a) * (RX + k), 0, c.Z + math.sin(a) * (RZ + k))
+	end
+	-- gomo do anel entre k0 e k1: CFrame no meio (no chão, +Z para fora), largura (corda de fora) e profundidade
+	local function seg(a0: number, a1: number, k0: number, k1: number): (CFrame, number, number)
+		local mo = (at(a0, k1) + at(a1, k1)) / 2
+		local mi = (at(a0, k0) + at(a1, k0)) / 2
+		local mid = (mo + mi) / 2
+		return CFrame.lookAt(mid, mid - (mo - mi).Unit), (at(a1, k1) - at(a0, k1)).Magnitude + 0.5, (mo - mi).Magnitude
+	end
+	-- arquibancada inclinada (cunha subindo para fora) com duas fileiras de torcida na rampa; a torcida
+	-- faz "ola": um pulo que corre em volta do estádio
+	local function tier(a0: number, a1: number, k0: number, k1: number, y0: number, h: number, seat: string, fan: number)
 		local am = (a0 + a1) / 2
-		local front = math.abs(math.sin(am)) > 0.92 and math.sin(am) < 0 -- abertura da entrada (lado da avenida)
-		if not front then
-			for t = 0, 2 do
-				local rx, rz = RX + 7 + t * 4.2, RZ + 7 + t * 4.2
-				local p0 = Vector3.new(c.X + math.cos(a0) * rx, 0, c.Z + math.sin(a0) * rz)
-				local p1 = Vector3.new(c.X + math.cos(a1) * rx, 0, c.Z + math.sin(a1) * rz)
-				local mid = (p0 + p1) / 2
-				local len = (p1 - p0).Magnitude + 0.6
-				local h = 2.2 + t * 2.4
-				local cf = CFrame.lookAt(mid, p1)
-				B.part(m, Vector3.new(4.4, h, len), cf + Vector3.new(0, h / 2, 0), t % 2 == 0 and "#b9b3a3" or "#a8a292", M.Concrete)
-				-- torcida (alguns lugares vazios)
-				for k = 0, math.floor(len / 1.6) - 1 do
-					if r() < 0.72 then
-						local q = B.part(m, Vector3.new(0.9, 1.1, 0.9), cf * CFrame.new(0, h + 0.55, -len / 2 + 0.8 + k * 1.6), crowd[1 + math.floor(r() * #crowd)], M.SmoothPlastic)
-						q.CastShadow = false
-					end
-				end
-			end
-			-- parede externa com faixa colorida
-			local rx, rz = RX + 19.5, RZ + 19.5
-			local p0 = Vector3.new(c.X + math.cos(a0) * rx, 0, c.Z + math.sin(a0) * rz)
-			local p1 = Vector3.new(c.X + math.cos(a1) * rx, 0, c.Z + math.sin(a1) * rz)
-			local cf = CFrame.lookAt((p0 + p1) / 2, p1)
-			local len = (p1 - p0).Magnitude + 0.6
-			B.part(m, Vector3.new(1.4, 10, len), cf + Vector3.new(0, 5, 0), "#8f8a7c", M.Concrete)
-			local band = B.part(m, Vector3.new(1.5, 1.2, len), cf + Vector3.new(0, 8.6, 0), i % 2 == 0 and "#7a3b5a" or "#e9b949", M.SmoothPlastic)
-			band.CastShadow = false
-			if i % 4 == 0 then
-				B.flag(m, (p0.X + p1.X) / 2, 10, (p0.Z + p1.Z) / 2, 6, i % 8 == 0 and "#c8322b" or "#3d5a80")
-			end
+		local cf, w, d = seg(a0, a1, k0, k1)
+		local wc = cf * CFrame.new(0, y0 + h / 2, 0)
+		B.wedge(m, V3(w, h, d), wc, seat, M.SmoothPlastic)
+		local th = math.atan2(h, d)
+		local L = math.sqrt(h * h + d * d)
+		for r, off in { -0.2, 0.2 } do
+			local f = B.part(m, V3(w - 0.4, 0.6, L * 0.2), wc * CFrame.Angles(-th, 0, 0) * CFrame.new(0, 0.25, L * off), FANS[(fan + r * 3) % #FANS + 1], M.Fabric)
+			f.CastShadow = false
+			local base = f.CFrame
+			local ph = am + r * 0.15
+			Anim.add(f, function(t: number)
+				local u = math.sin(ph - t * 1.3)
+				return if u > 0.8 then base + Vector3.new(0, (u - 0.8) * 3, 0) else base
+			end)
 		end
 	end
-	-- portal da entrada com o nome
-	local gz = c.Z - RZ - 18
-	for _, x in { -7, 7 } do
-		B.box(m, 3, 13, 3, c.X + x, 0, gz, "#8a857a", M.Concrete)
-		B.box(m, 3.6, 0.8, 3.6, c.X + x, 13, gz, "#6f6b62", M.Concrete)
+
+	local N = 24
+	local GATE0, GATE1 = 17, 18 -- gomos abertos para o portão (lado da avenida, -Z)
+	for i = 0, N - 1 do
+		if i == GATE0 or i == GATE1 then
+			continue
+		end
+		local a0, a1 = i / N * math.pi * 2, (i + 1) / N * math.pi * 2
+		local am = (a0 + a1) / 2
+		-- mureta do campo com faixas da torcida
+		local cf, w, d = seg(a0, a1, 5, 6)
+		B.part(m, V3(w, 1.8, d), cf * CFrame.new(0, 0.9, 0), ST_LT, M.Limestone)
+		if i % 2 == 0 then
+			local b = B.part(m, V3(w * 0.7, 0.9, 0.12), cf * CFrame.new(0, 1.05, -d / 2 - 0.07), PENNANT[(i // 2) % #PENNANT + 1], M.Fabric)
+			b.CastShadow = false
+		end
+		-- anel de baixo (cadeiras azuis), corredor e anel de cima (cadeiras vermelhas)
+		tier(a0, a1, 6, 11.5, 1.8, 3.7, "#2f62b8", i * 3)
+		cf, w, d = seg(a0, a1, 11.5, 13)
+		B.part(m, V3(w, 5.5, d), cf * CFrame.new(0, 2.75, 0), ST, M.Limestone)
+		local rail = B.part(m, V3(w, 0.25, 0.2), cf * CFrame.new(0, 5.6, -d / 2 + 0.1), Castle.GOLD, M.Metal)
+		rail.CastShadow = false
+		tier(a0, a1, 13, 18.5, 5.5, 5.5, "#c8322b", i * 5 + 2)
+		-- fachada de pedra: arcos embaixo, janelas acesas em cima, friso dourado e cornija clara
+		cf, w, d = seg(a0, a1, 18.5, 20.5)
+		B.part(m, V3(w, 14, d), cf * CFrame.new(0, 7, 0), ST, M.Limestone)
+		B.part(m, V3(w + 0.1, 1.2, d + 0.6), cf * CFrame.new(0, 0.6, 0.3), ST_DK, M.Cobblestone)
+		local face = cf * CFrame.new(0, 0, d / 2)
+		local aw = w * 0.42
+		local hole = B.part(m, V3(aw, 3.8, 0.3), face * CFrame.new(0, 1.2 + 1.9, 0.02), "#3a2e24", M.SmoothPlastic)
+		hole.CastShadow = false
+		local arc = B.part(m, V3(0.3, aw, aw), face * CFrame.new(0, 5, 0.02) * CFrame.Angles(0, math.pi / 2, 0), "#3a2e24", M.SmoothPlastic, Enum.PartType.Cylinder)
+		arc.CastShadow = false
+		local key = B.part(m, V3(0.7, 0.8, 0.4), face * CFrame.new(0, 5 + aw / 2 + 0.2, 0.05), Castle.GOLD, M.Metal)
+		key.CastShadow = false
+		local win = B.part(m, V3(aw * 0.7, 2.2, 0.3), face * CFrame.new(0, 9, 0.02), Castle.GLASS, M.Glass)
+		win.CastShadow = false
+		B.lit(win)
+		local fr = B.part(m, V3(w + 0.1, 0.35, 0.2), face * CFrame.new(0, 12.2, 0.06), Castle.GOLD, M.Metal)
+		fr.CastShadow = false
+		B.part(m, V3(w + 0.2, 0.6, d + 0.8), cf * CFrame.new(0, 14.3, 0.1), ST_LT, M.Limestone)
+		-- bandeirolas no alto da fachada
+		if i % 2 == 1 then
+			local p = at(am, 19.5)
+			B.flag(m, p.X, 14.6, p.Z, 5, PENNANT[(i // 2) % #PENNANT + 1])
+		end
+		-- cobertura listrada (lado oeste, de frente para a câmera do jogo) em colunas sobre a fachada
+		if math.cos(am) < -0.3 then
+			cf, w, d = seg(a0, a1, 10, 21)
+			local roof = B.part(m, V3(w, 0.4, d), cf * CFrame.new(0, 18.2, 0) * CFrame.Angles(math.rad(-6), 0, 0), "#f2efe6", M.Fabric)
+			roof.CastShadow = true
+			local val = B.part(m, V3(w, 1.1, 0.2), cf * CFrame.new(0, 17.1, -d / 2 + 0.1), i % 2 == 0 and "#c8322b" or "#f2efe6", M.Fabric)
+			val.CastShadow = false
+			local pc = at(am, 20)
+			B.cyl(m, 0.7, 3.8, pc.X, 14.6, pc.Z, ST_LT, M.Limestone).CastShadow = false
+			B.ball(m, 0.8, pc.X, 18.6 + 0.6, pc.Z, Castle.GOLD, M.Metal).CastShadow = false
+		end
 	end
-	B.box(m, 18, 3, 2.4, c.X, 10, gz, "#7a3b5a", M.Concrete)
-	local sign = B.box(m, 12, 1.6, 0.3, c.X, 10.7, gz - 1.3, "#e9b949", M.Neon)
+	-- paredes nas pontas da abertura do portão
+	for _, ga in { GATE0, GATE1 + 1 } do
+		local a = ga / N * math.pi * 2
+		local p0, p1 = at(a, 5), at(a, 20.5)
+		B.part(m, V3(1.4, 11, (p1 - p0).Magnitude), CFrame.lookAt((p0 + p1) / 2, p1) * CFrame.new(0, 5.5, 0), ST, M.Limestone)
+	end
+	-- túnel da entrada: piso calçado até a pista
+	local g0 = at(GATE0 / N * math.pi * 2, 20.5)
+	local gz = g0.Z
+	B.part(m, V3(2 * (c.X - g0.X) - 1, 0.46, c.Z - RZ - 4 - gz), CFrame.new(c.X, 0.42, (gz + c.Z - RZ - 4) / 2), "#cdbf9e", M.Pavement)
+	-- portão: corpo de pedra entre duas torres de cone azul, arco aberto, placa dourada com o nome
+	local half = c.X - g0.X + 1.5
+	local btop = Castle.body(m, half * 2 - 6, 12, 4, c.X, 0, gz - 1, 3, 0)
+	Castle.crenel(m, half * 2 - 6, 4, c.X, btop - 0.1, gz - 1, 2.2)
+	Castle.gate(m, CFrame.new(c.X, 0, gz - 3.02) * CFrame.Angles(0, math.pi, 0), 7, 5.5, true, 7)
+	local sign = B.box(m, 9, 1.8, 0.4, c.X, 9.2, gz - 3.25, Castle.GOLD, M.Neon)
 	sign.CastShadow = false
-	B.lit(sign)
-	-- holofotes nos 4 cantos (luz e facho à noite)
-	for _, q in { { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } } do
-		local x, z = c.X + q[1] * (RX + 16), c.Z + q[2] * (RZ + 16)
-		B.box(m, 1, 22, 1, x, 0, z, "#4a4a48", M.Metal)
-		B.box(m, 5, 2.6, 1, x, 22, z, "#2e2e2c", M.Metal, math.atan2(q[2], -q[1]) + math.pi / 2)
-		local lamp = B.box(m, 4.4, 2, 0.4, x - q[1] * 0.4, 22.3, z - q[2] * 0.4, "#fff4cc", M.Neon, math.atan2(q[2], -q[1]) + math.pi / 2)
-		lamp.CastShadow = false
-		B.lit(lamp)
-		local beamLen = 30
-		local from = Vector3.new(x, 22, z)
-		local to = Vector3.new(c.X, 0.5, c.Z)
+	B.box(m, 9.8, 2.4, 0.3, c.X, 8.9, gz - 3.1, "#7a3b5a", M.SmoothPlastic).CastShadow = false
+	for _, sx in { -1, 1 } do
+		Castle.tower(m, c.X + sx * half, gz - 1, 0, 7, 15, { roof = Castle.ROOF, cone = 7, wins = 2, flag = 5, nat = true })
+		B.banner(m, CFrame.new(c.X + sx * (half - 6.2), 11, gz - 3.05) * CFrame.Angles(0, math.pi, 0), 2.2, 4.4, "#7a3b5a", Castle.GOLD)
+	end
+	-- refletores nas quatro diagonais: torre de ferro, painel de lâmpadas e facho à noite
+	for _, a in { math.rad(45), math.rad(135), math.rad(225), math.rad(315) } do
+		local p = at(a, 25)
+		local x, z = p.X, p.Z
+		B.box(m, 3, 1.2, 3, x, 0, z, ST_DK, M.Cobblestone)
+		B.cyl(m, 1.1, 26, x, 1.2, z, "#5d6570", M.SmoothPlastic)
+		B.cyl(m, 1.8, 0.4, x, 13, z, Castle.GOLD, M.Metal).CastShadow = false
+		local to = V3(c.X, 0.5, c.Z)
+		local head = CFrame.lookAt(V3(x, 28, z), V3(to.X, 28, to.Z)) * CFrame.Angles(math.rad(-25), 0, 0)
+		B.part(m, V3(5, 2.8, 0.7), head, "#5d6570", M.SmoothPlastic)
+		local lampP = B.part(m, V3(4.4, 2.2, 0.2), head * CFrame.new(0, 0, -0.4), "#fff4cc", M.Neon)
+		lampP.CastShadow = false
+		for _, ox in { -0.75, 0.75 } do
+			B.part(m, V3(0.15, 2.3, 0.12), head * CFrame.new(ox, 0, -0.52), "#4a515c", M.Metal).CastShadow = false
+		end
+		B.part(m, V3(5.4, 0.3, 1.3), head * CFrame.new(0, 1.5, -0.25), Castle.GOLD, M.Metal).CastShadow = false
+		B.part(m, V3(5.2, 0.25, 0.3), head * CFrame.new(0, -1.45, 0.1), Castle.GOLD, M.Metal).CastShadow = false
+		local beamLen = 34
+		local from = V3(x, 27, z)
 		local dir = (to - from).Unit
-		local beam = B.part(m, Vector3.new(6, 6, beamLen), CFrame.lookAt(from + dir * beamLen / 2, to), "#fff4cc", M.Neon)
+		local beam = B.part(m, V3(6, 6, beamLen), CFrame.lookAt(from + dir * beamLen / 2, to), "#fff4cc", M.Neon)
 		beam.CastShadow = false
 		B.nightOnly(beam, 0.88)
 	end
-	-- placar
-	local sx, sz = c.X, c.Z + RZ + 22
-	for _, x in { -6, 6 } do
-		B.box(m, 1, 12, 1, sx + x, 0, sz, "#4a4a48", M.Metal)
+	-- telão no alto da cobertura (oeste), virado para o campo e para a câmera; a tela troca de cor devagar
+	local tx, tz = c.X - RX - 21.5, c.Z
+	for _, oz in { -5.5, 5.5 } do
+		B.box(m, 1.2, 22, 1.2, tx, 0, tz + oz, IRON, M.Metal)
 	end
-	B.box(m, 16, 7, 1.2, sx, 10, sz, "#1d2117", M.Metal)
-	local scr = B.box(m, 14.4, 5.4, 0.2, sx, 10.8, sz - 0.7, "#2e6f8f", M.Neon)
+	B.part(m, V3(1.2, 10.4, 18.4), CFrame.new(tx, 25, tz), Castle.GOLD, M.Metal)
+	B.part(m, V3(1.3, 9.4, 17.4), CFrame.new(tx + 0.1, 25, tz), "#1c2230", M.Metal)
+	local scr = B.part(m, V3(0.2, 8.2, 16.2), CFrame.new(tx + 0.8, 25, tz), "#2e6f8f", M.Neon)
 	scr.CastShadow = false
-	B.lit(scr)
+	-- emblema da Arena na tela: duas espadas cruzadas e o escudo
+	for _, sg in { -1, 1 } do
+		local sw = B.part(m, V3(0.1, 6.4, 0.5), CFrame.new(tx + 0.95, 25, tz) * CFrame.Angles(sg * math.rad(40), 0, 0), "#f2efe6", M.Neon)
+		sw.CastShadow = false
+	end
+	local shield = B.part(m, V3(0.12, 3, 3), CFrame.new(tx + 1, 25, tz), Castle.GOLD, M.Neon, Enum.PartType.Cylinder)
+	shield.CastShadow = false
+	B.part(m, V3(1.4, 1.6, 6), CFrame.new(tx, 31, tz), Castle.GOLD, M.Metal)
+	Castle.finial(m, tx, 31.8, tz, 1.4)
+	local scrCf = scr.CFrame
+	local cols = { Color3.fromHex("#2e6f8f"), Color3.fromHex("#7a3b5a"), Color3.fromHex("#2f62b8"), Color3.fromHex("#3f7a55") }
+	Anim.add(scr, function(t: number)
+		local k = (t / 3) % #cols
+		local i0 = math.floor(k)
+		scr.Color = cols[i0 + 1]:Lerp(cols[(i0 + 1) % #cols + 1], math.clamp((k - i0) * 4 - 3, 0, 1))
+		return scrCf
+	end)
 	-- dois blindados em exibição no campo, um de frente para o outro
 	B.tank(m, CFrame.new(c.X - 12, 0.6, c.Z), "#56603e", 1.6)
 	B.tank(m, CFrame.new(c.X + 12, 0.6, c.Z) * CFrame.Angles(0, math.pi, 0), "#7a3b2e", 1.6)
-	-- tribuna de honra
-	B.box(m, 14, 1, 5, c.X, 7.6, c.Z + RZ + 9, "#7a3b5a", M.Fabric)
-	B.box(m, 15, 0.5, 6, c.X, 12, c.Z + RZ + 9, "#e9b949", M.Metal)
+	-- tribuna de honra no lado leste (pano vinho, friso e toldo dourados)
+	local tb = at(0, 12.2)
+	B.box(m, 2.8, 7.4, 12, tb.X, 0, tb.Z, "#7a3b5a", M.Fabric)
+	B.box(m, 3, 0.3, 12.4, tb.X, 7.4, tb.Z, Castle.GOLD, M.Metal).CastShadow = false
+	local aw = B.part(m, V3(4.4, 0.35, 13), CFrame.new(tb.X + 0.3, 10.8, tb.Z) * CFrame.Angles(0, 0, math.rad(12)), "#7a3b5a", M.Fabric)
+	aw.CastShadow = true
+	B.part(m, V3(0.3, 0.8, 13.2), CFrame.new(tb.X - 1.9, 10.25, tb.Z), Castle.GOLD, M.Metal).CastShadow = false
+	for _, oz in { -5.8, 5.8 } do
+		B.cyl(m, 0.45, 3.2, tb.X - 1.2, 7.4, tb.Z + oz, ST_LT, M.Marble).CastShadow = false
+	end
 	m.Parent = root
 	return m
 end
@@ -797,8 +1128,8 @@ local function museum(root: Instance)
 	-- bandeiras e postes de luz
 	B.natFlag(m, c.X - 17, 2.4, front - 3, 9, "#e9b949")
 	B.natFlag(m, c.X + 17, 2.4, front - 3, 9, "#e9b949")
-	B.lamp(m, c.X - 6, front + 13)
-	B.lamp(m, c.X + 6, front + 13)
+	streetLamp(m, c.X - 6, front + 13)
+	streetLamp(m, c.X + 6, front + 13)
 	-- peças expostas no jardim, cada uma num pedestal
 	local function plinth(x: number, z: number, w: number, d: number)
 		B.box(m, w, 1.2, d, x, 0.4, z, "#bdb7a6", M.Concrete)
@@ -1022,8 +1353,8 @@ local function harbor(root: Instance)
 			return at(now) * CFrame.new(0, 0, -0.65)
 		end)
 	end
-	B.lamp(m, h.X + 2, h.Z + 5)
-	B.lamp(m, h.X + 30, h.Z - 5)
+	streetLamp(m, h.X + 2, h.Z + 5)
+	streetLamp(m, h.X + 30, h.Z - 5)
 	m.Parent = root
 	return m
 end
@@ -1078,8 +1409,8 @@ local function spaceport(root: Instance)
 	B.cyl(m, 0.3, 7, c.X - 26, 4.9, c.Z + 20, "#8a8a86", M.Metal)
 	B.ball(m, 0.8, c.X - 26, 11.9, c.Z + 20, "#d9343a", M.Neon)
 	-- holofotes da plataforma
-	B.lamp(m, c.X - 12, c.Z - 12)
-	B.lamp(m, c.X + 14, c.Z + 12)
+	streetLamp(m, c.X - 12, c.Z - 12)
+	streetLamp(m, c.X + 14, c.Z + 12)
 	m.Parent = root
 	return m
 end
