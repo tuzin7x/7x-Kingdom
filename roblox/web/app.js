@@ -1070,7 +1070,8 @@ function updateBillboards(W, H) {
     st.width = w + 'px'; st.height = h + 'px';
     st.transform = `translate(${(x - w / 2).toFixed(1)}px, ${(y - h / 2).toFixed(1)}px)`;
     st.left = '0'; st.top = '0';
-    st.zIndex = String(10000 - Math.round(dist));
+    // como no Roblox: etiquetas AlwaysOnTop (bolhas de coleta, botões "+") ficam acima das outras; empate = a mais perto
+    st.zIndex = String((p.AlwaysOnTop ? 20000 : 10000) - Math.round(dist));
   }
 }
 

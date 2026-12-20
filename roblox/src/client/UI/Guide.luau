@@ -2,6 +2,8 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local UIS = game:GetService("UserInputService")
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Data = require(Shared:WaitForChild("Data"))
@@ -19,6 +21,36 @@ Guide.toScreen = nil :: ((Vector3) -> (Vector2, boolean))?
 Guide.focus = nil :: ((Vector3) -> ())?
 
 local arrow, labelL, tipL
+
+-- janelas que o próprio guia abriu (o jogador tocou no alvo da seta). Só nelas aparece "Feche esta janela";
+-- uma janela que o jogador abriu por conta própria esconde a seta (sem insistir).
+local led: { [string]: boolean } = {}
+local lastKey: string? = nil
+local lastTarget: any = nil -- alvo do quadro anterior (gui ou lote da base)
+local tapOnTarget = -10 -- hora do último toque dentro do alvo da seta
+local function panelKey(pname: string?, parg: any): string?
+	return pname and (pname .. ":" .. tostring(parg)) or nil
+end
+-- atualiza o registro quando a janela aberta muda
+local function trackPanel(pname: string?, parg: any)
+	local key = panelKey(pname, parg)
+	if key == lastKey then
+		return
+	end
+	lastKey = key
+	if not key then
+		led = {} -- tudo fechado: recomeça
+		return
+	end
+	local t = lastTarget
+	local byTap = os.clock() - tapOnTarget < 1.5
+	local bySlot = t ~= nil and t.slot ~= nil and pname == "slot" and parg == t.slot
+	led[key] = byTap or bySlot or led[key] == true
+end
+Guide.led = function(pname: string?, parg: any): boolean
+	local key = panelKey(pname, parg)
+	return key ~= nil and led[key] == true
+end
 
 local function shown(o: any): boolean
 	if not o or not o.Parent then
@@ -71,15 +103,22 @@ local function step(s, idx: number)
 	local view = Guide.getView and Guide.getView() or "city"
 	local pname = Guide.panelName and Guide.panelName()
 	local parg = Guide.panelArg and Guide.panelArg()
+	-- janela no caminho: só pede para fechar se foi o guia que levou o jogador até ela
+	local function closeHint(): any
+		if Guide.led(pname, parg) then
+			return gui("close", "Feche esta janela")
+		end
+		return nil
+	end
 	local function slot(id: string, text: string)
 		if pname and not (pname == "slot" and parg == id) then
-			return gui("close", "Feche esta janela")
+			return closeHint()
 		end
 		if view ~= "city" then
 			return gui("nav:world", "Volte para a base")
 		end
 		local p = Guide.slotPos and Guide.slotPos(id)
-		return p and { world = p, text = text } or nil
+		return p and { world = p, text = text, slot = id } or nil
 	end
 	local function build(id: string)
 		return gui("btn:build", "Construir / melhorar") or slot(id, "Toque no " .. Data.BUILDINGS[Data.SLOT_BY_ID[id].type].name)
@@ -90,7 +129,7 @@ local function step(s, idx: number)
 			return r
 		end
 		if pname then
-			return gui("close", "Feche esta janela")
+			return closeHint()
 		end
 		if view ~= "world" then
 			return gui("nav:world", "Abra o mapa")
@@ -120,7 +159,7 @@ local function step(s, idx: number)
 			return o.k == "node" and (o.busy or 0) == 0
 		end, "Colete este recurso", "btn:gather")
 	elseif idx == 8 then
-		return gui("btn:campGo", "Ataque!") or gui("btn:camp1", "Escolha a 1ª fase") or (not pname and gui("side:camp", "Abra a Campanha")) or gui("close", "Feche esta janela")
+		return gui("btn:campGo", "Ataque!") or gui("btn:camp1", "Escolha a 1ª fase") or (not pname and gui("side:camp", "Abra a Campanha")) or closeHint()
 	elseif idx == 9 then
 		return build("oil1")
 	elseif idx == 10 then
@@ -132,7 +171,7 @@ local function step(s, idx: number)
 	elseif idx == 13 then
 		return gui("btn:research", "Pesquise") or gui("btn:research-open", "Pesquisar") or slot("lab", "Toque no Centro de Pesquisa")
 	elseif idx == 14 then
-		return gui("btn:join", "Entre nesta aliança") or (not pname and gui("nav:alliance", "Abra a Aliança")) or gui("close", "Feche esta janela")
+		return gui("btn:join", "Entre nesta aliança") or (not pname and gui("nav:alliance", "Abra a Aliança")) or closeHint()
 	end
 	return nil
 end
@@ -148,6 +187,7 @@ function Guide.target()
 		return nil
 	end
 	local pname = Guide.panelName and Guide.panelName()
+	trackPanel(pname, Guide.panelArg and Guide.panelArg())
 	if pname == "story" then
 		return gui("btn:story", "Continuar")
 	end
@@ -166,10 +206,36 @@ function Guide.init()
 	K.stroke(labelL, Color3.fromHex("#5a3608"), 2)
 	K.new("UIGradient", { Name = "Volume", Rotation = 90, Color = K.GLASS }, labelL)
 	tipL = K.new("TextLabel", { Position = UDim2.fromOffset(0, 28), Size = UDim2.new(1, 0, 0, 40), BackgroundTransparency = 1, Text = "▼", Font = K.BOLD, TextSize = 36, TextColor3 = K.C.gold, TextStrokeTransparency = 0, TextStrokeColor3 = K.C.ink }, arrow)
+	-- toque dentro do botão apontado pela seta: a janela que abrir em seguida foi aberta pelo guia
+	UIS.InputBegan:Connect(function(io: InputObject)
+		local ty = io.UserInputType
+		if ty ~= Enum.UserInputType.Touch and ty ~= Enum.UserInputType.MouseButton1 then
+			return
+		end
+		local t = lastTarget
+		local o = t and t.gui
+		if not (o and o.Parent) then
+			return
+		end
+		local p, sz = o.AbsolutePosition, o.AbsoluteSize
+		local x, y = io.Position.X, io.Position.Y
+		-- no Roblox o toque vem sem a faixa do topo (a interface ignora essa faixa): testa com e sem ela
+		local okI, inset = pcall(function()
+			return GuiService:GetGuiInset()
+		end)
+		local iy = okI and inset and tonumber((inset :: any).Y) or 0
+		for _, dy in { 0, iy } do
+			if x >= p.X - 6 and x <= p.X + sz.X + 6 and y + dy >= p.Y - 6 and y + dy <= p.Y + sz.Y + 6 then
+				tapOnTarget = os.clock()
+				return
+			end
+		end
+	end)
 	local bob = Instance.new("NumberValue")
 	TweenService:Create(bob, TweenInfo.new(0.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Value = 8 }):Play()
 	RunService.RenderStepped:Connect(function()
 		local ok, t = pcall(Guide.target)
+		lastTarget = ok and t or nil
 		if not ok or not t then
 			arrow.Visible = false
 			return
