@@ -36,8 +36,8 @@ local function hex(h: string): Color3
 	return Color3.fromHex(h)
 end
 local COL = {
-	uni = hex("#59616c"), helm = hex("#33383f"), boots = hex("#24262a"), skin = hex("#e3b58e"), wood = hex("#3a2a1e"),
-	red = hex("#c4261d"), pole = hex("#2a2a2a"), dUni = hex("#4f6a3a"), dHelm = hex("#3e5230"),
+	uni = hex("#6a7f9c"), helm = hex("#3d4d63"), boots = hex("#24262a"), skin = hex("#e3b58e"), wood = hex("#3a2a1e"),
+	red = hex("#c4261d"), pole = hex("#2a2a2a"), dUni = hex("#5e8a3e"), dHelm = hex("#46663a"),
 	gray = hex("#5d6470"), wreck = hex("#2b2723"), fire = hex("#ffb347"), fire2 = hex("#ff5a2a"), core = hex("#ffe7a0"),
 	smoke = hex("#4a4844"), smokeD = hex("#2f2d2b"), smokeL = hex("#8a857c"), dust = hex("#b59a6a"),
 	tracerD = hex("#ffe08a"), tracerE = hex("#ff8a4a"), ladder = hex("#8a6a3a"), door = hex("#6b4a2a"),
@@ -290,8 +290,8 @@ local K = 1.1
 local HIP = 0.95 * K
 local LEG = V3(0.3, 0.95, 0.27) * K
 local OFF_TORSO = CF(0, 1.45 * K, 0)
-local OFF_HEAD = CF(0, 2.22 * K, 0)
-local OFF_HELM = CF(0, 2.45 * K, 0)
+local OFF_HEAD = CF(0, 2.3 * K, 0)
+local OFF_HELM = CF(0, 2.6 * K, 0)
 local OFF_CARRY = CF(0.32 * K, 1.5 * K, 0.36 * K) * ANG(0, 0, 0.95)
 local OFF_AIM = CF(0.8 * K, 1.9 * K, 0.3 * K) * ANG(0, 0, 0.18)
 local OFF_POLE = CF(-0.1 * K, 2.6 * K, -0.45 * K)
@@ -304,8 +304,8 @@ local function newSoldier(pos: Vector3, dir: Vector3, enemy: boolean, flag: bool
 		P(LEG, FAR, COL.boots),
 		P(LEG, FAR, COL.boots),
 		P(V3(0.55, 1.0, 0.85) * K, FAR, enemy and COL.uni or COL.dUni, M.Fabric),
-		P(V3(0.56, 0.56, 0.56) * K, FAR, COL.skin, M.SmoothPlastic, BALL),
-		P(V3(0.72, 0.4, 0.72) * K, FAR, enemy and COL.helm or COL.dHelm, M.Metal, BALL),
+		P(V3(0.74, 0.74, 0.74) * K, FAR, COL.skin, M.SmoothPlastic, BALL), -- cabeção de desenho
+		P(V3(0.9, 0.5, 0.9) * K, FAR, enemy and COL.helm or COL.dHelm, M.SmoothPlastic, BALL),
 	}
 	local offs = { CF(), CF(), OFF_TORSO, OFF_HEAD, OFF_HELM }
 	if flag then
