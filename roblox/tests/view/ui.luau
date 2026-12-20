@@ -1321,6 +1321,38 @@ local screens = {
 			end
 		end
 	end },
+	{ "neve_boneco", function()
+		local G = require(scripts["Shared/Game"])
+		local keep = G.now
+		G.now = function()
+			return 1797768000 + 30
+		end
+		s.b.hq.lvl = 12
+		local d = G.snowState(s)
+		d.stage, d.prog, d.used = 5, 2, 1
+		local CI = G.Circuit
+		for k = 1, 3 do
+			local g = CI.GAMES[k]
+			G[g.id .. "State"](s).used = 1
+		end
+		push()
+		require(scripts["Client/UI/Snow"]).open()
+		G.now = keep
+	end },
+	{ "neve_lista", function()
+		local G = require(scripts["Shared/Game"])
+		local keep = G.now
+		G.now = function()
+			return 1797768000 + 30
+		end
+		require(scripts["Client/UI/Snow"]).open()
+		G.now = keep
+		for _, x in Hud.root:GetDescendants() do
+			if rawget(x, "_c") == "ScrollingFrame" and x.Parent and x.Parent.Name == "Sheet" then
+				x.CanvasPosition = Vector2.new(0, 300)
+			end
+		end
+	end },
 	{ "transferencia", function()
 		local h = s.world.home
 		local G = require(scripts["Shared/Game"])

@@ -136,6 +136,7 @@ local MosaicTower = require(script.Parent:WaitForChild("MosaicTower"))
 local JamYard = require(script.Parent:WaitForChild("JamYard"))
 local DamasCourt = require(script.Parent:WaitForChild("DamasCourt"))
 local CircuitArena = require(script.Parent:WaitForChild("CircuitArena"))
+local SnowmanGiant = require(script.Parent:WaitForChild("SnowmanGiant"))
 local SpyUI = require(UI:WaitForChild("Spy"))
 local LiftUI = require(UI:WaitForChild("Lift"))
 local LabUI = require(UI:WaitForChild("Lab"))
@@ -157,6 +158,7 @@ local MosaicUI = require(UI:WaitForChild("Mosaic"))
 local JamUI = require(UI:WaitForChild("Jam"))
 local DamasUI = require(UI:WaitForChild("Damas"))
 local CircuitUI = require(UI:WaitForChild("Circuit"))
+local SnowUI = require(UI:WaitForChild("Snow"))
 local NewYearSky = require(script.Parent:WaitForChild("NewYearSky"))
 CityFest.init(City.root)
 
@@ -645,6 +647,14 @@ DamasUI.soundHook = function(n)
 end
 Hud.handlers.circuit = CircuitUI.open
 CircuitArena.onTap = CircuitUI.open
+Hud.handlers.snow = SnowUI.open
+SnowmanGiant.onTap = SnowUI.open
+SnowUI.rootFn = function()
+	return Hud.root
+end
+SnowUI.soundHook = function(n)
+	Sfx.play(n)
+end
 CircuitUI.rootFn = function()
 	return Hud.root
 end
@@ -1074,6 +1084,7 @@ Net.on(function(s, events)
 	do
 		local ld = G.lightsState(s)
 		XmasTree.update(if visiting then nil else City.root, G.castle(s), ld.hung, ld.star)
+		SnowmanGiant.update(if visiting then nil else City.root, G.castle(s), G.snowState(s).stage)
 	end
 	for _, e in events or {} do
 		if e.fx and e.fx.t == "pigeon" then

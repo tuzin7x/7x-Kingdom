@@ -192,7 +192,8 @@ function RV.aiPick(b: { number }, lvl: number, rnd: (number, number) -> number):
 		for _, i in mv do
 			local nb = table.clone(b)
 			RV.apply(nb, i, 2)
-			consider(i, minimax(nb, 2, -math.huge, math.huge, 1, 2))
+			-- empate na busca: desempata pelo valor da casa (canto primeiro)
+			consider(i, minimax(nb, 2, -math.huge, math.huge, 1, 2) + RV.WEIGHTS[i] * 0.01)
 		end
 	end
 	return pool[rnd(1, #pool)]

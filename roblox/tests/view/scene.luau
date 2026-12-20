@@ -523,6 +523,23 @@ do
 	dump("circuito_3d_perto")
 end
 do
+	local SG = require(scripts["Client/SnowmanGiant"])
+	local keep = G.now
+	G.now = function()
+		return 1797768000 + 30
+	end
+	SG.update(workspace, 10, 6)
+	frames(10)
+	local p = SG.POS
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(10, 16, 38), p + Vector3.new(0, 8, 0))
+	dump("boneco_neve")
+	SG.update(workspace, 10, 10)
+	frames(12)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(10, 16, 38), p + Vector3.new(0, 9, 0))
+	dump("boneco_neve_pronto")
+	G.now = keep
+end
+do
 	local SF = require(scripts["Client/SleighFly"])
 	local keep = G.now
 	G.now = function()

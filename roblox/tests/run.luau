@@ -7403,7 +7403,11 @@ do
 	local bc = table.create(64, 0)
 	bc[RV.idx(0, 1)], bc[RV.idx(0, 2)] = 1, 2
 	bc[RV.idx(4, 4)], bc[RV.idx(4, 5)] = 1, 2
-	ok(RV.aiPick(bc, 2, math.random) == RV.idx(0, 0) and RV.aiPick(bc, 3, math.random) == RV.idx(0, 0), "Major e General pegam o canto")
+	local cornerOk = true
+	for _, rr in { function(a: number, _b: number) return a end, function(_a: number, b2: number) return b2 end } do
+		cornerOk = cornerOk and RV.aiPick(bc, 2, rr) == RV.idx(0, 0) and RV.aiPick(bc, 3, rr) == RV.idx(0, 0)
+	end
+	ok(cornerOk, "Major e General pegam o canto")
 	ok(RV.winReward(2, 3, false).gold == 4200 and RV.winReward(1, 1, true).gems == RV.WIN_GEMS + RV.BIG_GEMS, "prêmio de vitória")
 	local d = G.reversiState(sr)
 	ok(G.act(sr, "reversiPlay", { i = m1 }) ~= nil, "sem partida não joga")
@@ -8211,6 +8215,84 @@ do
 		end
 	end
 	ok(badT == 0, "Circuito do Dia traduzido")
+	T = keepT
+end
+
+-- Boneco de Neve Gigante
+do
+	local SN = G.Snowman
+	local CI = G.Circuit
+	local keepT = T
+	local sn = G.newState("Neve")
+	sn.b.hq.lvl = 12
+	T = 1797768000 + 86400 * 200 -- julho
+	ok(not G.xmasOn() and G.act(sn, "snowAdd") ~= nil and G.snowReady(sn) == 0, "fora do Natal: sem boneco")
+	local inList = false
+	for _, a in G.activities(sn) do
+		if a.id == "snow" then
+			inList = true
+		end
+	end
+	ok(not inList, "fora do Natal não aparece na Central")
+	T = 1797768000 -- 20/12
+	ok(SN.season(T) == SN.season(T + 86400 * 20) and SN.totalCost() == 35, "temporada atravessa o Ano Novo e custa 35 bolas")
+	ok(G.snowLeft(sn) == SN.FREE and G.snowReady(sn) == 1, "1 bola grátis por dia")
+	local e1, r1 = G.act(sn, "snowAdd")
+	ok(e1 == nil and r1.done and r1.stage == 1 and sn.res.food ~= nil, "etapa 1 pronta com 1 bola")
+	ok(G.act(sn, "snowAdd") ~= nil and G.snowReady(sn) == 0, "acabaram as bolas do dia")
+	-- jogar minijogos dá mais bolas (até 5)
+	local played = 0
+	for _, g in CI.GAMES do
+		if played < 7 and (G[g.mod].HQ or 99) <= 12 then
+			G[g.id .. "State"](sn).used = 1
+			played += 1
+		end
+	end
+	ok(G.snowGames(sn) == 7 and G.snowEarned(sn) == SN.FREE + SN.MAX_GAMES and G.snowLeft(sn) == SN.MAX_GAMES, "1 bola por minijogo, até 5")
+	local g0 = sn.gems
+	local _, r2 = G.act(sn, "snowAdd")
+	ok(r2 and not r2.done and r2.prog == 1, "barriga: 1/2")
+	local _, r3 = G.act(sn, "snowAdd")
+	ok(r3 and r3.done and r3.stage == 2 and sn.gems == g0 + 15, "barriga pronta: +15 💎")
+	-- completa tudo em vários dias
+	local days = 0
+	while G.snowState(sn).stage < #SN.STAGES and days < 30 do
+		T += 86400
+		days += 1
+		for _, g in CI.GAMES do
+			if (G[g.mod].HQ or 99) <= 12 then
+				G[g.id .. "State"](sn).used = 1
+			end
+		end
+		while G.snowLeft(sn) > 0 and G.snowState(sn).stage < #SN.STAGES do
+			G.act(sn, "snowAdd")
+		end
+	end
+	ok(G.snowState(sn).stage == #SN.STAGES and days <= 6 and G.snowState(sn).total == SN.totalCost(), "boneco pronto em poucos dias jogando tudo")
+	ok(G.act(sn, "snowAdd") ~= nil and G.snowReady(sn) == 0, "pronto: não aceita mais bolas")
+	T = 1797768000 + 86400 * 365
+	ok(G.xmasOn() and G.snowState(sn).stage == 0 and G.snowState(sn).prog == 0, "Natal seguinte: boneco recomeça")
+	local all2 = {}
+	for kk = 1, 60 do
+		local okReq, dd = pcall(require, "../src/client/Locale/EN" .. kk)
+		if okReq and type(dd) == "table" then
+			for key in dd do
+				all2[key] = true
+			end
+		end
+	end
+	local need = { "Boneco de Neve Gigante", "O boneco de neve já está pronto!", "Sem bolas de neve agora: jogue minijogos para ganhar mais", "✔ Boneco de neve pronto!" }
+	for _, s in SN.STAGES do
+		table.insert(need, s.name)
+	end
+	local badT = 0
+	for _, x in need do
+		if not all2[x] then
+			badT += 1
+			print("boneco sem tradução: " .. x)
+		end
+	end
+	ok(badT == 0, "Boneco de Neve traduzido")
 	T = keepT
 end
 
