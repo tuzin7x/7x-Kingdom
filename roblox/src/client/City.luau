@@ -22,6 +22,7 @@ local Activity = require(script.Parent:WaitForChild("Activity"))
 local Vehicles = require(script.Parent:WaitForChild("Vehicles"))
 local Siege = require(script.Parent:WaitForChild("Siege"))
 local Models3D = require(script.Parent:WaitForChild("Models3D"))
+local CityLife = require(script.Parent:WaitForChild("CityLife"))
 
 local City = {}
 local C = 8 -- studs por célula da grade
@@ -250,15 +251,31 @@ local function rebuild(s, sl, v: SlotView, lvl: number, inQueue: boolean, unlock
 		local cw = B.box(m, 2, 1.6, 1.6, cx - 3, 18.6, cz, "#6b6b66", Enum.Material.Concrete)
 		local hook = B.box(m, 0.15, 9, 0.15, cx + 10, 11.5, cz, "#2a2a2a", Enum.Material.Metal)
 		local load = B.box(m, 2, 1, 2, cx + 10, 10.5, cz, "#8a6a3a", Enum.Material.WoodPlanks)
-		for _, p in { jib, cab, cw, hook, load } do
+		for _, p in { jib, cab, cw } do
 			Anim.sway(p, piv, 1.1, 0.5, 0)
 		end
+		-- a carga sobe e desce no cabo enquanto o braço gira
+		local pv = piv + Vector3.new(0, B.lift, 0)
+		local offH, offL = pv:ToObjectSpace(hook.CFrame), pv:ToObjectSpace(load.CFrame)
+		local function up(t: number): number
+			return (math.sin(t * 0.55) + 1) * 2.6
+		end
+		Anim.add(load, function(t: number)
+			return pv * CFrame.Angles(0, math.sin(t * 0.5) * 1.1, 0) * offL + Vector3.new(0, up(t), 0)
+		end)
+		Anim.add(hook, function(t: number)
+			local u = up(t)
+			hook.Size = Vector3.new(0.15, 9 - u, 0.15)
+			return pv * CFrame.Angles(0, math.sin(t * 0.5) * 1.1, 0) * offH + Vector3.new(0, u / 2, 0)
+		end)
 		local dust = Instance.new("Smoke")
 		dust.Color = Color3.fromHex("#c9b38f")
 		dust.Size = 6
 		dust.RiseVelocity = 1.5
 		dust.Opacity = 0.12
 		dust.Parent = anchor
+		-- operários martelando, carregador de tábuas e luz de aviso
+		CityLife.site(m, c, w, d)
 	end
 	B.setLift(0)
 	m.Parent = slotsFolder
@@ -380,6 +397,7 @@ local function updateBubble(s, sl, v: SlotView)
 				City.onCollect(sl.id)
 			end
 		end)
+		CityLife.bubbleFx(btn)
 		v.bubble = bb
 		v.bubbleAmt = amt
 		-- balança de leve
@@ -1760,6 +1778,8 @@ function City.bubbleButton(id: string): GuiObject?
 end
 
 Scene.build(root)
+-- moradores, pombas, fumaça em bolinhas e holofotes
+CityLife.init(root)
 -- placas tocáveis sobre o estádio da Arena e o Museu
 City.onArena = nil :: (() -> ())?
 City.onMuseum = nil :: (() -> ())?
