@@ -122,6 +122,15 @@
           "FocusDistance": 170,
           "InFocusRadius": 80
         }
+      },
+      "Ceu": {
+        "$className": "Sky",
+        "$properties": {
+          "SunAngularSize": 16,
+          "MoonAngularSize": 10,
+          "StarCount": 4000,
+          "CelestialBodiesShown": true
+        }
       }
     },
     "Workspace": {
