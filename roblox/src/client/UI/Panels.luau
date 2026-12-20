@@ -454,6 +454,8 @@ local function queueBlock(parent: Instance, s, kind: string, i: any, q)
 	end
 end
 
+P.queueBlock = queueBlock
+
 -- ---------- peças visuais comuns (telas dos prédios, das tropas e do comandante) ----------
 local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
 -- ícone do tipo de tropa (cartões dos comandantes, selo da ficha e reserva das tropas sem 3D)
@@ -885,6 +887,19 @@ function P.slotPanel(c, s, st, id: string)
 			K.button(r, "Comandantes", "ghost", function()
 				P.open("heroes", "Comandantes", P.heroesPanel)
 			end)
+		elseif sl.type == "arsenal" then
+			local r = K.row(info, 10)
+			local e = G.featureErr(s, "arsenal")
+			local ED = G.EquipData
+			K.label(r, e or ("Forja " .. math.floor(ED.LEVEL_SPEED * 100 * math.max(0, lvl - 1) + 0.5) .. "% mais rápida · peças: " .. G.equipBagUsed(s) .. "/" .. ED.BAG_MAX), 15, { Size = UDim2.new(1, -230, 0, 0) })
+			local ab = K.tag("btn:arsenal-open", K.button(r, "🪖 Abrir Arsenal", "gold", function()
+				if P.hooks.arsenal then
+					P.hooks.arsenal()
+				end
+			end, { Size = UDim2.fromOffset(220, 42), AutomaticSize = Enum.AutomaticSize.None, TextSize = 17 }))
+			if e then
+				K.disable(ab, "🔒 QG " .. G.featureHq("arsenal"))
+			end
 		elseif sl.type == "embassy" then
 			K.button(info, "Aliança", "gold", function()
 				P.open("alliance", "Aliança", P.hooks.alliance or P.alliancePanel)
@@ -3006,7 +3021,7 @@ end
 -- Ordem: prontas primeiro, depois as abertas e por fim as bloqueadas (cartões menores).
 -- categorias das abas (o que não estiver na lista fica em "Base e coleções")
 local HUB_CAT: { [string]: string } = {
-	boss = "war", airdrop = "war", villages = "war", ops = "war", atw = "war", convoy = "war", air = "war", reinf = "war", flags = "war", treasure = "war", nwar = "war", flak = "war", sea = "war", ws = "war",
+	arsenal = "war", boss = "war", airdrop = "war", villages = "war", ops = "war", atw = "war", convoy = "war", air = "war", reinf = "war", flags = "war", treasure = "war", nwar = "war", flak = "war", sea = "war", ws = "war",
 	maze = "games", truce = "games", fishing = "games", rally = "games", memo = "games", spy = "games", lab = "games", merge = "games", bingo = "games", safe = "games", glide = "games", derby = "games", duel = "games", puzzle = "games", navy = "games", hill = "games", sudoku = "games", pipe = "games", crates = "games", lights = "games", reversi = "games", mosaic = "games", jam = "games", damas = "games", circuit = "games", space = "games",
 	srain = "events", fest = "events", zep = "events", pigeon = "events", lift = "events", chron = "events", parade = "events", snow = "events", advent = "events", snowball = "events",
 }
@@ -3030,8 +3045,19 @@ function P.hubPanel(c, s, st)
 			readyIn[HUB_CAT[a.id] or "base"] = true
 		end
 	end
+	-- abas sem nenhuma atividade (minijogos desligados nesta versão) não aparecem
+	local has: { [string]: boolean } = { all = true }
+	for _, a in all do
+		has[HUB_CAT[a.id] or "base"] = true
+	end
+	if not has[tab] then
+		tab = "all"
+	end
 	local tabs = {}
 	for _, t in HUB_TABS do
+		if not has[t.id] then
+			continue
+		end
 		table.insert(tabs, { id = t.id, label = t.label, dot = t.id ~= "all" and readyIn[t.id] == true, tag = "btn:hubtab-" .. t.id })
 	end
 	K.tabs(c, tabs, tab, function(id)

@@ -30,6 +30,12 @@ local passDot
 local arenaDot
 local hubDot: GuiObject? = nil
 local xmasBtn, xmasDot
+-- portões por nível do QG (Gates.luau): atalhos escondidos e abas com cadeado
+local vipSideB: GuiObject? = nil
+local passSideB: GuiObject? = nil
+local arsenalB: GuiObject? = nil
+local arsenalDot: Frame? = nil
+local navLocks: { { id: string, lock: GuiObject, icon: TextLabel, face: GuiObject } } = {}
 local natFlag, natFlagId
 local toastsFrame, alertFrame, alertText, worldHud, coordsLabel
 local miniFrame: TextButton? = nil
@@ -342,8 +348,9 @@ function H.init()
 	end)
 	K.tag("quest", questBox)
 
-	-- atalhos laterais: duas fileiras de 7 medalhões, alinhadas à direita (cabe em celular deitado)
-	local sideW = 7 * SIDE_W + 6 * SIDE_GAP
+	-- atalhos laterais: duas fileiras de 8 medalhões, alinhadas à direita (cabe em celular deitado;
+	-- os atalhos de recursos trancados pelo QG ficam escondidos, então raramente enchem as duas fileiras)
+	local sideW = 8 * SIDE_W + 7 * SIDE_GAP
 	local SIDE_Y = 104
 	local side = K.new("Frame", { Name = "Atalhos", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, SIDE_Y), Size = UDim2.fromOffset(sideW, 2 * SIDE_H + SIDE_GAP), BackgroundTransparency = 1 }, root)
 	local sg = K.grid(side, SIDE_W, SIDE_H, SIDE_GAP)
@@ -358,19 +365,28 @@ function H.init()
 	end)
 	K.shine(ocirc, 2.6)
 	offersBtn, offersTime = ob, otl
-	local _, _, vtl = sideButton(side, "👑", "VIP", "#8a6a1e", function()
+	local vipB, _, vtl = sideButton(side, "👑", "VIP", "#8a6a1e", function()
 		fire("shop", "vip")
 	end)
 	vipBtn = vtl
+	vipSideB = vipB
 	local pb, _, _, pd = sideButton(side, "🎖️", "Passe", "#9a5a1e", function()
 		fire("shop", "pass")
 	end)
 	passDot = pd
+	passSideB = pb
 	K.tag("side:pass", pb)
 	local cb = sideButton(side, "🗡️", "Campanha", "#7a3424", function()
 		fire("campaign")
 	end)
 	K.tag("side:camp", cb)
+	-- Arsenal (QG 5): equipamento para todo o exército
+	local asB, _, _, asD = sideButton(side, "⚒️", "Arsenal", "#7a5a2a", function()
+		fire("arsenal")
+	end)
+	arsenalB, arsenalDot = asB, asD
+	asB.Visible = false
+	K.tag("side:arsenal", asB)
 	local arB, _, _, ad = sideButton(side, "🏟️", "Arena", "#8a3a64", function()
 		fire("arena")
 	end)
@@ -484,12 +500,26 @@ function H.init()
 	navButton(nav, tabX(2), "⚔️", "Exército", "#b0402e", function()
 		fire("army")
 	end)
-	navButton(nav, tabX(3), "🔬", "Pesquisa", "#2a8a8a", function()
+	-- cadeado da aba (recurso trancado pelo QG): ícone apagado e selo com o nível
+	local function navLock(id: string, b: GuiObject, ic: TextLabel, face: GuiObject)
+		local lk = K.new("TextLabel", { Name = "Cadeado", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 14), Size = UDim2.fromOffset(NAV_TAB - 10, 16), BackgroundColor3 = Color3.fromHex("#0a1220"), BackgroundTransparency = 0.15,
+			Font = K.BOLD, TextSize = 11, TextColor3 = Color3.fromHex("#ffd978"), Text = "🔒 QG " .. G.featureHq(id), Visible = false, ZIndex = 6 }, b)
+		K.corner(lk, 6)
+		K.stroke(lk, Color3.fromHex("#e9b949"), 1, 0.3)
+		-- véu escuro sobre a face colorida enquanto estiver trancada
+		local veil = K.new("Frame", { Name = "Veu", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromHex("#05080e"), BackgroundTransparency = 0.45, BorderSizePixel = 0, Visible = false, ZIndex = 3, Active = false }, face)
+		K.corner(veil, 9)
+		table.insert(navLocks, { id = id, lock = lk, icon = ic, face = veil })
+	end
+	local rb3, ric, _, _, rface = navButton(nav, tabX(3), "🔬", "Pesquisa", "#2a8a8a", function()
 		fire("research")
 	end)
-	local ab, _, _, adot = navButton(nav, tabX(4), "🚩", "Aliança", "#2f6ab8", function()
+	navLock("research", rb3, ric, rface)
+	K.tag("nav:research", rb3)
+	local ab, aic, _, adot, aface = navButton(nav, tabX(4), "🚩", "Aliança", "#2f6ab8", function()
 		fire("alliance")
 	end)
+	navLock("alliance", ab, aic, aface)
 	allyDot = adot
 	K.tag("nav:alliance", ab)
 	navButton(nav, tabX(5), "🎒", "Itens", "#8a5a2e", function()
@@ -1164,11 +1194,29 @@ function H.update(s)
 	loginDot.Visible = s.login.gift == true
 	repDot.Visible = (s.unread or 0) > 0
 	if allyDot then
-		allyDot.Visible = G.agiftReady(s) > 0 or s.giftReady == true
+		allyDot.Visible = G.sideDotAllowed(s, "alliance") and (G.agiftReady(s) > 0 or s.giftReady == true)
+	end
+	-- portões por QG: atalhos de recursos trancados somem; abas essenciais ganham cadeado
+	for _, nl in navLocks do
+		local locked = not G.featureOn(s, nl.id)
+		nl.lock.Visible = locked
+		nl.icon.TextTransparency = locked and 0.55 or 0
+		nl.face.Visible = locked
+	end
+	if vipSideB then
+		vipSideB.Visible = G.featureOn(s, "vip")
+	end
+	if passSideB then
+		passSideB.Visible = G.featureOn(s, "pass")
+	end
+	if arsenalB and arsenalDot then
+		local on = G.featureOn(s, "arsenal")
+		arsenalB.Visible = on
+		arsenalDot.Visible = on and H.arsenalReady(s)
 	end
 	missionDot.Visible = G.dailyReady(s) + G.achReady(s) + G.quizReady(s) + G.newsReady(s) + G.cipherReady(s) + G.rangeReady(s) + G.morseReady(s) + G.minesReady(s) > 0
 	wheelDot.Visible = G.wheelReady(s) > 0
-	passDot.Visible = G.passReady(s) > 0 or G.cardReady(s)
+	passDot.Visible = G.sideDotAllowed(s, "pass") and (G.passReady(s) > 0 or G.cardReady(s))
 	if s.arena then
 		local ar = s.arena
 		local today = G.dayNum() ~= ar.day
@@ -1178,13 +1226,13 @@ function H.update(s)
 	if hubDot then
 		hubDot.Visible = G.activitiesReady(s) > 0
 	end
-	xmasBtn.Visible = G.xmasOn()
-	xmasDot.Visible = G.xmasReady(s) > 0
+	xmasBtn.Visible = G.xmasOn() and G.featureOn(s, "xmas")
+	xmasDot.Visible = G.sideDotAllowed(s, "xmas") and G.xmasReady(s) > 0
 	local hday = G.histToday()
 	if histBtn and histIcon and histDot then
-		histBtn.Visible = hday ~= nil
+		histBtn.Visible = hday ~= nil and G.featureOn(s, "hist")
 		histIcon.Text = hday and hday.ic or "📜"
-		histDot.Visible = G.histReady(s) > 0
+		histDot.Visible = G.sideDotAllowed(s, "hist") and G.histReady(s) > 0
 	end
 	if s.event then
 		eventIcon.Text = G.event(s).icon
@@ -1194,6 +1242,19 @@ function H.update(s)
 	if sideToggleDot and H.sideOpen and not H.sideOpen() then
 		sideToggleDot.Visible = H.anySideDot()
 	end
+end
+-- Arsenal: dá para forjar alguma peça agora? (prédio pronto, forja livre e receita completa)
+function H.arsenalReady(s): boolean
+	local E = G.EquipData
+	if not E or G.equipBuildingLvl(s) < 1 or type(s.eq) ~= "table" or s.eq.q then
+		return false
+	end
+	for _, tpl in E.ITEMS do
+		if G.equipCan(s, tpl.id) == nil then
+			return true
+		end
+	end
+	return false
 end
 -- algum atalho lateral com aviso (bolinha vermelha)?
 function H.anySideDot(): boolean
