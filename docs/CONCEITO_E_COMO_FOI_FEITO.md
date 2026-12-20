@@ -197,3 +197,43 @@ Para poder jogar e testar pelo celular sem publicar no Roblox, foi feito um "Rob
 3. A monetização (diamantes, VIP, passe, ofertas por nível) é justa e eficiente para o público do Roblox?
 4. O que priorizar no visual para chegar mais perto de *Rise of Kingdoms* dentro dos limites do Roblox?
 5. A arquitetura (lógica pura compartilhada + servidor com autoridade + módulos) é escalável para muitos jogadores por servidor?
+
+## 7. O que foi feito a partir da análise do Gemini
+
+A "Diretriz de Refatoração Completa" foi executada em três ondas, com quatro agentes em paralelo (núcleo, interface, arte 3D e QA). Os testes e a checagem de tipos passaram em cada junção.
+
+1. **Desbloqueio por nível do QG** (`shared/Gates.luau`).
+   - QG 1–4: só o essencial.
+   - QG 5–8: Pesquisa, Arsenal e Aliança.
+   - QG 9 ou mais: Fortes, Guerra das Nações, VIP, Passe, eventos, quiz e mascotes.
+   - Os minijogos casuais ficam desligados e as cenas deles nem são montadas, o que deixa a base com 35% menos peças.
+   - O HUD mostra cadeado com o nível do QG que libera cada recurso.
+2. **Interface no estilo RoK/LM.**
+   - Paleta azul-petróleo e dourado.
+   - Tela de comandante com retrato 2D em pedestal, lista por raridade à esquerda e Talentos/Habilidades à direita.
+   - Correções: Mascarenhas invisível, ordem das bolhas, contraste das placas do mapa e aviso para fechar a janela.
+   - Cartões de tropa compactos.
+3. **Arsenal** (`shared/Equipment.luau`, `client/UI/Forge.luau`).
+   - 8 espaços, 5 raridades e 3 encaixes de joia por peça.
+   - Forja com fila, fusão 4→1, desmonte, refino e predefinições.
+   - Bônus de conjunto e painel com 5 abas.
+4. **Combate** (`shared/Combat.luau`, `shared/Intercept.luau`).
+   - Fúria e habilidade ativa, com comandante líder e vice.
+   - Vantagem de tropa visível antes de mandar a marcha.
+   - Cerco: +5% por marcha extra no mesmo alvo, até 15%.
+   - Feridos vão primeiro para o Hospital nas lutas em campo aberto.
+   - Barras de vida e de fúria sobre as marchas no mapa.
+   - **Interceptação:** dá para cruzar com uma ofensiva inimiga no caminho e lutar antes de ela chegar à base.
+   - O relatório e o replay mostram fúria, habilidades, cerco, feridos e mortos.
+5. **Monetização no estilo RoK.**
+   - 4 comandantes exclusivos, que vêm por Robux ou por 50 fragmentos do Passe e do VIP.
+   - Nível de habilidade e Despertar.
+   - Pacotes diários com as chances sempre à mostra.
+   - Ordens de Ataque e de Defesa (bônus por tempo, com selo no HUD).
+   - Realocadores, um deles grátis no QG 5.
+   - Todos os preços aparecem em Robux.
+6. **Servidor.**
+   - DataStore com novas tentativas e espera crescente (`server/Retry.luau`).
+   - A cada segundo o servidor manda ao cliente só as partes do estado que mudaram (`shared/StateSync.luau`). O estado inteiro vai a cada 8 s, para ressincronizar.
+
+Tudo o que decide resultado (batalha, encontro da interceptação, drops, forja, compras) roda no servidor. O cliente só mostra.
