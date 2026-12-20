@@ -344,7 +344,7 @@ function K.rewardText(rew): string
 end
 
 -- recompensa em quadradinhos (ícone grande + quantidade), para ofertas e baús
-local ITEM_ICON = { speed = "⏱️", xp = "📘", token = "📜", shield = "🛡️" }
+local ITEM_ICON = { speed = "⏱️", xp = "📘", token = "📜", shield = "🛡️", tp = "📍", tpr = "🎲" }
 local function shortItem(it): string
 	if it.kind == "speed" then
 		local sec = it.sec
@@ -366,7 +366,7 @@ function K.itemIcon(it): string
 end
 -- cor da insígnia de cada recurso e tipo de item (K.icon)
 local RES_THEME = { gems = "gem", food = "base", steel = "steel", oil = "navy", gold = "economy" }
-local ITEM_THEME = { speed = "blue", xp = "games", token = "rose", shield = "teal" }
+local ITEM_THEME = { speed = "blue", xp = "games", token = "rose", shield = "teal", tp = "gold", tpr = "games" }
 K.RES_THEME = RES_THEME
 function K.itemTheme(it): string
 	return it.kind == "res" and RES_THEME[it.res] or ITEM_THEME[it.kind] or "navy"

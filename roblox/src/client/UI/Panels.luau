@@ -2304,7 +2304,11 @@ function P.tilePanel(c, s, st, x: number, y: number)
 	if err then
 		K.label(box, "⚠️ " .. err, 14, { TextColor3 = Color3.fromHex("#ff8a7a") })
 	end
-	local b = K.button(box, "🏰  Mudar a base para cá", "gold", function()
+	-- sorteio: o servidor escolhe um lugar livre longe daqui, em qualquer parte do mapa
+	local nr = s.items.tpr or 0
+	K.label(box, string.format("🎲 %s: o servidor sorteia um lugar livre em qualquer parte do mapa, longe da sua base (você tem %d).", Data.ITEMS.tpr.name, nr), 13, { TextColor3 = K.C.dim })
+	local brow = K.row(box, 10)
+	local b = K.button(brow, "🏰  Mudar a base para cá", "gold", function()
 		local ok = act("relocate", { x = x, y = y })
 		if ok then
 			P.close()
@@ -2315,6 +2319,14 @@ function P.tilePanel(c, s, st, x: number, y: number)
 		K.disable(b)
 	elseif how == "gems" and s.gems < Data.TP_GEMS then
 		K.disable(b, "Diamantes insuficientes")
+	end
+	local br = K.button(brow, "🎲  Transferência aleatória", "ghost", function()
+		if act("relocateRandom", {}) then
+			P.close()
+		end
+	end)
+	if nr < 1 then
+		K.disable(br, "Compre na Loja de itens (💎 " .. Data.ITEMS.tpr.price .. ")")
 	end
 end
 
@@ -3386,8 +3398,8 @@ function P.itemsPanel(c, s, st)
 				if s.gems < it.price * 10 then
 					K.disable(b10)
 				end
-			elseif it.kind == "res" or it.kind == "shield" then
-				btn("Usar", "gold", -34, it.kind == "res" and n >= 10 and 0.5 or 1, 0, function()
+			elseif it.kind == "res" or it.kind == "shield" or it.kind == "tpr" then
+				btn(it.kind == "tpr" and "🎲 Usar" or "Usar", "gold", -34, it.kind == "res" and n >= 10 and 0.5 or 1, 0, function()
 					act("useItem", { item = k, n = 1 })
 				end)
 				if it.kind == "res" and n >= 10 then
@@ -3397,7 +3409,7 @@ function P.itemsPanel(c, s, st)
 				end
 			else
 				K.new("TextLabel", { Position = UDim2.new(0, 6, 1, -50), Size = UDim2.new(1, -12, 0, 44), BackgroundTransparency = 1, Font = K.BODY, TextSize = 11, TextColor3 = K.C.khaki, TextWrapped = true, ZIndex = 2,
-					Text = it.kind == "speed" and "Use nas filas (botão Acelerar)" or (it.kind == "xp" and "Use na ficha do comandante" or "Use no recrutamento") }, card)
+					Text = it.kind == "speed" and "Use nas filas (botão Acelerar)" or (it.kind == "xp" and "Use na ficha do comandante" or (it.kind == "tp" and "Toque num lugar livre do mapa-múndi" or "Use no recrutamento")) }, card)
 			end
 		end
 	end

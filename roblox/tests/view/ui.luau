@@ -1427,11 +1427,18 @@ local screens = {
 		end
 	end },
 	{ "transferencia", function()
+		s.items.tpr = 2
+		push()
 		local h = s.world.home
 		local G = require(scripts["Shared/Game"])
 		for d = 5, 30 do
 			if G.relocateCheck(s, h.x + d, h.y) == nil then
 				Panels.open("tile", "Mapa-múndi", Panels.tilePanel, h.x + d, h.y)
+				for _, x in Hud.root:GetDescendants() do
+					if rawget(x, "_c") == "ScrollingFrame" and x.Parent and x.Parent.Name == "Sheet" then
+						x.CanvasPosition = Vector2.new(0, 330)
+					end
+				end
 				return
 			end
 		end

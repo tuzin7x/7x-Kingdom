@@ -10,5 +10,17 @@ local T: { [string]: string } = {
 	["{} convidou você para a aliança [{}]. Abra a Aliança para entrar."] = "{} te invitó a la alianza [{}]. Abre la Alianza para unirte.",
 	["seu amigo"] = "tu amigo",
 	["🤝 {} entrou no jogo pelo seu convite e ergueu o castelo ao lado do seu!"] = "🤝 ¡{} entró al juego con tu invitación y levantó su castillo al lado del tuyo!",
+	["Transferência Aleatória"] = "Traslado Aleatorio",
+	["🎲 Usar"] = "🎲 Usar",
+	["Toque num lugar livre do mapa-múndi"] = "Toca un lugar libre del mapamundi",
+	["Lugar ocupado (vilarejo)"] = "Lugar ocupado (aldea)",
+	["Lugar ocupado (outra base)"] = "Lugar ocupado (otra base)",
+	["Perto demais de um Forte"] = "Demasiado cerca de un Fuerte",
+	["Nenhum lugar livre encontrado agora; tente de novo"] = "No se encontró un lugar libre ahora; inténtalo de nuevo",
+	["Você não tem {}"] = "No tienes {}",
+	["Compre na Loja de itens (💎 {})"] = "Cómpralo en la Tienda de objetos (💎 {})",
+	["🎲 Transferência aleatória: sua base foi para X {} · Y {}!"] = "🎲 Traslado aleatorio: ¡tu base fue a X {} · Y {}!",
+	["🎲  Transferência aleatória"] = "🎲  Traslado aleatorio",
+	["🎲 {}: o servidor sorteia um lugar livre em qualquer parte do mapa, longe da sua base (você tem {})."] = "🎲 {}: el servidor sortea un lugar libre en cualquier parte del mapa, lejos de tu base (tienes {}).",
 }
 return T

@@ -8663,6 +8663,64 @@ do
 	G.applyInbox(host, { kind = "friendJoined", from = 6262, fromName = "Novato" })
 	ok(host.stats.friends == 1 and host._ev and string.find(host._ev[#host._ev].msg, "Novato", 1, true) ~= nil, "quem convidou recebe o aviso")
 end
+-- Transferência de Base (escolhida) e Transferência Aleatória
+do
+	local st = G.newState("Viajante", 8181)
+	local h = st.world.home
+	-- outra base logo ao lado: a 5 × 5 não pode encostar
+	local viz = { id = 99001, k = "pl", uid = 4, name = "Vizinho", lvl = 5, power = 1, tag = "", x = h.x + 12, y = h.y }
+	table.insert(st.world.objs, viz)
+	local e1 = G.relocateCheck(st, viz.x + 3, viz.y)
+	ok(e1 ~= nil and string.find(e1, "base", 1, true) ~= nil, "não pousa encostado em outra base")
+	-- água: acha um quadrado que não é terra firme e confere a recusa
+	local agua
+	for y = 10, Data.MAP - 10, 3 do
+		for x = 10, Data.MAP - 10, 3 do
+			if not agua and not G.walkable(st.world.seed, x, y) then
+				agua = { x = x, y = y }
+			end
+		end
+	end
+	ok(agua ~= nil and G.relocateCheck(st, agua.x, agua.y) ~= nil, "não pousa na água nem na montanha")
+	-- recurso ou inimigo dentro do quadrado da base
+	local o = { id = 99002, k = "node", res = "food", lvl = 1, x = h.x + 30, y = h.y + 1, amt = 100, busy = 0 }
+	table.insert(st.world.objs, o)
+	local e2 = G.relocateCheck(st, o.x + 2, o.y)
+	ok(e2 ~= nil, "não pousa em cima de recurso")
+	-- aleatória
+	ok(G.act(st, "relocateRandom", {}) ~= nil, "aleatória pede o item")
+	st.items.tpr = 2
+	local before = { x = h.x, y = h.y }
+	local err, res = G.act(st, "relocateRandom", {})
+	local nh = st.world.home
+	ok(err == nil and res and nh.x == res.x and st.items.tpr == 1, "aleatória gasta 1 item e muda a base")
+	ok(math.max(math.abs(nh.x - before.x), math.abs(nh.y - before.y)) >= 25, "aleatória vai para longe da base")
+	local good = true
+	for dx = -2, 2 do
+		for dy = -2, 2 do
+			good = good and G.walkable(st.world.seed, nh.x + dx, nh.y + dy)
+		end
+	end
+	ok(good, "aleatória cai em terra firme (5 × 5)")
+	local spread = {}
+	for i = 1, 6 do
+		local p = G.randomSpot(st)
+		if p then
+			spread[p.x .. ":" .. p.y] = true
+		end
+	end
+	local n = 0
+	for _ in spread do
+		n += 1
+	end
+	ok(n >= 4, "sorteios caem em lugares diferentes")
+	ok(G.act(st, "useItem", { item = "tpr", n = 1 }) == nil and st.items.tpr == 0, "usar no inventário também transfere")
+	st.marches = { {} }
+	st.items.tpr = 1
+	ok(G.act(st, "relocateRandom", {}) ~= nil and st.items.tpr == 1, "não transfere com marcha fora")
+	st.marches = {}
+	ok(Data.ITEMS.tpr.price < Data.ITEMS.tp.price, "aleatória é mais barata que a escolhida")
+end
 print(string.format("%d ok, %d falhas", passes, fails))
 if fails > 0 then
 	error("testes falharam")

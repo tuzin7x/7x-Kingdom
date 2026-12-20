@@ -371,6 +371,7 @@ D.ITEMS = {
 	shield = { name = "Cessar-Fogo (30 min)", kind = "shield", sec = 1800, price = 120, order = 13 },
 	shield8 = { name = "Cessar-Fogo (8 h)", kind = "shield", sec = 28800, price = 600, order = 14 },
 	tp = { name = "Transferência de Base", kind = "tp", price = 1000, order = 15 },
+	tpr = { name = "Transferência Aleatória", kind = "tpr", price = 300, order = 16 },
 }
 -- mudar a base de lugar no mapa-múndi: grátis uma vez enquanto o QG é baixo, depois item ou diamantes
 D.TP_FREE_HQ = 6 -- QG abaixo disto: primeira transferência grátis
