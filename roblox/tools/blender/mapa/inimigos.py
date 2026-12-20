@@ -3,6 +3,7 @@
 # Os acampamentos ficam sobre uma mancha de terra queimada com um aro vermelho-escuro discreto, para serem
 # lidos como hostis de longe. Tudo genérico: sem bandeiras, textos, símbolos nacionais ou insígnias.
 # Os mastros vazios ficam nos pontos onde o World.luau põe a flâmula vermelha (o jogo coloca o pano).
+import copy
 import math
 import os
 import random
@@ -13,6 +14,8 @@ from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from base import (aplicar, caixa, cilindro, coluna, esfera, juntar, malha, mat)  # noqa: E402
+import predios._estilo as E  # noqa: E402
+from mapa._estilo_mapa import OURO, chao_inimigo, ilha_coleta, materiais_base  # noqa: E402
 
 
 # ---------------------------------------------------------------- utilidades deste arquivo
@@ -152,24 +155,15 @@ def mancha_normal(pos, normal, rx, ry, m, seed=1):
 
 
 def chao_hostil(raio, terra, aro, cinza, seed=3, manchas=5):
-    """Mancha de terra queimada com aro vermelho-escuro discreto e borrões de cinza. Topo em z ≈ 0.24."""
-    mancha("aro", 0, 0, 0, raio, raio, 0.12, aro, n=32, irreg=0.045, seed=seed, bevel=0.05)
-    mancha("terra", 0, 0, 0, raio - 0.55, raio - 0.55, 0.24, terra, n=32, irreg=0.045, seed=seed, bevel=0.1)
-    rng = random.Random(seed + 10)
-    for i in range(manchas):
-        a = rng.uniform(0, math.tau)
-        d = rng.uniform(0.35, 0.7) * raio
-        r = rng.uniform(0.7, 1.4)
-        mancha("cinza", math.cos(a) * d, math.sin(a) * d, 0.2, r, r * rng.uniform(0.6, 1.0), 0.06, cinza,
-               n=10, irreg=0.2, seed=seed + i, bevel=0)
-    return 0.24
+    """Chão dos acampamentos: terra queimada com aro vermelho vivo (ver _estilo_mapa.chao_inimigo)."""
+    return chao_inimigo(raio, seed)
 
 
 def mastro(x, y, z0, alt, madeira, metal):
-    """Mastro vazio (o jogo pendura a flâmula), com base de pedras e ponta de metal."""
-    coluna("mastro_base", x, y, z0, 0.35, 0.3, metal, 6, bevel=0.03, raio2=0.25)
-    coluna("mastro", x, y, z0 + 0.3, 0.09, alt, madeira, 6, bevel=0)
-    coluna("mastro_ponta", x, y, z0 + 0.3 + alt, 0.12, 0.25, metal, 6, bevel=0, raio2=0.02)
+    """Mastro vazio escuro com pomo dourado (o jogo pendura o estandarte vermelho)."""
+    coluna("mastro_base", x, y, z0, 0.38, 0.32, metal, 8, bevel=0.04, raio2=0.28)
+    coluna("mastro", x, y, z0 + 0.3, 0.1, alt, metal, 8, bevel=0)
+    esfera("mastro_pomo", (x, y, z0 + 0.3 + alt + 0.15), 0.28, mat("ouro", OURO, 0.3, 0.9), 10, 6)
 
 
 def arco(nome, x, y, z0, larg, comp, alt, m, lados=8, bevel=0.03):
@@ -253,12 +247,13 @@ def tenda(lona, escuro, madeira, larg=2.6, comp=3.2, alt=1.9):
 def mapa_mon_militia():
     terra = mat("terra", "#6f5a43", 1.0)
     aro = mat("aro", "#6b1f1a", 0.9)
-    lona = mat("lona", "#7d7550", 0.9)
-    madeira = mat("madeira", "#6b4a2a", 0.85)
-    saco = mat("saco", "#b8a57a", 1.0)
+    lona = mat("lona", "#8f9a5a", 0.9)
+    madeira = mat("madeira", "#7a5230", 0.85)
+    saco = mat("saco", "#d2bd8e", 1.0)
     escuro = mat("escuro", "#2f2c27", 0.85)
     fogo = mat("fogo", "#ff8a2a", 0.5, emissao=3.0)
-    farda = mat("farda", "#5c5640", 0.85)
+    farda = mat("farda", "#6b7a4e", 0.85)
+    telha = mat("telha", "#c62828", 0.7)
 
     z0 = chao_hostil(7.5, terra, aro, escuro, seed=5, manchas=4)
 
@@ -322,7 +317,8 @@ def mapa_mon_militia():
         for sx in (-1, 1):
             for sy in (-1, 1):
                 cx("pilar", (sx * 0.9, sy * 0.9, h + 0.95), (0.1, 0.1, 1.6), madeira, 0)
-        cilindro("teto", (0, 0, h + 2.0), 1.65, 0.7, lona, 4, rot=(0, 0, math.pi / 4), bevel=0.02, raio2=0.05)
+        cilindro("teto", (0, 0, h + 2.0), 1.75, 0.9, telha, 4, rot=(0, 0, math.pi / 4), bevel=0.04, raio2=0.05)
+        esfera("teto_pomo", (0, 0, h + 2.55), 0.18, mat("ouro", OURO, 0.3, 0.9), 8, 5)
         for sx in (-1, 1):
             cx("escada", (sx * 0.28, -a - 0.45, h / 2), (0.07, 0.07, h + 0.2), madeira, 0, rot=(-0.14, 0, 0))
         for i in range(5):
@@ -348,7 +344,7 @@ def mapa_mon_militia():
         f = 0.25 + i * 0.25
         cx("roupa", (-5.9 + 0.5 * f, 0.6 + 2.4 * f, z0 + 1.2), (0.5, 0.04, 0.55), m_, 0, rot=(0, 0, rz_v))
     # mastro vazio no canto do fundo (o jogo pendura a flâmula vermelha)
-    mastro(-4.8, 4.6, z0, 6.5, madeira, escuro)
+    mastro(-4.8, 4.6, z0, 7.5 - z0 - 0.3, madeira, escuro)
     return juntar("mapa_mon_militia")
 
 
@@ -392,12 +388,12 @@ def caminhao(verde, lona, escuro, vidro, madeira):
 def mapa_mon_convoy():
     terra = mat("terra", "#70593f", 1.0)
     aro = mat("aro", "#6b1f1a", 0.9)
-    verde = mat("verde", "#5c5139", 0.7, 0.1)
-    lona = mat("lona", "#8a7f5c", 0.95)
+    verde = mat("verde", "#5a6a3e", 0.7, 0.1)
+    lona = mat("lona", "#e8e0c8", 0.95)
     escuro = mat("escuro", "#2d2b27", 0.85)
     vidro = mat("vidro", "#7f9fb0", 0.2, 0.2)
     madeira = mat("madeira", "#7a5432", 0.85)
-    ferrugem = mat("ferrugem", "#8b3d24", 0.6, 0.3)
+    ferrugem = mat("ferrugem", "#c8322b", 0.5, 0.2)
 
     z0 = chao_hostil(7.5, terra, aro, escuro, seed=8, manchas=3)
 
@@ -438,7 +434,7 @@ def mapa_mon_convoy():
           [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4), (4, 1, 0), (4, 2, 1), (4, 3, 2), (4, 0, 3)], verde,
           pos=(4.7, 2.3, z0 + 1.85), bevel=0)
     # mastro vazio (flâmula) no canto do fundo à direita
-    mastro(4.6, 4.4, z0, 6.5, madeira, escuro)
+    mastro(4.6, 4.4, z0, 7.5 - z0 - 0.3, madeira, escuro)
     return juntar("mapa_mon_convoy")
 
 
@@ -446,10 +442,10 @@ def mapa_mon_convoy():
 def mapa_mon_bunker():
     terra = mat("terra", "#6c5842", 1.0)
     aro = mat("aro", "#6b1f1a", 0.9)
-    concreto = mat("concreto", "#8d8b82", 0.9)
+    concreto = mat("concreto", "#a8a69a", 0.9)
     escuro = mat("escuro", "#2a2824", 0.85)
-    saco = mat("saco", "#b5a37a", 1.0)
-    musgo = mat("musgo", "#636a42", 0.95)
+    saco = mat("saco", "#d2bd8e", 1.0)
+    musgo = mat("musgo", "#6f8a4a", 0.95)
     madeira = mat("madeira", "#6b4a2a", 0.85)
     fio = mat("fio", "#55554f", 0.5, 0.6)
 
@@ -522,7 +518,7 @@ def mapa_mon_bunker():
     caixote(-1.7, 5.0, z0, 0.8, madeira, fio, -0.2)
     caixote(-2.2, 4.8, z0 + 0.55, 0.7, madeira, fio, 0.1)
     # mastro vazio (flâmula) à esquerda do fundo
-    mastro(-3.5, 2.5 + 0.9, z0, 6.0, madeira, fio)
+    mastro(-3.5, 3.4, z0, 7.5 - z0 - 0.3, madeira, fio)
     return juntar("mapa_mon_bunker")
 
 
@@ -598,7 +594,7 @@ def ourico(x, y, z0, m, s=1.0, rz=0.0):
 def mapa_mon_colossus():
     terra = mat("terra", "#5f4c39", 1.0)
     aro = mat("aro", "#6b1f1a", 0.9)
-    blind = mat("blindagem", "#6a3a2c", 0.6, 0.25)
+    blind = mat("blindagem", "#8a4a30", 0.6, 0.25)
     escuro = mat("escuro", "#262421", 0.6, 0.3)
     metal = mat("metal", "#4c4b47", 0.4, 0.6)
     ferrugem = mat("ferrugem", "#5a3a26", 0.8, 0.2)
@@ -647,7 +643,7 @@ def mapa_mon_colossus():
     tambor(-6.2, -2.3, z0, ferrugem, escuro, deitado=True, rz=0.7)
     coluna("chama", -6.7, -1.6, z0 + 0.95, 0.25, 0.7, fogo, 5, bevel=0, raio2=0.02)
     # mastro vazio (flâmula) no canto do fundo à esquerda
-    mastro(-5.6, 4.8, z0, 7.5, escuro, metal)
+    mastro(-5.6, 4.8, z0, 8.5 - z0 - 0.3, escuro, metal)
     return juntar("mapa_mon_colossus")
 
 
@@ -674,9 +670,9 @@ def mapa_boss():
     madeira = mat("madeira", "#4f3b29", 0.9)
     metal = mat("metal", "#7f807b", 0.35, 0.7)
     escuro = mat("escuro", "#2b2e27", 0.6, 0.3)
-    blind = mat("blindagem", "#56604c", 0.6, 0.25)
-    camo = mat("camuflagem", "#7d6a44", 0.8, 0.1)
-    aro = mat("aro", "#7a2219", 0.7)
+    blind = mat("blindagem", "#6b7a4e", 0.6, 0.25)
+    camo = mat("camuflagem", "#a88c58", 0.8, 0.1)
+    aro = mat("aro", "#c62828", 0.6)
     luz = mat("luz", "#ffd98a", 0.3, emissao=2.5)
 
     L = 30.0
@@ -798,217 +794,66 @@ def mapa_boss():
 
 
 # ---------------------------------------------------------------- vilarejo libertado
-def telhado_lajes(larg, comp, alt, m, beiral=0.35, esp=0.18, cumeeira=None):
-    """Telhado de duas águas feito de duas lajes (deixa as empenas da parede à mostra), na origem, com a
-    cumeeira ao longo de Y; z = 0 é o topo da parede."""
-    a = math.atan2(alt, larg / 2)
-    w = larg / 2 + beiral
-    lr = w / math.cos(a)
-    for sx in (-1, 1):
-        cxx = sx * w / 2 - sx * math.sin(a) * esp / 2
-        czz = alt - w * math.tan(a) / 2 - math.cos(a) * esp / 2
-        cx("laje", (cxx, 0, czz + esp * 0.5), (lr, comp + 2 * beiral, esp), m, 0.04, rot=(0, sx * a, 0))
-    if cumeeira is not None:
-        cx("cumeeira", (0, 0, alt + esp * 0.55), (0.24, comp + 2 * beiral + 0.04, 0.2), cumeeira, 0.03)
-
-
-def empena(larg, alt, y, m, esp=0.12):
-    """Triângulo de parede (oitão) no plano y, com a base em z = 0."""
-    w = larg / 2
-    vs = [(-w, -esp / 2, 0), (w, -esp / 2, 0), (0, -esp / 2, alt), (-w, esp / 2, 0), (w, esp / 2, 0), (0, esp / 2, alt)]
-    fs = [(0, 1, 2), (5, 4, 3), (0, 3, 4, 1), (1, 4, 5, 2), (3, 0, 2, 5)]
-    return malha("empena", vs, fs, m, (0, y, 0), bevel=0)
-
-
-def casa(parede, telha, madeira, pedra, larg=3.0, comp=3.6, alt=2.0, ra=1.5, cumeeira_x=False, chamine=1,
-         enxaimel=True):
-    """Casinha de campo na origem, porta para -Y. cumeeira_x=True põe a cumeeira paralela à frente."""
-    cx("alicerce", (0, 0, 0.15), (larg + 0.25, comp + 0.25, 0.3), pedra, 0.05)
-    cx("parede", (0, 0, 0.3 + alt / 2), (larg, comp, alt), parede, 0.04)
-    zt = 0.3 + alt
-    if enxaimel:
-        for sx in (-1, 1):
-            for sy in (-1, 1):
-                cx("esteio", (sx * (larg / 2 + 0.02), sy * (comp / 2 + 0.02), 0.3 + alt / 2), (0.18, 0.18, alt), madeira, 0)
-        cx("frechal", (0, -comp / 2 - 0.03, zt - 0.08), (larg + 0.1, 0.14, 0.16), madeira, 0)
-        cx("frechal", (0, comp / 2 + 0.03, zt - 0.08), (larg + 0.1, 0.14, 0.16), madeira, 0)
-        for sx in (-1, 1):
-            cx("frechal", (sx * (larg / 2 + 0.03), 0, zt - 0.08), (0.14, comp + 0.1, 0.16), madeira, 0)
-            cx("mao_francesa", (sx * (larg / 2 + 0.04), comp * 0.25, 0.3 + alt * 0.5), (0.1, 0.1, alt * 1.1),
-               madeira, 0, rot=(0.6, 0, 0))
-
-    def teto():
-        L, C = (comp, larg) if cumeeira_x else (larg, comp)
-        telhado_lajes(L, C, ra, telha, cumeeira=telha)
-        for sy in (-1, 1):
-            empena(L - 0.02, ra - 0.04, sy * (C / 2 - 0.01), parede)
-    montar(teto, 0, 0, zt, math.pi / 2 if cumeeira_x else 0.0)
-    # porta, janelas com venezianas e floreira
-    cx("porta", (larg * -0.18, -comp / 2 - 0.04, 0.3 + 0.75), (0.7, 0.12, 1.5), madeira, 0.03)
-    cx("degrau", (larg * -0.18, -comp / 2 - 0.3, 0.15), (1.0, 0.5, 0.3), pedra, 0.03)
-    cx("janela", (larg * 0.25, -comp / 2 - 0.04, 0.3 + alt * 0.6), (0.6, 0.1, 0.6), madeira, 0.02)
-    cx("floreira", (larg * 0.25, -comp / 2 - 0.12, 0.3 + alt * 0.6 - 0.38), (0.75, 0.2, 0.15), madeira, 0.02)
-    for sx in (-1, 1):
-        for k in (-1, 1) if comp > 3 else (0,):
-            cx("janela", (sx * (larg / 2 + 0.04), k * comp * 0.22, 0.3 + alt * 0.6), (0.1, 0.6, 0.6), madeira, 0.02)
-    if not cumeeira_x:
-        cx("janela_oitao", (0, -comp / 2 - 0.04, zt + ra * 0.35), (0.45, 0.1, 0.45), madeira, 0.02)
-    if chamine:
-        hx = larg * 0.25 if not cumeeira_x else larg * 0.3
-        hy = comp * 0.2 if not cumeeira_x else comp * 0.15
-        cx("chamine", (hx, hy, zt + ra * 0.55), (0.5, 0.5, ra * 1.3), pedra, 0.04)
-        cx("chamine_topo", (hx, hy, zt + ra * 1.22), (0.62, 0.62, 0.14), pedra, 0.03)
-
-
-def arvore(folha, madeira, s=1.0, pinho=False):
-    """Árvore na origem: copa redonda de três bolas ou pinheiro de três cones."""
-    coluna("tronco", 0, 0, 0, 0.17 * s, 1.3 * s, madeira, 6, bevel=0, raio2=0.12 * s)
-    if pinho:
-        for k, (r, h) in enumerate(((1.1, 1.6), (0.85, 1.4), (0.55, 1.2))):
-            coluna("pinho", 0, 0, (0.9 + k * 0.85) * s, r * s, h * s, folha, 8, bevel=0, raio2=0.05 * s)
-        return
-    esc("copa", (0, 0, 2.1 * s), 1.15 * s, folha, 8, 6)
-    esc("copa", (0.6 * s, 0.3 * s, 1.75 * s), 0.8 * s, folha, 8, 6)
-    esc("copa", (-0.5 * s, -0.35 * s, 1.85 * s), 0.75 * s, folha, 8, 6)
-
-
-def cerca(x0, y0, x1, y1, z0, m, passo=1.3):
-    dx, dy = x1 - x0, y1 - y0
-    L = math.hypot(dx, dy)
-    rz = math.atan2(dy, dx)
-    n = max(1, round(L / passo))
-    for i in range(n + 1):
-        f = i / n
-        cx("mourao", (x0 + dx * f, y0 + dy * f, z0 + 0.4), (0.14, 0.14, 0.8), m, 0)
-    for h in (0.35, 0.65):
-        cx("ripa", ((x0 + x1) / 2, (y0 + y1) / 2, z0 + h), (L, 0.07, 0.1), m, 0, rot=(0, 0, rz))
-
-
 def mapa_village():
-    grama = mat("grama", "#86ad55", 1.0)
-    terra = mat("terra", "#b39468", 1.0)
-    parede = mat("parede", "#ece1c6", 0.8)
-    telha = mat("telha", "#b5552f", 0.7)
-    madeira = mat("madeira", "#6a4528", 0.85)
-    pedra = mat("pedra", "#8f8b80", 0.9)
-    folha = mat("folha", "#4f8236", 0.9)
-    trigo = mat("trigo", "#d8b65a", 0.9)
+    # vilarejo libertado no estilo dos prédios da cidade: ilha redonda com meio-fio de pedra clara, praça com
+    # chafariz, prefeitura de torre do relógio azul e casinhas de telhas coloridas em volta
+    B = materiais_base("#7cb84e")
+    P = E.Paleta(2, telhado="#c0432f", parede="#f3ead4", remate="#7a4a2a", chao="#ddd3bb")
+    azul = copy.copy(P)
+    azul.telhado = mat("telhado_azul", "#2f6fb0", 0.75)
+    laranja = copy.copy(P)
+    laranja.telhado = mat("telhado_laranja", "#e08a2a", 0.75)
+    trigo = mat("trigo", "#f0c443", 0.85)
+    z0 = ilha_coleta(B, raio=11.9, seed=21)
 
-    # base de grama, praça e caminhos de terra
-    mancha("base", 0, 0, 0, 12.0, 12.0, 0.18, grama, n=36, irreg=0.05, seed=21, bevel=0.08)
-    z0 = 0.18
-    mancha("praca", 0, 0.4, z0 - 0.03, 3.4, 3.0, 0.06, terra, n=18, irreg=0.08, seed=22, bevel=0)
-    cx("caminho", (0.3, -7.2, z0 + 0.0), (1.7, 9.0, 0.06), terra, 0, rot=(0, 0, 0.04))
-    cx("caminho", (-6.2, 0.2, z0 + 0.0), (6.0, 1.5, 0.06), terra, 0, rot=(0, 0, -0.08))
-    cx("caminho", (7.0, -0.4, z0 + 0.0), (8.6, 1.5, 0.06), terra, 0, rot=(0, 0, 0.1))
-    cx("caminho", (0, 4.2, z0 + 0.0), (1.6, 3.0, 0.06), terra, 0)
-    z1 = z0 + 0.03
+    # praça de pedra clara com chafariz e caminhos de lajes
+    coluna("praca", 0, 0.3, z0 - 0.02, 3.4, 0.08, P.chao, 24, bevel=0.03)
+    E.fonte(P, 0, 0.3, z0 + 0.04, r=1.1)
+    E.calcada(P, 0, -3.2, 0, -10.6, z0 - 0.04, larg=1.6)
+    E.calcada(P, -3.2, 0.3, -10.4, 0.3, z0 - 0.04, larg=1.4)
+    E.calcada(P, 3.2, 0.3, 10.4, -0.4, z0 - 0.04, larg=1.4)
 
-    # poço no meio da praça
-    coluna("poco", 0, 0.3, z1, 0.8, 0.75, pedra, 10, bevel=0.05)
-    coluna("poco_agua", 0, 0.3, z1 + 0.5, 0.6, 0.3, madeira, 10, bevel=0)
-    for sx in (-1, 1):
-        cx("poco_poste", (sx * 0.72, 0.3, z1 + 1.15), (0.14, 0.14, 1.6), madeira, 0)
-    montar(lambda: telhado_lajes(1.6, 1.4, 0.55, telha, beiral=0.15, esp=0.12), 0, 0.3, z1 + 1.95, math.pi / 2)
-    cilindro("sarilho", (0, 0.3, z1 + 1.55), 0.1, 1.5, madeira, 6, rot=(0, math.pi / 2, 0), bevel=0)
-    cx("manivela", (0.85, 0.3, z1 + 1.4), (0.06, 0.06, 0.35), madeira, 0)
-    coluna("balde", 0.9, -0.3, z1, 0.18, 0.3, madeira, 8, bevel=0.02)
-    # bancos e canteiro na praça
-    for a in (0.9, 2.3):
-        cx("banco", (math.cos(a) * 2.3, 0.4 + math.sin(a) * 2.0, z1 + 0.3), (1.2, 0.35, 0.1), madeira, 0.02,
-           rot=(0, 0, a + math.pi / 2))
-        for k in (-1, 1):
-            cx("banco_pe", (math.cos(a) * 2.3 + k * 0.45 * -math.sin(a), 0.4 + math.sin(a) * 2.0 + k * 0.45 * math.cos(a),
-                            z1 + 0.13), (0.1, 0.3, 0.26), madeira, 0, rot=(0, 0, a + math.pi / 2))
+    # prefeitura no fundo com torre do relógio de telhado azul
+    E.casa(P, 0, 6.6, z0, 5.2, 4.0, 2.8, eixo="x", porta_u=0.0, jan_frente=2, jan_lado=1, chamine=(1.6, 1.0))
+    tx, ty = -2.2, 6.6
+    E.corpo(P, tx, ty, z0, 1.8, 1.8, 5.6, cornija=True)
+    E.cupula("torre", tx, ty, z0 + 5.85, 0.8, azul, m=azul.telhado, tambor=0.6)
+    for sx, sy in ((0, -1), (1, 0)):
+        cilindro("relogio", (tx + sx * 0.92, ty + sy * 0.92, z0 + 4.6), 0.5, 0.1, P.ouro, 16,
+                         rot=(math.pi / 2, 0, 0) if sy else (0, math.pi / 2, 0), bevel=0)
+        cilindro("relogio_face", (tx + sx * 0.97, ty + sy * 0.97, z0 + 4.6), 0.4, 0.1, P.remate, 16,
+                 rot=(math.pi / 2, 0, 0) if sy else (0, math.pi / 2, 0), bevel=0)
 
-    # salão comunitário no fundo (sem símbolos religiosos): pórtico, janelas altas e lanternim de sino
-    def salao():
-        cx("alicerce", (0, 0, 0.25), (5.2, 7.2, 0.5), pedra, 0.06)
-        cx("parede", (0, 0, 0.5 + 1.6), (4.8, 6.8, 3.2), parede, 0.05)
-        for sx in (-1, 1):
-            for sy in (-1, 1):
-                cx("cunhal", (sx * 2.42, sy * 3.42, 2.1), (0.3, 0.3, 3.2), pedra, 0.03)
-            for k in range(3):
-                cx("janela_alta", (sx * 2.45, -1.8 + k * 1.8, 2.3), (0.1, 0.7, 1.5), madeira, 0.02)
-                cx("arco_janela", (sx * 2.47, -1.8 + k * 1.8, 3.15), (0.1, 0.9, 0.2), pedra, 0.02)
+    # casinhas em volta da praça (telhados vermelhos, azuis e laranja)
+    casas = ((-6.2, 4.4, 3.2, 3.0, P, "x", 0.25), (-7.4, -1.4, 3.0, 3.4, azul, "y", 0.0),
+             (-3.4, -6.8, 3.0, 2.8, laranja, "x", 0.1), (3.6, -6.9, 3.4, 2.8, P, "x", -0.12),
+             (6.8, -2.8, 2.8, 3.2, azul, "y", 0.0), (5.4, 4.0, 3.0, 2.8, laranja, "x", -0.3))
+    for x, y, w, d, pal, eixo, rz in casas:
+        E.montar(lambda w=w, d=d, pal=pal, eixo=eixo: E.casa(pal, 0, 0, 0, w, d, 2.0, eixo=eixo, porta_u=0.0,
+                                                              jan_frente=1, jan_lado=0, chamine=(w * 0.25, d * 0.2)),
+                 x, y, z0, rz)
 
-        def teto():
-            telhado_lajes(4.8, 6.8, 2.2, telha, beiral=0.35, esp=0.2, cumeeira=telha)
-            for sy in (-1, 1):
-                empena(4.78, 2.16, sy * 3.39, parede)
-        montar(teto, 0, 0, 3.7)
-        cx("oculo", (0, -3.45, 4.5), (0.8, 0.1, 0.8), madeira, 0.03)
-        # pórtico com colunas e frontão
-        cx("portico_piso", (0, -4.0, 0.2), (3.2, 1.4, 0.4), pedra, 0.04)
-        for sx in (-1, 1):
-            coluna("coluna", sx * 1.25, -4.4, 0.4, 0.16, 2.3, pedra, 8, bevel=0)
-        cx("verga", (0, -4.1, 2.85), (3.0, 1.1, 0.3), pedra, 0.04)
-        montar(lambda: (telhado_lajes(3.0, 1.1, 0.7, telha, beiral=0.12, esp=0.14),
-                        empena(2.98, 0.68, -0.55, parede)), 0, -4.1, 3.0)
-        cx("porta", (0, -3.45, 1.5), (1.3, 0.12, 2.0), madeira, 0.03)
-        # lanternim quadrado na cumeeira, com telhado em pirâmide e esfera na ponta
-        cx("lanternim", (0, -2.2, 5.6), (1.3, 1.3, 1.6), parede, 0.04)
-        for k in range(4):
-            a = k * math.pi / 2
-            cx("abertura", (math.sin(a) * 0.66, -2.2 - math.cos(a) * 0.66, 5.85), (0.55, 0.1, 0.7), madeira, 0,
-               rot=(0, 0, a))
-        cilindro("lanternim_teto", (0, -2.2, 6.85), 1.1, 0.9, telha, 4, rot=(0, 0, math.pi / 4), bevel=0.02,
-                 raio2=0.05)
-        esc("pinha", (0, -2.2, 7.4), 0.16, pedra, 8, 5)
-        coluna("chamine", 1.5, 2.0, 4.2, 0.28, 2.2, pedra, 6, bevel=0)
-    montar(salao, 0, 7.0, z0)
-
-    # casinhas em volta da praça (duas com telhado de palha)
-    montar(lambda: casa(parede, telha, madeira, pedra, 3.0, 3.6, 2.0, 1.5), -6.1, 4.6, z0, 0.25)
-    montar(lambda: casa(parede, trigo, madeira, pedra, 3.4, 3.0, 1.8, 1.4, cumeeira_x=True), -7.6, -1.2, z0, math.pi / 2)
-    montar(lambda: casa(parede, telha, madeira, pedra, 2.8, 3.4, 2.0, 1.4, chamine=1), -3.0, -7.0, z0, 0.12)
-    montar(lambda: casa(parede, telha, madeira, pedra, 3.6, 3.0, 2.1, 1.5, cumeeira_x=True), 3.4, -7.2, z0, -0.15)
-    montar(lambda: casa(parede, trigo, madeira, pedra, 3.0, 3.4, 1.9, 1.5), 6.9, -3.0, z0, -math.pi / 2)
-    montar(lambda: casa(parede, telha, madeira, pedra, 2.8, 3.0, 1.9, 1.3, enxaimel=False), 5.0, 3.4, z0, -0.35)
-
-    # plantações com cercas: trigo à direita do fundo, horta e trigo à esquerda da frente
-    def campo(w, d, linhas, cores):
-        cx("solo", (0, 0, 0.04), (w, d, 0.08), terra, 0)
+    # plantações e medas de feno
+    def campo(w, d, linhas):
+        cx("solo", (0, 0, 0.04), (w, d, 0.08), B["terra"], 0)
         for i in range(linhas):
             x = -w / 2 + (i + 0.5) * w / linhas
-            cx("leira", (x, 0, 0.2), (w / linhas * 0.6, d - 0.5, 0.3), cores[i % len(cores)], 0.06)
-        for sx in (-1, 1):
-            cerca(sx * (w / 2 + 0.2), -d / 2 - 0.2, sx * (w / 2 + 0.2), d / 2 + 0.2, 0, madeira)
-        cerca(-w / 2 - 0.2, d / 2 + 0.2, w / 2 + 0.2, d / 2 + 0.2, 0, madeira)
-    montar(lambda: campo(4.4, 4.0, 6, (trigo,)), 7.6, 7.4, z0, 0.35)
-    montar(lambda: campo(4.6, 3.6, 6, (folha, folha, folha, trigo, trigo, trigo)), -7.6, -6.6, z0, 0.3)
-    # medas de feno e uma carroça
-    for x, y in ((9.4, 4.3), (10.0, 3.0)):
-        coluna("feno", x, y, z0, 0.6, 1.1, trigo, 8, bevel=0.03, raio2=0.15)
+            cilindro("leira", (x, 0, 0.3), 0.3, d - 0.5, trigo if i % 2 == 0 else mat("folha", "#4f8f3a", 0.9),
+                     10, rot=(math.pi / 2, 0, 0), bevel=0.04)
+    E.montar(lambda: campo(4.2, 3.8, 6), 7.2, 7.2, z0, 0.35)
+    E.montar(lambda: campo(4.2, 3.4, 6), -7.2, -6.4, z0, 0.3)
+    for x, y in ((9.3, 4.4), (9.7, 3.1)):
+        coluna("feno", x, y, z0, 0.6, 1.1, trigo, 10, bevel=0.03, raio2=0.15)
 
-    def carroca():
-        cx("carroca", (0, 0, 0.75), (1.2, 2.0, 0.3), madeira, 0.03)
-        for sx in (-1, 1):
-            cx("grade", (sx * 0.58, 0, 1.0), (0.06, 2.0, 0.35), madeira, 0)
-            cilindro("roda", (sx * 0.75, 0.3, 0.55), 0.5, 0.1, madeira, 10, rot=(0, math.pi / 2, 0), bevel=0)
-            cx("varal", (sx * 0.4, -1.6, 0.6), (0.08, 1.6, 0.08), madeira, 0, rot=(-0.2, 0, 0))
-        cx("carga", (0, 0.3, 1.1), (1.0, 1.2, 0.45), trigo, 0.1)
-    montar(carroca, 3.2, -3.4, z1, 0.9)
-    # pilha de lenha e caixotes junto às casas
-    for i in range(3):
-        for j in range(3 - i):
-            cilindro("lenha", (-4.3 + j * 0.3 + i * 0.15, 5.9 - 1.2, z0 + 0.15 + i * 0.26), 0.14, 1.0, madeira, 6,
-                     rot=(math.pi / 2, 0, 0), bevel=0)
-    cx("caixote", (6.4, -0.9, z1 + 0.3), (0.6, 0.6, 0.6), madeira, 0.04, rot=(0, 0, 0.3))
-    cx("caixote", (6.9, -0.7, z1 + 0.25), (0.5, 0.5, 0.5), madeira, 0.04, rot=(0, 0, -0.2))
-    # cercas de jardim na frente
-    cerca(-1.0, -9.6, -4.8, -9.4, z0, madeira)
-    cerca(1.6, -9.6, 5.4, -9.7, z0, madeira)
-
-    # árvores na borda (redondas e pinheiros)
-    for x, y, s, p in ((-10.2, 2.6, 1.0, False), (-9.6, 6.2, 1.1, True), (-3.6, 10.2, 0.9, False),
-                       (3.2, 10.4, 1.0, True), (10.4, -2.6, 1.0, False), (9.6, -6.6, 0.9, True),
-                       (-10.0, -3.6, 0.85, True), (-0.2, -10.8, 0.8, False), (6.4, -9.2, 0.85, False),
-                       (-5.6, 8.6, 0.8, False), (10.6, 0.4, 0.75, True)):
-        montar(lambda s=s, p=p: arvore(folha, madeira, s, p), x, y, z0)
-    # arbustos e flores pelo caminho
-    for x, y in ((-1.6, -4.4), (1.9, -4.2), (-4.6, 2.6), (3.2, 1.6), (-2.6, 4.6), (2.4, 5.0)):
-        esc("arbusto", (x, y, z0 + 0.25), 0.45, folha, 8, 5, sz=0.75)
+    # árvores, arbustos floridos e postes de luz
+    for x, y, s, pin in ((-10.0, 3.0, 1.2, False), (-9.0, 6.6, 1.3, True), (-3.8, 9.8, 1.1, False),
+                         (3.2, 9.9, 1.2, True), (10.0, -3.4, 1.1, False), (8.6, -7.2, 1.1, True),
+                         (-9.6, -3.8, 1.0, True), (-0.4, -10.2, 0.9, False)):
+        E.arvore(P, x, y, z0, s, pinheiro=pin)
+    for x, y in ((-1.8, -4.2), (1.9, -4.1), (-4.4, 2.4), (3.4, 1.8)):
+        E.arbusto(P, x, y, z0, 1.1)
+    for x, y in ((1.2, -3.6), (-1.2, 3.6)):
+        E.poste_luz(P, x, y, z0)
     return juntar("mapa_village")
 
 

@@ -452,24 +452,19 @@ local function buildTerrain(seed: number, objs: { any }?, home: any?)
 	table.clear(treeAt)
 	table.clear(cleared)
 	WorldDecor(m, { grid = grid, N = N, O = O, WT = WT, seed = seed, villages = G.villages(seed), forts = fl, cap = cap, size = size, busy = busy, trees = treeAt })
-	-- nuvens passando (com sombra andando pelo chão); não bloqueiam toques
+	-- nuvens fofas de desenho passando (com sombra andando pelo chão); não bloqueiam toques
 	local W = size + 160
 	for _ = 1, math.floor(9 * Data.MAP_K) do
 		local cx0, cz = rnd() * W, rnd() * size
 		-- acima da câmera no zoom normal (só a sombra passa pelo chão); afastando o zoom, elas aparecem
 		local y = 205 + rnd() * 30
 		local speed = 3 + rnd() * 2.5
-		for j = 1, 4 do
-			local d = 16 + rnd() * 12
-			local off = Vector3.new((j - 2.5) * 12 + rnd() * 5, (j % 2) * 4, rnd() * 10 - 5)
-			local puff = B.part(m, Vector3.new(d, d, d), CFrame.new(), "#ffffff", Enum.Material.SmoothPlastic, Enum.PartType.Ball)
-			puff.Transparency = 0.3
-			puff.CanQuery = false
-			puff.CanTouch = false
-			puff:SetAttribute("Movel", true)
-			Anim.add(puff, function(t: number)
+		for _, pf in Art.cloud(m, 0.85 + rnd() * 0.5) do
+			local off, rot = pf.off, pf.rot
+			pf.p:SetAttribute("Movel", true)
+			Anim.add(pf.p, function(t: number)
 				local x = (cx0 + t * speed) % W - 80
-				return CFrame.new(O.X + x + off.X, y + off.Y, O.Z + cz + off.Z)
+				return CFrame.new(O.X + x + off.X, y + off.Y, O.Z + cz + off.Z) * rot
 			end)
 		end
 	end
@@ -649,103 +644,25 @@ KIND.node = function(m, p, o)
 	if blender(m, "mapa_node_" .. tostring(o.res), p, 15) then
 		return
 	end
-	if o.res ~= "gems" then
-		Art.node(m, p, o.res)
-	else
-		-- jazida de Diamantes: rocha escura com cristais azuis brilhando, lampião e barraca de garimpo
-		Art.pad(m, p, 14, "#4a5468")
-		-- rocha escura arredondada (bolas meio enterradas) de onde brotam os cristais
-		B.ball(m, 6.6, p.X, -0.4, p.Z, "#4a4a58", M.Basalt)
-		B.ball(m, 4.2, p.X + 2.6, -0.6, p.Z + 1.2, "#3e3e4a", M.Basalt)
-		B.ball(m, 3.6, p.X - 2.6, -0.7, p.Z - 0.8, "#545466", M.Basalt)
-		-- vagonete cheio de gemas nos trilhos, saindo da jazida
-		B.box(m, 1.4, 0.16, 5, p.X + 3.8, 0, p.Z - 2.6, "#5b5f63", M.Metal).CastShadow = false
-		B.box(m, 1.8, 1.1, 2, p.X + 3.8, 0.3, p.Z - 3.4, "#6a4a2a", M.Wood)
-		for _, c in { { -0.4, -0.3, "#38b6ff" }, { 0.4, 0.2, "#c04cff" }, { 0, 0.5, "#5dff9a" } } do
-			B.part(m, Vector3.new(0.7, 0.7, 0.7), CFrame.new(p.X + 3.8 + c[1], 1.6, p.Z - 3.4 + c[2]) * CFrame.Angles(0.6, 0.8, 0), c[3], M.Glass).CastShadow = false
-		end
-		local CR = { { 0, 3.4, 0, 0.0, 1.0 }, { -1.6, 2.8, 0.8, 0.5, 0.8 }, { 1.5, 2.9, -0.6, -0.45, 0.85 }, { 0.6, 2.6, 1.6, 0.3, 0.6 }, { -0.9, 2.5, -1.4, -0.3, 0.65 } }
-		for i, c in CR do
-			local k = c[5]
-			local cr = B.part(m, Vector3.new(1.4 * k, 4.4 * k, 1.4 * k), CFrame.new(p.X + c[1], c[2] + 0.6, p.Z + c[3]) * CFrame.Angles(c[4], i * 0.7, c[4] * 0.6), i % 2 == 0 and "#38b6ff" or "#1e8fe0", M.Glass)
-			cr.Transparency = 0.05
-			cr.Reflectance = 0.25
-			B.part(m, Vector3.new(0.95 * k, 1.3 * k, 0.95 * k), cr.CFrame * CFrame.new(0, 2.6 * k, 0) * CFrame.Angles(0, math.pi / 4, 0), "#9fe6ff", M.Neon).CastShadow = false
-			if i == 1 then
-				local sp = Instance.new("Sparkles")
-				sp.SparkleColor = Color3.fromHex("#bff2ff")
-				sp.Parent = cr
-				local l = Instance.new("PointLight")
-				l.Color = Color3.fromHex("#7fd6ff")
-				l.Range = 12
-				l.Brightness = 1.4
-				l.Parent = cr
-			end
-		end
-		B.tent(m, p.X - 5, p.Z - 3.4, 0.4)
-		B.box(m, 0.2, 2.2, 0.2, p.X + 3, 0, p.Z + 2.4, "#5a4128", M.Wood)
-		B.lit(B.box(m, 0.6, 0.7, 0.6, p.X + 3, 2.2, p.Z + 2.4, "#ffd98a", M.Glass))
-	end
+	-- fazenda, ferro-velho, petróleo, mina de ouro e jazida de Diamantes (WorldArt)
+	Art.node(m, p, tostring(o.res))
 end
 KIND.mon = function(m, p, o)
 	local kind = Data.monsterKind(o.lvl).kind
 	if G.airOn(o) > 0 and AirFx then
 		AirFx.craters(m, p)
 	end
-	-- modelo do Blender do acampamento inimigo, com a bandeirola vermelha por cima
+	-- modelo do Blender do acampamento inimigo, com o estandarte vermelho por cima
 	if blender(m, "mapa_mon_" .. kind, p, kind == "colossus" and 18 or 15) then
 		-- o modelo já tem o mastro vazio nestes pontos: só falta o pano vermelho
-		local pole = ({ militia = { -4.8, -4.6, 7 }, convoy = { 4.6, -4.4, 7 }, bunker = { -3.5, -3.4, 7 }, colossus = { -5.6, -4.8, 8 } })[kind]
+		local pole = ({ militia = { -4.8, -4.6, 7.5 }, convoy = { 4.6, -4.4, 7.5 }, bunker = { -3.5, -3.4, 7.5 }, colossus = { -5.6, -4.8, 8.5 } })[kind]
 		if pole then
-			Art.pennant(m, p.X + pole[1], p.Z + pole[2], pole[3], "#b3261e")
+			Art.warBanner(m, p.X + pole[1], p.Z + pole[2], pole[3], true)
 		end
 		return
 	end
-	-- chão queimado com aro vermelho: inimigo reconhecível de longe
-	Art.threat(m, p, kind == "colossus" and 18 or 15)
-	if kind == "militia" then
-		-- acampamento rebelde com fogueira, sacos de areia e a bandeira vermelha
-		B.tent(m, p.X - 2.6, p.Z - 1.6, 0.3)
-		B.tent(m, p.X + 3, p.Z + 0.8, -0.5)
-		B.campfire(m, p.X - 0.2, p.Z + 3.4)
-		Units.place(m, "inf", 1, CFrame.new(p.X + 1.2, 0, p.Z - 3.2) * CFrame.Angles(0, 0.6, 0), 0.9)
-		Art.pennant(m, p.X - 4.8, p.Z - 4.6, 7, "#b3261e")
-	elseif kind == "convoy" then
-		for i = 0, 1 do
-			local tr = B.truck(m, "#5a4a3a")
-			tr:PivotTo(CFrame.new(p.X - 2.6 + i * 5.2, B.lift, p.Z + i * 1.5) * CFrame.Angles(0, 0.4, 0))
-		end
-		B.crates(m, p.X - 3.4, p.Z + 3.6, 3, 7)
-		Art.pennant(m, p.X + 4.6, p.Z - 4.4, 7, "#b3261e")
-	elseif kind == "bunker" then
-		-- casamata: cúpula de concreto com faixas de camuflagem, seteira acesa, cúpula de vigia e holofote girando
-		B.part(m, Vector3.new(10, 10, 10), CFrame.new(p.X, -2, p.Z), "#9a988e", M.Concrete, Enum.PartType.Ball)
-		B.part(m, Vector3.new(0.5, 9.4, 9.4), CFrame.new(p.X, 0.35, p.Z) * CFrame.Angles(0, 0, math.pi / 2), "#6f6a56", M.Concrete, Enum.PartType.Cylinder)
-		B.part(m, Vector3.new(4.4, 4.4, 4.4), CFrame.new(p.X - 0.6, 2.7, p.Z - 0.6), "#7d7a64", M.Concrete, Enum.PartType.Ball)
-		B.part(m, Vector3.new(3.6, 0.55, 0.4), CFrame.new(p.X, 1.5, p.Z + 4.45), "#ffb347", M.Neon).CastShadow = false
-		B.part(m, Vector3.new(4.2, 0.25, 0.7), CFrame.new(p.X, 1.95, p.Z + 4.3), "#5e5c52", M.Concrete)
-		local gun = B.cylH(m, 0.6, 4, CFrame.new(p.X, 1.5, p.Z) * CFrame.Angles(0, math.pi / 2, 0) * CFrame.new(-5, 0, 0), "#2a2a2a", M.Metal)
-		Anim.sway(gun, CFrame.new(p.X, 1.5, p.Z), 0.5, 0.4)
-		B.part(m, Vector3.new(1.6, 1.6, 1.6), CFrame.new(p.X + 1.6, 4.9, p.Z + 0.4), "#5e5c52", M.Metal, Enum.PartType.Ball)
-		B.sandbags(m, 9, p.X, 0, p.Z + 6.2, 0)
-		B.sandbags(m, 5, p.X + 5.6, 0, p.Z + 3, 1.1)
-		B.sandbags(m, 5, p.X - 5.6, 0, p.Z + 3, -1.1)
-		-- holofote num poste, varrendo o terreno
-		local lx, lz = p.X + 4.6, p.Z - 3.6
-		B.box(m, 0.3, 5, 0.3, lx, 0, lz, "#3a3a36", M.Metal)
-		local lampP = B.cylH(m, 0.9, 1, CFrame.new(lx, 5.2, lz) * CFrame.new(0.4, 0, 0), "#e8e4d4", M.Metal)
-		local glow = B.part(m, Vector3.new(0.1, 0.8, 0.8), CFrame.new(lx + 0.92, 5.2, lz) * CFrame.Angles(0, 0, math.pi / 2), "#fff3c4", M.Neon, Enum.PartType.Cylinder)
-		glow.CastShadow = false
-		for _, q in { lampP, glow } do
-			Anim.orbit(q, CFrame.new(lx, 5.2, lz), 0.8)
-		end
-		B.flag(m, p.X - 3.5, 2.6, p.Z - 2.5, 5, "#b3261e")
-	else
-		-- colosso: tanque gigante com a torre girando
-		Units.place(m, "tnk", 3, CFrame.new(p.X, 0, p.Z) * CFrame.Angles(0, 0.5, 0), 1.9)
-		B.campfire(m, p.X + 4.5, p.Z + 4)
-		Art.pennant(m, p.X - 5.6, p.Z - 4.8, 8, "#b3261e")
-	end
+	-- chão queimado com aro vermelho (inimigo reconhecível de longe) e o acampamento por código
+	Art.camp(m, p, kind)
 end
 -- Trem Blindado (chefão do dia): locomotiva blindada, vagão de artilharia e vagão antiaéreo sobre os trilhos
 KIND.boss = function(m, p, _o)
