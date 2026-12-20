@@ -190,4 +190,21 @@ function Units.build(parent: Instance, ty: string, tier: number): Model
 	return m
 end
 
+-- monta a unidade já posicionada e em escala (s = 1 é o tamanho normal)
+function Units.place(parent: Instance, ty: string, tier: number, cf: CFrame, s: number?): Model
+	local k = s or 1
+	local u = Units.build(parent, ty, tier)
+	local up = Vector3.new(0, B.lift, 0)
+	for _, d in u:GetDescendants() do
+		if d:IsA("BasePart") then
+			local rel = d.CFrame - up
+			local rot = rel - rel.Position
+			d.Size = d.Size * k
+			d.CFrame = cf * (CFrame.new(rel.Position * k) * rot) + up
+		end
+	end
+	u.WorldPivot = cf + up
+	return u
+end
+
 return Units

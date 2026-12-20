@@ -675,8 +675,7 @@ KIND.mon = function(m, p, o)
 		B.tent(m, p.X - 2.6, p.Z - 1.6, 0.3)
 		B.tent(m, p.X + 3, p.Z + 0.8, -0.5)
 		B.campfire(m, p.X - 0.2, p.Z + 3.4)
-		B.soldier(m, CFrame.new(p.X + 1.6, 0, p.Z - 3.4), "#6b5f48")
-		B.soldier(m, CFrame.new(p.X - 1.6, 0, p.Z + 4.6) * CFrame.Angles(0, 2.6, 0), "#6b5f48")
+		Units.place(m, "inf", 1, CFrame.new(p.X + 1.2, 0, p.Z - 3.2) * CFrame.Angles(0, 0.6, 0), 0.9)
 		Art.pennant(m, p.X - 4.8, p.Z - 4.6, 7, "#b3261e")
 	elseif kind == "convoy" then
 		for i = 0, 1 do
@@ -686,15 +685,31 @@ KIND.mon = function(m, p, o)
 		B.crates(m, p.X - 3.4, p.Z + 3.6, 3, 7)
 		Art.pennant(m, p.X + 4.6, p.Z - 4.4, 7, "#b3261e")
 	elseif kind == "bunker" then
-		B.part(m, Vector3.new(10, 10, 10), CFrame.new(p.X, -2, p.Z), "#8d8d86", M.Concrete, Enum.PartType.Ball)
-		B.box(m, 4, 0.6, 0.3, p.X, 1.4, p.Z + 4.5, "#111111", M.SmoothPlastic)
-		local gun = B.cylH(m, 0.6, 4, CFrame.new(p.X, 2.6, p.Z) * CFrame.Angles(0, math.pi / 2, 0) * CFrame.new(-4.4, 0, 0), "#2a2a2a", M.Metal)
-		Anim.sway(gun, CFrame.new(p.X, 2.6, p.Z), 0.7, 0.4)
-		B.sandbags(m, 9, p.X, 0, p.Z + 6, 0)
+		-- casamata: cúpula de concreto com faixas de camuflagem, seteira acesa, cúpula de vigia e holofote girando
+		B.part(m, Vector3.new(10, 10, 10), CFrame.new(p.X, -2, p.Z), "#9a988e", M.Concrete, Enum.PartType.Ball)
+		B.part(m, Vector3.new(0.5, 9.4, 9.4), CFrame.new(p.X, 0.35, p.Z) * CFrame.Angles(0, 0, math.pi / 2), "#6f6a56", M.Concrete, Enum.PartType.Cylinder)
+		B.part(m, Vector3.new(4.4, 4.4, 4.4), CFrame.new(p.X - 0.6, 2.7, p.Z - 0.6), "#7d7a64", M.Concrete, Enum.PartType.Ball)
+		B.part(m, Vector3.new(3.6, 0.55, 0.4), CFrame.new(p.X, 1.5, p.Z + 4.45), "#ffb347", M.Neon).CastShadow = false
+		B.part(m, Vector3.new(4.2, 0.25, 0.7), CFrame.new(p.X, 1.95, p.Z + 4.3), "#5e5c52", M.Concrete)
+		local gun = B.cylH(m, 0.6, 4, CFrame.new(p.X, 1.5, p.Z) * CFrame.Angles(0, math.pi / 2, 0) * CFrame.new(-5, 0, 0), "#2a2a2a", M.Metal)
+		Anim.sway(gun, CFrame.new(p.X, 1.5, p.Z), 0.5, 0.4)
+		B.part(m, Vector3.new(1.6, 1.6, 1.6), CFrame.new(p.X + 1.6, 4.9, p.Z + 0.4), "#5e5c52", M.Metal, Enum.PartType.Ball)
+		B.sandbags(m, 9, p.X, 0, p.Z + 6.2, 0)
+		B.sandbags(m, 5, p.X + 5.6, 0, p.Z + 3, 1.1)
+		B.sandbags(m, 5, p.X - 5.6, 0, p.Z + 3, -1.1)
+		-- holofote num poste, varrendo o terreno
+		local lx, lz = p.X + 4.6, p.Z - 3.6
+		B.box(m, 0.3, 5, 0.3, lx, 0, lz, "#3a3a36", M.Metal)
+		local lampP = B.cylH(m, 0.9, 1, CFrame.new(lx, 5.2, lz) * CFrame.new(0.4, 0, 0), "#e8e4d4", M.Metal)
+		local glow = B.part(m, Vector3.new(0.1, 0.8, 0.8), CFrame.new(lx + 0.92, 5.2, lz) * CFrame.Angles(0, 0, math.pi / 2), "#fff3c4", M.Neon, Enum.PartType.Cylinder)
+		glow.CastShadow = false
+		for _, q in { lampP, glow } do
+			Anim.orbit(q, CFrame.new(lx, 5.2, lz), 0.8)
+		end
 		B.flag(m, p.X - 3.5, 2.6, p.Z - 2.5, 5, "#b3261e")
 	else
 		-- colosso: tanque gigante com a torre girando
-		B.tank(m, CFrame.new(p.X, 0, p.Z) * CFrame.Angles(0, 0.5, 0), "#5a2a24", 2.2)
+		Units.place(m, "tnk", 3, CFrame.new(p.X, 0, p.Z) * CFrame.Angles(0, 0.5, 0), 1.9)
 		B.campfire(m, p.X + 4.5, p.Z + 4)
 		Art.pennant(m, p.X - 5.6, p.Z - 4.8, 8, "#b3261e")
 	end
