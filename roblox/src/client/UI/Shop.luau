@@ -232,8 +232,8 @@ local GEM_TIER = {
 	{ top = "#a8701e", bot = "#2e1406", edge = "#ffd76a", band = "#9a5a12", metal = 3 },
 }
 -- faixa de canto (MELHOR VALOR, MAIOR PACOTE...)
-local function cornerTag(cell: Instance, text: string, right: boolean, col: string)
-	local rib = K.new("TextLabel", { AnchorPoint = Vector2.new(right and 1 or 0, 0), Position = UDim2.new(right and 1 or 0, right and 7 or -7, 0, -9), Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X, Rotation = right and 6 or -6,
+local function cornerTag(cell: Instance, text: string, right: boolean, col: string, y: number?)
+	local rib = K.new("TextLabel", { AnchorPoint = Vector2.new(right and 1 or 0, 0), Position = UDim2.new(right and 1 or 0, right and 7 or -7, 0, y or -18), Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X, Rotation = right and 6 or -6,
 		BackgroundColor3 = WHITE, Font = K.BOLD, TextSize = 11, TextColor3 = K.C.paper, Text = text, ZIndex = 12, TextStrokeColor3 = Color3.fromHex("#2a0806"), TextStrokeTransparency = 0.3 }, cell)
 	local c = Color3.fromHex(col)
 	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(c:Lerp(WHITE, 0.25), c:Lerp(Color3.new(0, 0, 0), 0.3)) }, rib)
@@ -854,7 +854,7 @@ function S.lawrenceBlock(c, s)
 	Fx.rays(sun, { n = 10, len = 300, width = 26, alpha = 0.6, period = 24, z = 1, color = Color3.fromHex("#fff0c0") })
 	local pic = K.new("Frame", { Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(120, 120), BackgroundTransparency = 1, ZIndex = 3 }, top)
 	Portrait.make(pic, "lawrence")
-	cornerTag(pic, "LENDÁRIO", true, "#c8382e")
+	cornerTag(pic, "LENDÁRIO", true, "#c8382e", 2)
 	local info = K.new("Frame", { Position = UDim2.fromOffset(146, 8), Size = UDim2.new(1, -154, 1, -16), BackgroundColor3 = Color3.fromHex("#0a1222"), BackgroundTransparency = 0.3, ZIndex = 3 }, top)
 	K.corner(info, 10)
 	K.pad(info, 10, 6)

@@ -248,6 +248,23 @@ def exportar(raiz, arq):
                              bake_space_transform=True, use_mesh_modifiers=True)
 
 
+def gravar_cores(raiz, arq):
+    """cor e acabamento de cada peça (nome da peça → {c, metal, brilho}): o envio grava isso em
+    src/shared/ModelColors.luau e o jogo pinta as peças mesmo se o Roblox não trouxer as cores do FBX"""
+    import json
+    cores = {}
+    for o in partes(raiz):
+        m0 = o.data.materials[0] if o.data.materials else None
+        if not m0:
+            continue
+        r, g, b = (max(0, min(255, round(c * 255))) for c in m0.diffuse_color[:3])
+        bsdf = m0.node_tree and m0.node_tree.nodes.get("Principled BSDF")
+        metal = bsdf.inputs["Metallic"].default_value if bsdf else 0.0
+        cores[o.name] = {"c": "#%02x%02x%02x" % (r, g, b), "metal": round(metal, 2), "brilho": "_brilho" in o.name}
+    with open(arq, "w", encoding="utf-8") as f:
+        json.dump(cores, f, ensure_ascii=False, indent=0, sort_keys=True)
+
+
 def rodar(modelos, argv=None):
     """Uso: python <script>.py <pasta_saida> [nome ...] [--sem-previa]"""
     args = argv if argv is not None else (sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:])
@@ -261,6 +278,7 @@ def rodar(modelos, argv=None):
         raiz = modelos[n]()
         lo, hi = caixa_total(raiz)
         exportar(raiz, os.path.join(saida, n + ".fbx"))
+        gravar_cores(raiz, os.path.join(saida, n + ".cores.json"))
         if not sem_previa:
             previa(raiz, os.path.join(saida, n + ".png"))
         tam = hi - lo

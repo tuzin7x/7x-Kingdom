@@ -52,6 +52,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.dirname(AQUI)
 IDS_JSON = os.path.join(AQUI, "ids_modelos.json")
 IDS_LUAU = os.path.join(RAIZ, "src", "shared", "ModelIds.luau")
+CORES_LUAU = os.path.join(RAIZ, "src", "shared", "ModelColors.luau")
 IMG_JSON = os.path.join(AQUI, "ids_imagens.json")
 IMG_LUAU = os.path.join(RAIZ, "src", "shared", "ImageIds.luau")
 BANDEIRAS = os.path.join(RAIZ, "assets", "bandeiras")
@@ -126,6 +127,30 @@ def gravar(ids, imagens=False):
         f.write("\n".join(linhas) + "\n")
 
 
+def gravar_cores(ids, pasta):
+    """junta os <nome>.cores.json (gravados pelo modelos.py) dos modelos com ID em src/shared/ModelColors.luau"""
+    linhas = ["-- 7x Kingdom — cor e acabamento de cada peça dos modelos 3D do Blender (gerado por tools/enviar_modelos.py;",
+              "-- não edite à mão). modelo → { nome da peça → { cor, metal (0 a 1), brilho } }. O cliente pinta as peças com",
+              "-- isso ao clonar o modelo, para as cores ficarem certas mesmo se o Roblox não trouxer as do FBX.",
+              "return {"]
+    n = 0
+    for nome in sorted(ids):
+        arq = os.path.join(pasta, nome + ".cores.json")
+        if not os.path.exists(arq):
+            continue
+        cores = json.load(open(arq, encoding="utf-8"))
+        linhas.append('\t["%s"] = {' % nome)
+        for peca in sorted(cores):
+            c = cores[peca]
+            linhas.append('\t\t["%s"] = { "%s", %s, %s },' % (peca, c["c"], c.get("metal", 0), "true" if c.get("brilho") else "false"))
+        linhas.append("\t},")
+        n += 1
+    linhas.append("}")
+    with open(CORES_LUAU, "w", encoding="utf-8") as f:
+        f.write("\n".join(linhas) + "\n")
+    return n
+
+
 def main():
     ap = argparse.ArgumentParser(description="Envia os .fbx do Blender para o Roblox e grava os IDs.")
     ap.add_argument("pasta", nargs="?", help="pasta com os .fbx (ex.: tools/blender/saida)")
@@ -182,6 +207,7 @@ def main():
     if not a.teste:
         gravar(ids)
         print("Pronto: %d modelos em src/shared/ModelIds.luau" % len(ids))
+        print("Cores de %d modelos em src/shared/ModelColors.luau" % gravar_cores(ids, a.pasta))
 
 
 def enviar_bandeiras(a):

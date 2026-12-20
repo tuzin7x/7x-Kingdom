@@ -5,6 +5,18 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local M = {}
 
+-- cores das peças (Shared/ModelColors), lidas na primeira vez que um modelo é usado
+local cores: { [string]: { [string]: { any } } }? = nil
+local function coresDe(nome: string): { [string]: { any } }?
+	if cores == nil then
+		local ok, t = pcall(function()
+			return require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ModelColors") :: ModuleScript)
+		end)
+		cores = if ok and type(t) == "table" then t else {}
+	end
+	return (cores :: any)[nome]
+end
+
 function M.has(nome: string): boolean
 	local pasta = ReplicatedStorage:FindFirstChild("Modelos3D")
 	return pasta ~= nil and pasta:FindFirstChild(nome) ~= nil
@@ -18,11 +30,18 @@ function M.get(nome: string, tamanho: number?): Model?
 		return nil
 	end
 	local m = orig:Clone()
+	local pinta = coresDe(nome)
 	for _, d in m:GetDescendants() do
 		if d:IsA("BasePart") then
 			d.Anchored = true
 			d.CanCollide = false
 			d.CastShadow = true
+			-- cor e acabamento gravados no envio (vale o nome da peça como saiu do Blender)
+			local c = pinta and pinta[d.Name]
+			if c then
+				d.Color = Color3.fromHex(c[1])
+				d.Material = if (c[2] or 0) >= 0.5 then Enum.Material.Metal else Enum.Material.SmoothPlastic
+			end
 			-- peças marcadas no Blender como brilhantes (lanternas, cristais, fogo) viram Neon
 			if string.find(d.Name, "_brilho", 1, true) then
 				d.Material = Enum.Material.Neon
