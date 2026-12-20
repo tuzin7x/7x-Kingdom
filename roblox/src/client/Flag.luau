@@ -5,7 +5,7 @@
 --                                            bandeira que fica nesta peça, para os panos divididos em dois)
 -- Se a imagem oficial já foi enviada ao Roblox (Shared/ImageIds: bandeira_<nação>), usa a imagem idêntica.
 -- Sem ela, desenha com quadros: losango, círculo, faixa e estrelas do Brasil; listras e 50 estrelas dos EUA;
--- foice, martelo e estrela da URSS; cruzes do Reino Unido; faixas da França.
+-- foice, martelo e estrela da URSS; cruzes do Reino Unido; faixas da França; cruz nórdica da Finlândia.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Flag = {}
@@ -28,6 +28,7 @@ local SPEC = {
 	ru = { w = 3, h = 2, px = Vector2.new(1024, 683), main = "#0039a6" },
 	tr = { w = 1200, h = 800, px = Vector2.new(1024, 683), main = "#e30a17" },
 	vn = { w = 900, h = 600, px = Vector2.new(1024, 683), main = "#da251d" },
+	fi = { w = 18, h = 11, px = Vector2.new(1024, 626), main = "#ffffff" },
 }
 Flag.SPEC = SPEC
 
@@ -36,7 +37,7 @@ function Flag.ratio(nid: string): number
 	return sp and sp.w / sp.h or 1.5
 end
 -- país do campo "from" de um comandante ("Brasil · 1883–1968") → bandeira (as 5 nações jogáveis e os demais países)
-local COUNTRY = { ["Brasil"] = "br", ["Estados Unidos"] = "us", ["União Soviética"] = "su", ["Reino Unido"] = "uk", ["França"] = "fr", ["Rússia"] = "ru", ["Turquia"] = "tr", ["Vietnã"] = "vn" }
+local COUNTRY = { ["Brasil"] = "br", ["Estados Unidos"] = "us", ["União Soviética"] = "su", ["Reino Unido"] = "uk", ["França"] = "fr", ["Rússia"] = "ru", ["Turquia"] = "tr", ["Vietnã"] = "vn", ["Finlândia"] = "fi" }
 function Flag.fromCountry(from: string?): string?
 	if type(from) ~= "string" then
 		return nil
@@ -291,6 +292,14 @@ end
 DRAW.vn = function(D: Ctx)
 	rect(D, 0, 0, 900, 600, "#da251d")
 	glyph(D, "★", 450, 312, 470, "#ffff00", 0, Enum.Font.Arial)
+end
+
+-- Finlândia (18:11, desenho 18×11): fundo branco e cruz nórdica azul de 3 de largura, deslocada para o mastro
+-- (5 + 3 + 10 na horizontal, 4 + 3 + 4 na vertical)
+DRAW.fi = function(D: Ctx)
+	rect(D, 0, 0, 18, 11, "#ffffff")
+	rect(D, 5, 0, 3, 11, "#002f6c")
+	rect(D, 0, 4, 18, 3, "#002f6c")
 end
 
 -- Brasil (10:7, desenho 20×14 módulos, Lei 5.700): losango, círculo, faixa, lema e 27 estrelas
@@ -618,6 +627,11 @@ SOLID.tr = function(S: SolidCtx)
 	S.layer += 1
 	sDisc(S, 475, 400, 160, "#e30a17")
 	sStar(S, 683.3, 400, 100, "#ffffff", -90)
+end
+SOLID.fi = function(S: SolidCtx)
+	-- (o pano já tem a cor principal, o branco)
+	sRect(S, 5, 0, 3, 11, "#002f6c")
+	sRect(S, 0, 4, 18, 3, "#002f6c")
 end
 SOLID.vn = function(S: SolidCtx)
 	sStar(S, 450, 300, 180, "#ffff00")

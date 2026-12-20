@@ -93,6 +93,12 @@ Toda imagem da interface fica em `tools/arte/png/<nome>.png` (PNG com transparê
   imagem não tem ID; a tela deve ter um desenho por código (emoji, degradê) como reserva.
 
 Retratos dos comandantes: `tools/blender/retratos/png/<id>.png` → `retrato_<id>` (`--retratos`).
+Comandante novo (busto + corpo inteiro, no mesmo estilo dos outros, a partir do `look` de `Data.luau`):
+`python tools/arte/comandantes.py <id> ... --folha docs/<nome>.png` (precisa do `bpy`; estatueta → foto de estúdio
+→ `tools/arte/png/heroi_<id>.png` e `tools/blender/retratos/png/<id>.png`). Exemplo: `docs/comandantes_exclusivos.png`.
+Bandeira do país do comandante (campo `from`): `assets/bandeiras/svg/<código>.svg` → PNG com
+`node tools/bandeiras_png.js`, mais `SPEC`/`COUNTRY`/`DRAW`/`SOLID` em `src/client/Flag.luau` e a lista de
+`web/build.py`. Países: br, us, su, uk, fr, ru, tr, vn, fi (Finlândia, 18:11, cruz 5+3+10 × 4+3+4).
 Use PNG: o envio não converte formatos (WebP não passa).
 
 ### Ícones do Arsenal (`tools/arte/arsenal_icones.py`)

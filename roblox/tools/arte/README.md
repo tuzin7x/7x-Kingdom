@@ -15,6 +15,9 @@ enviadas ao Roblox, a interface passa a usar a arte pintada, no estilo das inter
 | `predio_*`, `mapa_*`, `veiculo_*`, `heroi_*` | fotos dos prédios, pontos do mapa, veículos e comandantes | painéis (onde houver foto)            |
 
 Os bustos dos comandantes vão para `tools/blender/retratos/png` (enviados com `--retratos`).
+Para um comandante novo, sem refazer tudo: `python tools/arte/comandantes.py <id> ... --folha docs/x.png`
+(estatueta do `look` → foto de corpo inteiro e busto → `heroi_<id>` aqui e `<id>` nos retratos, com folha de
+contato ao lado de comandantes já prontos).
 
 ## Refazer
 
