@@ -43,6 +43,9 @@ O script `tools/criar_produtos.py` usa a API oficial do Roblox (Open Cloud). Ele
 4. Na pasta `roblox`, rode `python3 tools/criar_produtos.py --lugar NÚMERO`. A chave é pedida na tela e não aparece enquanto você digita.
    - Para só ver o que seria feito, sem criar nada, acrescente `--teste`.
    - Rodar de novo é seguro: produtos com o mesmo nome são reaproveitados.
+   - **Emblemas do Perfil:** acrescente `--emblemas` (a chave também precisa de **legacy-universe.badge**). O Roblox
+     dá alguns emblemas grátis por dia; o script cria só os grátis e para quando a cota acaba (rode de novo no dia
+     seguinte). Para pagar os que passarem da cota (100 Robux cada), use `--pagar-emblemas`.
 5. Abra o jogo de novo no Studio (ou `rojo build`) para ele pegar os IDs. Uma cópia dos IDs fica em `tools/ids_produtos.json`.
 
 ### Jeito manual

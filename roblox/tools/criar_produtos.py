@@ -20,6 +20,12 @@ PASSO A PASSO (no computador):
 
 Rodar de novo é seguro: produtos que já existem (mesmo nome) são reaproveitados,
 nada é criado em dobro.
+
+EMBLEMAS (Badges) do Perfil: acrescente --emblemas. A chave também precisa de
+"legacy-universe.badge" (manage-and-spend-robux). O Roblox dá alguns emblemas grátis por dia
+para cada jogo: o script cria só os grátis e para quando a cota acaba (rode de novo no dia
+seguinte). Para pagar os que passarem da cota (100 Robux cada) use --pagar-emblemas; jogo de
+grupo: --grupo (o pagamento sai dos fundos do grupo). Os IDs vão para P.BADGE_IDS.
 """
 import argparse
 import getpass
@@ -36,6 +42,9 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.dirname(AQUI)
 PRODUTOS_JSON = os.path.join(AQUI, "produtos.json")
 PRODUCTS_LUAU = os.path.join(RAIZ, "src", "shared", "Products.luau")
+DATA_LUAU = os.path.join(RAIZ, "src", "shared", "Data.luau")
+IDS_EMBLEMAS = os.path.join(AQUI, "ids_emblemas.json")
+BADGES_API = "https://badges.roblox.com"
 API = "https://apis.roblox.com"
 
 
@@ -103,11 +112,89 @@ def gravar_ids(ids):
         f.write(novo)
 
 
+def emblemas_do_jogo():
+    """Lê D.BADGES do Data.luau: { key = "...", ic = "...", name = "...", desc = "..." }."""
+    with open(DATA_LUAU, encoding="utf-8") as f:
+        s = f.read()
+    m = re.search(r"D\.BADGES = \{(.*?)\n\}", s, re.S)
+    if not m:
+        raise SystemExit("Não achei D.BADGES em Data.luau.")
+    out = []
+    for linha in m.group(1).splitlines():
+        k = re.search(r'key = "([^"]+)"', linha)
+        n = re.search(r'name = "([^"]+)"', linha)
+        d = re.search(r'desc = "([^"]+)"', linha)
+        if k and n:
+            out.append({"key": k.group(1), "name": n.group(1), "desc": d.group(1) if d else n.group(1)})
+    return out
+
+
+def gravar_emblemas(ids):
+    with open(PRODUCTS_LUAU, encoding="utf-8") as f:
+        s = f.read()
+    corpo = "".join(f"\t{k} = {v},\n" for k, v in ids.items())
+    novo, n = re.subn(r"P\.BADGE_IDS = \{\n.*?\n\}", "P.BADGE_IDS = {\n" + corpo.rstrip("\n") + "\n}", s, count=1, flags=re.S)
+    if n != 1:
+        raise SystemExit("Não achei o bloco P.BADGE_IDS em Products.luau.")
+    with open(PRODUCTS_LUAU, "w", encoding="utf-8") as f:
+        f.write(novo)
+    with open(IDS_EMBLEMAS, "w", encoding="utf-8") as f:
+        json.dump(ids, f, indent=1, ensure_ascii=False)
+
+
+def criar_emblemas(universo, chave, teste, pagar, grupo):
+    ids = {}
+    if os.path.exists(IDS_EMBLEMAS):
+        with open(IDS_EMBLEMAS, encoding="utf-8") as f:
+            ids = json.load(f)
+    try:
+        cota = int(pedir("GET", f"{BADGES_API}/v1/universes/{universo}/free-badges-quota"))
+        print(f"Emblemas grátis hoje: {cota}")
+    except (SystemExit, OSError, ValueError, TypeError):
+        cota = None  # sem como saber: o custo esperado 0 faz o Roblox recusar em vez de cobrar
+    criados = 0
+    for b in emblemas_do_jogo():
+        if b["key"] in ids:
+            continue
+        gratis = cota is None or cota > 0
+        if not gratis and not pagar:
+            print("A cota grátis de hoje acabou: rode de novo amanhã (ou use --pagar-emblemas).")
+            break
+        if teste:
+            print(f"  criaria    emblema {b['key']:<8} {b['name']}" + ("" if gratis else "  (100 Robux)"))
+            continue
+        corpo, tipo = multipart({
+            "name": b["name"],
+            "description": b["desc"],
+            "paymentSourceType": "2" if grupo else "1",
+            "expectedCost": "0" if gratis else "100",
+            "isActive": "true",
+            "idempotencyKey": f"7xk-{universo}-{b['key']}",
+        })
+        try:
+            d = pedir("POST", f"{API}/legacy-badges/v1/universes/{universo}/badges", chave, corpo, tipo)
+        except SystemExit as e:
+            print(f"  NÃO criou  emblema {b['key']}: {e}")
+            break
+        ids[b["key"]] = int(d["id"])
+        criados += 1
+        if cota is not None:
+            cota -= 1
+        print(f"  criado     emblema {b['key']:<8} → {d['id']}")
+        time.sleep(0.5)
+    if not teste:
+        gravar_emblemas(ids)
+        print(f"Emblemas: {criados} criados agora, {len(ids)} com ID em P.BADGE_IDS.")
+
+
 def main():
     ap = argparse.ArgumentParser(description="Cria os Developer Products do 7x Kingdom e grava os IDs.")
     ap.add_argument("--lugar", type=int, help="Place ID do jogo publicado")
     ap.add_argument("--universo", type=int, help="Universe ID (se você já souber; senão use --lugar)")
     ap.add_argument("--teste", action="store_true", help="só mostra o que seria feito")
+    ap.add_argument("--emblemas", action="store_true", help="também cria os emblemas (Badges)")
+    ap.add_argument("--pagar-emblemas", action="store_true", help="aceita pagar 100 Robux por emblema além da cota grátis")
+    ap.add_argument("--grupo", action="store_true", help="jogo de grupo: emblemas pagos saem dos fundos do grupo")
     a = ap.parse_args()
     with open(PRODUTOS_JSON, encoding="utf-8") as f:
         lista = json.load(f)
@@ -143,6 +230,8 @@ def main():
         criados += 1
         print(f"  criado     {p['key']:<12} → {ids[p['key']]}  ({p['robux']} Robux)")
         time.sleep(0.4)  # limite da API: 3 por segundo
+    if a.emblemas:
+        criar_emblemas(universo, chave, a.teste, a.pagar_emblemas, a.grupo)
     if a.teste:
         print("Modo teste: nada foi criado nem gravado.")
         return
