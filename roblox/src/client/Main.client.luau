@@ -119,6 +119,7 @@ local MemoTent = require(script.Parent:WaitForChild("MemoTent"))
 local SpyKiosk = require(script.Parent:WaitForChild("SpyKiosk"))
 local SpyUI = require(UI:WaitForChild("Spy"))
 local LiftUI = require(UI:WaitForChild("Lift"))
+local LabUI = require(UI:WaitForChild("Lab"))
 local NewYearSky = require(script.Parent:WaitForChild("NewYearSky"))
 CityFest.init(City.root)
 
@@ -545,6 +546,13 @@ SpyUI.soundHook = function(n)
 	Sfx.play(n)
 end
 Hud.handlers.lift = LiftUI.open
+Hud.handlers.lab = LabUI.open
+LabUI.rootFn = function()
+	return Hud.root
+end
+LabUI.soundHook = function(n)
+	Sfx.play(n)
+end
 LiftUI.rootFn = function()
 	return Hud.root
 end

@@ -5224,6 +5224,151 @@ do
 end
 
 -- ======================================================================
+-- Laboratório de Inventos
+-- ======================================================================
+do
+	local LB = G.Lab
+	local keepT = T
+	T = 1797768000
+	local sb = G.newState("Inventor")
+	sb.b.hq.lvl = 5
+	ok(G.act(sb, "labMix", { a = "metal", b = "fogo" }) ~= nil, "QG 5: laboratório fechado")
+	sb.b.hq.lvl = 6
+	-- receitas únicas, ingredientes existem e toda invenção dá para alcançar a partir dos elementos
+	local keys, okR = {}, true
+	for _, v in LB.INV do
+		local k = LB.key(v.a, v.b)
+		if keys[k] or not LB.BY_ID[v.a] or not LB.BY_ID[v.b] then
+			okR = false
+		end
+		keys[k] = true
+	end
+	ok(okR and LB.key("fogo", "agua") == LB.key("agua", "fogo"), "receitas únicas e sem ordem")
+	local known = {}
+	for _, e in LB.BASE do
+		known[e.id] = true
+	end
+	for _ = 1, #LB.INV do
+		for _, v in LB.INV do
+			if known[v.a] and known[v.b] then
+				known[v.id] = true
+			end
+		end
+	end
+	local reach = true
+	for _, v in LB.INV do
+		if not known[v.id] then
+			reach = false
+		end
+	end
+	ok(reach, "árvore inteira alcançável")
+	ok(G.act(sb, "labMix", { a = "metal", b = "aviao" }) ~= nil and G.act(sb, "labMix", { a = "metal", b = "xx" }) ~= nil and G.act(sb, "labMix", {}) ~= nil, "não mistura item que não tem ou inválido")
+	ok(G.labTries(sb) == LB.TRIES and #G.labReachable(sb) == 4 and G.labReady(sb) >= 2, "8 experimentos, 4 invenções ao alcance, dica e jogo prontos")
+	local g0 = sb.res.gold
+	local e1, r1 = G.act(sb, "labMix", { a = "fogo", b = "metal" })
+	ok(e1 == nil and r1.new and r1.id == "motor" and sb.res.gold - g0 == LB.REW[1].gold * 6 and G.labHas(sb, "motor") and sb.stats.labInventions == 1, "inventa o motor e ganha o prêmio")
+	local e2, r2 = G.act(sb, "labMix", { a = "metal", b = "fogo" })
+	ok(e2 == nil and r2.known and not r2.new and G.labTries(sb) == LB.TRIES and sb.res.gold - g0 == LB.REW[1].gold * 6, "repetir receita não gasta nem paga de novo")
+	local e3, r3 = G.act(sb, "labMix", { a = "agua", b = "ar" })
+	ok(e3 == nil and r3.none and G.labTries(sb) == LB.TRIES - 1, "combinação vazia gasta experimento")
+	local _, r4 = G.act(sb, "labMix", { a = "ar", b = "agua" })
+	ok(r4.known and r4.none and G.labTries(sb) == LB.TRIES - 1, "testar a mesma combinação vazia não gasta de novo")
+	-- dica
+	local e5, r5 = G.act(sb, "labHint")
+	local hv = r5 and LB.BY_ID[r5.hint.id]
+	ok(e5 == nil and hv and (r5.hint.with == hv.a or r5.hint.with == hv.b) and not G.labHas(sb, hv.id), "dica aponta um ingrediente de invenção ao alcance")
+	ok(G.act(sb, "labHint") ~= nil, "uma dica aberta por vez")
+	G.act(sb, "labMix", { a = hv.a, b = hv.b })
+	ok(G.labState(sb).hint == nil and G.act(sb, "labHint") ~= nil, "dica some ao inventar; sem dica grátis de novo")
+	sb.gems = 0
+	ok(G.act(sb, "labHint", { paid = true }) ~= nil, "dica paga sem diamantes")
+	sb.gems = 100
+	ok(G.act(sb, "labHint", { paid = true }) == nil and sb.gems == 100 - LB.HINT_GEMS, "dica paga")
+	-- gasta os experimentos e compra mais
+	local items = { "metal", "fogo", "agua", "eletr", "ar" }
+	local guard = 0
+	while G.labTries(sb) > 0 and guard < 400 do
+		guard += 1
+		local a, b = items[math.random(1, 5)], items[math.random(1, 5)]
+		G.act(sb, "labMix", { a = a, b = b })
+	end
+	ok(G.labTries(sb) == 0, "gasta os experimentos do dia")
+	sb.gems = 100
+	ok(G.act(sb, "labExtra") == nil and G.labTries(sb) == LB.EXTRA_N and sb.gems == 100 - LB.EXTRA_GEMS, "compra mais experimentos")
+	ok(G.act(sb, "labExtra") ~= nil, "só compra quando acabar")
+	-- descobre tudo (pela árvore) e pega os troféus
+	sb.gems = 100000
+	for _ = 1, 30 do
+		for _, v in LB.INV do
+			if G.labHas(sb, v.a) and G.labHas(sb, v.b) and not G.labHas(sb, v.id) then
+				if G.labTries(sb) <= 0 then
+					G.labState(sb).paid = 0
+					G.labState(sb).fails = 0
+				end
+				G.act(sb, "labMix", { a = v.a, b = v.b })
+			end
+		end
+	end
+	ok(G.labCount(sb) == #LB.INV and sb.stats.labInventions == #LB.INV and #G.labReachable(sb) == 0, "descobre as 17 invenções")
+	ok(G.labTrophies(sb) == 3 and G.act(sb, "labTrophy", { i = 3 }) == nil and G.act(sb, "labTrophy", { i = 3 }) ~= nil and G.act(sb, "labTrophy", { i = 7 }) ~= nil, "troféus")
+	-- dia novo zera os experimentos
+	G.labState(sb).fails = 99
+	T += 86400
+	ok(G.labTries(sb) == LB.TRIES, "dia novo, experimentos novos")
+	local found, unl = false, 0
+	for _, a in G.activities(sb) do
+		if a.id == "lab" then
+			found = true
+		end
+	end
+	for _, u in G.Data.UNLOCKS do
+		if u.go == "lab" then
+			unl += 1
+		end
+	end
+	ok(found and unl == 1 and G.Data.ACH_BY_ID.lab ~= nil, "Laboratório na Central, no aviso de novos recursos e conquista")
+	local all2 = {}
+	for k = 1, 30 do
+		local okReq, d2 = pcall(require, "../src/client/Locale/EN" .. k)
+		if okReq and type(d2) == "table" then
+			for key in d2 do
+				all2[key] = true
+			end
+		end
+	end
+	local en, es = require("../src/client/Locale/EN22"), require("../src/client/Locale/ES22")
+	local bad = 0
+	for pt, tr in en do
+		local _, n1 = string.gsub(pt, "{}", "")
+		local _, n2 = string.gsub(tr, "{}", "")
+		local _, n3 = string.gsub(es[pt] or "", "{}", "")
+		if n1 ~= n2 or n1 ~= n3 or es[pt] == nil then
+			bad += 1
+			print("tradução do laboratório com problema: " .. pt)
+		end
+	end
+	local need = {}
+	for _, e in LB.BASE do
+		table.insert(need, e.name)
+	end
+	for _, v in LB.INV do
+		table.insert(need, v.name)
+		table.insert(need, v.fact)
+	end
+	for _, tr in LB.TROPHIES do
+		table.insert(need, tr.name)
+	end
+	for _, x in need do
+		if not all2[x] then
+			bad += 1
+			print("laboratório sem tradução: " .. x)
+		end
+	end
+	ok(bad == 0, "Laboratório traduzido em inglês e espanhol")
+	T = keepT
+end
+
+-- ======================================================================
 -- todos os produtos válidos
 for _, p in P.list do
 	ok(p.robux > 0 and p.name ~= nil, "produto " .. p.key)

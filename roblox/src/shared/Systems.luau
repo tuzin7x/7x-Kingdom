@@ -70,6 +70,9 @@ return function(G: any)
 	-- Ponte Aérea de Berlim: aviões com carga, neblina sorteada no servidor e cartas das crianças
 	local Lift = if script then require(script.Parent.Lift) else require("./Lift")
 	Lift(G)
+	-- Laboratório de Inventos: combine elementos e descubra as invenções do século XX
+	local Lab = if script then require(script.Parent.Lab) else require("./Lab")
+	Lab(G)
 	G.EvData = if script then require(script.Parent.EvData) else require("./EvData")
 	local Dev = if script then require(script.Parent.Dev) else require("./Dev")
 	Dev(G)

@@ -1982,6 +1982,39 @@ do
 				end
 			end
 		end },
+		{ "laboratorio", function()
+			s.b.hq.lvl = math.max(s.b.hq.lvl, 11)
+			local d = G.labState(s)
+			d.has = { vapor = true, motor = true, telegrafo = true, ondas = true, aviao = true, radio = true, trem = true }
+			d.fails, d.hints = 3, 0
+			push()
+			Hud.handlers.lab()
+			local KT = require(scripts["Client/UI/Kit"]).tags
+			KT["btn:lab-item-aviao"].Activated:Fire()
+			KT["btn:lab-item-fogo"].Activated:Fire()
+			KT["btn:lab-mix"].Activated:Fire()
+			local ov = Hud.root:FindFirstChild("Recompensas")
+			if ov then
+				ov:Destroy()
+			end
+			for _, o in Hud.root:GetDescendants() do
+				if o.Name == "PremioEvento" then
+					o:Destroy()
+				end
+			end
+			KT = require(scripts["Client/UI/Kit"]).tags
+			KT["btn:lab-item-motor"].Activated:Fire()
+			KT = require(scripts["Client/UI/Kit"]).tags
+			KT["btn:lab-item-agua"].Activated:Fire()
+		end },
+		{ "laboratorio_baixo", function()
+			Hud.handlers.lab()
+			for _, d in Hud.root:GetDescendants() do
+				if rawget(d, "_c") == "ScrollingFrame" and d.Parent and d.Parent.Name == "Sheet" then
+					d.CanvasPosition = Vector2.new(0, 420)
+				end
+			end
+		end },
 		{ "hud_pombo_reveillon", function()
 			local t = math.floor(1798718400 / G.Pigeon.EVERY) * G.Pigeon.EVERY + 30
 			G.now = function()
