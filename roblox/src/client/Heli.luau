@@ -11,7 +11,7 @@ local M = Enum.Material
 local PAD = Vector3.new(78, 0.92, 158)
 Heli.PAD = PAD
 local OUT = Vector3.new(-160, 46, 40) -- para onde ele voa (a oeste, longe da base)
-local OLIVE, DARK = "#66764a", "#3a4230"
+local OLIVE, DARK = "#6f8a4a", "#3a4230"
 
 type Piece = { p: BasePart, off: CFrame, kind: string }
 local pieces: { Piece } = {}
@@ -33,21 +33,35 @@ local function build(parent: Instance)
 	m.Name = "Helicoptero"
 	model = m
 	B.root(m)
-	-- cabine, nariz envidraçado e porta lateral aberta
-	add(Vector3.new(2.4, 2.1, 3.8), CFrame.new(0, 1.75, 0), OLIVE)
-	add(Vector3.new(2.2, 1.5, 1.3), CFrame.new(0, 1.55, -2.5), OLIVE)
-	add(Vector3.new(2.0, 1.0, 1.0), CFrame.new(0, 2.05, -2.55) * CFrame.Angles(math.rad(-20), 0, 0), "#2c3e4e", M.Glass)
-	add(Vector3.new(0.1, 1.4, 1.6), CFrame.new(-1.22, 1.7, 0.2), "#1e2418", M.SmoothPlastic)
-	add(Vector3.new(0.1, 1.4, 1.6), CFrame.new(1.22, 1.7, 0.2), "#1e2418", M.SmoothPlastic)
-	-- estrela branca de identificação
-	add(Vector3.new(0.06, 0.6, 0.6), CFrame.new(-1.24, 2.0, 1.35) * CFrame.Angles(math.rad(45), 0, 0), "#e8e8e0", M.SmoothPlastic)
-	-- motor e mastro do rotor
-	add(Vector3.new(1.4, 0.7, 2.2), CFrame.new(0, 3.05, 0.4), DARK)
+	-- cabine arredondada: corpo em cilindro com a bolha de vidro na frente e a traseira em bola
+	local along = CFrame.Angles(0, math.pi / 2, 0)
+	add(Vector3.new(2.8, 2.6, 2.6), CFrame.new(0, 1.8, 0.1) * along, OLIVE, M.SmoothPlastic, "body", Enum.PartType.Cylinder)
+	add(Vector3.new(2.6, 2.6, 2.6), CFrame.new(0, 1.8, 1.5), OLIVE, M.SmoothPlastic, "body", Enum.PartType.Ball)
+	local bubble = add(Vector3.new(2.5, 2.5, 2.5), CFrame.new(0, 1.85, -1.3), "#9fd3ff", M.Glass, "body", Enum.PartType.Ball)
+	bubble.Transparency = 0.25
+	add(Vector3.new(2.66, 0.7, 2.66), CFrame.new(0, 0.95, -1.1), OLIVE, M.SmoothPlastic, "body", Enum.PartType.Ball) -- queixo
+	-- portas laterais abertas (escuro por dentro) com faixa amarela
+	for _, sx in { -1, 1 } do
+		add(Vector3.new(0.1, 1.3, 1.4), CFrame.new(sx * 1.28, 1.8, 0.5), "#1e2418", M.SmoothPlastic)
+		add(Vector3.new(0.08, 0.28, 2.6), CFrame.new(sx * 1.3, 1.0, 0.3), "#f2c230", M.SmoothPlastic)
+		-- estrela branca de identificação na traseira
+		add(Vector3.new(0.06, 0.8, 0.8), CFrame.new(sx * 1.31, 2.0, 1.9) * CFrame.Angles(0, math.pi / 2, 0), "#f2efe4", M.SmoothPlastic, "body", Enum.PartType.Cylinder)
+	end
+	-- motor carenado e mastro do rotor
+	add(Vector3.new(2.2, 1.2, 1.2), CFrame.new(0, 3.1, 0.5) * along, DARK, M.SmoothPlastic, "body", Enum.PartType.Cylinder)
+	add(Vector3.new(1.2, 1.2, 1.2), CFrame.new(0, 3.1, 1.6), DARK, M.SmoothPlastic, "body", Enum.PartType.Ball)
+	add(Vector3.new(0.5, 0.4, 0.5), CFrame.new(0, 3.1, 2.2), "#2a2a2a", M.Metal, "body", Enum.PartType.Ball) -- escape
 	add(Vector3.new(0.3, 0.5, 0.3), CFrame.new(0, 3.35, -0.2), "#1a1a1a")
-	-- cauda
-	add(Vector3.new(0.7, 0.7, 5.2), CFrame.new(0, 2.35, 4.3), OLIVE)
-	add(Vector3.new(0.2, 1.5, 1.0), CFrame.new(0, 2.9, 6.6) * CFrame.Angles(math.rad(-15), 0, 0), OLIVE)
-	add(Vector3.new(1.8, 0.12, 0.6), CFrame.new(0, 2.35, 5.6), OLIVE)
+	add(Vector3.new(0.7, 0.3, 0.7), CFrame.new(0, 3.66, -0.2), "#f2c230", M.Metal, "body", Enum.PartType.Ball)
+	-- cauda afinando, com faixa amarela, deriva e estabilizador
+	add(Vector3.new(2.6, 0.9, 0.9), CFrame.new(0, 2.4, 3.4) * along, OLIVE, M.SmoothPlastic, "body", Enum.PartType.Cylinder)
+	add(Vector3.new(2.6, 0.62, 0.62), CFrame.new(0, 2.5, 5.4) * along, OLIVE, M.SmoothPlastic, "body", Enum.PartType.Cylinder)
+	add(Vector3.new(0.4, 0.66, 0.66), CFrame.new(0, 2.5, 6.2) * along, "#f2c230", M.SmoothPlastic, "body", Enum.PartType.Cylinder)
+	add(Vector3.new(0.2, 1.6, 1.1), CFrame.new(0, 3.1, 6.6) * CFrame.Angles(math.rad(-15), 0, 0), OLIVE, M.SmoothPlastic)
+	add(Vector3.new(0.22, 0.4, 1.12), CFrame.new(0, 3.75, 6.75) * CFrame.Angles(math.rad(-15), 0, 0), "#c0392b", M.SmoothPlastic)
+	add(Vector3.new(2, 0.12, 0.6), CFrame.new(0, 2.5, 5.7), OLIVE, M.SmoothPlastic)
+	local tl = add(Vector3.new(0.3, 0.3, 0.3), CFrame.new(0, 2.5, 6.95), "#ff4a3a", M.Neon, "body", Enum.PartType.Ball)
+	tl.CastShadow = false
 	-- esquis
 	for _, sx in { -1, 1 } do
 		add(Vector3.new(4.8, 0.18, 0.18), CFrame.new(sx * 1.25, 0.12, -0.2) * CFrame.Angles(0, math.pi / 2, 0), DARK, M.Metal, "body", Enum.PartType.Cylinder)
@@ -59,6 +73,10 @@ local function build(parent: Instance)
 	for _, a in { 0, math.pi / 2 } do
 		local p = add(Vector3.new(0.45, 0.06, 10.5), HUB * CFrame.Angles(0, a, 0) * CFrame.new(0, 0.3, 0), "#1a1a1a", M.Metal, "rotor")
 		p.CastShadow = true
+		-- pontas amarelas das pás
+		for _, z in { -5, 5 } do
+			add(Vector3.new(0.47, 0.07, 0.5), HUB * CFrame.Angles(0, a, 0) * CFrame.new(0, 0.3, z), "#f2c230", M.SmoothPlastic, "rotor").CastShadow = false
+		end
 	end
 	for _, a in { 0, math.pi / 2 } do
 		add(Vector3.new(0.06, 1.7, 0.2), TAIL * CFrame.Angles(a, 0, 0), "#1a1a1a", M.Metal, "tail")
