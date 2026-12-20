@@ -10,4 +10,4 @@ em++ -O2 -std=c++17 -fwasm-exceptions -DNDEBUG -I$L/VM/include -I$L/Compiler/inc
   -sMODULARIZE=1 -sEXPORT_ES6=1 -sEXPORT_NAME=LuauModule -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=134217728 -sSTACK_SIZE=8388608 \
   -sEXPORTED_FUNCTIONS=_lw_init,_lw_load,_lw_compile,_lw_call,_lw_buf,_malloc,_free \
   -sEXPORTED_RUNTIME_METHODS=UTF8ToString,stringToUTF8,lengthBytesUTF8,HEAPF32,HEAPU8,HEAP32 \
-  -sENVIRONMENT=web,node -o "$OUT/luau.js"
+  -sENVIRONMENT=web,worker,node -o "$OUT/luau.js"

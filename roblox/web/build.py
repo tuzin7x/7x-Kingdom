@@ -81,7 +81,7 @@ for n in ['br', 'us', 'su', 'uk', 'fr', 'ru', 'tr', 'vn']:
         os.makedirs(os.path.join(out_dir, 'bandeiras'), exist_ok=True)
         shutil.copyfile(f, os.path.join(out_dir, 'bandeiras', n + '.png'))
 json.dump(sorted(set(arte)), open(os.path.join(out_dir, 'arte.json'), 'w'))
-for f in ['index.html', 'app.js']:
+for f in ['index.html', 'app.js', 'motor.js']:
     p = os.path.join(here, f)
     if os.path.exists(p):
         shutil.copyfile(p, os.path.join(out_dir, f))

@@ -1,7 +1,6 @@
 // 7x Kingdom na web: roda o código Luau de verdade do jogo (compilado com o Luau em WebAssembly)
 // e desenha o que ele monta: peças 3D com three.js e a interface (ScreenGui) em HTML.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-import LuauModule from './luau.js';
 
 const $ = (id) => document.getElementById(id);
 const lbar = $('lbar'), lmsg = $('lmsg'), lerr = $('lerr');
@@ -32,47 +31,83 @@ async function fetchGame(onp) {
   return { src: new TextDecoder().decode(await fetchBytes('jogo.txt', onp)) };
 }
 say('Baixando o jogo…', 0.05);
-const [M, src, arteList] = await Promise.all([
-  LuauModule({ print: (t) => console.log(t), printErr: (t) => console.warn(t) }),
+const [src, arteList] = await Promise.all([
   fetchGame((p) => say('Baixando o jogo… ' + Math.round(p * 100) + '%', 0.05 + p * 0.45)),
   fetch('arte.json').then((r) => r.json()).catch(() => []),
 ]);
-const cstr = (s) => { const n = M.lengthBytesUTF8(s) + 1; const p = M._malloc(n); M.stringToUTF8(s, p, n); return p; };
-const names = {};
-function lw(fn, arg) {
-  const pf = names[fn] || (names[fn] = cstr(fn));
-  const pa = cstr(arg);
-  const r = M.UTF8ToString(M._lw_call(pf, pa));
-  M._free(pa);
-  if (r.startsWith('!erro:')) throw new Error(r);
-  return r;
+// O motor (Luau) roda numa linha de execução separada quando o navegador deixa: a tela não trava
+// enquanto o jogo calcula. Se não der, roda aqui mesmo.
+async function startWorker(text) {
+  let w;
+  try { w = new Worker(new URL('./motor.js', import.meta.url), { type: 'module' }); } catch (e) { return null; }
+  const alive = await new Promise((res) => {
+    const to = setTimeout(() => res(false), 6000);
+    w.onerror = (e) => { clearTimeout(to); console.warn('motor separado indisponível', e.message || e); res(false); };
+    w.onmessage = (e) => { if (e.data.t === 'pong') { clearTimeout(to); res(true); } };
+    w.postMessage({ t: 'ping' });
+  });
+  if (!alive) { try { w.terminate(); } catch (e) {} return null; }
+  const r = await new Promise((res) => {
+    w.onmessage = (e) => { if (e.data.t === 'init') res(e.data.r); };
+    w.onerror = (e) => res('!erro: ' + (e.message || 'motor'));
+    w.postMessage({ t: 'init', src: text });
+  });
+  if (r !== 'ok') throw new Error(r);
+  const pend = new Map(); let seq = 0;
+  w.onmessage = (e) => { const m = e.data; const f = pend.get(m.id); if (f) { pend.delete(m.id); f(m); } };
+  w.onerror = (e) => { console.error('motor', e.message || e); };
+  return {
+    worker: true,
+    call(fn, arg) {
+      return new Promise((res, rej) => {
+        const id = ++seq;
+        pend.set(id, (m) => (m.r.startsWith('!erro:') ? rej(new Error(m.r)) : res({ r: m.r, buf: m.buf })));
+        w.postMessage({ id, fn, arg });
+      });
+    },
+  };
+}
+async function startLocal(text) {
+  const { default: LuauModule } = await import('./luau.js');
+  const M = await LuauModule({ print: (t) => console.log(t), printErr: (t) => console.warn(t) });
+  const cstr = (x) => { const n = M.lengthBytesUTF8(x) + 1; const p = M._malloc(n); M.stringToUTF8(x, p, n); return p; };
+  const names = {};
+  const lw = (fn, arg) => { const pf = names[fn] || (names[fn] = cstr(fn)); const pa = cstr(arg); const r = M.UTF8ToString(M._lw_call(pf, pa)); M._free(pa); return r; };
+  const p = cstr(text);
+  const r = M.UTF8ToString(M._lw_init(p));
+  M._free(p);
+  if (r !== 'ok') throw new Error(r);
+  return {
+    worker: false,
+    call(fn, arg) {
+      let out;
+      try { out = lw(fn, arg); } catch (e) { return Promise.reject(e); }
+      if (out.startsWith('!erro:')) return Promise.reject(new Error(out));
+      let buf = null;
+      if (fn === 'frame' && out.startsWith('{"cn":')) { const n = parseInt(out.slice(6, 16), 10); if (n) buf = new Float32Array(M.HEAPF32.buffer, M._lw_buf(), n * 13); }
+      return Promise.resolve({ r: out, buf });
+    },
+  };
 }
 say('Preparando o motor…', 0.55);
 await new Promise((r) => setTimeout(r, 30));
-{
-  let r;
-  if (src.bc) {
-    const p = M._malloc(src.bc.length);
-    M.HEAPU8.set(src.bc, p);
-    r = M.UTF8ToString(M._lw_load(p, src.bc.length));
-    M._free(p);
-  } else {
-    const p = cstr(src.src);
-    r = M.UTF8ToString(M._lw_init(p));
-    M._free(p);
-  }
-  if (r !== 'ok') { lerr.textContent = r; throw new Error(r); }
-}
+let engine;
+try { engine = (await startWorker(src.src)) || (await startLocal(src.src)); }
+catch (e) { lerr.textContent = String(e.message || e); throw e; }
+console.log('motor:', engine.worker ? 'separado' : 'na página');
 const ARTE = {};
 for (const n of arteList) ARTE[n] = 'arte/' + n + '.png';
 
 // ---------------------------------------------------------------- 3D
 const canvas = $('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-const DPR = Math.min(window.devicePixelRatio || 1, 2);
+// celular: menos pixels, materiais mais simples, sombra mais leve e sem luzes pontuais
+const MOBILE = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+let DPR = Math.min(window.devicePixelRatio || 1, MOBILE ? 1.5 : 2);
 renderer.setPixelRatio(DPR);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = MOBILE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false; // a sombra é refeita só quando precisa (ver updateSun)
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -84,7 +119,7 @@ camera.matrixAutoUpdate = false;
 const hemi = new THREE.HemisphereLight(0xdfefff, 0x5a5a40, 1.1);
 const sun = new THREE.DirectionalLight(0xfff1d6, 2.4);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.set(MOBILE ? 1024 : 2048, MOBILE ? 1024 : 2048);
 Object.assign(sun.shadow.camera, { left: -260, right: 260, top: 260, bottom: -260, near: 1, far: 1600 });
 sun.shadow.bias = -0.0006;
 sun.shadow.normalBias = 0.4;
@@ -104,8 +139,8 @@ function matGroup(m) {
   return r < 0.6 ? 'smooth' : 'rough';
 }
 const GROUPMAT = {
-  rough: () => new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 }),
-  smooth: () => new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }),
+  rough: () => (MOBILE ? new THREE.MeshLambertMaterial({ color: 0xffffff }) : new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 })),
+  smooth: () => (MOBILE ? new THREE.MeshLambertMaterial({ color: 0xffffff }) : new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 })),
   metal: () => new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.42, metalness: 0.5 }),
   neon: () => new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }),
 };
@@ -127,8 +162,18 @@ function cornerWedgeGeo() {
   g.computeVertexNormals();
   return g;
 }
-const cylGeo = new THREE.CylinderGeometry(0.5, 0.5, 1, 20); cylGeo.rotateZ(Math.PI / 2); // eixo X, como no Roblox
-const GEO = { Block: new THREE.BoxGeometry(1, 1, 1), Ball: new THREE.SphereGeometry(0.5, 18, 12), Cylinder: cylGeo, Wedge: wedgeGeo(), CornerWedge: cornerWedgeGeo() };
+// cilindros no eixo X, como no Roblox. Peças pequenas usam versões com menos triângulos (o celular agradece)
+const cylOf = (seg) => { const g = new THREE.CylinderGeometry(0.5, 0.5, 1, seg); g.rotateZ(Math.PI / 2); return g; };
+const GEO = {
+  Block: new THREE.BoxGeometry(1, 1, 1), Wedge: wedgeGeo(), CornerWedge: cornerWedgeGeo(),
+  BallH: new THREE.SphereGeometry(0.5, 18, 12), Ball: MOBILE ? new THREE.SphereGeometry(0.5, 9, 6) : new THREE.SphereGeometry(0.5, 12, 8),
+  CylinderH: cylOf(20), Cylinder: cylOf(MOBILE ? 8 : 12),
+};
+function lodOf(n) {
+  if (n._shape !== 'Ball' && n._shape !== 'Cylinder') return '';
+  const s = n.p.Size; if (!s) return '';
+  return Math.max(s[0], s[1], s[2]) > 7 ? 'H' : '';
+}
 const PART = new Set(['Part', 'WedgePart', 'CornerWedgePart', 'MeshPart', 'TrussPart', 'Seat', 'SpawnLocation', 'UnionOperation', 'VehicleSeat']);
 const GUI = new Set(['Frame', 'TextLabel', 'TextButton', 'TextBox', 'ImageLabel', 'ImageButton', 'ScrollingFrame', 'CanvasGroup', 'ViewportFrame', 'VideoFrame']);
 const LAYERS = new Set(['ScreenGui', 'BillboardGui', 'SurfaceGui']);
@@ -191,7 +236,7 @@ function soloMaterial(col, m, t) {
   const k = col + m + Math.round(t * 20);
   if (matCache[k]) return matCache[k];
   const g = matGroup(m);
-  const mat = g === 'neon' ? new THREE.MeshBasicMaterial({ color: col, toneMapped: false }) : new THREE.MeshStandardMaterial({ color: col, roughness: g === 'metal' ? 0.42 : g === 'glass' ? 0.1 : 0.8, metalness: g === 'metal' ? 0.5 : 0 });
+  const mat = g === 'neon' ? new THREE.MeshBasicMaterial({ color: col, toneMapped: false }) : MOBILE && g !== 'glass' && g !== 'metal' ? new THREE.MeshLambertMaterial({ color: col }) : new THREE.MeshStandardMaterial({ color: col, roughness: g === 'metal' ? 0.42 : g === 'glass' ? 0.1 : 0.8, metalness: g === 'metal' ? 0.5 : 0 });
   const tt = m === 'Glass' ? Math.max(t, 0.35) : t;
   if (tt > 0) { mat.transparent = true; mat.opacity = Math.max(0.04, 1 - tt); mat.depthWrite = tt < 0.5; }
   return (matCache[k] = mat);
@@ -252,6 +297,7 @@ function partAdd(n, world) {
   if (world !== 'ws' && !world._vf) return; // a janela 3D ainda não foi montada: ela mesma adiciona as peças depois
   const p = n.p;
   n._shape = shapeOf(n);
+  n._lod = lodOf(n);
   const t = p.Transparency || 0;
   if (t >= 0.98 || !p.Size) { n._v = { none: true }; return; }
   const col = p.Color || '#a3a2a5';
@@ -260,8 +306,8 @@ function partAdd(n, world) {
   if (world === 'ws' && t < 0.02 && g !== 'glass' && !p._fl) {
     const c = p.CFrame || [0, 0, 0];
     const ns = p.CastShadow === false;
-    const key = n._shape + '|' + g + '|' + Math.floor(c[0] / CHUNK) + ',' + Math.floor(c[2] / CHUNK) + (ns ? '|ns' : '');
-    const b = getBucket(key, n._shape, g, ns);
+    const key = n._shape + n._lod + '|' + g + '|' + Math.floor(c[0] / CHUNK) + ',' + Math.floor(c[2] / CHUNK) + (ns ? '|ns' : '');
+    const b = getBucket(key, n._shape + n._lod, g, ns);
     if (b.list.length >= b.cap) growBucket(b);
     const i = b.list.length;
     b.list.push(n);
@@ -273,7 +319,7 @@ function partAdd(n, world) {
     return;
   }
   const mat = soloMaterial(col, m, t);
-  const mesh = new THREE.Mesh(GEO[n._shape], p._fl && n._shape === 'Block' ? flagMaterials(n, mat) : mat);
+  const mesh = new THREE.Mesh(GEO[n._shape + n._lod], p._fl && n._shape === 'Block' ? flagMaterials(n, mat) : mat);
   mesh.matrixAutoUpdate = false;
   writeMatrix(mesh.matrix.elements, 0, n);
   mesh.castShadow = t < 0.5 && g !== 'neon' && p.CastShadow !== false;
@@ -528,9 +574,8 @@ function applyDiff(d) {
     if (n.c === 'Lighting') lightingDirty = true;
   }
   // CFrames das animações: em binário, direto da memória do Luau (13 floats por peça)
-  if (d.cn) {
-    const ptr = M._lw_buf();
-    const f = new Float32Array(M.HEAPF32.buffer, ptr, d.cn * 13);
+  if (d.cn && d._buf) {
+    const f = d._buf;
     for (let i = 0; i < f.length; i += 13) {
       const n = nodes.get(f[i]);
       if (!n) continue;
@@ -1071,7 +1116,8 @@ function renderVFs() {
 let lightingDirty = true, L = { clock: 14, bright: 2.6 };
 const lightNodes = new Set();
 const pointLights = [];
-for (let i = 0; i < 10; i++) { const pl = new THREE.PointLight(0xffd9a0, 0, 20, 1.6); pl.visible = false; scene.add(pl); pointLights.push(pl); }
+// luzes de poste à noite: sempre o mesmo número (trocar a quantidade recompila todos os materiais)
+for (let i = 0; i < (MOBILE ? 0 : 6); i++) { const pl = new THREE.PointLight(0xffd9a0, 0, 20, 1.6); scene.add(pl); pointLights.push(pl); }
 let dayK = 1;
 function applyLighting() {
   const clock = L.clock ?? 14;
@@ -1091,6 +1137,8 @@ function applyLighting() {
   L._az = (clock - 6) / 12 * Math.PI; L._up = Math.max(0.25, Math.abs(elev));
 }
 const focus = new THREE.Vector3();
+const shadowAt = new THREE.Vector3(1e9, 0, 0);
+let shadowTick = 0;
 function updateSun() {
   // ponto do chão para onde a câmera olha
   const fw = new THREE.Vector3(); camera.getWorldDirection(fw);
@@ -1100,16 +1148,23 @@ function updateSun() {
   const high = cp.y > 420;
   const span = high ? 900 : 260;
   const sc = sun.shadow.camera;
-  if (sc.right !== span) { sc.left = sc.bottom = -span; sc.right = sc.top = span; sc.updateProjectionMatrix(); }
-  sun.position.copy(focus).add(new THREE.Vector3(-Math.cos(L._az || 1) * 500, (L._up || 0.8) * 500, 200));
-  sun.target.position.copy(focus);
+  if (sc.right !== span) { sc.left = sc.bottom = -span; sc.right = sc.top = span; sc.updateProjectionMatrix(); renderer.shadowMap.needsUpdate = true; }
+  // a área da sombra anda em degraus (menos tremido) e o mapa de sombra só é refeito quando ela anda
+  // ou de tempos em tempos (para quem está se mexendo): bem mais leve que refazer todo quadro
+  const g = span / 12;
+  const fx = Math.round(focus.x / g) * g, fz = Math.round(focus.z / g) * g;
+  if (fx !== shadowAt.x || fz !== shadowAt.z) { shadowAt.set(fx, 0, fz); renderer.shadowMap.needsUpdate = true; }
+  if (++shadowTick >= (MOBILE ? 6 : 2)) { shadowTick = 0; renderer.shadowMap.needsUpdate = true; }
+  sun.position.set(fx, focus.y, fz).add(new THREE.Vector3(-Math.cos(L._az || 1) * 500, (L._up || 0.8) * 500, 200));
+  sun.target.position.set(fx, focus.y, fz);
   scene.fog.near = high ? 2400 : 700; scene.fog.far = high ? 7000 : 2400;
 }
 let lightT = 0;
 function updatePointLights(now) {
   if (now - lightT < 400) return;
   lightT = now;
-  if (dayK > 0.9) { for (const pl of pointLights) pl.visible = false; return; }
+  if (!pointLights.length) return;
+  if (dayK > 0.9) { for (const pl of pointLights) pl.intensity = 0; return; }
   const cp = camera.position;
   const list = [];
   for (const n of lightNodes) {
@@ -1121,9 +1176,8 @@ function updatePointLights(now) {
   list.sort((a, b) => a[0] - b[0]);
   for (let i = 0; i < pointLights.length; i++) {
     const pl = pointLights[i], e = list[i];
-    if (!e) { pl.visible = false; continue; }
+    if (!e) { pl.intensity = 0; continue; }
     const n = e[1], c = e[2];
-    pl.visible = true;
     pl.color.set(n.p.Color || '#ffd9a0');
     pl.intensity = (n.p.Brightness || 1) * 30 * (1 - dayK);
     pl.distance = (n.p.Range || 8) * 1.6;
@@ -1228,7 +1282,7 @@ W = window.innerWidth; H = window.innerHeight;
 const saved = store.get(SAVE_KEY) || '';
 let bootInfo;
 try {
-  bootInfo = JSON.parse(lw('boot', `${W} ${H}\n${arteList.join(',')}\n${saved}`));
+  bootInfo = JSON.parse((await engine.call('boot', `${W} ${H}\n${arteList.join(',')}\n${saved}`)).r);
 } catch (e) {
   lerr.textContent = String(e.message || e);
   if (saved) { store.del(SAVE_KEY); lerr.textContent += '\nO progresso salvo estava com problema e foi apagado. Recarregue a página.'; }
@@ -1243,8 +1297,8 @@ resize();
 let lastSave = performance.now();
 function doSave() {
   if (resetting) return;
-  try { const s = lw('save', ''); if (s && s.length > 10) store.set(SAVE_KEY, s); } catch (e) { console.warn(e); }
   lastSave = performance.now();
+  engine.call('save', '').then(({ r }) => { if (!resetting && r && r.length > 10) store.set(SAVE_KEY, r); }).catch((e) => console.warn(e));
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) doSave(); });
 window.addEventListener('pagehide', doSave);
@@ -1254,8 +1308,9 @@ $('dok').addEventListener('click', () => { resetting = true; store.del(SAVE_KEY)
 let resetting = false;
 
 let errShown = 0;
-function handleResult(r) {
-  const d = JSON.parse(r);
+function handleResult(res) {
+  const d = JSON.parse(res.r);
+  d._buf = res.buf;
   applyDiff(d);
   if (d.cam) {
     const c = d.cam.c;
@@ -1277,9 +1332,10 @@ function handleResult(r) {
 say('Quase lá…', 0.8);
 // primeiro quadro: monta tudo
 const tf0 = performance.now();
-const firstRaw = lw('frame', '0.016');
+const firstRes = await engine.call('frame', '0.016');
+const firstRaw = firstRes.r;
 const tf1 = performance.now();
-let first = handleResult(firstRaw);
+let first = handleResult(firstRes);
 const tf2 = performance.now();
 flushGui(); measurePass();
 const tf3 = performance.now();
@@ -1289,7 +1345,8 @@ $('load').style.display = 'none';
 
 // ---------------------------------------------------------------- laço principal
 let last = performance.now(), acc = 0, slow = 0, fpsT = last, frames = 0, gameMs = 0;
-let STEP = 1 / 30, stepAt = last, stepLen = 33;
+let STEP = 1 / 30, stepAt = last, stepLen = 33, busy = false;
+const prof = { luau: 0, diff: 0, gui: 0, render: 0, steps: 0 };
 function loop(now) {
   requestAnimationFrame(loop);
   scrollKeep();
@@ -1297,26 +1354,29 @@ function loop(now) {
   if (dt > 0.25) dt = 0.25;
   acc += dt;
   // o jogo roda a 30 passos por segundo; a tela, no ritmo do aparelho
-  if (acc >= STEP || inputQ.length) {
+  if (!busy && (acc >= STEP || inputQ.length)) {
     const step = Math.min(acc, 0.1);
     acc = 0;
     const t0 = performance.now();
-    let r;
     if (inputQ.length) { (window.__inlog ||= []).push(...inputQ.filter((l) => l[0] !== 'a' && l[0] !== 'm')); if (window.__inlog.length > 60) window.__inlog.splice(0, window.__inlog.length - 60); }
-    try { r = lw('frame', step.toFixed(4) + (inputQ.length ? '\n' + inputQ.join('\n') : '')); }
-    catch (e) { console.error(e); r = null; }
+    const arg = step.toFixed(4) + (inputQ.length ? '\n' + inputQ.join('\n') : '');
     inputQ.length = 0;
-    if (r) {
-      const d = handleResult(r);
+    busy = true;
+    engine.call('frame', arg).then((res) => {
+      const t1 = performance.now(); prof.luau += t1 - t0; prof.steps++;
+      const d = handleResult(res);
+      const t2 = performance.now(); prof.diff += t2 - t1;
       if (flushGui()) measurePass();
       scrollKeep();
       if (d.abs && d.abs.length) absReport(d.abs);
-    }
-    gameMs = gameMs * 0.9 + (performance.now() - t0) * 0.1;
-    // aparelho lento: menos passos por segundo (as peças continuam deslizando a 60 quadros)
-    STEP = gameMs > 28 ? 1 / 15 : gameMs > 18 ? 1 / 20 : 1 / 30;
-    stepLen = Math.max(16, now - stepAt); stepAt = now;
+      const t3 = performance.now(); prof.gui += t3 - t2;
+      gameMs = gameMs * 0.9 + (t3 - t0) * 0.1;
+      // aparelho lento: menos passos por segundo (as peças continuam deslizando a 60 quadros)
+      STEP = gameMs > 28 ? 1 / 15 : gameMs > 18 ? 1 / 20 : 1 / 30;
+      stepLen = Math.max(16, t3 - stepAt); stepAt = t3;
+    }).catch((e) => console.error(e)).finally(() => { busy = false; });
   }
+  const tr0 = performance.now();
   interpolate(Math.min(1, (now - stepAt) / stepLen));
   flushBuckets();
   flushTerrain(4);
@@ -1325,14 +1385,17 @@ function loop(now) {
   renderer.render(scene, camera);
   updateBillboards(W, H);
   renderVFs();
+  prof.render += performance.now() - tr0;
   if (now - lastSave > 15000) doSave();
   frames++;
   if (now - fpsT > 3000) {
     const fps = frames * 1000 / (now - fpsT);
     // aparelho lento: desliga sombras
-    if (fps < 24 && renderer.shadowMap.enabled && ++slow >= 2) { renderer.shadowMap.enabled = false; sun.castShadow = false; for (const b of buckets.values()) b.mesh.material.needsUpdate = true; terrMat.needsUpdate = true; }
-    window.__perf = { fps: Math.round(fps), gameMs: Math.round(gameMs), parts: [...buckets.values()].reduce((s, b) => s + b.list.length, 0), buckets: buckets.size, nodes: nodes.size };
-    fpsT = now; frames = 0;
+    if (fps < 24 && renderer.shadowMap.enabled && ++slow >= 2) { renderer.shadowMap.enabled = false; sun.castShadow = false; for (const b of buckets.values()) b.mesh.material.needsUpdate = true; terrMat.needsUpdate = true; slow = 0; }
+    else if (fps < 22 && !renderer.shadowMap.enabled && DPR > 1 && ++slow >= 2) { DPR = 1; renderer.setPixelRatio(1); renderer.setSize(W, H, false); slow = 0; }
+    const st = Math.max(1, prof.steps), fr = Math.max(1, frames);
+    window.__perf = { fps: Math.round(fps), gameMs: Math.round(gameMs), luau: +(prof.luau / st).toFixed(1), diff: +(prof.diff / st).toFixed(1), gui: +(prof.gui / st).toFixed(1), render: +(prof.render / fr).toFixed(1), steps: prof.steps, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, solo: solo.size, motor: engine.worker ? 'w' : 'p', parts: [...buckets.values()].reduce((s, b) => s + b.list.length, 0), buckets: buckets.size, nodes: nodes.size };
+    fpsT = now; frames = 0; prof.luau = prof.diff = prof.gui = prof.render = prof.steps = 0;
   }
 }
 requestAnimationFrame(loop);

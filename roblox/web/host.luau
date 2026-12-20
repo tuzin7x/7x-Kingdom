@@ -720,11 +720,11 @@ end
 local function result(): string
 	flush()
 	local parts = {
+		'"cn":' .. WEBBUF_N, -- primeiro: quem lê o binário acha sem ler o resto
 		'"t":' .. n4(CLOCK),
 		'"n":[' .. table.concat(outN, ",") .. "]",
 		'"u":[' .. table.concat(outU, ",") .. "]",
 		'"d":[' .. table.concat(outD, ",") .. "]",
-		'"cn":' .. WEBBUF_N,
 		camJson(),
 		absList(),
 	}
