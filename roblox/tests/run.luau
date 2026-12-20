@@ -8481,6 +8481,128 @@ do
 	end
 	ok(bad == 0, "traduções das telas dos prédios completas e sem repetição")
 end
+-- Guerra de Bolas de Neve
+do
+	local SB = G.Snowball
+	local keepT = T
+	local sb = G.newState("Neve")
+	sb.b.hq.lvl = 5
+	T = 1797768000 + 86400 * 200 -- julho
+	ok(not G.snowballOn() and G.act(sb, "snowballStart", {}) ~= nil and G.snowballReady(sb) == 0, "fora do Natal: sem guerra de neve")
+	T = 1797768000 -- 20/12
+	ok(G.snowballOn() and G.snowballFree(sb) == SB.FREE and G.snowballReady(sb) == SB.FREE, "Natal: 3 guerras grátis")
+	for _, r in SB.RIVALS do
+		local sum = 0
+		for _, p in r.hide do
+			sum += p
+		end
+		ok(sum == 100 and #r.hide == #SB.FORTS, r.name .. ": chances somam 100%")
+	end
+	ok(SB.pick({ 50, 30, 20 }, 0) == 1 and SB.pick({ 50, 30, 20 }, 0.55) == 2 and SB.pick({ 50, 30, 20 }, 0.999) == 3, "sorteio do esconderijo por peso")
+	local o1, w1 = SB.over(3, 1, 4)
+	local o2 = SB.over(3, 3, 6)
+	local o3, w3 = SB.over(4, 3, 7)
+	local o4, w4 = SB.over(2, 2, SB.MAX_ROUNDS)
+	ok(o1 and w1 and not o2 and o3 and w3 and o4 and not w4, "fim da guerra: 3 acertos, empate segue, limite de rodadas")
+	ok(G.act(sb, "snowballThrow", { aim = 1, hide = 1 }) ~= nil, "sem guerra: não lança")
+	local e0, r0 = G.act(sb, "snowballStart", {})
+	ok(e0 == nil and r0.rival == 1 and G.snowballFree(sb) == SB.FREE - 1, "guerra começa contra o 1º pelotão")
+	ok(G.act(sb, "snowballStart", {}) ~= nil, "não começa duas guerras")
+	ok(G.act(sb, "snowballThrow", { aim = 0, hide = 1 }) ~= nil and G.act(sb, "snowballThrow", { aim = 1, hide = 4 }) ~= nil and G.act(sb, "snowballThrow", { aim = 1.5, hide = 1 }) ~= nil and G.act(sb, "snowballThrow", { aim = "x", hide = 1 }) ~= nil, "mira/esconderijo inválidos recusados")
+	-- servidor sorteia: força uma vitória com math.random controlado
+	local keepR = SB.rnd
+	local seq = {}
+	SB.rnd = function(a, b)
+		local v = table.remove(seq, 1)
+		if a then
+			return v or a
+		end
+		return v or 0
+	end
+	local gold0, gems0 = sb.res.gold, sb.gems
+	local last
+	for _ = 1, 3 do
+		seq = { 0.1, 2 } -- rival se esconde no 1 (50%) e mira no 2
+		local _, rr = G.act(sb, "snowballThrow", { aim = 1, hide = 3 })
+		last = rr
+		ok(rr and rr.hit and not rr.hurt and rr.foeHide == 1 and rr.foeAim == 2, "acertou e escapou")
+	end
+	ok(last.done and last.win and sb.gems == gems0 + SB.WIN.gems and sb.res.gold == gold0 + SB.WIN_GOLD * 5, "vitória: prêmio fixo")
+	local d = G.snowballState(sb)
+	ok(d.wins == 1 and d.games == 1 and d.match == nil and G.snowballMedals(sb) == 1 and last.medal == 1, "1 vitória libera a 1ª medalha")
+	ok(G.act(sb, "snowballMedal", { i = 2 }) ~= nil, "medalha sem vitórias suficientes: recusa")
+	local gm = sb.gems
+	ok(G.act(sb, "snowballMedal", { i = 1 }) == nil and sb.gems == gm + 20 and G.act(sb, "snowballMedal", { i = 1 }) ~= nil, "medalha pega uma vez")
+	-- derrota: rival acerta 3, você erra 3
+	G.act(sb, "snowballStart", {})
+	ok(G.snowballState(sb).match.rival == 2, "próxima guerra: 2º pelotão")
+	local food0 = sb.res.food
+	for _ = 1, 3 do
+		seq = { 0.1, 3 }
+		last = select(2, G.act(sb, "snowballThrow", { aim = 2, hide = 3 }))
+	end
+	ok(last.done and not last.win and sb.res.food == food0 + SB.LOSE.food * 5 and G.snowballState(sb).wins == 1, "derrota: prêmio de consolação")
+	-- empate em 3 segue até alguém passar
+	G.act(sb, "snowballStart", {})
+	for _ = 1, 3 do
+		seq = { 0.1, 1 }
+		last = select(2, G.act(sb, "snowballThrow", { aim = 1, hide = 1 }))
+	end
+	ok(not last.done and last.score[1] == 3 and last.score[2] == 3, "3 × 3 continua")
+	seq = { 0.1, 2 }
+	last = select(2, G.act(sb, "snowballThrow", { aim = 1, hide = 1 }))
+	ok(last.done and last.win and last.score[1] == 4, "4 × 3: vitória")
+	SB.rnd = keepR
+	ok(G.snowballFree(sb) == 0 and G.act(sb, "snowballStart", {}) ~= nil, "sem grátis: pede diamantes")
+	sb.gems = 5
+	ok(G.act(sb, "snowballStart", { paid = true }) ~= nil, "extra sem diamantes: recusa")
+	sb.gems = 100
+	ok(G.act(sb, "snowballStart", { paid = true }) == nil and sb.gems == 100 - SB.EXTRA, "guerra extra por " .. SB.EXTRA .. " diamantes")
+	G.snowballState(sb).match = nil
+	T = 1797768000 + 86400
+	ok(G.snowballFree(sb) == SB.FREE and G.snowballState(sb).wins == 2, "dia seguinte: guerras grátis de novo, vitórias ficam")
+	T = 1797768000 + 86400 * 365
+	ok(G.snowballState(sb).wins == 0, "Natal seguinte: temporada recomeça")
+	local inList = false
+	for _, a in G.activities(sb) do
+		if a.id == "snowball" then
+			inList = true
+		end
+	end
+	ok(inList, "aparece na Central no Natal")
+	local all2 = {}
+	for kk = 1, 60 do
+		local okReq, dd = pcall(require, "../src/client/Locale/EN" .. kk)
+		if okReq and type(dd) == "table" then
+			for key in dd do
+				all2[key] = true
+			end
+		end
+	end
+	local need = { "Guerra de Bolas de Neve", "Termine a guerra em andamento", "Escolha onde mirar", "Escolha onde se esconder", "Comece uma guerra", "Sem guerras grátis hoje", "Medalha inválida", "Você já pegou esta medalha",
+		"No Natal, mire, esconda-se e vença os pelotões rivais numa guerra de bolas de neve!", "A Guerra de Bolas de Neve só acontece no Natal (15/12 a 6/1)", "❄️ Lançar!", "🏅 Medalhas da temporada", "🏅 Medalha pronta para pegar!" }
+	for _, f in SB.FORTS do
+		table.insert(need, f.name)
+	end
+	for _, r in SB.RIVALS do
+		table.insert(need, r.name)
+	end
+	for _, m in SB.MEDALS do
+		table.insert(need, m.name)
+	end
+	for _, x in SB.TIPS do
+		table.insert(need, x)
+	end
+	local badT = 0
+	for _, x in need do
+		if not all2[x] then
+			badT += 1
+			print("guerra de neve sem tradução: " .. x)
+		end
+	end
+	ok(badT == 0, "Guerra de Bolas de Neve traduzida")
+	T = keepT
+end
 -- HUD e loja no visual novo: textos novos com tradução em inglês e espanhol
 do
 	local en, es = require("../src/client/Locale/EN25"), require("../src/client/Locale/ES25")

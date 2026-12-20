@@ -537,6 +537,23 @@ do
 	frames(12)
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(10, 16, 38), p + Vector3.new(0, 9, 0))
 	dump("boneco_neve_pronto")
+-- Guerra de Bolas de Neve: campo com os dois lados e bolas voando
+do
+	local G = require(scripts["Shared/Game"])
+	local SF = require(scripts["Client/SnowFort"])
+	local keep = G.now
+	G.now = function()
+		return 1797768000 + 30
+	end
+	SF.update(workspace, 10, 4)
+	frames(14)
+	local p = SF.POS
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(4, 14, 30), p + Vector3.new(0, 2, 0))
+	dump("guerra_neve")
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(-16, 4.5, 5), p + Vector3.new(4, 1.5, -1))
+	dump("guerra_neve_perto")
+	G.now = keep
+end
 -- Casa do Advento: 16 janelas acesas, a do dia 20 com laço dourado
 do
 	local G = require(scripts["Shared/Game"])

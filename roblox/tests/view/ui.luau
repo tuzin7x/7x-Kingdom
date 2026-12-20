@@ -1358,6 +1358,37 @@ local screens = {
 			end
 		end
 	end },
+	{ "neve_guerra", function()
+		local G = require(scripts["Shared/Game"])
+		local keep = G.now
+		G.now = function()
+			return 1797768000 + 30
+		end
+		s.b.hq.lvl = 12
+		local d = G.snowballState(s)
+		d.wins, d.games = 3, 4
+		d.med["1"] = true
+		d.match = { rival = 2, me = 2, foe = 1, rounds = { {}, {}, {} } }
+		push()
+		require(scripts["Client/UI/Snowball"]).open()
+		G.now = keep
+	end },
+	{ "neve_inicio", function()
+		local G = require(scripts["Shared/Game"])
+		local keep = G.now
+		G.now = function()
+			return 1797768000 + 30
+		end
+		s.b.hq.lvl = 12
+		local d = G.snowballState(s)
+		d.wins, d.games = 6, 7
+		d.med["1"], d.med["2"] = true, true
+		d.match = nil
+		d.last = { rival = 2, me = 3, foe = 1, win = true }
+		push()
+		require(scripts["Client/UI/Snowball"]).open()
+		G.now = keep
+	end },
 	{ "neve_boneco", function()
 		local G = require(scripts["Shared/Game"])
 		local keep = G.now
