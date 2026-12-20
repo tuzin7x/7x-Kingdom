@@ -49,6 +49,9 @@ return function(G: any)
 	-- Álbum de Figurinhas da Guerra: pacotes, trocas e prêmios de página
 	local Album = if script then require(script.Parent.Album) else require("./Album")
 	Album(G)
+	-- Futebol da Trégua: pênaltis na terra de ninguém durante a Trégua de Natal
+	local Truce = if script then require(script.Parent.Truce) else require("./Truce")
+	Truce(G)
 	G.EvData = if script then require(script.Parent.EvData) else require("./EvData")
 	local Dev = if script then require(script.Parent.Dev) else require("./Dev")
 	Dev(G)

@@ -167,6 +167,21 @@ do
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(mz + Vector3.new(6, 7, 30), mz + Vector3.new(0, 6, 14))
 	dump("labirinto_portao")
 end
+-- Campo da Trégua (só no Natal): futebol na neve fora da muralha
+do
+	local TP = require(scripts["Client/TrucePitch"])
+	local keep = G.now
+	G.now = function()
+		return 1797768000
+	end
+	TP.update(workspace)
+	G.now = keep
+	local p = TP.POS
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(-6, 24, 40), p + Vector3.new(0, 0, -2))
+	dump("tregua_campo")
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(-22, 5, 12), p + Vector3.new(-14, 1.5, 0))
+	dump("tregua_gol")
+end
 -- helicóptero das Operações Especiais pousado no heliponto
 do
 	local Heli = require(scripts["Client/Heli"])

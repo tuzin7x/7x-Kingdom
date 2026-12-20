@@ -583,7 +583,8 @@ local function countryside(m)
 		local onHarbor = x > 192 and x < 240 and z > -100 and z < -40
 		local onStation = x > 84 and x < 136 and z > 184 and z < 224
 		local onMaze = math.abs(x - 8) < 30 and math.abs(z + 40) < 26
-		if not onRoad and not inLake and not onRail and not onArena and not onMuseum and not onSpace and not onHarbor and not onStation and not onMaze then
+		local onTruce = math.abs(x - 160) < 32 and math.abs(z + 46) < 24 -- Campo da Trégua (Natal)
+		if not onRoad and not inLake and not onRail and not onArena and not onMuseum and not onSpace and not onHarbor and not onStation and not onMaze and not onTruce then
 			B.tree(m, x, z, 6 + r() * 7, r() < 0.45)
 		end
 	end

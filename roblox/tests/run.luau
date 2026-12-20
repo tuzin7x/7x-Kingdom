@@ -4349,6 +4349,80 @@ do
 	T = keepT
 end
 
+-- ======================================================================
+-- Futebol da Trégua
+-- ======================================================================
+do
+	local TR = G.Truce
+	local keepT = T
+	local sf = G.newState("Futebol")
+	sf.b.hq.lvl = 5
+	T = 1795089600 -- 20/11: sem trégua
+	ok(G.act(sf, "truceStart") ~= nil and G.truceLeft(sf) == 0, "fora da Trégua de Natal: sem futebol")
+	T = 1797768000 -- 20/12
+	sf.b.hq.lvl = 1
+	ok(G.act(sf, "truceStart") ~= nil, "QG 1: futebol fechado")
+	sf.b.hq.lvl = 5
+	ok(G.truceLeft(sf) == TR.DAY_MAX, "duas disputas por dia")
+	ok(G.act(sf, "truceKick", { d = 1 }) ~= nil, "não chuta sem disputa")
+	ok(G.act(sf, "truceStart") == nil and G.truceState(sf).m ~= nil, "começa a disputa")
+	ok(G.act(sf, "truceKick", { d = 4 }) ~= nil and G.act(sf, "truceKick", { d = 1.5 }) ~= nil and G.act(sf, "truceKick", "x") ~= nil, "canto inválido recusado")
+	local o = G.truceOdds(sf) :: any
+	ok(math.abs(o[1] - 5 / 8) < 1e-9 and math.abs(o[2] - 6 / 8) < 1e-9, "chance de gol começa 62,5% nos cantos e 75% no meio")
+	local err, res = G.act(sf, "truceKick", { d = 2 })
+	ok(err == nil and res.kind == "shoot" and (res.goal == (res.dive ~= 2)), "chute: gol quando o goleiro pula para outro canto")
+	ok(G.truceState(sf).m.ph == "save" and G.truceState(sf).m.hist[2] == 1, "depois do chute vem a defesa")
+	local tell = G.truceState(sf).m.tell
+	o = G.truceOdds(sf) :: any
+	ok(math.abs(o[tell] - 5 / 9) < 1e-9, "pista do batedor: 5 em 9 para o canto que ele olha")
+	err, res = G.act(sf, "truceKick", { d = 3 })
+	ok(err == nil and res.kind == "save" and res.saved == (res.shot == 3), "defesa: pega quando pula no canto do chute")
+	-- o goleiro lê: depois de um chute no meio, a chance de gol no meio cai
+	o = G.truceOdds(sf) :: any
+	ok(math.abs(o[2] - (1 - 4 / 10)) < 1e-9, "goleiro rival aprende com seus chutes")
+	ok(G.act(sf, "truceStart") == nil and G.truceState(sf).n == 1, "começar de novo só continua a disputa")
+	local gold0, gems0 = sf.res.gold, sf.gems
+	local last
+	for _ = 1, 8 do
+		local _, r = G.act(sf, "truceKick", { d = 1 })
+		last = r
+	end
+	local d = G.truceState(sf)
+	ok(last and last.done and d.m == nil and d.last ~= nil and sf.gems > gems0, "5 rodadas encerram a disputa com prêmio")
+	ok((d.last.you == 0) or sf.res.gold > gold0, "ouro por gol")
+	ok(d.goals == d.last.you and G.truceLeft(sf) == 1, "gols contam para a temporada")
+	G.act(sf, "truceStart")
+	for _ = 1, 10 do
+		G.act(sf, "truceKick", { d = 3 })
+	end
+	ok(G.act(sf, "truceStart") ~= nil and G.truceLeft(sf) == 0, "limite de disputas por dia")
+	-- taças da temporada
+	ok(G.act(sf, "truceCup", { i = 3 }) ~= nil and G.act(sf, "truceCup", { i = 9 }) ~= nil, "taça trancada ou inválida")
+	d.goals = TR.CUPS[1].n
+	ok(G.truceCups(sf) == 1, "taça pronta com gols suficientes")
+	gems0 = sf.gems
+	ok(G.act(sf, "truceCup", { i = 1 }) == nil and sf.gems > gems0 and G.act(sf, "truceCup", { i = 1 }) ~= nil, "pega a taça uma vez só")
+	T = 1797768000 + 86400
+	ok(G.truceLeft(sf) == TR.DAY_MAX and G.truceState(sf).goals == TR.CUPS[1].n, "dia novo: novas disputas, gols mantidos")
+	T = 1798891200 -- 2/1: ainda é a temporada que começou em dezembro
+	ok(G.truceState(sf).goals == TR.CUPS[1].n, "janeiro continua a mesma temporada")
+	-- sorteio por pesos e chances somando 100%
+	ok(TR.pick({ 1, 1, 2 }, 0) == 1 and TR.pick({ 1, 1, 2 }, 0.3) == 2 and TR.pick({ 1, 1, 2 }, 0.99) == 3, "sorteio por pesos")
+	local sum = 0
+	for _, x in TR.odds(TR.keeperW({ 2, 0, 1 })) do
+		sum += x
+	end
+	ok(math.abs(sum - 1) < 1e-9, "chances do goleiro somam 100%")
+	local found = false
+	for _, a in G.activities(sf) do
+		if a.id == "truce" then
+			found = true
+		end
+	end
+	ok(found, "Futebol da Trégua na Central de Atividades")
+	T = keepT
+end
+
 -- todos os produtos válidos
 for _, p in P.list do
 	ok(p.robux > 0 and p.name ~= nil, "produto " .. p.key)

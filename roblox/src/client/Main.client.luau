@@ -104,6 +104,8 @@ local PigeonMail = require(UI:WaitForChild("PigeonMail"))
 local MazeUI = require(UI:WaitForChild("Maze"))
 local NewYearUI = require(UI:WaitForChild("NewYear"))
 local AlbumUI = require(UI:WaitForChild("Album"))
+local TruceUI = require(UI:WaitForChild("Truce"))
+local TrucePitch = require(script.Parent:WaitForChild("TrucePitch"))
 local NewYearSky = require(script.Parent:WaitForChild("NewYearSky"))
 CityFest.init(City.root)
 
@@ -490,6 +492,14 @@ Hud.handlers.album = AlbumUI.open
 AlbumUI.rootFn = function()
 	return Hud.root
 end
+Hud.handlers.truce = TruceUI.open
+TruceUI.rootFn = function()
+	return Hud.root
+end
+TrucePitch.onTap = TruceUI.open
+TruceUI.soundHook = function(n)
+	Sfx.play(n)
+end
 MazeUI.revealHook = function(head, ic, label, col)
 	Sfx.play("fanfare")
 	Specials.reveal(Hud.root, head, ic, label, col)
@@ -776,6 +786,7 @@ Net.on(function(s, events)
 	Pigeon.update(if visiting then nil else s, City.root, City.slotPos("hq"))
 	-- Réveillon: fogos sobre a base durante o evento
 	NewYearSky.update(if visiting then nil else City.root, City.slotPos("hq"))
+	TrucePitch.update(City.root)
 	for _, e in events or {} do
 		if e.fx and e.fx.t == "pigeon" then
 			Sfx.play("fanfare")
