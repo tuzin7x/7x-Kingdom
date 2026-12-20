@@ -87,6 +87,8 @@ function build(node, parentEl, parentLayout) {
     if (mn) { el.style.minWidth = mn[0] + 'px'; el.style.minHeight = mn[1] + 'px'; }
   }
   if (ar) el.style.aspectRatio = String(ar.p.AspectRatio || 1);
+  // SizeConstraint: os dois lados medidos pela largura (XX) ou pela altura (YY) do pai; resolvido depois do layout
+  if (p.SizeConstraint === 'RelativeXX' || p.SizeConstraint === 'RelativeYY') el.dataset.sc = p.SizeConstraint + '|' + size.join(',');
   const tf = [];
   if (!inLayout && !inGrid && (ap[0] || ap[1])) tf.push(`translate(${-ap[0] * 100}%, ${-ap[1] * 100}%)`);
   if (sc && sc.p.Scale !== undefined && sc.p.Scale !== 1) tf.push(`scale(${sc.p.Scale})`);
@@ -244,6 +246,14 @@ function render(data) {
     layer.style.cssText = `left:0;top:0;width:${data.w}px;height:${data.h}px;z-index:${(sg.p.DisplayOrder || 0) + 1};`;
     stage.appendChild(layer);
     for (const k of sg.k) build(k, layer, null);
+  }
+  for (const el of stage.querySelectorAll('[data-sc]')) {
+    const [mode, sz] = el.dataset.sc.split('|');
+    const [xs, xo, ys, yo] = sz.split(',').map(Number);
+    const par = el.parentElement;
+    const base = mode === 'RelativeXX' ? par.clientWidth : par.clientHeight;
+    el.style.width = (xs * base + xo) + 'px';
+    el.style.height = (ys * base + yo) + 'px';
   }
   // TextScaled com UITextSizeConstraint: diminui até caber, como o Roblox faz
   for (const t of stage.querySelectorAll('[data-fit]')) {

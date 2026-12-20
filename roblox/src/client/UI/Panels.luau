@@ -8,6 +8,7 @@ local U = require(Shared:WaitForChild("Util"))
 local G = require(Shared:WaitForChild("Game"))
 local K = require(script.Parent:WaitForChild("Kit"))
 local Portrait = require(script.Parent:WaitForChild("Portrait"))
+local Fx = require(script.Parent:WaitForChild("Fx"))
 local Net = require(script.Parent.Parent:WaitForChild("Net"))
 local Lang = require(script.Parent.Parent:WaitForChild("Lang"))
 local Flag = require(script.Parent.Parent:WaitForChild("Flag"))
@@ -849,14 +850,15 @@ end
 -- ======================================================================
 -- Comandantes
 -- ======================================================================
-function P.heroesPanel(c, s)
+function P.heroesPanel(c, s, st)
+	st = st or {}
 	local top = K.row(c, 8)
 	K.tag("btn:recruit-open", K.button(top, "Recrutar", "gold", function()
 		P.open("recruit", "Recrutar comandantes", P.recruitPanel)
 	end))
 	K.label(top, "Você tem " .. #s.heroes .. " de " .. #Data.HEROES, 14, { Size = UDim2.fromOffset(160, 36), AutomaticSize = Enum.AutomaticSize.None, TextColor3 = K.C.khaki })
 	local grid = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
-	K.grid(grid, 128, 176, 8)
+	K.grid(grid, 128, 182, 8)
 	local list = table.clone(Data.HEROES)
 	table.sort(list, function(a, b)
 		local ha, hb = G.heroData(s, a.id), G.heroData(s, b.id)
@@ -868,21 +870,61 @@ function P.heroesPanel(c, s)
 		end
 		return a.name < b.name
 	end)
+	-- cartões entram em cascata só quando a janela abre (não a cada atualização)
+	local enter = not st.entered
+	st.entered = true
+	local step = math.min(0.035, 0.7 / math.max(1, #list))
 	for i, h in list do
 		local hd = G.heroData(s, h.id)
-		local b = K.new("TextButton", { LayoutOrder = i, BackgroundColor3 = K.C.olive2, Text = "", AutoButtonColor = true }, grid)
-		K.corner(b, 10)
-		K.stroke(b, K.hex(Data.RARITY[h.rarity].color), 2, hd and 0 or 0.6)
-		local pic = K.new("Frame", { Position = UDim2.fromOffset(14, 8), Size = UDim2.fromOffset(100, 100), BackgroundTransparency = 1 }, b)
+		local rarCol = K.hex(Data.RARITY[h.rarity].color)
+		local b = K.new("TextButton", { LayoutOrder = i, BackgroundColor3 = K.C.olive2, Text = "", AutoButtonColor = false }, grid)
+		-- moldura de metal pela raridade: bronze, prata, ouro e lendário (com aura e brilho)
+		Fx.rarityFrame(b, h.rarity, 12, rarCol)
+		-- retrato num aro fino do mesmo metal
+		local ring = K.new("Frame", { Position = UDim2.fromOffset(16, 8), Size = UDim2.fromOffset(96, 96), ZIndex = 2 }, b)
+		Fx.metal(ring, h.rarity, 135)
+		K.corner(ring, 12)
+		local pic = K.new("Frame", { Position = UDim2.fromOffset(3, 3), Size = UDim2.fromOffset(90, 90), BackgroundTransparency = 1, ZIndex = 2 }, ring)
 		Portrait.make(pic, h.id)
 		if not hd then
-			K.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.5, ZIndex = 9 }, pic)
+			local lock = K.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromHex("#03060c"), BackgroundTransparency = 0.45, ZIndex = 9 }, pic)
+			K.corner(lock, 11)
+			K.new("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 4), Size = UDim2.fromOffset(22, 22), BackgroundTransparency = 1, Text = "🔒", TextSize = 16, ZIndex = 10 }, lock)
 		end
-		K.new("TextLabel", { Position = UDim2.fromOffset(4, 110), Size = UDim2.new(1, -8, 0, 36), BackgroundTransparency = 1, Text = h.name, TextWrapped = true, Font = K.BOLD, TextSize = 13, TextColor3 = K.C.paper }, b)
-		K.new("TextLabel", { Position = UDim2.fromOffset(4, 146), Size = UDim2.new(1, -8, 0, 24), BackgroundTransparency = 1, RichText = true,
-			Text = hd and ("Nv " .. hd.lvl .. (hd.stars > 0 and (" · " .. string.rep("★", hd.stars)) or "")) or (h.vipOnly and "Exclusivo VIP" or "Não recrutado"),
-			Font = K.BODY, TextSize = 12, TextColor3 = hd and K.C.gold or K.C.dim }, b)
+		-- pedra da raridade no canto
+		local gem = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(14, 12), Size = UDim2.fromOffset(15, 15), Rotation = 45, BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 4 }, b)
+		K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(rarCol:Lerp(Color3.new(1, 1, 1), 0.45), rarCol:Lerp(Color3.new(0, 0, 0), 0.35)) }, gem)
+		K.new("UIStroke", { Color = Color3.fromHex("#fff4d6"), Thickness = 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, gem)
+		-- estrelas sobre a base do retrato
+		if hd then
+			Fx.stars(b, hd.stars, 5, 16, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 113), ZIndex = 5 })
+		end
+		K.new("TextLabel", { Position = UDim2.fromOffset(6, 121), Size = UDim2.new(1, -12, 0, 32), BackgroundTransparency = 1, Text = h.name, TextWrapped = true, Font = K.BOLD, TextSize = 13, TextColor3 = hd and K.C.paper or K.C.dim, TextStrokeColor3 = Color3.fromHex("#05080f"), TextStrokeTransparency = 0.4, ZIndex = 3 }, b)
+		if hd then
+			-- nível num selo dourado + barra de XP até o próximo nível
+			local lvl = K.new("TextLabel", { Position = UDim2.fromOffset(9, 155), Size = UDim2.fromOffset(40, 19), BackgroundColor3 = Color3.new(1, 1, 1), Text = "Nv " .. hd.lvl, Font = K.HEAD, TextSize = 14, TextColor3 = Color3.fromHex("#3a2406"), ZIndex = 4 }, b)
+			K.gold(lvl, 90)
+			K.corner(lvl, 6)
+			K.new("UIStroke", { Color = Color3.fromHex("#4a2c08"), Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, lvl)
+			local need = Data.heroXpNeed(hd.lvl)
+			local bg = K.bar(b, (hd.xp or 0) / math.max(1, need), Color3.fromHex("#7fd6ff"), 10)
+			bg.Position = UDim2.fromOffset(53, 160)
+			bg.Size = UDim2.new(1, -62, 0, 10)
+			bg.ZIndex = 4
+		else
+			K.new("TextLabel", { Position = UDim2.fromOffset(6, 153), Size = UDim2.new(1, -12, 0, 22), BackgroundTransparency = 1, Text = h.vipOnly and "Exclusivo VIP" or "Não recrutado", Font = K.BODY, TextSize = 12, TextColor3 = h.vipOnly and K.C.gold or K.C.dim, ZIndex = 3 }, b)
+		end
+		if h.rarity >= 3 then
+			Fx.sweep(b, 8, 2.4 + (i % 4) * 0.4)
+		end
+		if enter then
+			Fx.cascade(b, i, step, 0.6)
+		end
+		K.squish(b)
 		b.Activated:Connect(function()
+			if K.onPress then
+				K.onPress(b)
+			end
 			P.open("hero", h.name, P.heroPanel, h.id)
 		end)
 	end
@@ -891,20 +933,28 @@ end
 function P.heroPanel(c, s, st, id: string)
 	local h = Data.heroById(id)
 	local hd = G.heroData(s, id)
-	local top = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 150) })
+	local top = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 178) })
+	-- moldura de metal pela raridade em volta da estátua (bronze, prata, ouro, lendário)
+	local rim = K.new("Frame", { Name = "Moldura", Position = UDim2.fromOffset(0, 0), Size = UDim2.fromOffset(130, 160) }, top)
+	local hole = Fx.rarityFrame(rim, h.rarity, 12, K.hex(Data.RARITY[h.rarity].color), 5)
 	local vpf = heroPreview(top, id)
 	if vpf then
 		vpf.Size = UDim2.fromOffset(120, 150)
-		vpf.Position = UDim2.fromOffset(0, 0)
-		if not vpf:FindFirstChildOfClass("UIStroke") then
-			K.stroke(vpf, K.hex(Data.RARITY[h.rarity].color), 2)
+		vpf.Position = UDim2.fromOffset(5, 5)
+		vpf.ZIndex = 2
+		local vs = vpf:FindFirstChildOfClass("UIStroke")
+		if vs then
+			vs.Transparency = 1
 		end
 		vpf.ImageTransparency = hd and 0 or 0.35
 	else
-		local pic = K.new("Frame", { Size = UDim2.fromOffset(140, 140), BackgroundTransparency = 1 }, top)
+		local pic = K.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, hole)
 		Portrait.make(pic, id)
 	end
-	local info = K.new("Frame", { Position = UDim2.fromOffset(132, 0), Size = UDim2.new(1, -132, 1, 0), BackgroundTransparency = 1 }, top)
+	if hd then
+		Fx.stars(top, hd.stars, 5, 18, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromOffset(65, 178), ZIndex = 4 })
+	end
+	local info = K.new("Frame", { Position = UDim2.fromOffset(142, 0), Size = UDim2.new(1, -142, 1, 0), BackgroundTransparency = 1 }, top)
 	K.list(info, 2)
 	K.label(info, "<b>" .. h.name .. "</b>", 20, { Font = K.HEAD })
 	K.label(info, string.format('<font color="%s">%s</font> · %s · %s', Data.RARITY[h.rarity].color, Data.RARITY[h.rarity].name, Data.ERAS[h.era], h.role), 14)
@@ -937,7 +987,7 @@ function P.heroPanel(c, s, st, id: string)
 	local lv = K.card(c)
 	local need = Data.heroXpNeed(hd.lvl)
 	K.label(lv, string.format("<b>Nível %d</b> / %d · XP %s / %s · Liderança <b>%s</b>", hd.lvl, G.heroMaxLvl(s), U.fmt(hd.xp), U.fmt(need), U.fmt(G.leadership(s, hd))), 15)
-	K.bar(lv, hd.xp / need)
+	K.bar(lv, hd.xp / need, Color3.fromHex("#7fd6ff"), 12)
 	local r = K.row(lv, 8)
 	for _, it in { "xp1", "xp5" } do
 		local n = s.items[it] or 0
@@ -954,7 +1004,13 @@ function P.heroPanel(c, s, st, id: string)
 	-- estrelas
 	local stc = K.card(c)
 	local cost = Data.STAR_COST[hd.stars + 1]
-	K.label(stc, "<b>" .. string.rep("★", hd.stars) .. string.rep("☆", 5 - hd.stars) .. "</b> · Insígnias: " .. hd.medals .. (cost and (" / " .. cost) or " (máximo)"), 16, { TextColor3 = K.C.gold })
+	local srow = K.row(stc, 10)
+	Fx.stars(srow, hd.stars, 5, 24)
+	K.label(srow, "Insígnias: <b>" .. hd.medals .. (cost and (" / " .. cost) or " (máximo)") .. "</b>", 16, { TextColor3 = K.C.gold, Size = UDim2.new(0, 0, 0, 24), AutomaticSize = Enum.AutomaticSize.X, TextWrapped = false })
+	if cost then
+		local mb = K.bar(stc, hd.medals / cost, Color3.fromHex("#ffcf4a"), 10)
+		mb.Size = UDim2.new(1, 0, 0, 10)
+	end
 	K.label(stc, "Cada estrela: +10% nos bônus, +400 de liderança e +2 pontos de talento. Insígnias vêm de cópias repetidas no recrutamento.", 13, { TextColor3 = K.C.khaki })
 	if cost then
 		local b = K.button(stc, "Subir estrela", "gold", function()
@@ -1097,6 +1153,13 @@ function P.reveal(heroId: string, dup: boolean?, medals: number?)
 	local glow = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(0, 0), BackgroundColor3 = col, BackgroundTransparency = 0.35, ZIndex = 72 }, center)
 	K.round(glow)
 	K.tween(glow, 0.45, { Size = UDim2.fromOffset(190, 190) }, Enum.EasingStyle.Back)
+	-- brilho macio maior, segundo leque girando ao contrário e faíscas em volta
+	Fx.glow(center, 330, col, 71, 0.55)
+	Fx.rays(center, { n = 8, len = 420, width = 14, alpha = 0.45, period = 22, dir = -1, z = 71, color = col:Lerp(Color3.new(1, 1, 1), 0.6) })
+	Fx.sparkles(center, 6 + h.rarity * 2, 150, nil, 74)
+	if h.rarity >= 2 then
+		Fx.confetti(center, 18 + h.rarity * 8, 75, 300)
+	end
 	-- estátua 3D girando para dentro; se não der, o retrato 2D
 	local spin: RBXScriptConnection? = nil
 	local vpf = K.new("ViewportFrame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(160, 190), BackgroundTransparency = 1, Ambient = Color3.fromHex("#a8a8a8"), LightColor = Color3.fromHex("#fff4dc"), LightDirection = Vector3.new(-1, -1.5, -1), ZIndex = 73 }, center) :: ViewportFrame
@@ -1991,9 +2054,35 @@ end
 -- recursos novos ao subir o QG
 function P.unlockPanel(c, s, st, hq: number?)
 	local lv = hq or G.castle(s)
-	local head = K.card(c, Color3.fromHex("#2e3326"))
-	K.stroke(head, K.C.gold, 2, 0.1)
-	K.label(head, string.format("<b>🏰 QG nível %d!</b>  Novos recursos liberados:", lv), 18, { TextColor3 = K.C.gold })
+	-- cabeçalho de comemoração: medalhão com o nível contando, raios girando atrás e brilho passando
+	local head = K.frame(c, { Size = UDim2.new(1, 0, 0, 84), ClipsDescendants = true })
+	K.corner(head, 12)
+	K.new("UIGradient", { Rotation = 0, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromHex("#3a5a2a")), ColorSequenceKeypoint.new(0.45, Color3.fromHex("#1d3352")), ColorSequenceKeypoint.new(1, Color3.fromHex("#101b30")) }) }, head)
+	head.BackgroundColor3 = Color3.new(1, 1, 1)
+	K.new("UIStroke", { Name = "Borda", Color = Color3.fromHex("#f2c14e"), Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, head)
+	local spot = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(48, 42), Size = UDim2.fromOffset(10, 10), BackgroundTransparency = 1 }, head)
+	Fx.glow(spot, 150, Color3.fromHex("#d8ff9a"), 1, 0.6)
+	Fx.rays(spot, { n = 10, len = 260, width = 26, alpha = 0.55, period = 16, color = Color3.fromHex("#e8ffb0") })
+	local m = K.medal(spot, "", 64, "#2f6a22", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 3 })
+	local core = m:FindFirstChild("Centro")
+	local icon = core and core:FindFirstChild("Icone")
+	if icon and icon:IsA("TextLabel") then
+		icon.Font = K.HEAD
+		icon.TextSize = 32
+		icon.TextStrokeColor3 = Color3.fromHex("#0a1406")
+		icon.TextStrokeTransparency = 0.2
+		if not st.counted then
+			st.counted = true
+			Fx.countUp(icon, lv, 0.8, function(v: number): string
+				return tostring(v)
+			end, 0.2)
+			K.pop(m, 0.3, 0.5)
+		else
+			icon.Text = tostring(lv)
+		end
+	end
+	K.label(head, string.format("<b>🏰 QG nível %d!</b>  Novos recursos liberados:", lv), 20, { Position = UDim2.fromOffset(96, 0), Size = UDim2.new(1, -108, 1, 0), AutomaticSize = Enum.AutomaticSize.None, TextColor3 = K.C.gold, TextStrokeColor3 = Color3.fromHex("#0a0f1a"), TextStrokeTransparency = 0.4, ZIndex = 3 })
+	Fx.sweep(head, 4, 2.8)
 	for _, u in Data.UNLOCKS do
 		if u.hq == lv then
 			local card = K.card(c, Color3.fromHex("#30352a"))
@@ -3838,7 +3927,8 @@ local function flagIcon(parent: Instance, na, w: number, h: number, props: { [st
 	return Flag.icon(parent, na.id, w, h, props)
 end
 P.flagIcon = flagIcon
-function P.nationPanel(c, s)
+function P.nationPanel(c, s, st)
+	st = st or {}
 	local first = not s.nation
 	if first then
 		K.label(c, "Escolha a nação que você vai representar. Cada uma tem uma vantagem e uma desvantagem permanentes, pinta as bandeiras da sua base e dá um comandante de presente (ou " .. Data.NATION_GIFT_MEDALS .. " insígnias dele, se você já o tiver). Dá para trocar depois por " .. U.fmt(Data.NATION_CHANGE_GEMS) .. " 💎.", 15)
@@ -3846,48 +3936,103 @@ function P.nationPanel(c, s)
 		local cur = Data.NATION_BY_ID[s.nation]
 		K.label(c, "Você representa <b>" .. (cur and cur.name or "?") .. "</b>. Trocar de nação custa " .. U.fmt(Data.NATION_CHANGE_GEMS) .. " 💎 (o presente é só na primeira escolha).", 15)
 	end
-	local grid = gridOf(c, 5, 378, 8)
+	-- cartões entram em cascata só na primeira vez que a janela abre (o painel redesenha a cada atualização)
+	local enter = not st.entered
+	st.entered = true
+	local grid = gridOf(c, 5, 420, 8)
+	local navy = Color3.fromHex("#0e182b")
 	for i, na in Data.NATIONS do
 		local mine = s.nation == na.id
-		local card = K.new("Frame", { LayoutOrder = i, BackgroundColor3 = Color3.fromHex(na.c1):Lerp(Color3.fromHex("#1d2117"), 0.72) }, grid)
+		local c1, c2 = Color3.fromHex(na.c1), Color3.fromHex(na.c2)
+		-- fundo nas cores da nação: cor forte em cima escurecendo até o azul da janela
+		local card = K.new("Frame", { LayoutOrder = i, BackgroundColor3 = Color3.new(1, 1, 1), ClipsDescendants = true }, grid)
 		K.corner(card, 12)
-		K.stroke(card, mine and K.C.gold or Color3.fromHex(na.c2), mine and 3 or 1.5, mine and 0 or 0.4)
-		local fl = flagIcon(card, na, 70, 44, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 10) })
-		K.pop(fl, 0.6, 0.3)
-		K.new("TextLabel", { Position = UDim2.fromOffset(4, 58), Size = UDim2.new(1, -8, 0, 22), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 18, TextColor3 = K.C.paper, TextScaled = true, Text = na.name }, card)
-		-- vantagem (verde) e desvantagem (vermelha) da nação
-		local function line(y: number, h: number, txt: string, col: string, size: number, font)
-			return K.new("TextLabel", { Position = UDim2.fromOffset(6, y), Size = UDim2.new(1, -12, 0, h), BackgroundTransparency = 1, Font = font or K.BOLD, TextSize = size, TextColor3 = Color3.fromHex(col), TextWrapped = true, RichText = true, TextYAlignment = Enum.TextYAlignment.Top, Text = txt }, card)
+		K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, c1:Lerp(navy, 0.18)), ColorSequenceKeypoint.new(0.3, c1:Lerp(navy, 0.62)), ColorSequenceKeypoint.new(1, navy:Lerp(Color3.new(0, 0, 0), 0.25)),
+		}) }, card)
+		K.new("UIStroke", { Name = "Borda", Color = mine and Color3.fromHex("#ffd76a") or Color3.fromHex("#c8922e"), Thickness = mine and 3 or 1.5, Transparency = mine and 0 or 0.25, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, card)
+		-- faixa diagonal na segunda cor e brilho atrás da bandeira
+		local band = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 34), Size = UDim2.new(1.6, 0, 0, 26), Rotation = -18, BackgroundColor3 = c2, BackgroundTransparency = 0.82, BorderSizePixel = 0 }, card)
+		K.new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1) }) }, band)
+		local fg = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 33), Size = UDim2.fromOffset(10, 10), BackgroundTransparency = 1 }, card)
+		Fx.glow(fg, 120, c2:Lerp(Color3.new(1, 1, 1), 0.5), 1, 0.75)
+		-- bandeira com moldura dourada e faixa de luz passando
+		local fl = flagIcon(card, na, 74, 46, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 10), ZIndex = 3 })
+		local pano = fl:FindFirstChild("Pano") :: Frame?
+		if pano then
+			pano.ZIndex = 3
+			local ps = pano.Size
+			local rim = K.new("Frame", { Name = "Moldura", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(ps.X.Offset + 8, ps.Y.Offset + 8), ZIndex = 2 }, fl)
+			K.gold(rim, 135)
+			K.corner(rim, 4)
+			K.new("UIStroke", { Color = Color3.fromHex("#3a2406"), Thickness = 1, Transparency = 0.2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, rim)
+			Fx.sweep(pano, 9, 2.4 + i * 0.35)
 		end
-		line(80, 32, "▲ " .. na.text, "#9be07a", 13)
-		line(112, 18, "▼ " .. (na.bad or ""), "#ff8a7a", 13)
-		line(130, 44, na.why or "", "#b89a8a", 10, K.BODY)
-		-- comandante que vem com a nação
-		local box = K.new("Frame", { Position = UDim2.fromOffset(6, 176), Size = UDim2.new(1, -12, 0, 124), BackgroundColor3 = Color3.fromHex("#0f120c"), BackgroundTransparency = 0.35 }, card)
+		if enter then
+			K.pop(fl, 0.4, 0.5)
+		end
+		K.new("TextLabel", { Position = UDim2.fromOffset(4, 62), Size = UDim2.new(1, -8, 0, 24), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 20, TextColor3 = Color3.fromHex("#fff4d6"), TextStrokeColor3 = Color3.fromHex("#0a0f1a"), TextStrokeTransparency = 0.2, TextScaled = true, Text = na.name, ZIndex = 3 }, card)
+		-- selo dourado com a vantagem
+		local seal = K.new("Frame", { Position = UDim2.fromOffset(8, 90), Size = UDim2.new(1, -14, 0, 36), ZIndex = 3 }, card)
+		K.gold(seal, 90)
+		K.corner(seal, 8)
+		K.new("UIStroke", { Color = Color3.fromHex("#5a3608"), Thickness = 1.2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, seal)
+		K.new("TextLabel", { Position = UDim2.fromOffset(15, 1), Size = UDim2.new(1, -18, 1, -2), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 12, TextColor3 = Color3.fromHex("#3a2406"), TextWrapped = true, Text = na.text, ZIndex = 4 }, seal)
+		local medal = K.medal(seal, "▲", 24, "#2f7a3a", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 0, 0.5, 0), ZIndex = 5 })
+		Fx.lift(medal, 5)
+		-- desvantagem numa plaquinha escura
+		local bad = K.new("TextLabel", { Position = UDim2.fromOffset(12, 130), Size = UDim2.new(1, -24, 0, 20), BackgroundColor3 = Color3.fromHex("#3a1210"), BackgroundTransparency = 0.2, Font = K.BOLD, TextSize = 12, TextColor3 = Color3.fromHex("#ff9a8a"), Text = "▼ " .. (na.bad or ""), ZIndex = 3 }, card)
+		K.corner(bad, 6)
+		K.new("TextLabel", { Position = UDim2.fromOffset(6, 153), Size = UDim2.new(1, -12, 0, 37), BackgroundTransparency = 1, Font = K.BODY, TextSize = 10, TextColor3 = Color3.fromHex("#c9b9a8"), TextWrapped = true, RichText = true, TextYAlignment = Enum.TextYAlignment.Top, Text = na.why or "", ZIndex = 3 }, card)
+		-- comandante que vem com a nação (retrato com moldura pela raridade)
+		local hd = Data.heroById(na.hero)
+		local box = K.new("Frame", { Position = UDim2.fromOffset(6, 192), Size = UDim2.new(1, -12, 0, 124), BackgroundColor3 = Color3.fromHex("#070c16"), BackgroundTransparency = 0.35, ZIndex = 3 }, card)
 		K.corner(box, 8)
 		K.stroke(box, K.C.gold, 1, 0.55)
-		local pic = K.new("Frame", { Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(44, 44), BackgroundTransparency = 1 }, box)
+		local ring = K.new("Frame", { Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(46, 46), ZIndex = 3 }, box)
+		local pic = Fx.rarityFrame(ring, hd and hd.rarity or 1, 8, nil, 3)
 		Portrait.make(pic, na.hero)
-		local hd = Data.heroById(na.hero)
-		K.new("TextLabel", { Position = UDim2.fromOffset(52, 4), Size = UDim2.new(1, -56, 0, 14), BackgroundTransparency = 1, Font = K.BODY, TextSize = 10, TextColor3 = K.C.khaki, TextXAlignment = Enum.TextXAlignment.Left, Text = "🎁 Comandante" }, box)
-		K.new("TextLabel", { Position = UDim2.fromOffset(52, 18), Size = UDim2.new(1, -56, 0, 30), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 12, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = K.C.paper, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, Text = hd and hd.name or na.hero }, box)
-		K.new("TextLabel", { Position = UDim2.fromOffset(4, 50), Size = UDim2.new(1, -8, 0, 72), BackgroundTransparency = 1, Font = K.BODY, TextSize = 11, TextColor3 = Color3.fromHex("#e6d7a8"), TextWrapped = true, RichText = true, TextYAlignment = Enum.TextYAlignment.Top, TextXAlignment = Enum.TextXAlignment.Left,
-			Text = hd and (bonusText(hd.bonus) .. '<br/><font color="#f2c418">⚡ ' .. hd.skill.name .. "</font>") or "" }, box)
-		K.new("TextLabel", { Position = UDim2.fromOffset(6, 304), Size = UDim2.new(1, -12, 0, 30), BackgroundTransparency = 1, Font = K.BODY, TextSize = 10, TextColor3 = K.C.dim, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Text = na.lore }, card)
-		local b = K.new("TextButton", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -6), Size = UDim2.new(1, -12, 0, 30), BackgroundColor3 = mine and Color3.fromHex("#3a3a32") or K.C.gold,
-			Font = K.BOLD, TextSize = 14, TextColor3 = mine and K.C.dim or K.C.ink, Text = mine and "✔ Sua nação" or (first and "Escolher" or ("💎 " .. U.fmt(Data.NATION_CHANGE_GEMS))), AutoButtonColor = not mine }, card)
-		K.corner(b, 8)
-		K.tag("btn:nation-" .. na.id, b)
-		K.squish(b)
-		b.Activated:Connect(function()
+		K.new("TextLabel", { Position = UDim2.fromOffset(54, 4), Size = UDim2.new(1, -58, 0, 14), BackgroundTransparency = 1, Font = K.BODY, TextSize = 10, TextColor3 = K.C.khaki, TextXAlignment = Enum.TextXAlignment.Left, Text = "🎁 Comandante", ZIndex = 3 }, box)
+		local nm = K.new("TextLabel", { Position = UDim2.fromOffset(54, 18), Size = UDim2.new(1, -58, 0, 30), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 12, TextColor3 = K.C.paper, TextWrapped = true, TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left, Text = hd and hd.name or na.hero, ZIndex = 3 }, box)
+		K.new("UITextSizeConstraint", { MaxTextSize = 12, MinTextSize = 8 }, nm)
+		K.new("TextLabel", { Position = UDim2.fromOffset(4, 52), Size = UDim2.new(1, -8, 0, 70), BackgroundTransparency = 1, Font = K.BODY, TextSize = 11, TextColor3 = Color3.fromHex("#e6d7a8"), TextWrapped = true, RichText = true, TextYAlignment = Enum.TextYAlignment.Top, TextXAlignment = Enum.TextXAlignment.Left,
+			Text = hd and (bonusText(hd.bonus) .. '<br/><font color="#f2c418">⚡ ' .. hd.skill.name .. "</font>") or "", ZIndex = 3 }, box)
+		K.new("TextLabel", { Position = UDim2.fromOffset(6, 320), Size = UDim2.new(1, -12, 0, 52), BackgroundTransparency = 1, Font = K.BODY, TextSize = 10, TextColor3 = K.C.dim, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Text = na.lore, ZIndex = 3 }, card)
+		local b = K.button(card, mine and "✔ Sua nação" or (first and "Escolher" or ("💎 " .. U.fmt(Data.NATION_CHANGE_GEMS))), mine and "green" or "gold", function()
 			if mine then
 				return
 			end
+			-- toque: cartão salta e brilha antes de confirmar
+			K.pop(card, 1.08, 0.3)
 			local ok = act("nationSet", { id = na.id })
 			if ok and first then
 				P.close()
 			end
-		end)
+		end, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -7), Size = UDim2.new(1, -14, 0, 32), AutomaticSize = Enum.AutomaticSize.None, TextSize = 14, ZIndex = 4 })
+		if mine then
+			b.AutoButtonColor = false
+		end
+		K.tag("btn:nation-" .. na.id, b)
+		if mine then
+			-- nação atual: aura dourada pulsando e o cartão respirando
+			local aura = K.new("Frame", { Name = "Aura", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 8, Active = false }, card)
+			K.corner(aura, 12)
+			local ast = K.new("UIStroke", { Color = Color3.fromHex("#fff0b0"), Thickness = 3, Transparency = 0.1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, aura)
+			Fx.loop(ast, 0.8, { Transparency = 0.8 }, true, Enum.EasingStyle.Sine)
+			Fx.sweep(card, 7, 2.2)
+			local ribbon = K.new("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 22, 0, 10), Size = UDim2.fromOffset(84, 16), Rotation = 40, BackgroundColor3 = Color3.fromHex("#2f8a3a"), Font = K.BOLD, TextSize = 10, TextColor3 = K.C.paper, Text = "ATUAL", ZIndex = 9 }, card)
+			K.stroke(ribbon, Color3.fromHex("#ffd76a"), 1, 0)
+		end
+		if enter then
+			local sc = Fx.cascade(card, i, 0.08, 0.5)
+			if mine then
+				task.delay(0.9, function()
+					if sc.Parent then
+						Fx.loop(sc, 0.9, { Scale = 1.03 }, true, Enum.EasingStyle.Sine)
+					end
+				end)
+			end
+		end
 	end
 end
 

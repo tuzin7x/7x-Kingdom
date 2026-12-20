@@ -664,6 +664,7 @@ local T: { [string]: string } = {
 	["<font color=\"#ffd76a\">pronto para abrir!</font>"] = "<font color=\"#ffd76a\">ready to open!</font>",
 	["<font color=\"{}\">{}</font> {} (repetida: 🧩 {})"] = "<font color=\"{}\">{}</font> {} (duplicate: 🧩 {})",
 	["<font color='#9be07a'>+{}</font> se vencer · <font color='#ff8a7a'>-{}</font> se perder"] = "<font color='#9be07a'>+{}</font> if you win · <font color='#ff8a7a'>-{}</font> if you lose",
+	["ATUAL"] = "CURRENT",
 	["A Alemanha Oriental abre as passagens da fronteira. Multidões atravessam e começam a derrubar o Muro a marteladas."] = "East Germany opens the border crossings. Crowds cross over and start tearing down the Wall with hammers.",
 	["A Alemanha ataca a fortaleza francesa de Verdun. A batalha dura cerca de dez meses e se torna símbolo da resistência da França."] = "Germany attacks the French fortress of Verdun. The battle lasts about ten months and becomes a symbol of French resistance.",
 	["A Alemanha ataca o Ocidente"] = "Germany attacks the West",

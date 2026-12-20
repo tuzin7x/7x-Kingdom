@@ -585,6 +585,7 @@ local T: { [string]: string } = {
 	["<font color=\"#ffd76a\"><b>📣 Estado-Maior</b></font>  <font color=\"#a89a72\">{}</font>"] = "<font color=\"#ffd76a\"><b>📣 Estado Mayor</b></font>  <font color=\"#a89a72\">{}</font>",
 	["<font color=\"#ffd76a\">pronto para abrir!</font>"] = "<font color=\"#ffd76a\">¡listo para abrir!</font>",
 	["<font color='#9be07a'>+{}</font> se vencer · <font color='#ff8a7a'>-{}</font> se perder"] = "<font color='#9be07a'>+{}</font> si ganas · <font color='#ff8a7a'>-{}</font> si pierdes",
+	["ATUAL"] = "ACTUAL",
 	["A Alemanha Oriental abre as passagens da fronteira. Multidões atravessam e começam a derrubar o Muro a marteladas."] = "Alemania Oriental abre los pasos fronterizos. Multitudes cruzan y empiezan a derribar el Muro a martillazos.",
 	["A Alemanha ataca a fortaleza francesa de Verdun. A batalha dura cerca de dez meses e se torna símbolo da resistência da França."] = "Alemania ataca la fortaleza francesa de Verdún. La batalla dura unos diez meses y se vuelve símbolo de la resistencia de Francia.",
 	["A Alemanha ataca o Ocidente"] = "Alemania ataca Occidente",
