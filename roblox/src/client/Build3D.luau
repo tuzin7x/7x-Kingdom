@@ -292,19 +292,42 @@ function B.root(m: Model, cf: CFrame?): Part
 end
 -- caminhão (frente para -Z, como CFrame.lookAt): devolve o modelo, pivô no chão
 function B.truck(parent: Instance, color: Color3 | string, cargo: string?): Model
+	-- caminhão estilizado (frente para -Z): cabine com capô e para-lamas redondos, faróis, lona
+	-- arredondada com arcos ou tanque de combustível, rodas com cubo claro
 	local m = Instance.new("Model")
 	m.Name = "Caminhao"
 	B.root(m)
-	B.box(m, 2.6, 1.6, 2.4, 0, 0.7, -2.6, color, Enum.Material.Metal)
-	B.box(m, 2.4, 0.9, 0.2, 0, 1.4, -3.85, "#20262e", Enum.Material.Glass)
-	B.box(m, 2.8, 0.5, 6, 0, 0.6, 0.8, "#3a3a36", Enum.Material.Metal)
-	if cargo == "tank" then
-		B.cyl(m, 2.2, 4.4, 0, 1.1, 0.8, "#b8b8b0", Enum.Material.Metal).CFrame = CFrame.new(0, 2.2, 0.8) * CFrame.Angles(math.pi / 2, 0, 0)
-	else
-		B.box(m, 2.8, 2.2, 5, 0, 1.1, 1, "#56603e", Enum.Material.Fabric)
+	local col = if typeof(color) == "string" then Color3.fromHex(color) else color
+	local dark = col:Lerp(Color3.new(0, 0, 0), 0.25)
+	local MT, CY = Enum.Material.Metal, Enum.PartType.Cylinder
+	B.box(m, 2.8, 0.5, 6.6, 0, 0.55, 0.6, "#3a3a36", MT)
+	B.box(m, 2.5, 1.5, 1.9, 0, 1.0, -2.2, col, MT)
+	B.box(m, 2.2, 0.9, 1.3, 0, 1.0, -3.7, col, MT)
+	B.box(m, 2.3, 0.25, 0.12, 0, 1.25, -4.38, "#2a2a2a", MT) -- grade
+	B.box(m, 2.2, 0.75, 0.08, 0, 1.75, -3.2, "#1d2a36", Enum.Material.Glass)
+	B.box(m, 2.7, 0.14, 2.0, 0, 2.5, -2.2, dark, MT)
+	for _, x in { -0.8, 0.8 } do
+		B.part(m, Vector3.new(0.35, 0.35, 0.35), CFrame.new(x, 1.55, -4.4), "#ffe7a0", Enum.Material.Glass, Enum.PartType.Ball).CastShadow = false
 	end
-	for _, w in { { 1.35, -2.6 }, { -1.35, -2.6 }, { 1.35, 1.8 }, { -1.35, 1.8 }, { 1.35, 3 }, { -1.35, 3 } } do
-		B.cylH(m, 1.2, 0.5, CFrame.new(w[1], 0.6, w[2]), "#1e1e1e")
+	if cargo == "tank" then
+		B.part(m, Vector3.new(4.4, 2.2, 2.2), CFrame.new(0, 2.15, 1.0) * CFrame.Angles(0, math.pi / 2, 0), "#c9c6b8", MT, CY)
+		for _, z in { -1.2, 3.2 } do
+			B.part(m, Vector3.new(0.2, 2.4, 2.4), CFrame.new(0, 2.15, z) * CFrame.Angles(0, math.pi / 2, 0), "#8a3b2a", MT, CY).CastShadow = false
+		end
+	else
+		B.box(m, 2.8, 0.9, 4.8, 0, 0.8, 1.0, dark, Enum.Material.WoodPlanks)
+		B.part(m, Vector3.new(4.8, 2.6, 2.6), CFrame.new(0, 1.9, 1.0) * CFrame.Angles(0, math.pi / 2, 0), "#6f7a4c", Enum.Material.Fabric, CY)
+		for _, z in { -0.9, 1.0, 2.9 } do
+			B.part(m, Vector3.new(0.14, 2.7, 2.7), CFrame.new(0, 1.9, z) * CFrame.Angles(0, math.pi / 2, 0), "#5a6440", Enum.Material.Fabric, CY).CastShadow = false
+		end
+	end
+	for _, w in { { 1.3, -3.2 }, { -1.3, -3.2 }, { 1.3, 1.6 }, { -1.3, 1.6 }, { 1.3, 3.0 }, { -1.3, 3.0 } } do
+		local cf = CFrame.new(w[1], 0.62, w[2])
+		B.cylH(m, 1.24, 0.5, cf, "#1e1e1e")
+		B.cylH(m, 0.6, 0.56, cf, "#9a9480", MT).CastShadow = false
+	end
+	for _, x in { -1.3, 1.3 } do
+		B.box(m, 0.62, 0.16, 1.6, x, 1.28, -3.2, col, MT) -- para-lama
 	end
 	m.Parent = parent
 	return m
