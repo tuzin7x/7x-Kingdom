@@ -415,9 +415,10 @@ return function(m: Instance, c: Ctx)
 				rocks += 1
 				local sz = 1.6 + rnd() * 1.6
 				local col = ROCK[rocks % #ROCK + 1]
-				B.part(m, Vector3.new(sz * 1.4, sz, sz * 1.1), CFrame.new(px, sz * 0.3, pz) * CFrame.Angles(rnd() * 0.4, rnd() * 3, rnd() * 0.4), col, M.Rock)
+				-- pedregulho redondo (bola meio enterrada): cara de desenho, sem quinas de caixa
+				B.ball(m, sz * 1.4, px, sz * 0.05, pz, col, M.Rock)
 				if rocks % 2 == 0 then
-					B.part(m, Vector3.new(sz * 0.7, sz * 0.5, sz * 0.6), CFrame.new(px + sz, sz * 0.15, pz + sz * 0.4) * CFrame.Angles(rnd() * 0.5, rnd() * 3, 0.2), col, M.Rock).CastShadow = false
+					B.ball(m, sz * 0.8, px + sz * 0.9, -sz * 0.05, pz + sz * 0.4, col, M.Rock).CastShadow = false
 				end
 			elseif bushes < 70 * K then
 				-- arbusto baixo (moita) no capim

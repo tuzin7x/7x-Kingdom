@@ -361,7 +361,7 @@ local function pad(m: Instance, p: Vector3, d: number, col: string)
 		local x, z = p.X + math.cos(a) * r, p.Z + math.sin(a) * r
 		if i % 2 == 0 then
 			local k = 0.8 + (i % 3) * 0.25
-			B.part(m, Vector3.new(1.3 * k, 0.9 * k, 1.1 * k), CFrame.new(x, 0.25 * k, z) * CFrame.Angles(0.3, a, 0.2), "#8d8a82", M.Rock)
+			B.ball(m, 1.3 * k, x, 0.05, z, "#8d8a82", M.Rock).CastShadow = false
 		else
 			B.ball(m, 1.5, x, -0.1, z, "#4f7d3a", M.Grass).CastShadow = false
 		end
@@ -392,6 +392,13 @@ function A.node(m: Instance, p: Vector3, res: string)
 		A.wedge(m, Vector3.new(5, 2.4, 3.6), CFrame.new(X - 1.6, 1.2, Z - 2.6) * CFrame.Angles(0, math.pi + 0.3, 0), "#6b6f72", M.CorrodedMetal)
 		B.box(m, 3.6, 1.2, 2, X + 2.4, 0, Z + 3.4, "#8a4a2a", M.CorrodedMetal, 0.5)
 		B.box(m, 2, 0.9, 1.8, X + 2.2, 1.2, Z + 3.5, "#6a3a22", M.CorrodedMetal, 0.5)
+		-- pneus empilhados e tambores coloridos: sucata que se reconhece de longe
+		for k = 0, 2 do
+			B.cyl(m, 1.6, 0.5, X - 5.4, k * 0.5, Z + 4.4, "#1e1e1e", M.Rubber).CastShadow = false
+		end
+		B.cyl(m, 1.1, 1.6, X + 5.6, 0, Z + 0.6, "#c8322b", M.Metal).CastShadow = false
+		B.cyl(m, 1.1, 1.6, X + 5.4, 0, Z + 1.9, "#2f6fb0", M.Metal).CastShadow = false
+		B.cylH(m, 0.9, 5, CFrame.new(X - 2.6, 3.3, Z + 0.6) * CFrame.Angles(0, 0.7, 0.35), "#8a8f94", M.Metal).CastShadow = false
 		-- pilha de lingotes de aço brilhantes e forno aceso (a parte "boa" do ferro-velho)
 		for row = 0, 2 do
 			for i = 0, 2 - row do
@@ -444,8 +451,17 @@ function A.node(m: Instance, p: Vector3, res: string)
 	else
 		-- mina de ouro: morro de rocha com boca escorada, trilhos e vagonete cheio de pepitas
 		pad(m, p, 15, "#b8963e")
-		B.part(m, Vector3.new(8, 5, 6), CFrame.new(X - 0.6, 1.8, Z - 2.6) * CFrame.Angles(0.12, 0.35, 0.08), "#7a6a5a", M.Rock)
-		B.part(m, Vector3.new(4.6, 3.4, 4), CFrame.new(X + 3.6, 1.2, Z - 2.4) * CFrame.Angles(-0.15, -0.4, 0.2), "#6f6152", M.Rock)
+		-- morro arredondado (bolas meio enterradas) com tufos de grama no alto
+		B.ball(m, 9, X - 0.8, -0.6, Z - 3.2, "#8a7560", M.Rock)
+		B.ball(m, 6.4, X + 3.4, -0.8, Z - 2.6, "#7a6652", M.Rock)
+		B.ball(m, 5.2, X - 4.4, -1, Z - 1.8, "#937e66", M.Rock)
+		B.ball(m, 3.6, X - 1.6, 3.2, Z - 4.4, "#6fa046", M.Grass).CastShadow = false
+		B.ball(m, 2.6, X + 3, 1.8, Z - 3.6, "#7cb04e", M.Grass).CastShadow = false
+		-- pepitas brilhando na encosta
+		for k = 0, 4 do
+			local a = k * 1.3
+			B.ball(m, 0.7, X - 0.8 + math.cos(a) * 3.6, 1.4 + (k % 3) * 0.8, Z - 3.2 + math.sin(a) * 1.5 + 2, "#ffd84a", M.Foil).CastShadow = false
+		end
 		B.box(m, 2.6, 2.8, 0.5, X - 0.4, 0, Z + 0.5, "#141210", M.SmoothPlastic)
 		for _, sx in { -1.6, 0.8 } do
 			B.box(m, 0.45, 3.2, 0.45, X + sx, 0, Z + 0.8, "#6b4a2a", M.Wood)
@@ -457,9 +473,9 @@ function A.node(m: Instance, p: Vector3, res: string)
 		local sp = Instance.new("Sparkles")
 		sp.SparkleColor = Color3.fromHex("#ffe69a")
 		sp.Parent = heap
-		-- veios de ouro cortando a rocha
-		B.part(m, Vector3.new(7.2, 0.5, 0.7), CFrame.new(X - 0.8, 2.6, Z + 0.2) * CFrame.Angles(0.12, 0.35, 0.35), "#ffd84a", M.Foil).CastShadow = false
-		B.part(m, Vector3.new(4, 0.45, 0.6), CFrame.new(X + 3.8, 1.6, Z - 0.6) * CFrame.Angles(-0.15, -0.4, -0.3), "#ffd84a", M.Foil).CastShadow = false
+		-- lanterna na boca da mina
+		local lan = B.part(m, Vector3.new(0.6, 0.6, 0.6), CFrame.new(X - 0.4, 2.7, Z + 1.2), "#ffd27a", M.Neon, Enum.PartType.Ball)
+		lan.CastShadow = false
 	end
 end
 -- chão dos inimigos: terra queimada com aro vermelho (dá para reconhecer de longe)
