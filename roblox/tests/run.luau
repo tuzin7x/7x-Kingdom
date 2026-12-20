@@ -5088,6 +5088,142 @@ do
 	T = keepT
 end
 
+-- ======================================================================
+-- Ponte Aérea de Berlim
+-- ======================================================================
+do
+	local LI = G.Lift
+	local keepT = T
+	T = 1797768000
+	local sl = G.newState("Piloto")
+	sl.b.hq.lvl = 3
+	ok(G.act(sl, "liftSend", { slot = 1, cargo = "carvao" }) ~= nil, "QG 3: ponte aérea fechada")
+	sl.b.hq.lvl = 4
+	ok(LI.planes(4) == 2 and LI.planes(20) == #LI.PLANES, "QG 4 tem 2 aviões")
+	-- pedido do dia dentro das faixas
+	local okNeed = true
+	for _ = 1, 100 do
+		local nd = LI.makeNeed()
+		for id, f in LI.NEED do
+			if nd[id] < f[1] or nd[id] > f[2] then
+				okNeed = false
+			end
+		end
+	end
+	ok(okNeed, "pedido diário dentro das faixas")
+	local d = G.liftState(sl)
+	d.need = { carvao = 2, farinha = 1, leite = 1, doces = 1 }
+	ok(G.liftIdle(sl) == 2 and G.liftReady(sl) == 2, "2 aviões parados contam como prontos")
+	ok(G.act(sl, "liftSend", { slot = 3, cargo = "carvao" }) ~= nil and G.act(sl, "liftSend", { slot = 1, cargo = "xx" }) ~= nil and G.act(sl, "liftSend", { slot = 0.5, cargo = "carvao" }) ~= nil, "avião trancado/inválido ou carga inválida")
+	ok(G.act(sl, "liftSend", { slot = 1, cargo = "doces" }) == nil and G.act(sl, "liftSend", { slot = 1, cargo = "carvao" }) ~= nil, "manda e não manda de novo voando")
+	ok(G.act(sl, "liftSend", { slot = 2, cargo = "doces" }) ~= nil, "não manda mais do que a cidade pediu")
+	ok(G.act(sl, "liftLand", { slot = 1 }) ~= nil and G.act(sl, "liftLand", { slot = 2 }) ~= nil, "não pousa antes da hora nem avião no hangar")
+	-- pousar com diamantes
+	sl.gems = 3
+	ok(G.act(sl, "liftLand", { slot = 1, boost = true }) ~= nil, "sem diamantes para pousar agora")
+	sl.gems = 100
+	local e1, r1 = G.act(sl, "liftLand", { slot = 1, boost = true })
+	ok(e1 == nil and r1.paid == true and sl.gems == 100 - LI.BOOST_GEMS and d.planes["1"] == nil, "pousa agora com diamantes")
+	-- muitos voos: neblina e cartas aparecem nas chances certas
+	sl.b.hq.lvl = 20
+	local fogs, n, lets = 0, 600, 0
+	for _ = 1, n do
+		d.done = false
+		d.got = {}
+		d.need = { carvao = 0, farinha = 0, leite = 0, doces = 5 }
+		G.act(sl, "liftSend", { slot = 1, cargo = "doces" })
+		T += LI.FLY
+		local e, r = G.act(sl, "liftLand", { slot = 1 })
+		if e == nil and r.fog then
+			fogs += 1
+		elseif e == nil and r.letter then
+			lets += 1
+		end
+	end
+	ok(fogs > n * 0.05 and fogs < n * 0.2, "neblina perto de 12% (" .. fogs .. "/" .. n .. ")")
+	ok(lets > 0 and lets <= #LI.LETTERS, "cartas pelos doces, sem repetir (" .. lets .. ")")
+	ok(d.total == sl.stats.liftFlights and d.total >= n - fogs and d.candy == d.total, "conta as entregas")
+	-- pedido completo e baú
+	T += 86400
+	d = G.liftState(sl)
+	ok(d.done == false and next(d.got) == nil, "dia novo, pedido novo")
+	ok(G.act(sl, "liftClaim") ~= nil, "baú só com o pedido completo")
+	d.need = { carvao = 1, farinha = 1, leite = 0, doces = 0 }
+	-- pousa na hora (com diamantes) para o relógio não virar o dia no meio do teste
+	sl.gems = 10000
+	for _ = 1, 40 do
+		for i, id in { "carvao", "farinha" } do
+			if (d.got[id] or 0) < 1 and not d.planes[tostring(i)] then
+				G.act(sl, "liftSend", { slot = i, cargo = id })
+			end
+		end
+		for i = 1, 2 do
+			if d.planes[tostring(i)] then
+				G.act(sl, "liftLand", { slot = i, boost = true })
+			end
+		end
+	end
+	ok(G.liftComplete(sl) and G.liftReady(sl) >= 1, "pedido completo fica pronto")
+	local g0, gm0 = sl.res.gold, sl.gems
+	local e3, r3 = G.act(sl, "liftClaim")
+	ok(e3 == nil and sl.res.gold - g0 == LI.DAY.gold * 20 and sl.gems - gm0 == LI.DAY.gems and d.done and d.days == 1, "abre o baú do pedido")
+	ok(G.act(sl, "liftClaim") ~= nil and G.act(sl, "liftSend", { slot = 1, cargo = "carvao" }) ~= nil, "baú uma vez e nada de voos depois do pedido")
+	-- troféus
+	ok(G.liftTrophies(sl) >= 1 and G.act(sl, "liftTrophy", { i = 1 }) == nil and G.act(sl, "liftTrophy", { i = 1 }) ~= nil and G.act(sl, "liftTrophy", { i = 9 }) ~= nil, "troféus")
+	local found, unl = false, 0
+	for _, a in G.activities(sl) do
+		if a.id == "lift" then
+			found = true
+		end
+	end
+	for _, u in G.Data.UNLOCKS do
+		if u.go == "lift" then
+			unl += 1
+		end
+	end
+	ok(found and unl == 1 and G.Data.ACH_BY_ID.airlift ~= nil, "Ponte Aérea na Central, no aviso de novos recursos e conquista")
+	local all2 = {}
+	for k = 1, 30 do
+		local okReq, d2 = pcall(require, "../src/client/Locale/EN" .. k)
+		if okReq and type(d2) == "table" then
+			for key in d2 do
+				all2[key] = true
+			end
+		end
+	end
+	local en, es = require("../src/client/Locale/EN21"), require("../src/client/Locale/ES21")
+	local bad = 0
+	for pt, tr in en do
+		local _, n1 = string.gsub(pt, "{}", "")
+		local _, n2 = string.gsub(tr, "{}", "")
+		local _, n3 = string.gsub(es[pt] or "", "{}", "")
+		if n1 ~= n2 or n1 ~= n3 or es[pt] == nil then
+			bad += 1
+			print("tradução da ponte aérea com problema: " .. pt)
+		end
+	end
+	local need = {}
+	for _, l in LI.LETTERS do
+		table.insert(need, l.text)
+		table.insert(need, l.from)
+	end
+	for _, c in LI.CARGO do
+		table.insert(need, c.name)
+	end
+	for _, tr in LI.TROPHIES do
+		table.insert(need, tr.name)
+	end
+	for _, x in need do
+		if not all2[x] then
+			bad += 1
+			print("ponte aérea sem tradução: " .. x)
+		end
+	end
+	ok(bad == 0, "Ponte Aérea traduzida em inglês e espanhol")
+	T = keepT
+end
+
+-- ======================================================================
 -- todos os produtos válidos
 for _, p in P.list do
 	ok(p.robux > 0 and p.name ~= nil, "produto " .. p.key)

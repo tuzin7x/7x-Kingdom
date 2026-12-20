@@ -314,6 +314,26 @@ do
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(3, 4.5, 11), p + Vector3.new(-2, 2.8, 1))
 	dump("espiao_banca_perto")
 end
+-- Voos para Berlim: aviões de carga dando voltas sobre a base e paraquedinhas de doces
+do
+	local LP = require(scripts["Client/LiftPlanes"])
+	local sv = G.newState("Voos")
+	sv.b.hq.lvl = 11
+	local dv = G.liftState(sv)
+	dv.planes = { ["1"] = { c = "doces", t1 = G.now() + 600 }, ["2"] = { c = "carvao", t1 = G.now() + 300 } }
+	LP.update(workspace, sv)
+	local m = workspace:FindFirstChild("VoosParaBerlim")
+	local pl = m and m:FindFirstChild("AviaoDeCarga")
+	if pl then
+		-- coloca o primeiro avião perto da câmera para a vista de perto
+		pl:PivotTo(CFrame.new(150, 72, 40) * CFrame.Angles(0, math.rad(-60), 0))
+	end
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(170, 80, 62), Vector3.new(150, 72, 40))
+	dump("voos_aviao")
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(88, 120, 300), Vector3.new(88, 30, 88))
+	dump("voos_ceu")
+	LP.update(nil, nil)
+end
 -- decoração de Natal da base: luzinhas nas muralhas, guirlandas nas torres e bonecos de neve
 do
 	local XD = require(scripts["Client/XmasDecor"])

@@ -113,10 +113,12 @@ local RallyUI = require(UI:WaitForChild("Rally"))
 local RallyTrack = require(script.Parent:WaitForChild("RallyTrack"))
 local GardenUI = require(UI:WaitForChild("Garden"))
 local Garden3D = require(script.Parent:WaitForChild("Garden3D"))
+local LiftPlanes = require(script.Parent:WaitForChild("LiftPlanes"))
 local MemoUI = require(UI:WaitForChild("Memo"))
 local MemoTent = require(script.Parent:WaitForChild("MemoTent"))
 local SpyKiosk = require(script.Parent:WaitForChild("SpyKiosk"))
 local SpyUI = require(UI:WaitForChild("Spy"))
+local LiftUI = require(UI:WaitForChild("Lift"))
 local NewYearSky = require(script.Parent:WaitForChild("NewYearSky"))
 CityFest.init(City.root)
 
@@ -542,6 +544,13 @@ end
 SpyUI.soundHook = function(n)
 	Sfx.play(n)
 end
+Hud.handlers.lift = LiftUI.open
+LiftUI.rootFn = function()
+	return Hud.root
+end
+LiftUI.soundHook = function(n)
+	Sfx.play(n)
+end
 MemoUI.rootFn = function()
 	return Hud.root
 end
@@ -842,6 +851,7 @@ Net.on(function(s, events)
 	FishPier.update(if visiting then nil else City.root)
 	RallyTrack.update(if visiting then nil else City.root)
 	Garden3D.update(if visiting then nil else City.root, s)
+	LiftPlanes.update(if visiting then nil else City.root, s)
 	MemoTent.update(if visiting then nil else City.root, G.castle(s))
 	SpyKiosk.update(if visiting then nil else City.root, G.castle(s))
 	for _, e in events or {} do
@@ -1097,6 +1107,7 @@ RunService.Heartbeat:Connect(function(dt)
 	acc = 0
 	Hud.tickTimers()
 	Garden3D.tick()
+	LiftPlanes.tick()
 	if view == "world" then
 		local f = Cam.getFocus() - Cam.WORLD_ORIGIN
 		Hud.setCoords(math.floor(f.X / 10), math.floor(f.Z / 10))

@@ -67,6 +67,9 @@ return function(G: any)
 	-- Caça ao Espião: suspeitos e pistas sorteados no servidor, você deduz e acusa
 	local Spy = if script then require(script.Parent.Spy) else require("./Spy")
 	Spy(G)
+	-- Ponte Aérea de Berlim: aviões com carga, neblina sorteada no servidor e cartas das crianças
+	local Lift = if script then require(script.Parent.Lift) else require("./Lift")
+	Lift(G)
 	G.EvData = if script then require(script.Parent.EvData) else require("./EvData")
 	local Dev = if script then require(script.Parent.Dev) else require("./Dev")
 	Dev(G)

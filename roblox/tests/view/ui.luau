@@ -1953,6 +1953,35 @@ do
 				end
 			end
 		end },
+		{ "voos", function()
+			s.b.hq.lvl = math.max(s.b.hq.lvl, 11)
+			local d = G.liftState(s)
+			local now = G.now()
+			d.need = { carvao = 3, farinha = 2, leite = 1, doces = 1 }
+			d.got = { carvao = 2, farinha = 2 }
+			d.done = false
+			d.planes = { ["1"] = { c = "carvao", t1 = now + 420 }, ["2"] = { c = "doces", t1 = now - 5 } }
+			d.total, d.fog, d.candy, d.days = 37, 4, 6, 5
+			d.letters = { asas = true, lencos = true, galinhas = true, tegel = true }
+			push()
+			Hud.handlers.lift()
+		end },
+		{ "voos_baixo", function()
+			Hud.handlers.lift()
+			for _, d in Hud.root:GetDescendants() do
+				if rawget(d, "_c") == "ScrollingFrame" and d.Parent and d.Parent.Name == "Sheet" then
+					d.CanvasPosition = Vector2.new(0, 330)
+				end
+			end
+		end },
+		{ "voos_cartas", function()
+			Hud.handlers.lift()
+			for _, d in Hud.root:GetDescendants() do
+				if rawget(d, "_c") == "ScrollingFrame" and d.Parent and d.Parent.Name == "Sheet" then
+					d.CanvasPosition = Vector2.new(0, 560)
+				end
+			end
+		end },
 		{ "hud_pombo_reveillon", function()
 			local t = math.floor(1798718400 / G.Pigeon.EVERY) * G.Pigeon.EVERY + 30
 			G.now = function()
