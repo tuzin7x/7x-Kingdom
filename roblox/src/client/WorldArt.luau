@@ -893,11 +893,20 @@ CAMP.colossus = function(m, X, Z)
 end
 -- acampamento inimigo montado por código (quando o modelo do Blender ainda não foi enviado)
 function A.camp(m: Instance, p: Vector3, kind: string)
-	local h = A.threat(m, p, kind == "colossus" and 18 or 15)
+	local d = kind == "colossus" and 18 or 15
+	local h = A.threat(m, p, d)
 	local fn = CAMP[kind] or CAMP.militia
 	lifted(h, function()
 		fn(m, p.X, p.Z)
 	end)
+	-- paliçada de estacas pontudas inclinadas para fora no fundo do acampamento
+	local r = d / 2 + 0.6
+	for i = 0, 5 do
+		local a = math.pi + 0.35 + i / 5 * (math.pi - 0.7)
+		local x, z = p.X + math.cos(a) * r, p.Z + math.sin(a) * r
+		local stake = B.part(m, V3(0.55, 2.8, 0.55), CFrame.lookAt(V3(x, 1.1, z), V3(p.X, 1.1, p.Z)) * CFrame.Angles(0.35, 0, 0), i % 2 == 0 and "#7a5230" or "#6a4426", M.Wood)
+		stake.CastShadow = false
+	end
 end
 
 -- ---------- nuvens de desenho ----------

@@ -1150,6 +1150,59 @@ do
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(W0 + Vector3.new(sz * 0.28, 45, -120), W0 + Vector3.new(sz * 0.12, 0, -40))
 	dump("costa")
 end
+-- mapa de perto: beira de lago com espuma, borda de colina com pedras e uma cachoeira (câmeras fixas)
+do
+	local g = G.terrain(s.world.seed)
+	local half = Data.MAP / 2
+	local function tt(x, y)
+		local row = g[y]
+		local c = row and row[x]
+		return c and c.t or 3
+	end
+	local function nearest(ok: (number, number) -> boolean): (number?, number?)
+		for r = 6, 90 do
+			for y = half - r, half + r do
+				for x = half - r, half + r do
+					if math.max(math.abs(x - half), math.abs(y - half)) == r and ok(x, y) then
+						return x, y
+					end
+				end
+			end
+		end
+		return nil, nil
+	end
+	-- água com terra só ao norte (margem reta, boa para ver a espuma)
+	local wx, wy = nearest(function(x, y)
+		return tt(x, y) == 3 and tt(x, y + 1) == 3 and tt(x, y - 1) == 0 and tt(x - 1, y - 1) == 0 and tt(x + 1, y - 1) == 0 and tt(x - 1, y) == 3 and tt(x + 1, y) == 3
+	end)
+	if wx and wy then
+		local p = World.tilePos(wx, wy)
+		workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(10, 34, 40), p + Vector3.new(0, 0, -6))
+		dump("mapa_praia")
+	end
+	local hx, hy = nearest(function(x, y)
+		return tt(x, y) == 2 and tt(x, y + 1) == 0 and tt(x - 1, y + 1) == 0 and tt(x + 1, y + 1) == 0
+	end)
+	if hx and hy then
+		local p = World.tilePos(hx, hy)
+		workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(0, 40, 60), p)
+		dump("mapa_colina")
+	end
+	local pier = World.findDecor("Trapiche")
+	if pier then
+		local p = (pier :: BasePart).Position
+		local lv = (pier :: BasePart).CFrame.LookVector
+		workspace.CurrentCamera.CFrame = CFrame.lookAt(p + lv * 16 + lv:Cross(Vector3.yAxis) * 14 + Vector3.new(0, 16, 0), p)
+		dump("mapa_trapiche")
+	end
+	local fall = World.findDecor("Cachoeira")
+	if fall then
+		local p = (fall :: BasePart).Position
+		local lv = (fall :: BasePart).CFrame.LookVector
+		workspace.CurrentCamera.CFrame = CFrame.lookAt(p + lv * 34 + Vector3.new(8, 14, 0), p)
+		dump("mapa_cachoeira")
+	end
+end
 local fp = World.tilePos(Data.MAP / 2, Data.MAP / 2 - 45)
 workspace.CurrentCamera.CFrame = CFrame.lookAt(fp + Vector3.new(30, 80, 95), fp + Vector3.new(0, 0, 20))
 dump("fort")

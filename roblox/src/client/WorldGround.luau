@@ -422,7 +422,8 @@ function WG.build(m: Instance, c: any, net: Net): { [string]: number }
 			end
 		end
 	end
-	local stats = { lush = 0, dirt = 0, gravel = 0, meadows = 0, flowers = 0, herds = 0, animals = 0, carts = 0, signs = 0, marks = 0, reeds = 0, lilies = 0, paths = #net.lines }
+	local stats = { lush = 0, dirt = 0, gravel = 0, meadows = 0, flowers = 0, herds = 0, animals = 0, carts = 0, signs = 0, marks = 0, reeds = 0, lilies = 0, paths = #net.lines, fences = 0, clumps = 0 }
+	local fine: Instance? = c.fine
 
 	-- ---------- chão em manchas (terreno): grama escura, clareiras de terra e cascalho ----------
 	-- só a camada de cima do chão troca de material (bloco de -4 a 0): nada sobe nem afunda
@@ -502,6 +503,40 @@ function WG.build(m: Instance, c: any, net: Net): { [string]: number }
 				end
 			end
 		end
+		-- cerca de madeira (postes e travessa) em trechos da estradinha, do lado oposto aos marcos (de perto)
+		if fine then
+			local dist, lastP, lastK = 0, nil :: Vector3?, -1
+			local fside = if li % 2 == 0 then 1 else -1
+			for i = 2, #pts - 1 do
+				local a, b = pts[i - 1], pts[i]
+				local seg = Vector3.new(b.X - a.X, 0, b.Z - a.Z)
+				dist += seg.Magnitude
+				local stretch = dist // 45
+				if seg.Magnitude > 0.05 and stretch % 3 == 1 and dist > 20 then
+					if lastP == nil or (b - (lastP :: Vector3)).Magnitude >= 5 or stretch ~= lastK then
+						local dir = seg.Unit
+						local p = b + dir:Cross(Vector3.yAxis) * (3.9 * fside)
+						local tx, ty = tileOf(p.X, p.Z)
+						local t = tileT(tx, ty)
+						if (t == 0 or t == 1 or t == 2) and not net.obj[ty * N + tx] and not nearFort(tx, ty, 1) and not nearVillage(tx, ty, 1) then
+							local y0 = if t == 2 then 1 else 0
+							local parts = { nq(B.box(fine, 0.32, 1.5, 0.32, p.X, y0, p.Z, "#7a5532", M.Wood)) }
+							local lp = lastP
+							if lp and stretch == lastK and (p - lp).Magnitude < 8 then
+								local mid = (p + lp) / 2
+								table.insert(parts, nq(B.part(fine, Vector3.new(0.16, 0.22, (p - lp).Magnitude), CFrame.lookAt(Vector3.new(mid.X, y0 + 1.05, mid.Z), Vector3.new(p.X, y0 + 1.05, p.Z)), "#9a7046", M.Wood)))
+							end
+							reg(tx, ty, parts)
+							stats.fences += 1
+							lastP = p
+						else
+							lastP = nil
+						end
+						lastK = stretch
+					end
+				end
+			end
+		end
 		-- placa na saída do vilarejo e uma carroça parada do outro lado (em metade deles)
 		local p1, p2 = pts[1], pts[math.min(4, #pts)]
 		local d = Vector3.new(p2.X - p1.X, 0, p2.Z - p1.Z)
@@ -532,7 +567,7 @@ function WG.build(m: Instance, c: any, net: Net): { [string]: number }
 
 	-- ---------- campos de flores ----------
 	local tries = 0
-	while stats.flowers < 24 * K and tries < 3000 * K do
+	while stats.flowers < 34 * K and tries < 3000 * K do
 		tries += 1
 		local x, y = 3 + math.floor(rnd() * (N - 6)), 3 + math.floor(rnd() * (N - 6))
 		if tileT(x, y) == 0 and free(x, y) and clean(x, y) and not nearVillage(x, y, 2) and not nearFort(x, y, 2) then
@@ -557,6 +592,34 @@ function WG.build(m: Instance, c: any, net: Net): { [string]: number }
 			end
 			fm.Parent = m
 			reg(x, y, parts)
+		end
+	end
+
+	-- ---------- touceiras de capim e florzinhas soltas pelo gramado (camada fina: só de perto) ----------
+	-- (no modo leve fica de fora: são muitas peças pequenas)
+	if fine and not c.lite then
+		local CLUMP = { "#4f7d3a", "#5f8c3e", "#476f33", "#6a9442", "#577f39" }
+		local DOTS = { "#f4f1e6", "#f2c94c", "#e8574a", "#b49be0", "#f29ac0" }
+		for y = 2, N - 3 do
+			for x = 2, N - 3 do
+				local t = tileT(x, y)
+				if (t == 0 or t == 2) and free(x, y) and hash(x, y, 120) < 0.13 and clean(x, y) and not nearVillage(x, y, 2) and not nearFort(x, y, 1) then
+					local y0 = if t == 2 then 1 else 0
+					local parts = {}
+					local n = if hash(x, y, 121) < 0.4 then 2 else 1
+					for i = 1, n do
+						local px, pz = at(x, y, 0.15 + hash(x, y, 122 + i) * 0.7, 0.15 + hash(x, y, 124 + i) * 0.7)
+						local d = 1.4 + hash(x, y, 126 + i) * 0.9
+						-- touceira: bola meio enterrada (a bola do Roblox é sempre redonda)
+						table.insert(parts, nq(B.ball(fine, d, px, y0 + d * 0.08, pz, CLUMP[(x * 3 + y + i) % #CLUMP + 1], M.Grass)))
+						if hash(x, y, 130 + i) < 0.45 then
+							table.insert(parts, nq(B.ball(fine, 0.6, px + d * 0.18, y0 + d * 0.5, pz - d * 0.12, DOTS[(x + y * 7 + i) % #DOTS + 1], M.SmoothPlastic)))
+						end
+						stats.clumps += 1
+					end
+					reg(x, y, parts)
+				end
+			end
 		end
 	end
 
