@@ -10,9 +10,9 @@ local M = Enum.Material
 local WT = 10
 
 -- paleta de pedra (arenito quente, como a muralha da cidade)
-local STONE = "#bcae8e"
-local STONE2 = "#a99a7b"
-local TRIM = "#d9ccaa"
+local STONE = "#dcc8a0" -- mesma paleta do castelo do QG (Castle.luau)
+local STONE2 = "#cdb68c"
+local TRIM = "#f1e5c8"
 local DOOR = "#3a2a1c"
 local GOLD = "#e9b949"
 
@@ -49,15 +49,18 @@ function A.disk(m: Instance, d: number, x: number, y: number, z: number, color: 
 end
 -- torre redonda: corpo, coroa de pedra clara e telhado (cone, cúpula ou plano)
 local function tower(m: Instance, x: number, z: number, y0: number, d: number, h: number, roof: string, style: string, crown: boolean?): number
-	B.cyl(m, d, h, x, y0, z, STONE2, M.Cobblestone)
+	B.cyl(m, d, h, x, y0, z, STONE2, M.Limestone)
 	local top = y0 + h
 	if crown ~= false then
 		B.cyl(m, d + 0.8, 0.9, x, top, z, TRIM, M.Limestone)
 		top += 0.9
 	end
 	if style == "cone" then
-		A.cone(m, d + 0.9, d * 1.2, x, top, z, roof, M.Slate)
-		return top + d * 1.2
+		-- cone pontudo de verdade (pirâmide de 6 lados), friso dourado e bolinha dourada na ponta
+		B.cyl(m, d + 1.1, 0.25, x, top - 0.1, z, GOLD, M.Metal).CastShadow = false
+		local tip = Castle.cone(m, d / 2 + 0.6, d * 1.35, x, top, z, roof, 6)
+		B.ball(m, 0.6, x, tip, z, GOLD, M.Metal).CastShadow = false
+		return tip + 0.3
 	elseif style == "dome" then
 		B.ball(m, d + 0.2, x, top, z, roof, M.Metal)
 		B.ball(m, 0.8, x, top + d / 2 + 0.3, z, GOLD, M.Foil)
@@ -75,12 +78,12 @@ end
 -- muralha quadrada (frente em +Z, aberta para o portão); nm = ameias por trecho
 local function ring4(m: Instance, px: number, pz: number, half: number, h: number, t: number, col: string, gate: number, nm: number)
 	local size = half * 2
-	B.box(m, size, h, t, px, 0, pz - half, col, M.Cobblestone)
-	B.box(m, t, h, size, px - half, 0, pz, col, M.Cobblestone)
-	B.box(m, t, h, size, px + half, 0, pz, col, M.Cobblestone)
+	B.box(m, size, h, t, px, 0, pz - half, col, M.Limestone)
+	B.box(m, t, h, size, px - half, 0, pz, col, M.Limestone)
+	B.box(m, t, h, size, px + half, 0, pz, col, M.Limestone)
 	local seg = half - gate / 2
 	for _, sx in { -1, 1 } do
-		B.box(m, seg, h, t, px + sx * (gate / 2 + seg / 2), 0, pz + half, col, M.Cobblestone)
+		B.box(m, seg, h, t, px + sx * (gate / 2 + seg / 2), 0, pz + half, col, M.Limestone)
 	end
 	if nm > 0 then
 		merlons(m, px, pz - half, size - 2, true, h, t, nm)
@@ -96,11 +99,11 @@ end
 local function gatehouse(m: Instance, x: number, z: number, w: number, h: number, dp: number, roof: string, open: boolean, turrets: boolean)
 	if open then
 		for _, sx in { -1, 1 } do
-			B.box(m, w * 0.3, h, dp, x + sx * w * 0.35, 0, z, STONE2, M.Cobblestone)
+			B.box(m, w * 0.3, h, dp, x + sx * w * 0.35, 0, z, STONE2, M.Limestone)
 		end
-		B.box(m, w, h * 0.35, dp, x, h * 0.65, z, STONE2, M.Cobblestone)
+		B.box(m, w, h * 0.35, dp, x, h * 0.65, z, STONE2, M.Limestone)
 	else
-		B.box(m, w, h, dp, x, 0, z, STONE2, M.Cobblestone)
+		B.box(m, w, h, dp, x, 0, z, STONE2, M.Limestone)
 		B.box(m, w * 0.42, h * 0.58, 0.3, x, 0, z + dp / 2, DOOR, M.WoodPlanks)
 	end
 	B.box(m, w + 0.6, 0.6, dp + 0.6, x, h, z, TRIM, M.Limestone)
