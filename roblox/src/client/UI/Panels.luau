@@ -211,13 +211,18 @@ local function buildingPreview(parent: Instance, btype: string, w: number, d: nu
 		else
 			fn(m, 0, 0, w, d, lvl)
 		end
-		local ground = Instance.new("Part")
-		ground.Anchored = true
-		ground.Size = Vector3.new(w + 14, 0.4, d + 14)
-		ground.CFrame = CFrame.new(0, 0.1, 0)
-		ground.Color = Color3.fromHex("#6f8f45")
-		ground.Material = Enum.Material.Grass
-		ground.Parent = m
+		-- chão redondo de grama com borda de terra (assenta no pedestal da vitrine)
+		local sz = math.max(w, d) * 1.25 + 6
+		for i, g in { { sz + 2, 0.8, "#6e5236", Enum.Material.Ground }, { sz, 0.82, "#6f8f45", Enum.Material.Grass } } do
+			local ground = Instance.new("Part")
+			ground.Anchored = true
+			ground.Shape = Enum.PartType.Cylinder
+			ground.Size = Vector3.new(g[2], g[1], g[1])
+			ground.CFrame = CFrame.new(0, 0.3 - g[2] / 2 + (i - 1) * 0.02, 0) * CFrame.Angles(0, 0, math.pi / 2)
+			ground.Color = Color3.fromHex(g[3])
+			ground.Material = g[4]
+			ground.Parent = m
+		end
 	end, Vector3.new(0, math.max(w, d) * 0.28, 0), math.max(w, d) * 1.9 + 8)
 end
 -- grade de N colunas que ocupa a largura toda
@@ -400,8 +405,12 @@ P.bonusText = bonusText
 local function queueBlock(parent: Instance, s, kind: string, i: any, q)
 	local c = K.card(parent, K.C.olive3)
 	local left = q["end"] - G.now()
-	K.label(c, "<b>" .. q.label .. "</b> · falta " .. U.fmtTime(left), 15)
-	K.bar(c, 1 - left / math.max(1, q["end"] - q.start))
+	-- ampulheta no medalhão, nome e tempo, barra azul brilhante
+	local top = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 36) })
+	K.medal(top, "⏳", 34, "#2f78c4", { Position = UDim2.fromOffset(0, 1) })
+	K.label(top, "<b>" .. q.label .. "</b> · falta " .. U.fmtTime(left), 15, { Position = UDim2.fromOffset(44, 0), Size = UDim2.new(1, -44, 1, 0), AutomaticSize = Enum.AutomaticSize.None })
+	local _, fg = K.bar(c, 1 - left / math.max(1, q["end"] - q.start), Color3.fromHex("#5fc4ff"), 12)
+	K.shine(fg)
 	local r = K.row(c, 8)
 	K.tag("btn:speed", K.button(r, "Acelerar", "gold", function()
 		P.open("speed", "Acelerar", P.speedPanel, kind, i)
@@ -418,60 +427,428 @@ local function queueBlock(parent: Instance, s, kind: string, i: any, q)
 	end
 end
 
+-- ---------- peças visuais comuns (telas dos prédios, das tropas e do comandante) ----------
+local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
+-- ícone do tipo de tropa (cartões dos comandantes, selo da ficha e reserva das tropas sem 3D)
+local SPEC_ICON = { inf = "🪖", art = "💥", tnk = "🛡️", all = "⭐", gather = "🚚" }
+local function shade3(col: Color3, light: number, dark: number): ColorSequence
+	return ColorSequence.new({
+		ColorSequenceKeypoint.new(0, col:Lerp(WHITE, light)), ColorSequenceKeypoint.new(0.5, col), ColorSequenceKeypoint.new(1, col:Lerp(BLACK, dark)),
+	})
+end
+-- pílula com bandeira ou ícone e texto (origem, época, função)
+local function heroChip(parent: Instance, order: number, text: string, col: Color3, flagId: string?, icon: string?)
+	local f = K.new("Frame", { Name = "Selo", Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = WHITE, LayoutOrder = order }, parent)
+	K.corner(f, 12)
+	K.new("UIGradient", { Rotation = 90, Color = shade3(col, 0.22, 0.4) }, f)
+	K.new("UIStroke", { Color = Color3.fromHex("#f2c14e"), Thickness = 1, Transparency = 0.3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, f)
+	K.pad(f, 7, 0)
+	K.list(f, 5, true)
+	if flagId then
+		Flag.icon(f, flagId, 24, 15, { LayoutOrder = 1 })
+	elseif icon then
+		K.new("TextLabel", { Size = UDim2.fromOffset(16, 24), BackgroundTransparency = 1, Text = icon, TextSize = 12, Font = K.BOLD, LayoutOrder = 1 }, f)
+	end
+	K.new("TextLabel", {
+		Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, Text = text, Font = K.BOLD, TextSize = 12,
+		TextColor3 = K.C.paper, TextStrokeColor3 = Color3.fromHex("#0a0f1a"), TextStrokeTransparency = 0.45, LayoutOrder = 2,
+	}, f)
+	return f
+end
+
 -- ======================================================================
 -- Edifício
 -- ======================================================================
+-- ---------- tela do prédio: vitrine com raios, ficha "agora → próximo" e cartão de melhoria em pergaminho ----------
+-- emoji de reserva (sem 3D) e cor da vitrine de cada prédio
+local BUILD_LOOK: { [string]: { string } } = {
+	hq = { "🏰", "#2f5aa8", "Centro de comando" }, defense = { "🛡️", "#66707e", "Defesa da base" }, farm = { "🌾", "#4f9e3a", "Produz recursos" },
+	steelmill = { "⚙️", "#56708f", "Produz recursos" }, oilwell = { "🛢️", "#8a5a2b", "Produz recursos" }, mint = { "🏦", "#b8862a", "Produz recursos" },
+	barracks = { "🪖", "#5f7a3a", "Treino de tropas" }, artillery = { "💥", "#9a4a2a", "Treino de tropas" }, tankfactory = { "🏭", "#3f6b72", "Treino de tropas" },
+	hospital = { "🏥", "#b8433b", "Cura tropas" }, lab = { "🔬", "#6a4bb0", "Pesquisa" }, command = { "🎖️", "#8a2a3a", "Comandantes" },
+	depot = { "📦", "#7a6a4a", "Protege recursos" }, embassy = { "🤝", "#2a8a8a", "Aliança" },
+}
+local RES_HEX = { food = "#8fd14f", steel = "#9fb7d6", oil = "#5b6b8a", gold = "#ffcf4a", gems = "#7fd6ff" }
+
+-- conta do jogo como se o prédio estivesse noutro nível (só para mostrar; o estado volta como estava)
+local function atLevel(s, id: string, n: number, fn: () -> number): number
+	local b = s.b[id]
+	local old = b and b.lvl
+	if b then
+		b.lvl = n
+	else
+		s.b[id] = { lvl = n, acc = 0 }
+	end
+	local ok, v = pcall(fn)
+	if b then
+		b.lvl = old
+	else
+		s.b[id] = nil
+	end
+	return ok and v or 0
+end
+
+type BStat = { icon: string, name: string, now: number, nxt: number?, max: number, fmt: (number) -> string, color: string }
+-- o que o prédio faz, em números: agora, no próximo nível e no nível máximo (para a barra)
+local function buildStats(s, sl, bd, lvl: number, id: string): { BStat }
+	local out: { BStat } = {}
+	local nxt = lvl < bd.max and lvl + 1 or nil
+	local function add(icon: string, name: string, color: string, fn: () -> number, fmt: ((number) -> string)?)
+		table.insert(out, {
+			icon = icon, name = name, color = color, fmt = fmt or U.fmt,
+			now = fn(), nxt = nxt and atLevel(s, id, nxt, fn), max = atLevel(s, id, bd.max, fn),
+		})
+	end
+	if bd.prod then
+		add(Data.RES_ICON[bd.prod], "Produção por hora", RES_HEX[bd.prod] or "#8fd14f", function()
+			return math.floor(G.slotRate(s, id) * 60 + 0.5)
+		end)
+	end
+	if bd.trains then
+		local ty = bd.trains
+		add("🪖", "Tropas por lote", "#ffb04a", function()
+			return G.trainCapS(s, ty)
+		end)
+	end
+	local t = sl.type
+	if t == "hospital" then
+		add("🏥", "Vagas no hospital", "#ff7a7a", function()
+			return G.hospitalCapS(s)
+		end)
+	elseif t == "lab" then
+		add("🔬", "Nível máximo das pesquisas", "#b48cff", function()
+			return math.min(G.lvl(s, "lab"), Data.RESEARCH_MAX)
+		end)
+	elseif t == "command" then
+		add("🎖️", "Nível máximo dos comandantes", "#ff8a6a", function()
+			return G.heroMaxLvl(s)
+		end)
+	elseif t == "depot" then
+		add("🔐", "Proteção por recurso", "#e8c46a", function()
+			return Data.protectCap(G.lvl(s, "depot"))
+		end)
+	elseif t == "defense" then
+		add("🛡️", "Defesa da guarnição", "#5fb2ff", function()
+			return G.lvl(s, "defense") * 3
+		end, function(v: number): string
+			return "+" .. v .. "%"
+		end)
+	elseif t == "hq" then
+		add("🚩", "Marchas simultâneas", "#ff7a4d", function()
+			return G.maxMarches(s)
+		end)
+		add("🏗️", "Limite dos prédios", "#7fd6ff", function()
+			return G.castle(s)
+		end)
+	end
+	-- poder que o próprio prédio dá (diferença para o prédio no nível 0)
+	local base = atLevel(s, id, 0, function()
+		return G.power(s)
+	end)
+	add("💪", "Poder do prédio", "#ffd23f", function()
+		return G.power(s) - base
+	end)
+	-- com poucas linhas, o próprio nível também vira barra
+	if #out < 3 then
+		add("⬆️", "Nível do prédio", "#7fd6ff", function()
+			return G.lvl(s, id)
+		end)
+	end
+	return out
+end
+
+-- linha "ícone nome [barra] agora ➜ próximo"; a parte clara da barra mostra o ganho do próximo nível
+local function buildStatRow(parent: Instance, y: number, st: BStat)
+	local col = Color3.fromHex(st.color)
+	local row = K.new("Frame", { Name = "Numero", Position = UDim2.fromOffset(8, y), Size = UDim2.new(1, -16, 0, 20), BackgroundTransparency = 1, ZIndex = 3 }, parent)
+	K.new("TextLabel", { Size = UDim2.fromOffset(20, 20), BackgroundTransparency = 1, Text = st.icon, TextSize = 14, Font = K.BOLD, ZIndex = 3 }, row)
+	K.new("TextLabel", {
+		Position = UDim2.fromOffset(23, 0), Size = UDim2.new(0.44, -23, 1, 0), BackgroundTransparency = 1, Text = st.name, Font = K.BOLD, TextSize = 13,
+		TextColor3 = K.C.paper, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 3,
+	}, row)
+	local track = K.new("Frame", { Position = UDim2.new(0.44, 4, 0, 5), Size = UDim2.new(0.24, -8, 0, 10), BackgroundColor3 = Color3.fromHex("#070d19"), ZIndex = 3 }, row)
+	K.corner(track, 5)
+	K.stroke(track, K.C.brass, 1, 0.45)
+	local mx = math.max(st.max, 1)
+	if st.nxt and st.nxt > st.now then
+		local ghost = K.new("Frame", { Size = UDim2.new(math.clamp(st.nxt / mx, 0.06, 1), 0, 1, 0), BackgroundColor3 = Color3.fromHex("#9cf07a"), BackgroundTransparency = 0.55, ZIndex = 3 }, track)
+		K.corner(ghost, 5)
+	end
+	local fill = K.new("Frame", { Size = UDim2.new(math.clamp(st.now / mx, st.now > 0 and 0.06 or 0, 1), 0, 1, 0), BackgroundColor3 = WHITE, ZIndex = 4 }, track)
+	K.corner(fill, 5)
+	K.new("UIGradient", { Rotation = 90, Color = shade3(col, 0.5, 0.35) }, fill)
+	K.new("Frame", { Position = UDim2.new(0, 3, 0, 2), Size = UDim2.new(1, -6, 0, 2), BackgroundColor3 = WHITE, BackgroundTransparency = 0.45, BorderSizePixel = 0, ZIndex = 4 }, fill)
+	local txt = st.fmt(st.now)
+	if st.nxt and st.nxt ~= st.now then
+		txt ..= '  <font color="#ffd76a">➜</font>  <font color="#9cf07a">' .. st.fmt(st.nxt) .. "</font>"
+	elseif not st.nxt then
+		txt ..= '  <font color="#ffd76a" size="11">★ Máx</font>'
+	end
+	K.new("TextLabel", {
+		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, -1), Size = UDim2.new(0.32, 0, 0, 22), BackgroundTransparency = 1, RichText = true,
+		Text = txt, Font = K.HEAD, TextSize = 16, TextColor3 = col:Lerp(WHITE, 0.45), TextXAlignment = Enum.TextXAlignment.Right,
+		TextStrokeColor3 = Color3.fromHex("#05080f"), TextStrokeTransparency = 0.35, ZIndex = 3,
+	}, row)
+end
+
+-- vitrine do prédio: raios atrás da prévia 3D (ou do emoji grande), estrelas e fita do nível; à direita a ficha
+local function buildHeader(c: Instance, s, sl, bd, lvl: number, id: string)
+	local look = BUILD_LOOK[sl.type] or { "🏠", "#3d5a80", "Centro de comando" }
+	local tint = Color3.fromHex(look[2])
+	local stats = buildStats(s, sl, bd, lvl, id)
+	local H = 244
+	local top = K.frame(c, { Name = "Vitrine", Size = UDim2.new(1, 0, 0, H), BackgroundColor3 = WHITE })
+	K.corner(top, 14)
+	K.new("UIGradient", { Rotation = 20, Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, tint:Lerp(BLACK, 0.1)), ColorSequenceKeypoint.new(0.34, tint:Lerp(Color3.fromHex("#16223a"), 0.55)),
+		ColorSequenceKeypoint.new(1, Color3.fromHex("#0e1729")),
+	}) }, top)
+	K.ornate(top, 14, 12)
+	local clip = K.new("Frame", { Name = "Recorte", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 1 }, top)
+	-- marca d'água: o emoji do prédio bem grande e apagado à direita, e faixas de luz inclinadas
+	K.new("TextLabel", {
+		Name = "Marca", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 16, 0, -30), Size = UDim2.fromOffset(230, 230), BackgroundTransparency = 1,
+		Text = look[1], Font = K.BOLD, TextSize = 190, TextTransparency = 0.9, ZIndex = 1,
+	}, clip)
+	for i, x in { 0.34, 0.42 } do
+		K.new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, 0.5), Size = UDim2.new(0, i == 1 and 46 or 18, 2, 0), Rotation = 24,
+			BackgroundColor3 = WHITE, BackgroundTransparency = 0.94, BorderSizePixel = 0, ZIndex = 1,
+		}, clip)
+	end
+
+	-- vitrine: raios e brilho dourados, emoji de reserva por baixo e a prévia 3D por cima
+	local stars = lvl > 0 and math.min(5, math.floor(lvl / 5) + 1) or 0
+	local stage = K.new("Frame", { Name = "Palco", Position = UDim2.fromOffset(10, 10), Size = UDim2.new(0, 226, 1, -20), BackgroundTransparency = 1, ZIndex = 2 }, clip)
+	local rays = Fx.rays(stage, { n = 12, color = Color3.fromHex("#ffe9a8"):Lerp(tint, 0.25), len = 400, width = 56, z = 2, alpha = 0.64, period = 26 })
+	rays.Position = UDim2.fromScale(0.5, 0.42)
+	local glow = Fx.glow(stage, 240, Color3.fromHex("#fff0b0"):Lerp(tint, 0.2), 2, 0.85)
+	glow.Position = UDim2.fromScale(0.5, 0.42)
+	if stars >= 3 then
+		local sp = Fx.sparkles(stage, stars >= 5 and 8 or 5, 96, Color3.fromHex("#fff4c2"), 5)
+		sp.Position = UDim2.fromScale(0.5, 0.42)
+	end
+	-- pedestal: disco de pedra clara com aro dourado e sombra
+	local floor = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 160), Size = UDim2.fromOffset(196, 34), BackgroundColor3 = BLACK, BackgroundTransparency = 0.5, ZIndex = 3 }, stage)
+	K.round(floor)
+	local disc = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 154), Size = UDim2.fromOffset(180, 30), BackgroundColor3 = WHITE, ZIndex = 3 }, stage)
+	K.round(disc)
+	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#e9e2cf"), Color3.fromHex("#8f8670")) }, disc)
+	K.new("UIStroke", { Color = Color3.fromHex("#e9b949"), Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, disc)
+	local spare = K.new("TextLabel", {
+		Name = "Reserva", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 92), Size = UDim2.fromOffset(130, 130), BackgroundTransparency = 1,
+		Text = look[1], Font = K.BOLD, TextSize = 96, ZIndex = 3,
+	}, stage)
+	local vpf = buildingPreview(stage, sl.type, sl.w * 8, sl.d * 8, math.max(1, lvl))
+	if vpf then
+		vpf.AnchorPoint = Vector2.new(0.5, 0)
+		vpf.Position = UDim2.new(0.5, 0, 0, -2)
+		vpf.Size = UDim2.fromOffset(226, 172)
+		vpf.ZIndex = 4
+		vpf.BackgroundTransparency = 1
+		vpf.ImageTransparency = lvl > 0 and 0 or 0.3
+		for _, d in vpf:GetChildren() do
+			if d:IsA("UIStroke") then
+				d:Destroy()
+			end
+		end
+		-- com o 3D na frente, o emoji vira só um vulto atrás (aparece inteiro se a prévia não carregar)
+		spare.TextTransparency = 0.85
+	end
+	if stars > 0 then
+		Fx.stars(stage, stars, 5, 22, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 172), ZIndex = 6 })
+	end
+	K.ribbon(stage, lvl > 0 and ("Nv " .. lvl) or "Terreno livre", { Position = UDim2.new(0.5, 0, 1, -13), Size = UDim2.fromOffset(0, 26), TextSize = 17, ZIndex = 7 }, "#c8382e", "#101a2e")
+
+	-- ficha à direita: medalhão, nome, selos, descrição e os números "agora ➜ próximo"
+	local info = K.new("Frame", { Name = "Ficha", Position = UDim2.fromOffset(246, 12), Size = UDim2.new(1, -258, 1, -24), BackgroundTransparency = 1, ZIndex = 3 }, clip)
+	K.medal(info, look[1], 48, look[2], { Position = UDim2.fromOffset(0, 0), ZIndex = 3 })
+	local nm = K.new("TextLabel", {
+		Name = "Nome", Position = UDim2.fromOffset(58, 2), Size = UDim2.new(1, -58, 0, 36), BackgroundTransparency = 1, Text = bd.name, Font = K.HEAD,
+		TextScaled = true, TextColor3 = Color3.fromHex("#fff6dc"), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3,
+	}, info)
+	K.new("UITextSizeConstraint", { MaxTextSize = 30, MinTextSize = 16 }, nm)
+	K.new("UIStroke", { Color = Color3.fromHex("#1a0f04"), Thickness = 2, Transparency = 0.1 }, nm)
+	local rule = K.new("Frame", { Position = UDim2.fromOffset(58, 42), Size = UDim2.new(1, -58, 0, 3), BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = 3 }, info)
+	K.new("UIGradient", { Color = K.GOLD, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.7, 0.4), NumberSequenceKeypoint.new(1, 1) }) }, rule)
+	local dia = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 0, 0.5, 0), Size = UDim2.fromOffset(10, 10), Rotation = 45, ZIndex = 4 }, rule)
+	K.gold(dia, 135)
+	local chips = K.new("Frame", { Name = "Selos", Position = UDim2.fromOffset(0, 54), Size = UDim2.new(1, 0, 0, 24), BackgroundTransparency = 1, ZIndex = 3 }, info)
+	K.list(chips, 6, true).Wraps = true
+	heroChip(chips, 1, lvl > 0 and string.format("Nível %d / %d", lvl, bd.max) or ("Nível máximo: " .. bd.max), Color3.fromHex("#2a3c5e"), nil, "⬆️")
+	if lvl > 0 then
+		heroChip(chips, 2, "Estágio " .. stars .. " de 5", Color3.fromHex("#7a5a14"), nil, "★")
+	end
+	heroChip(chips, 3, look[3], tint, nil, look[1])
+	K.new("TextLabel", {
+		Name = "Descricao", Position = UDim2.fromOffset(2, 84), Size = UDim2.new(1, -2, 0, 34), BackgroundTransparency = 1, Text = bd.desc, Font = K.BODY, TextSize = 13,
+		TextWrapped = true, TextColor3 = K.C.khaki, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 3,
+	}, info)
+	local y0 = 122
+	local box = K.new("Frame", { Name = "Numeros", Position = UDim2.fromOffset(0, y0), Size = UDim2.new(1, 0, 1, -y0), BackgroundColor3 = Color3.fromHex("#060b16"), BackgroundTransparency = 0.35, ZIndex = 3 }, info)
+	K.corner(box, 10)
+	K.new("UIStroke", { Color = Color3.fromHex("#d9a843"), Thickness = 1, Transparency = 0.55, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, box)
+	K.new("TextLabel", {
+		Position = UDim2.fromOffset(8, 4), Size = UDim2.new(1, -16, 0, 16), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 12, TextColor3 = K.C.dim,
+		Text = lvl < bd.max and string.format("O que melhora no nível %d", lvl + 1) or "Nível máximo alcançado.", TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3,
+	}, box)
+	-- linhas espaçadas para ocupar a caixa (até 3)
+	local gap = math.min(30, math.floor(72 / math.max(1, math.min(#stats, 3))))
+	for i, stt in stats do
+		if i <= 3 then
+			buildStatRow(box, 24 + (i - 1) * gap, stt)
+		end
+	end
+	return top
+end
+
+-- pílula de custo (vermelha quando falta) e de tempo; light = sobre pergaminho; small = cartões pequenos
+local function costPill(parent: Instance, icon: string, text: string, ok: boolean, light: boolean, order: number, small: boolean?)
+	local h = small and 20 or 28
+	local f = K.new("Frame", { Name = "Custo", Size = UDim2.fromOffset(0, h), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = WHITE, LayoutOrder = order }, parent)
+	K.corner(f, h // 2)
+	local bg = if light then (ok and { "#fffaf0", "#ead9b0" } or { "#ffd9d2", "#f19c8e" }) else (ok and { "#22385e", "#0b1426" } or { "#6a1d16", "#2e0b08" })
+	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex(bg[1]), Color3.fromHex(bg[2])) }, f)
+	K.new("UIStroke", { Color = Color3.fromHex(ok and (light and "#b08a4a" or "#d9a843") or (light and "#c0392b" or "#ff8a7a")), Thickness = small and 1 or 1.5, Transparency = ok and 0.3 or 0, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, f)
+	K.pad(f, small and 6 or 9, 0)
+	K.list(f, small and 2 or 4, true)
+	K.new("TextLabel", { Size = UDim2.fromOffset(small and 14 or 20, h), BackgroundTransparency = 1, Text = icon, TextSize = small and 11 or 15, Font = K.BOLD, LayoutOrder = 1 }, f)
+	K.new("TextLabel", {
+		Size = UDim2.fromOffset(0, h), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, Text = text, Font = K.BOLD, TextSize = small and 12 or 15, LayoutOrder = 2,
+		TextColor3 = Color3.fromHex(ok and (light and "#3a2406" or "#f7f0de") or (light and "#a31c12" or "#ff8a7a")),
+	}, f)
+	return f
+end
+-- fileira de pílulas com os custos (mesma ordem e mesma regra de "falta" de K.costs)
+local function costPills(parent: Instance, cost, s, light: boolean, timeText: string?, small: boolean?)
+	local r = K.row(parent, small and 4 or 6)
+	local n = 0
+	for _, res in { "food", "steel", "oil", "gold", "gems" } do
+		local v = cost[res]
+		if v and v > 0 then
+			local have = if res == "gems" then s.gems else s.res[res]
+			n += 1
+			costPill(r, Data.RES_ICON[res], U.fmt(v), have >= v, light, n, small)
+		end
+	end
+	if timeText then
+		local tp = costPill(r, "⏱", timeText, true, light, 99, small)
+		local g = tp:FindFirstChildOfClass("UIGradient")
+		if g then
+			g.Color = light and ColorSequence.new(Color3.fromHex("#e6f2ff"), Color3.fromHex("#b9d3ee")) or ColorSequence.new(Color3.fromHex("#2b5a8c"), Color3.fromHex("#112a48"))
+		end
+	end
+	return r
+end
+-- selo de requisito (verde cumprido, vermelho pendente)
+local function reqSeal(parent: Instance, ok: boolean, text: string, order: number)
+	local f = K.new("Frame", { Name = "Requisito", Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = WHITE, LayoutOrder = order }, parent)
+	K.corner(f, 12)
+	local col = Color3.fromHex(ok and "#3f8f32" or "#b8322a")
+	K.new("UIGradient", { Rotation = 90, Color = shade3(col, 0.25, 0.35) }, f)
+	K.new("UIStroke", { Color = Color3.fromHex(ok and "#1f4f16" or "#5a0f0a"), Thickness = 1.2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, f)
+	K.pad(f, 9, 0)
+	K.list(f, 0, true)
+	K.new("TextLabel", {
+		Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, Text = (ok and "✔ " or "✘ ") .. text, Font = K.BOLD, TextSize = 13,
+		TextColor3 = WHITE, TextStrokeColor3 = Color3.fromHex("#0a0f1a"), TextStrokeTransparency = 0.5,
+	}, f)
+	return f
+end
+-- medalha redonda com número (nível atual / próximo)
+local function lvlBadge(parent: Instance, n: number, next: boolean, order: number)
+	local b = K.new("Frame", { Size = UDim2.fromOffset(40, 40), LayoutOrder = order }, parent)
+	if next then
+		b.BackgroundColor3 = WHITE
+		K.new("UIGradient", { Rotation = 90, Color = shade3(Color3.fromHex("#4fb83a"), 0.45, 0.4) }, b)
+	else
+		K.gold(b, 135)
+	end
+	K.round(b)
+	K.new("UIStroke", { Color = Color3.fromHex(next and "#1f4f16" or "#4a2c08"), Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
+	K.new("TextLabel", {
+		Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = tostring(n), Font = K.HEAD, TextSize = 20,
+		TextColor3 = next and WHITE or Color3.fromHex("#3a2406"), TextStrokeColor3 = Color3.fromHex("#0d2a08"), TextStrokeTransparency = next and 0.3 or 1,
+	}, b)
+	return b
+end
+-- cartão de pergaminho entre dois rolos de madeira com remate dourado (melhoria do prédio); devolve o papel
+local function parchCard(c: Instance)
+	local wrap = K.frame(c, { Name = "Pergaminho", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
+	K.list(wrap, -4, false, Enum.HorizontalAlignment.Center)
+	local function roll(order: number)
+		local r = K.new("Frame", { Name = "Rolo", Size = UDim2.new(1, 0, 0, 16), BackgroundColor3 = WHITE, LayoutOrder = order, ZIndex = 3 }, wrap)
+		K.corner(r, 8)
+		K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromHex("#f0d79a")), ColorSequenceKeypoint.new(0.45, Color3.fromHex("#c9994e")), ColorSequenceKeypoint.new(1, Color3.fromHex("#6e4a1c")),
+		}) }, r)
+		K.new("UIStroke", { Color = Color3.fromHex("#4a2f10"), Thickness = 1, Transparency = 0.3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, r)
+		for _, side in { 0, 1 } do
+			local knob = K.new("Frame", { AnchorPoint = Vector2.new(side, 0.5), Position = UDim2.new(side, 0, 0.5, 0), Size = UDim2.fromOffset(22, 22), BackgroundColor3 = WHITE, ZIndex = 4 }, r)
+			K.round(knob)
+			K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#8a4f22"), Color3.fromHex("#3a1d08")) }, knob)
+			K.new("UIStroke", { Color = Color3.fromHex("#e9b949"), Thickness = 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, knob)
+		end
+	end
+	roll(1)
+	local up = K.new("Frame", { Name = "Papel", Size = UDim2.new(1, -28, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = WHITE, LayoutOrder = 2, ZIndex = 2 }, wrap)
+	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromHex("#e9d6a6")), ColorSequenceKeypoint.new(0.1, Color3.fromHex("#fbf1d6")),
+		ColorSequenceKeypoint.new(0.88, Color3.fromHex("#f3e6c4")), ColorSequenceKeypoint.new(1, Color3.fromHex("#dcc590")),
+	}) }, up)
+	K.new("UIStroke", { Color = Color3.fromHex("#b08a4a"), Thickness = 1, Transparency = 0.4, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, up)
+	K.new("UIPadding", { PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14), PaddingTop = UDim.new(0, 12), PaddingBottom = UDim.new(0, 14) }, up)
+	K.list(up, 8)
+	roll(3)
+	return up
+end
+
 function P.slotPanel(c, s, st, id: string)
 	local sl = Data.SLOT_BY_ID[id]
 	local bd = Data.BUILDINGS[sl.type]
 	local lvl = G.lvl(s, id)
 	local q, qi = G.buildingInQueue(s, id)
 	P.retitle(bd.name .. (lvl > 0 and (" · Nv " .. lvl) or ""))
-	-- topo: prévia 3D girando (nível atual, ou o próximo para terreno vazio) + descrição
-	local top = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 132) })
-	local slot = K.new("Frame", { Size = UDim2.fromOffset(176, 132), BackgroundTransparency = 1 }, top)
-	local vpf = buildingPreview(slot, sl.type, sl.w * 8, sl.d * 8, math.max(1, lvl))
-	if vpf then
-		vpf.Size = UDim2.fromScale(1, 1)
-		K.stroke(vpf, K.C.khaki, 1.5, 0.4)
-	end
-	local side = K.new("Frame", { Position = UDim2.fromOffset(188, 0), Size = UDim2.new(1, -188, 1, 0), BackgroundTransparency = 1 }, top)
-	K.list(side, 4)
-	K.label(side, bd.desc, 15, { TextColor3 = K.C.khaki })
-	if lvl > 0 then
-		local stars = math.min(5, math.floor(lvl / 5) + 1)
-		K.label(side, string.rep("★", stars) .. string.rep("☆", 5 - stars) .. "  Estágio " .. stars .. " de 5", 14, { TextColor3 = K.C.gold })
-		K.label(side, "Nível máximo: " .. bd.max, 13, { TextColor3 = K.C.dim })
-	else
-		K.label(side, "Terreno livre: construa para começar.", 14, { TextColor3 = K.C.gold })
+	-- topo: vitrine com a prévia 3D (nível atual, ou o próximo para terreno vazio) e a ficha do prédio
+	buildHeader(c, s, sl, bd, lvl, id)
+	if lvl == 0 then
+		K.label(c, "Terreno livre: construa para começar.", 14, { TextColor3 = K.C.gold })
 	end
 	if lvl > 0 then
 		local info = K.card(c)
 		if bd.prod then
 			local rate = G.slotRate(s, id)
 			local b = s.b[id]
-			K.label(info, string.format("Produção: <b>%s %s/h</b> · guardado: %s (até 30 min)", Data.RES_ICON[bd.prod], U.fmt(rate * 60), U.fmt(b.acc or 0)), 15)
+			local pr = K.frame(info, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
+			K.list(pr, 10, true)
+			local left = K.auto(pr, 4, { Size = UDim2.new(1, (b.acc or 0) >= 1 and -190 or 0, 0, 0) })
+			K.label(left, string.format("Produção: <b>%s %s/h</b> · guardado: %s (até 30 min)", Data.RES_ICON[bd.prod], U.fmt(rate * 60), U.fmt(b.acc or 0)), 15)
+			-- armazém da bolha: enche até 30 minutos de produção
+			K.bar(left, (b.acc or 0) / math.max(1, rate * 30), Color3.fromHex(RES_HEX[bd.prod] or "#8fd14f"), 12)
 			if (b.acc or 0) >= 1 then
-				K.button(info, "Coletar " .. Data.RES_ICON[bd.prod] .. " " .. U.fmt(b.acc), "green", function()
+				local cb = K.button(pr, "Coletar " .. Data.RES_ICON[bd.prod] .. " " .. U.fmt(b.acc), "green", function()
 					act("collect", { slot = id })
-				end)
+				end, { Size = UDim2.fromOffset(180, 42), AutomaticSize = Enum.AutomaticSize.None, TextSize = 17 })
+				K.glow(cb)
 			end
 		end
 		if bd.trains then
-			K.label(info, "Capacidade por lote: <b>" .. G.trainCapS(s, bd.trains) .. "</b> tropas", 15)
-			K.tag("btn:train-open", K.button(info, "Treinar " .. Data.TROOP_NAME[bd.trains], "gold", function()
+			local r = K.row(info, 10)
+			K.label(r, "Capacidade por lote: <b>" .. G.trainCapS(s, bd.trains) .. "</b> tropas", 15, { Size = UDim2.new(1, -210, 0, 0) })
+			K.tag("btn:train-open", K.button(r, "Treinar " .. Data.TROOP_NAME[bd.trains], "gold", function()
 				P.open("train", "Treinar", P.trainPanel, bd.trains)
-			end))
+			end, { Size = UDim2.fromOffset(200, 42), AutomaticSize = Enum.AutomaticSize.None, TextSize = 17 }))
 		end
 		if sl.type == "hospital" then
 			K.label(info, string.format("Feridos: <b>%d</b> / capacidade %s", G.sumTroops(s.wounded), U.fmt(G.hospitalCapS(s))), 15)
+			K.bar(info, G.sumTroops(s.wounded) / math.max(1, G.hospitalCapS(s)), Color3.fromHex("#ff7a7a"), 10)
 			K.button(info, "Curar tropas", "gold", function()
 				P.open("heal", "Hospital", P.healPanel)
 			end)
 		elseif sl.type == "lab" then
 			K.tag("btn:research-open", K.button(info, "Pesquisar", "gold", function()
 				P.open("research", "Centro de Pesquisa", P.researchPanel)
-			end))
+			end, { Size = UDim2.fromOffset(200, 42), AutomaticSize = Enum.AutomaticSize.None, TextSize = 17 }))
 		elseif sl.type == "command" then
 			K.label(info, "Nível máximo dos comandantes: <b>" .. G.heroMaxLvl(s) .. "</b>", 15)
 			local r = K.row(info, 8)
@@ -499,12 +876,14 @@ function P.slotPanel(c, s, st, id: string)
 				P.hooks.guardCard(info, s)
 			end
 		elseif sl.type == "hq" then
-			K.label(info, "Marchas simultâneas: <b>" .. G.maxMarches(s) .. "</b> · Poder: <b>" .. U.fmt(G.power(s)) .. "</b>", 15)
-			K.button(info, "Ofertas especiais do QG", "gem", function()
+			local r = K.row(info, 10)
+			K.label(r, "Marchas simultâneas: <b>" .. G.maxMarches(s) .. "</b> · Poder: <b>" .. U.fmt(G.power(s)) .. "</b>", 15, { Size = UDim2.new(1, -260, 0, 0) })
+			local ob = K.button(r, "Ofertas especiais do QG", "gem", function()
 				if P.hooks.openShop then
 					P.hooks.openShop("hq")
 				end
-			end)
+			end, { Size = UDim2.fromOffset(250, 42), AutomaticSize = Enum.AutomaticSize.None, TextSize = 16 })
+			K.shine(ob)
 		end
 	end
 	if q then
@@ -513,18 +892,37 @@ function P.slotPanel(c, s, st, id: string)
 	end
 	local nxt = lvl + 1
 	if nxt > bd.max then
-		K.label(c, "Nível máximo alcançado.", 16, { TextColor3 = K.C.gold })
+		-- nível máximo: fita dourada no lugar do cartão de melhoria
+		local mx = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 46) })
+		K.ribbon(mx, "👑  Nível máximo alcançado.", { TextSize = 20, Size = UDim2.fromOffset(0, 36) }, "#b8862a", "#16223a")
 		return
 	end
-	local up = K.card(c)
-	K.h(up, lvl == 0 and "Construir" or ("Melhorar para o nível " .. nxt), 18)
+	-- cartão de melhoria em pergaminho: nível atual ➜ próximo, requisitos em selos, custos em pílulas, tempo e botão
+	local up = parchCard(c)
+	local head = K.frame(up, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 42) })
+	K.list(head, 8, true)
+	if lvl > 0 then
+		lvlBadge(head, lvl, false, 1)
+		K.new("TextLabel", { Size = UDim2.fromOffset(22, 40), BackgroundTransparency = 1, Text = "➜", Font = K.BOLD, TextSize = 24, TextColor3 = Color3.fromHex("#b8862a"), LayoutOrder = 2 }, head)
+	end
+	lvlBadge(head, nxt, true, 3)
+	K.new("TextLabel", {
+		Size = UDim2.new(1, -150, 0, 40), BackgroundTransparency = 1, Text = lvl == 0 and "Construir" or ("Melhorar para o nível " .. nxt), Font = K.HEAD, TextSize = 24,
+		TextColor3 = Color3.fromHex("#3a2406"), TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, LayoutOrder = 4,
+	}, head)
+	K.frame(up, { Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = Color3.fromHex("#8a6a3a"), BackgroundTransparency = 0.5 })
 	local reqs = G.buildReq(s, id)
-	for _, r in reqs do
-		K.label(up, (r.ok and "✔ " or "✘ ") .. r.text, 14, { TextColor3 = r.ok and Color3.fromHex("#9fd18a") or Color3.fromHex("#ff8a7a") })
+	if #reqs > 0 then
+		local rr = K.row(up, 6)
+		for i, r in reqs do
+			reqSeal(rr, r.ok, r.text, i)
+		end
 	end
 	local cost = Data.buildCost(sl.type, nxt)
-	K.costs(up, cost, s)
-	K.label(up, "⏱ " .. U.fmtTime(Data.buildTime(sl.type, nxt) / G.buildSpeed(s)), 14, { TextColor3 = K.C.khaki })
+	local body = K.frame(up, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
+	K.list(body, 10, true)
+	local pills = costPills(body, cost, s, true, U.fmtTime(Data.buildTime(sl.type, nxt) / G.buildSpeed(s)))
+	pills.Size = UDim2.new(1, -222, 0, 0)
 	local okReq = true
 	for _, r in reqs do
 		okReq = okReq and r.ok
@@ -535,12 +933,12 @@ function P.slotPanel(c, s, st, id: string)
 			free = true
 		end
 	end
-	local btn = K.tag("btn:build", K.button(up, lvl == 0 and "Construir" or "Melhorar", "gold", function()
+	local btn = K.tag("btn:build", K.button(body, lvl == 0 and "Construir" or "Melhorar", "gold", function()
 		local ok = act("build", { slot = id })
 		if ok and P.cur and P.cur.name == "slot" then
 			P.close()
 		end
-	end))
+	end, { Size = UDim2.fromOffset(212, 48), AutomaticSize = Enum.AutomaticSize.None, TextSize = 19 }))
 	if not okReq then
 		K.disable(btn, "Requisitos pendentes")
 	elseif not free then
@@ -549,6 +947,10 @@ function P.slotPanel(c, s, st, id: string)
 		btn.BackgroundColor3 = K.C.olive3
 		btn.Text = "Recursos insuficientes (ver itens)"
 		btn.TextColor3 = K.C.paper
+		btn.TextSize = 14
+		btn.TextWrapped = true
+	else
+		K.glow(btn)
 	end
 end
 
@@ -568,30 +970,78 @@ function P.trainPanel(c, s, st, ty: string)
 	st.tier = st.tier or 1
 	local cap = G.trainCapS(s, ty)
 	st.n = math.clamp(st.n or cap, 1, cap)
-	local tiers = K.row(c, 8)
-	local tl = tiers:FindFirstChildOfClass("UIListLayout")
-	if tl then
-		tl.VerticalAlignment = Enum.VerticalAlignment.Top
-	end
+	-- cartões dos três níveis: moldura de bronze, prata e ouro; vitrine com a tropa 3D (raios no escolhido)
+	local tiers = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
+	K.new("UIGridLayout", { CellSize = UDim2.new(1 / 3, -6, 0, 212), CellPadding = UDim2.fromOffset(9, 9), SortOrder = Enum.SortOrder.LayoutOrder }, tiers)
 	for t = 1, 3 do
 		local d = Data.TROOPS[ty][t]
 		local unlocked = G.tierUnlocked(s, ty, t)
-		local card = K.new("TextButton", { Size = UDim2.fromOffset(200, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = st.tier == t and K.C.olive3 or K.C.olive2, Text = "", AutoButtonColor = true }, tiers)
-		K.corner(card, 10)
-		K.pad(card, 8, 6)
-		K.list(card, 2)
-		K.stroke(card, st.tier == t and K.C.gold or Color3.new(0, 0, 0), st.tier == t and 2 or 1, st.tier == t and 0 or 0.7)
-		local vpf = unitViewport(card, ty, t)
-		if vpf then
-			vpf.LayoutOrder = 0
-			vpf.Size = UDim2.fromOffset(184, 92)
-			vpf.ImageTransparency = unlocked and 0 or 0.55
+		local chosen = st.tier == t
+		local card = K.new("TextButton", { Name = "Nivel" .. t, LayoutOrder = t, Text = "", AutoButtonColor = unlocked }, tiers)
+		local inner = Fx.rarityFrame(card, t - 1, 12, nil, chosen and 4 or 3)
+		local edge = card:FindFirstChild("Borda")
+		if chosen and edge and edge:IsA("UIStroke") then
+			edge.Color = Color3.fromHex("#ffe27a")
+			edge.Thickness = 3
+			edge.Transparency = 0
 		end
-		K.label(card, "<b>T" .. t .. " · " .. d.name .. "</b>", 15)
-		K.label(card, Data.ERAS[Data.TIER_ERA[t]] .. " · você tem " .. U.fmt(s.troops[ty .. t] or 0), 13, { TextColor3 = K.C.khaki })
-		K.label(card, string.format("⚔ %d  🛡 %d  ❤ %d  📦 %d", d.atk, d.def, d.hp, d.load), 13)
+		local metal = Color3.fromHex(Fx.METAL_MID[t - 1] or "#f2c14e")
+		local stage = K.new("Frame", { Name = "Palco", Position = UDim2.fromOffset(5, 5), Size = UDim2.new(1, -10, 0, 98), BackgroundColor3 = WHITE, ClipsDescendants = true, ZIndex = 2 }, inner)
+		K.corner(stage, 8)
+		K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#cfe0ee"):Lerp(metal, 0.25), Color3.fromHex("#4d5a3a"):Lerp(metal, 0.15)) }, stage)
+		if chosen then
+			local rays = Fx.rays(stage, { n = 10, color = Color3.fromHex("#fff4c2"), len = 300, width = 40, z = 2, alpha = 0.55, period = 20 })
+			rays.Position = UDim2.fromScale(0.5, 0.55)
+		end
+		local spare = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.55), Size = UDim2.fromOffset(70, 70), BackgroundTransparency = 1, Text = SPEC_ICON[ty] or "🪖", TextSize = 50, Font = K.BOLD, ZIndex = 3 }, stage)
+		local vpf = unitViewport(stage, ty, t)
+		if vpf then
+			vpf.Position = UDim2.fromOffset(0, 0)
+			vpf.Size = UDim2.fromScale(1, 1)
+			vpf.BackgroundTransparency = 1
+			vpf.ZIndex = 4
+			vpf.ImageTransparency = unlocked and 0 or 0.55
+			spare.TextTransparency = 0.85
+		end
+		-- selo do nível (metal da moldura) e cadeado
+		local badge = K.new("TextLabel", { Position = UDim2.fromOffset(5, 5), Size = UDim2.fromOffset(36, 26), Text = "T" .. t, Font = K.HEAD, TextSize = 18, TextColor3 = Color3.fromHex("#2a1a08"), ZIndex = 5 }, stage)
+		Fx.metal(badge, t - 1, 135)
+		K.corner(badge, 8)
+		K.new("UIStroke", { Color = Color3.fromHex("#2a1a08"), Thickness = 1, Transparency = 0.3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, badge)
 		if not unlocked then
-			K.label(card, "🔒 " .. Data.BUILDINGS[Data.TRAIN_BUILDING[ty]].name .. " Nv " .. ({ 1, 5, 10 })[t], 13, { TextColor3 = Color3.fromHex("#ff8a7a") })
+			local lock = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(40, 40), BackgroundColor3 = Color3.fromHex("#05080f"), BackgroundTransparency = 0.25, Text = "🔒", TextSize = 20, Font = K.BOLD, ZIndex = 6 }, stage)
+			K.round(lock)
+			K.stroke(lock, K.C.gold, 1.5, 0.2)
+		end
+		K.new("TextLabel", {
+			Position = UDim2.fromOffset(8, 106), Size = UDim2.new(1, -16, 0, 20), BackgroundTransparency = 1, RichText = true, Text = "<b>T" .. t .. " · " .. d.name .. "</b>", Font = K.BOLD, TextSize = 15,
+			TextColor3 = chosen and Color3.fromHex("#fff1b8") or K.C.paper, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 3,
+		}, inner)
+		K.new("TextLabel", {
+			Position = UDim2.fromOffset(8, 126), Size = UDim2.new(1, -16, 0, 30), BackgroundTransparency = 1, Text = Data.ERAS[Data.TIER_ERA[t]] .. " · você tem " .. U.fmt(s.troops[ty .. t] or 0), Font = K.BODY, TextSize = 12,
+			TextColor3 = K.C.khaki, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true, ZIndex = 3,
+		}, inner)
+		-- números da tropa em pílulas coloridas
+		local pr = K.new("Frame", { Position = UDim2.fromOffset(8, 158), Size = UDim2.new(1, -16, 0, 22), BackgroundTransparency = 1, ZIndex = 3 }, inner)
+		K.list(pr, 4, true)
+		for i, x in { { "⚔", d.atk, "#b8432a" }, { "🛡", d.def, "#2f6fb0" }, { "❤", d.hp, "#3f8f32" }, { "📦", d.load, "#8a6a2a" } } do
+			local pill = K.new("TextLabel", { Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X, Text = x[1] .. " " .. x[2], Font = K.BOLD, TextSize = 12, TextColor3 = WHITE, LayoutOrder = i, ZIndex = 3,
+				TextStrokeColor3 = Color3.fromHex("#0a0f1a"), TextStrokeTransparency = 0.5 }, pr)
+			K.new("UIGradient", { Rotation = 90, Color = shade3(Color3.fromHex(x[3]), 0.25, 0.35) }, pill)
+			pill.BackgroundColor3 = WHITE
+			K.corner(pill, 10)
+			K.pad(pill, 6, 0)
+		end
+		if not unlocked then
+			K.new("TextLabel", {
+				Position = UDim2.fromOffset(8, 182), Size = UDim2.new(1, -16, 0, 18), BackgroundTransparency = 1, Text = "🔒 " .. Data.BUILDINGS[Data.TRAIN_BUILDING[ty]].name .. " Nv " .. ({ 1, 5, 10 })[t], Font = K.BOLD, TextSize = 12,
+				TextColor3 = Color3.fromHex("#ff8a7a"), TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 3,
+			}, inner)
+		elseif chosen then
+			K.new("TextLabel", {
+				Position = UDim2.fromOffset(8, 182), Size = UDim2.new(1, -16, 0, 18), BackgroundTransparency = 1, Text = "✔", Font = K.BOLD, TextSize = 15,
+				TextColor3 = Color3.fromHex("#9cf07a"), TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 3,
+			}, inner)
 		end
 		card.Activated:Connect(function()
 			if unlocked then
@@ -601,8 +1051,16 @@ function P.trainPanel(c, s, st, ty: string)
 		end)
 	end
 	local ctr = Data.COUNTER[ty]
-	K.label(c, "Vence " .. Data.TROOP_NAME[ctr] .. " (+30% de dano). Perde para " .. Data.TROOP_NAME[Data.COUNTER[ctr]] .. ".", 13, { TextColor3 = K.C.khaki })
+	local adv = K.frame(c, { Name = "Vantagem", Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = WHITE })
+	K.corner(adv, 17)
+	K.new("UIGradient", { Color = ColorSequence.new(Color3.fromHex("#2c4a2a"), Color3.fromHex("#4a2222")) }, adv)
+	K.new("UIStroke", { Color = Color3.fromHex("#d9a843"), Thickness = 1, Transparency = 0.45, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, adv)
+	K.medal(adv, "⚔️", 28, "#8a2a2a", { Position = UDim2.fromOffset(3, 3) })
+	K.label(adv, "Vence " .. Data.TROOP_NAME[ctr] .. " (+30% de dano). Perde para " .. Data.TROOP_NAME[Data.COUNTER[ctr]] .. ".", 13, {
+		Position = UDim2.fromOffset(40, 0), Size = UDim2.new(1, -48, 1, 0), AutomaticSize = Enum.AutomaticSize.None, TextColor3 = K.C.khaki, Font = K.BOLD,
+	})
 	local key = ty .. st.tier
+	-- quantidade: botões e um visor dourado; a barra mostra quanto do lote está escolhido
 	local qty = K.row(c, 6)
 	local function setN(n)
 		st.n = math.clamp(n, 1, cap)
@@ -610,18 +1068,25 @@ function P.trainPanel(c, s, st, ty: string)
 	end
 	K.button(qty, "−10", "ghost", function() setN(st.n - 10) end)
 	K.button(qty, "−1", "ghost", function() setN(st.n - 1) end)
-	K.label(qty, "<b>" .. st.n .. "</b> / " .. cap, 18, { Size = UDim2.fromOffset(90, 36), AutomaticSize = Enum.AutomaticSize.None, TextXAlignment = Enum.TextXAlignment.Center })
+	local show = K.label(qty, "<b>" .. st.n .. "</b> / " .. cap, 18, { Size = UDim2.fromOffset(110, 36), AutomaticSize = Enum.AutomaticSize.None, TextXAlignment = Enum.TextXAlignment.Center, BackgroundTransparency = 0, BackgroundColor3 = Color3.fromHex("#0a1120") })
+	K.corner(show, 9)
+	K.stroke(show, K.C.gold, 1.5, 0.2)
 	K.button(qty, "+1", "ghost", function() setN(st.n + 1) end)
 	K.button(qty, "+10", "ghost", function() setN(st.n + 10) end)
 	K.button(qty, "Máx", "ghost", function() setN(cap) end)
+	K.bar(c, st.n / math.max(1, cap), Color3.fromHex("#ffcf4a"), 10)
 	local cost = G.trainCost(key, st.n)
-	K.costs(c, cost, s)
-	K.label(c, "⏱ " .. U.fmtTime(G.trainTime(s, key, st.n)), 14, { TextColor3 = K.C.khaki })
-	local b = K.tag("btn:train", K.button(c, "Treinar " .. st.n, "gold", function()
+	local body = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
+	K.list(body, 10, true)
+	local pills = costPills(body, cost, s, false, U.fmtTime(G.trainTime(s, key, st.n)))
+	pills.Size = UDim2.new(1, -232, 0, 0)
+	local b = K.tag("btn:train", K.button(body, "Treinar " .. st.n, "gold", function()
 		act("train", { key = key, n = st.n })
-	end))
+	end, { Size = UDim2.fromOffset(222, 46), AutomaticSize = Enum.AutomaticSize.None, TextSize = 19 }))
 	if q then
 		K.disable(b, "Aguarde o lote atual")
+	elseif G.canAfford(s, cost) then
+		K.glow(b)
 	end
 	-- promoção: tropas de nível menor sobem para o nível escolhido pagando só a diferença
 	if st.tier > 1 then
@@ -631,8 +1096,11 @@ function P.trainPanel(c, s, st, ty: string)
 				table.insert(sources, t)
 			end
 		end
-		local card = K.card(c, Color3.fromHex("#2c3324"))
-		K.stroke(card, K.C.gold, 1, 0.5)
+		local card = K.card(c, Color3.fromHex("#2a3f63"))
+		local cb = card:FindFirstChild("Borda")
+		if cb and cb:IsA("UIStroke") then
+			cb.Transparency = 0.15
+		end
 		K.label(card, "<b>⬆ Promover para T" .. st.tier .. "</b>  ·  paga só a diferença de custo e de tempo", 15, { TextColor3 = K.C.gold })
 		if #sources == 0 then
 			K.label(card, "Você não tem tropas de nível menor deste tipo para promover.", 13, { TextColor3 = K.C.dim })
@@ -660,7 +1128,7 @@ function P.trainPanel(c, s, st, ty: string)
 			K.button(prow, "+10", "ghost", function() setP(st.pn + 10) end)
 			K.button(prow, "Máx", "ghost", function() setP(pcap) end)
 			local toKey = ty .. st.tier
-			K.costs(card, G.promoteCost(fromKey, toKey, st.pn), s)
+			costPills(card, G.promoteCost(fromKey, toKey, st.pn), s, false)
 			K.label(card, "⏱ " .. U.fmtTime(G.promoteTime(s, fromKey, toKey, st.pn)) .. "  (treinar do zero: " .. U.fmtTime(G.trainTime(s, toKey, st.pn)) .. ")", 13, { TextColor3 = K.C.khaki })
 			local pb = K.tag("btn:promote", K.button(card, "Promover " .. st.pn .. " para T" .. st.tier, "green", function()
 				act("promote", { from = fromKey, to = toKey, n = st.pn })
@@ -803,51 +1271,76 @@ function P.healPanel(c, s)
 end
 
 local RESEARCH_ICON = { agri = "🚜", metal = "⚙️", refine = "🛢️", economy = "🏦", build = "🏗️", drill = "🎖️", ballistics = "🎯", armor = "🛡️", logistics = "🚂", gathering = "⛏️", medicine = "💉", radio = "📡" }
+local RESEARCH_HEX = { "#4f9e3a", "#56708f", "#8a5a2b", "#b8862a", "#2f78c4", "#8a2a3a", "#b8432a", "#3f6b72", "#6b5a2a", "#7a6a4a", "#b8433b", "#6a4bb0" }
 function P.researchPanel(c, s)
 	local lab = G.lvl(s, "lab")
-	K.label(c, "Centro de Pesquisa Nv " .. lab .. " · cada nível de pesquisa exige o mesmo nível do Centro.", 14, { TextColor3 = K.C.khaki })
+	-- faixa do Centro: medalhão e a regra do nível
+	local top = K.frame(c, { Name = "Centro", Size = UDim2.new(1, 0, 0, 40), BackgroundColor3 = WHITE })
+	K.corner(top, 20)
+	K.new("UIGradient", { Color = ColorSequence.new(Color3.fromHex("#4a3a7a"), Color3.fromHex("#152440")) }, top)
+	K.new("UIStroke", { Color = Color3.fromHex("#d9a843"), Thickness = 1.2, Transparency = 0.35, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, top)
+	K.medal(top, "🔬", 34, "#6a4bb0", { Position = UDim2.fromOffset(3, 3) })
+	K.label(top, "Centro de Pesquisa Nv " .. lab .. " · cada nível de pesquisa exige o mesmo nível do Centro.", 14, {
+		Position = UDim2.fromOffset(46, 0), Size = UDim2.new(1, -54, 1, 0), AutomaticSize = Enum.AutomaticSize.None, TextColor3 = K.C.khaki, Font = K.BOLD,
+	})
 	if s.researchQ then
 		queueBlock(c, s, "research", 0, s.researchQ)
 	end
 	local grid = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
-	K.new("UIGridLayout", { CellSize = UDim2.new(1 / 3, -6, 0, 150), CellPadding = UDim2.fromOffset(9, 9), SortOrder = Enum.SortOrder.LayoutOrder }, grid)
+	K.new("UIGridLayout", { CellSize = UDim2.new(1 / 3, -6, 0, 156), CellPadding = UDim2.fromOffset(9, 9), SortOrder = Enum.SortOrder.LayoutOrder }, grid)
 	local tagged = false
 	for i, r in Data.RESEARCH do
 		local lv = G.rlv(s, r.id)
 		local maxed = lv >= Data.RESEARCH_MAX
 		local running = s.researchQ and s.researchQ.id == r.id
-		local card = K.new("Frame", { LayoutOrder = i, BackgroundColor3 = maxed and Color3.fromHex("#3a4a2c") or K.C.olive2 }, grid)
-		K.corner(card, 10)
-		K.stroke(card, running and K.C.gold or Color3.fromHex("#4a5238"), running and 2 or 1, 0)
-		local icon = K.new("TextLabel", { Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(46, 46), BackgroundColor3 = Color3.fromHex("#20261a"), Text = RESEARCH_ICON[r.id] or "🔬", TextSize = 28, ZIndex = 2 }, card)
-		K.corner(icon, 10)
-		K.stroke(icon, K.C.gold, 1, 0.5)
-		K.new("TextLabel", { Position = UDim2.fromOffset(62, 6), Size = UDim2.new(1, -68, 0, 20), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 14, TextColor3 = K.C.paper, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Text = r.name, ZIndex = 2 }, card)
-		K.new("TextLabel", { Position = UDim2.fromOffset(62, 26), Size = UDim2.new(1, -68, 0, 30), BackgroundTransparency = 1, Font = K.BODY, TextSize = 12, TextColor3 = K.C.khaki, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true, Text = r.desc .. " por nível", ZIndex = 2 }, card)
-		-- barra de nível
-		local barBg = K.new("Frame", { Position = UDim2.fromOffset(8, 62), Size = UDim2.new(1, -16, 0, 10), BackgroundColor3 = Color3.fromHex("#1b2015"), ZIndex = 2 }, card)
-		K.corner(barBg, 5)
-		local fill = K.new("Frame", { Size = UDim2.fromScale(lv / Data.RESEARCH_MAX, 1), BackgroundColor3 = maxed and K.C.green or K.C.gold, ZIndex = 3 }, barBg)
-		K.corner(fill, 5)
+		local col = Color3.fromHex(RESEARCH_HEX[(i - 1) % #RESEARCH_HEX + 1])
+		-- cartão azul com um toque da cor da pesquisa (verde quando completa), fio dourado e medalhão
+		local card = K.new("Frame", { LayoutOrder = i, BackgroundColor3 = WHITE, ClipsDescendants = true }, grid)
+		K.corner(card, 12)
+		local base = maxed and Color3.fromHex("#2f5a2a") or Color3.fromHex("#22385e"):Lerp(col, 0.18)
+		K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(base:Lerp(WHITE, 0.12), base:Lerp(BLACK, 0.45)) }, card)
+		local edge = K.new("UIStroke", { Color = running and Color3.fromHex("#ffd76a") or (maxed and Color3.fromHex("#9cf07a") or Color3.fromHex("#d9a843")), Thickness = running and 2.5 or 1.2, Transparency = running and 0 or 0.4, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, card)
+		if running then
+			Fx.loop(edge, 0.8, { Transparency = 0.6 }, true, Enum.EasingStyle.Sine)
+		end
+		-- marca d'água do ícone no canto
+		K.new("TextLabel", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 14, 1, 10), Size = UDim2.fromOffset(90, 90), BackgroundTransparency = 1, Text = RESEARCH_ICON[r.id] or "🔬", TextSize = 76, TextTransparency = 0.9, ZIndex = 1 }, card)
+		K.medal(card, RESEARCH_ICON[r.id] or "🔬", 46, RESEARCH_HEX[(i - 1) % #RESEARCH_HEX + 1], { Position = UDim2.fromOffset(8, 8), ZIndex = 2 })
+		K.new("TextLabel", { Position = UDim2.fromOffset(62, 7), Size = UDim2.new(1, -68, 0, 20), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 14, TextColor3 = Color3.fromHex("#fff6dc"), TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Text = r.name, ZIndex = 2,
+			TextStrokeColor3 = Color3.fromHex("#0a0f1a"), TextStrokeTransparency = 0.5 }, card)
+		K.new("TextLabel", { Position = UDim2.fromOffset(62, 27), Size = UDim2.new(1, -68, 0, 30), BackgroundTransparency = 1, Font = K.BODY, TextSize = 12, TextColor3 = K.C.khaki, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true, Text = r.desc .. " por nível", ZIndex = 2 }, card)
+		-- barra de nível em gomos (um por nível)
+		local seg = K.new("Frame", { Position = UDim2.fromOffset(8, 62), Size = UDim2.new(1, -16, 0, 10), BackgroundTransparency = 1, ZIndex = 2 }, card)
+		K.list(seg, 2, true)
+		for k = 1, Data.RESEARCH_MAX do
+			local on = k <= lv
+			local g = K.new("Frame", { Size = UDim2.new(1 / Data.RESEARCH_MAX, -2, 1, 0), BackgroundColor3 = on and WHITE or Color3.fromHex("#0a1120"), LayoutOrder = k, ZIndex = 2 }, seg)
+			K.corner(g, 3)
+			if on then
+				K.new("UIGradient", { Rotation = 90, Color = shade3(maxed and Color3.fromHex("#5cb847") or Color3.fromHex("#f2c14e"), 0.45, 0.3) }, g)
+			else
+				K.new("UIStroke", { Color = Color3.fromHex("#c8922e"), Thickness = 1, Transparency = 0.7, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, g)
+			end
+		end
 		K.new("TextLabel", { Position = UDim2.fromOffset(8, 74), Size = UDim2.new(1, -16, 0, 16), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 12, TextColor3 = K.C.dim, TextXAlignment = Enum.TextXAlignment.Left, Text = "Nv " .. lv .. " / " .. Data.RESEARCH_MAX, ZIndex = 2 }, card)
 		if maxed then
-			K.new("TextLabel", { Position = UDim2.new(0, 8, 1, -40), Size = UDim2.new(1, -16, 0, 32), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 18, TextColor3 = K.C.green, Text = "✔ Completa", ZIndex = 2 }, card)
+			local done = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.fromOffset(150, 32), Font = K.HEAD, TextSize = 18, TextColor3 = WHITE, Text = "✔ Completa", ZIndex = 2,
+				TextStrokeColor3 = Color3.fromHex("#0d2a08"), TextStrokeTransparency = 0.3 }, card)
+			done.BackgroundColor3 = WHITE
+			K.new("UIGradient", { Rotation = 90, Color = shade3(Color3.fromHex("#4fb83a"), 0.35, 0.4) }, done)
+			K.corner(done, 16)
+			K.new("UIStroke", { Color = Color3.fromHex("#1f4f16"), Thickness = 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, done)
 		else
 			local nxt = lv + 1
 			local cost = Data.researchCost(r, nxt)
-			local costRow = K.new("Frame", { Position = UDim2.fromOffset(8, 90), Size = UDim2.new(1, -16, 0, 20), BackgroundTransparency = 1, ZIndex = 2 }, card)
-			K.list(costRow, 8, true)
-			for _, res in Data.RES do
-				local v = cost[res]
-				if v and v > 0 then
-					local enough = (s.res[res] or 0) >= v
-					K.new("TextLabel", { Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, Font = K.BOLD, TextSize = 12, ZIndex = 2,
-						TextColor3 = enough and K.C.paper or Color3.fromHex("#ff8a7a"), Text = Data.RES_ICON[res] .. " " .. U.fmt(v) }, costRow)
-				end
-			end
+			local costRow = costPills(card, cost, s, false, nil, true)
+			costRow.Position = UDim2.fromOffset(8, 90)
+			costRow.Size = UDim2.new(1, -16, 0, 20)
+			costRow.AutomaticSize = Enum.AutomaticSize.None
+			costRow.ZIndex = 2
 			local b = K.button(card, (running and "⏳ " or "Pesquisar · ") .. U.fmtTime(Data.researchTime(r, nxt) / G.researchSpeed(s)), running and "ghost" or "gold", function()
 				act("research", { id = r.id })
-			end, { Position = UDim2.new(0, 8, 1, -36), Size = UDim2.new(1, -16, 0, 30), AutomaticSize = Enum.AutomaticSize.None, TextSize = 14 })
+			end, { Position = UDim2.new(0, 8, 1, -38), Size = UDim2.new(1, -16, 0, 30), AutomaticSize = Enum.AutomaticSize.None, TextSize = 14, ZIndex = 2 })
 			if s.researchQ then
 				K.disable(b, running and "Em andamento" or "Pesquisa em andamento")
 			elseif lab < nxt then
@@ -863,8 +1356,6 @@ end
 -- ======================================================================
 -- Comandantes
 -- ======================================================================
--- ícone do tipo de tropa do comandante (cartões da lista e selo da ficha)
-local SPEC_ICON = { inf = "🪖", art = "💥", tnk = "🛡️", all = "⭐", gather = "🚚" }
 function P.heroesPanel(c, s, st)
 	st = st or {}
 	local top = K.row(c, 8)
@@ -959,7 +1450,6 @@ function P.heroesPanel(c, s, st)
 end
 
 -- ---------- tela do comandante: vitrine com raios, ficha, habilidade e pergaminho ----------
-local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
 local HERO_STATS = {
 	{ key = "atk", name = "Ataque", icon = "⚔️", color = "#ff7a4d" },
 	{ key = "def", name = "Defesa", icon = "🛡️", color = "#5fb2ff" },
@@ -971,30 +1461,6 @@ local function heroTint(h): Color3
 	local n = nid and Data.NATION_BY_ID[nid]
 	local era = Color3.fromHex(Data.ERA_COLOR[h.era] or "#3d5a80")
 	return n and Color3.fromHex(n.c1):Lerp(era, 0.35) or era
-end
-local function shade3(col: Color3, light: number, dark: number): ColorSequence
-	return ColorSequence.new({
-		ColorSequenceKeypoint.new(0, col:Lerp(WHITE, light)), ColorSequenceKeypoint.new(0.5, col), ColorSequenceKeypoint.new(1, col:Lerp(BLACK, dark)),
-	})
-end
--- pílula com bandeira ou ícone e texto (origem, época, função)
-local function heroChip(parent: Instance, order: number, text: string, col: Color3, flagId: string?, icon: string?)
-	local f = K.new("Frame", { Name = "Selo", Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = WHITE, LayoutOrder = order }, parent)
-	K.corner(f, 12)
-	K.new("UIGradient", { Rotation = 90, Color = shade3(col, 0.22, 0.4) }, f)
-	K.new("UIStroke", { Color = Color3.fromHex("#f2c14e"), Thickness = 1, Transparency = 0.3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, f)
-	K.pad(f, 7, 0)
-	K.list(f, 5, true)
-	if flagId then
-		Flag.icon(f, flagId, 24, 15, { LayoutOrder = 1 })
-	elseif icon then
-		K.new("TextLabel", { Size = UDim2.fromOffset(16, 24), BackgroundTransparency = 1, Text = icon, TextSize = 12, Font = K.BOLD, LayoutOrder = 1 }, f)
-	end
-	K.new("TextLabel", {
-		Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, Text = text, Font = K.BOLD, TextSize = 12,
-		TextColor3 = K.C.paper, TextStrokeColor3 = Color3.fromHex("#0a0f1a"), TextStrokeTransparency = 0.45, LayoutOrder = 2,
-	}, f)
-	return f
 end
 -- barra de atributo: ícone, nome, trilho com enchimento brilhante e valor
 local function heroStatBar(parent: Instance, y: number, stat, v: number)

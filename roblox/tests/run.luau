@@ -5432,6 +5432,54 @@ do
 	end
 	ok(bad == 0, "traduções da tela do comandante completas e sem repetição")
 end
+
+-- textos das telas dos prédios (EN23/ES23): mesmas chaves, mesmos {} e nenhuma repetida de outro dicionário
+do
+	local en, es = require("../src/client/Locale/EN23"), require("../src/client/Locale/ES23")
+	local bad = 0
+	for pt, tr in en do
+		local _, a = string.gsub(pt, "{}", "")
+		local _, b = string.gsub(tr, "{}", "")
+		local _, c = string.gsub(es[pt] or "", "{}", "")
+		if a ~= b or a ~= c or es[pt] == nil then
+			bad += 1
+			print("tradução dos prédios com problema: " .. pt)
+		end
+		for n = 1, 30 do
+			if n ~= 23 then
+				for _, pre in { "EN", "ES" } do
+					local okReq, d2 = pcall(require, "../src/client/Locale/" .. pre .. n)
+					if okReq and type(d2) == "table" and d2[pt] ~= nil then
+						bad += 1
+						print("chave repetida em " .. pre .. n .. ": " .. pt)
+					end
+				end
+			end
+		end
+	end
+	for pt in es do
+		if en[pt] == nil then
+			bad += 1
+		end
+	end
+	-- os nomes dos selos e das linhas "agora → próximo" usados na tela estão traduzidos
+	local all = {}
+	for n = 1, 30 do
+		local okReq, d2 = pcall(require, "../src/client/Locale/EN" .. n)
+		if okReq and type(d2) == "table" then
+			for k in d2 do
+				all[k] = true
+			end
+		end
+	end
+	for _, k in { "Centro de comando", "Defesa da base", "Produz recursos", "Treino de tropas", "Cura tropas", "Pesquisa", "Comandantes", "Protege recursos", "Aliança" } do
+		if not all[k] then
+			bad += 1
+			print("selo de prédio sem tradução: " .. k)
+		end
+	end
+	ok(bad == 0, "traduções das telas dos prédios completas e sem repetição")
+end
 print(string.format("%d ok, %d falhas", passes, fails))
 if fails > 0 then
 	error("testes falharam")

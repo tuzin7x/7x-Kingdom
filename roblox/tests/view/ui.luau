@@ -887,6 +887,37 @@ local screens = {
 		end
 	end },
 	{ "pesquisa", function() H.research() end },
+	-- pesquisa com uma completa e outra em andamento; treino com promoção (T2 escolhido)
+	{ "pesquisa_andamento", function()
+		local G = require(scripts["Shared/Game"])
+		s._rs, s._rq = s.research, s.researchQ
+		s.research = { agri = 10, metal = 3, refine = 1 }
+		s.researchQ = { id = "metal", to = 4, start = G.now() - 30, ["end"] = G.now() + 90, helps = 0, ask = false, label = "Metalurgia Nv 4" }
+		push()
+		H.research()
+	end, function()
+		s.research, s.researchQ = s._rs, s._rq
+		s._rs, s._rq = nil, nil
+		push()
+	end },
+	{ "treinar_promover", function()
+		s.b.tankfactory = s.b.tankfactory or { lvl = 0, acc = 0 }
+		s.b.tankfactory.lvl = math.max(s.b.tankfactory.lvl, 5)
+		Panels.open("train", "Treinar", Panels.trainPanel, "tnk")
+		Panels.cur.st.tier = 2
+		Panels.refresh()
+		for _, d in Hud.root:GetDescendants() do
+			if rawget(d, "_c") == "ScrollingFrame" and d.Parent and d.Parent.Name == "Sheet" then
+				d.CanvasPosition = Vector2.new(0, 230)
+			end
+		end
+	end },
+	{ "es_treinar", function()
+		require(scripts["Client/Lang"]).set("es")
+		Panels.open("train", "Treinar", Panels.trainPanel, "inf")
+	end, function()
+		require(scripts["Client/Lang"]).set("pt")
+	end },
 	{ "itens", function() Panels.open("items", "Itens", Panels.itemsPanel) end },
 	{ "batalha", function()
 		local r = G.battle({ troops = { inf1 = 2000, tnk1 = 500 }, hero = s.heroes[1], mods = {} }, { troops = G.monsterTroops(9), mods = {} })
@@ -907,6 +938,67 @@ local screens = {
 	end },
 	{ "predio_qg", function() Panels.open("slot", "QG", Panels.slotPanel, "hq") end },
 	{ "predio_fazenda", function() Panels.open("slot", "Fazenda", Panels.slotPanel, "farm1") end },
+	-- telas dos prédios: cartão de melhoria (rolado), terreno vazio, nível máximo, quartel, hospital e inglês/espanhol
+	{ "predio_qg_baixo", function()
+		Panels.open("slot", "QG", Panels.slotPanel, "hq")
+		for _, d in Hud.root:GetDescendants() do
+			if rawget(d, "_c") == "ScrollingFrame" and d.Parent and d.Parent.Name == "Sheet" then
+				d.CanvasPosition = Vector2.new(0, 330)
+			end
+		end
+	end },
+	{ "predio_fazenda_baixo", function()
+		Panels.open("slot", "Fazenda", Panels.slotPanel, "farm1")
+		for _, d in Hud.root:GetDescendants() do
+			if rawget(d, "_c") == "ScrollingFrame" and d.Parent and d.Parent.Name == "Sheet" then
+				d.CanvasPosition = Vector2.new(0, 330)
+			end
+		end
+	end },
+	{ "predio_vazio", function()
+		s.b.embassy = { lvl = 0, acc = 0 }
+		push()
+		Panels.open("slot", "Embaixada", Panels.slotPanel, "embassy")
+	end },
+	{ "predio_max", function()
+		s._farm2 = s.b.farm2
+		s.b.farm2 = { lvl = 25, acc = 1200, at = s.b.farm1.at }
+		push()
+		Panels.open("slot", "Fazenda", Panels.slotPanel, "farm2")
+		for _, d in Hud.root:GetDescendants() do
+			if rawget(d, "_c") == "ScrollingFrame" and d.Parent and d.Parent.Name == "Sheet" then
+				d.CanvasPosition = Vector2.new(0, 200)
+			end
+		end
+	end, function()
+		s.b.farm2 = s._farm2
+		s._farm2 = nil
+		push()
+	end },
+	{ "predio_quartel", function() Panels.open("slot", "Quartel", Panels.slotPanel, "barracks") end },
+	{ "predio_hospital", function()
+		s.b.hospital = s.b.hospital or { lvl = 0, acc = 0 }
+		s.b.hospital.lvl = math.max(s.b.hospital.lvl, 4)
+		push()
+		Panels.open("slot", "Hospital", Panels.slotPanel, "hospital")
+	end },
+	{ "en_predio", function()
+		require(scripts["Client/Lang"]).set("en")
+		Panels.open("slot", "Fazenda", Panels.slotPanel, "farm1")
+	end, function()
+		require(scripts["Client/Lang"]).set("pt")
+	end },
+	{ "es_predio_baixo", function()
+		require(scripts["Client/Lang"]).set("es")
+		Panels.open("slot", "QG", Panels.slotPanel, "hq")
+		for _, d in Hud.root:GetDescendants() do
+			if rawget(d, "_c") == "ScrollingFrame" and d.Parent and d.Parent.Name == "Sheet" then
+				d.CanvasPosition = Vector2.new(0, 330)
+			end
+		end
+	end, function()
+		require(scripts["Client/Lang"]).set("pt")
+	end },
 	{ "linha_tempo", function()
 		Panels.open("timeline", "Linha do Tempo", Panels.timelinePanel)
 		Panels.cur.st.era = 2
