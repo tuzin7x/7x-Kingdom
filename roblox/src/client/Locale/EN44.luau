@@ -1,0 +1,32 @@
+--!strict
+-- Dicionário português → inglês (Circuito do Dia). Veja Lang.luau.
+local T: { [string]: string } = {
+	["Circuito do Dia"] = "Daily Circuit",
+	["Jogue os 3 minijogos sorteados do dia e abra o Baú do Circuito!"] = "Play today's 3 drawn minigames and open the Circuit Chest!",
+	["O Circuito do Dia libera no QG {}"] = "The Daily Circuit unlocks at HQ {}",
+	["Você já abriu o baú de hoje"] = "You already opened today's chest",
+	["Jogue os {} minijogos do dia primeiro"] = "Play today's {} minigames first",
+	["🎯 {} dias seguidos no Circuito do Dia!"] = "🎯 {} days in a row on the Daily Circuit!",
+	["✔ Baú aberto hoje · volte amanhã"] = "✔ Chest opened today · come back tomorrow",
+	["🎁 Baú do Circuito pronto!"] = "🎁 Circuit Chest ready!",
+	["🎯 Minijogos do dia: {}/{}"] = "🎯 Today's minigames: {}/{}",
+	["2 Acelerações 15 min"] = "2 Speedups 15 min",
+	["100 💎 Diamantes"] = "100 💎 Diamonds",
+	["🔒 O Circuito do Dia libera no QG {}."] = "🔒 The Daily Circuit unlocks at HQ {}.",
+	["✔ Baú aberto hoje"] = "✔ Chest opened today",
+	["🎁 Baú pronto!"] = "🎁 Chest ready!",
+	["{}/{} minijogos"] = "{}/{} minigames",
+	["Todo dia o servidor sorteia 3 minijogos que você já liberou. Jogue uma partida de cada e abra o Baú do Circuito!"] = "Every day the server draws 3 minigames you have unlocked. Play one match of each and open the Circuit Chest!",
+	["✔ Jogado hoje"] = "✔ Played today",
+	["▶ Jogar"] = "▶ Play",
+	["<b>Baú do Circuito</b>"] = "<b>Circuit Chest</b>",
+	["Prêmio fixo: {}"] = "Fixed prize: {}",
+	["✔ Você já abriu o baú de hoje. Amanhã tem novo sorteio!"] = "✔ You already opened today's chest. New draw tomorrow!",
+	["🎁 Abrir o Baú do Circuito"] = "🎁 Open the Circuit Chest",
+	["🎯 Circuito do Dia completo!"] = "🎯 Daily Circuit complete!",
+	["Progresso: {}/{} minijogos jogados hoje"] = "Progress: {}/{} minigames played today",
+	["🎲 Bônus sorteado no baú (chances):"] = "🎲 Random chest bonus (odds):",
+	["🔥 Sequência: {} dia(s) seguidos · a cada {} dias seguidos: +{} 💎 (faltam {})"] = "🔥 Streak: {} day(s) in a row · every {} days in a row: +{} 💎 ({} to go)",
+	["Baús abertos no total: {} · vale qualquer partida do dia, grátis ou extra."] = "Chests opened in total: {} · any match of the day counts, free or extra.",
+}
+return T

@@ -8115,6 +8115,105 @@ do
 	T = keepT
 end
 
+-- Circuito do Dia
+do
+	local CI = G.Circuit
+	local keepT = T
+	T = 1797768000
+	local sc = G.newState("Circuito")
+	sc.b.hq.lvl = 1
+	ok(G.act(sc, "circuitClaim") ~= nil and G.circuitReady(sc) == 0, "QG 1: circuito fechado")
+	sc.b.hq.lvl = CI.HQ
+	T += 86400 -- dia novo: sorteia com o QG atual
+	local d = G.circuitState(sc)
+	ok(#d.picks == CI.PICKS, "3 minijogos sorteados")
+	local seen, okHQ = {}, true
+	for _, id in d.picks do
+		local g = CI.game(id)
+		if not g or seen[id] or (G[g.mod].HQ or 99) > CI.HQ or type(G[id .. "State"]) ~= "function" then
+			okHQ = false
+		end
+		seen[id] = true
+	end
+	ok(okHQ, "sorteados sem repetir, liberados no QG e com contador do dia")
+	local _, n0 = G.circuitDone(sc)
+	ok(n0 == 0 and G.circuitReady(sc) == 0 and G.act(sc, "circuitClaim") ~= nil, "sem jogar: baú fechado")
+	G[d.picks[1] .. "State"](sc).used = 1
+	G[d.picks[2] .. "State"](sc).paid = 1
+	local _, n2 = G.circuitDone(sc)
+	ok(n2 == 2 and G.circuitReady(sc) == 0, "2 de 3 jogados (grátis ou extra)")
+	G[d.picks[3] .. "State"](sc).used = 2
+	ok(G.circuitReady(sc) == 1, "3 de 3: baú pronto")
+	local hasAct = false
+	for _, a in G.activities(sc) do
+		if a.id == "circuit" and a.ready then
+			hasAct = true
+		end
+	end
+	ok(hasAct, "aparece pronto na Central de Atividades")
+	local g0 = sc.gems
+	local e1, r1 = G.act(sc, "circuitClaim")
+	ok(e1 == nil and r1 and CI.BONUS[r1.bonus] ~= nil and r1.streak == 1 and sc.gems >= g0 + CI.BASE.gems and r1.rew.gold == CI.GOLD * CI.HQ, "abre o baú: prêmio fixo e bônus")
+	ok(G.act(sc, "circuitClaim") ~= nil and G.circuitReady(sc) == 0, "uma vez por dia")
+	local ch, sum = CI.chances(), 0
+	for _, x in ch do
+		sum += x
+	end
+	ok(math.abs(sum - 1) < 1e-9 and #ch == #CI.BONUS, "chances do bônus somam 100%")
+	-- sequência: 6 dias seguidos a mais dão o bônus do 7º
+	local function playAll()
+		for _, id in G.circuitState(sc).picks do
+			G[id .. "State"](sc).used = 1
+		end
+	end
+	local last
+	for _ = 2, CI.STREAK_EVERY do
+		T += 86400
+		local dd = G.circuitState(sc)
+		ok(not dd.claimed, "dia novo zera o baú")
+		playAll()
+		local _, r = G.act(sc, "circuitClaim")
+		last = r
+	end
+	ok(last and last.streak == CI.STREAK_EVERY and last.streakBonus == true, "7 dias seguidos: bônus de Diamantes")
+	T += 86400 * 2
+	playAll()
+	local _, rr = G.act(sc, "circuitClaim")
+	ok(rr and rr.streak == 1 and G.circuitState(sc).total == CI.STREAK_EVERY + 1, "pulou um dia: sequência recomeça")
+	local unl = false
+	for _, x in G.Data.UNLOCKS do
+		if x.go == "circuit" then
+			unl = true
+		end
+	end
+	ok(unl, "aparece nas liberações do QG")
+	local all2 = {}
+	for kk = 1, 60 do
+		local okReq, dd = pcall(require, "../src/client/Locale/EN" .. kk)
+		if okReq and type(dd) == "table" then
+			for key in dd do
+				all2[key] = true
+			end
+		end
+	end
+	local need = { "Circuito do Dia", "Você já abriu o baú de hoje", "🎁 Baú do Circuito pronto!", "✔ Baú aberto hoje · volte amanhã" }
+	for _, b in CI.BONUS do
+		table.insert(need, b.label)
+	end
+	for _, g in CI.GAMES do
+		table.insert(need, g.name)
+	end
+	local badT = 0
+	for _, x in need do
+		if not all2[x] then
+			badT += 1
+			print("circuito sem tradução: " .. x)
+		end
+	end
+	ok(badT == 0, "Circuito do Dia traduzido")
+	T = keepT
+end
+
 -- ======================================================================
 -- todos os produtos válidos
 for _, p in P.list do

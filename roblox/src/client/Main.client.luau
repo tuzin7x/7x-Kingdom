@@ -155,6 +155,7 @@ local ReversiUI = require(UI:WaitForChild("Reversi"))
 local MosaicUI = require(UI:WaitForChild("Mosaic"))
 local JamUI = require(UI:WaitForChild("Jam"))
 local DamasUI = require(UI:WaitForChild("Damas"))
+local CircuitUI = require(UI:WaitForChild("Circuit"))
 local NewYearSky = require(script.Parent:WaitForChild("NewYearSky"))
 CityFest.init(City.root)
 
@@ -640,6 +641,19 @@ DamasUI.rootFn = function()
 end
 DamasUI.soundHook = function(n)
 	Sfx.play(n)
+end
+Hud.handlers.circuit = CircuitUI.open
+CircuitUI.rootFn = function()
+	return Hud.root
+end
+CircuitUI.soundHook = function(n)
+	Sfx.play(n)
+end
+CircuitUI.openGame = function(id)
+	local h = Hud.handlers[id]
+	if h then
+		h()
+	end
 end
 LightsUI.rootFn = function()
 	return Hud.root

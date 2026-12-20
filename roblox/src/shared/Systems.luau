@@ -127,6 +127,8 @@ return function(G: any)
 	-- Trenó de Natal: passa sobre a cidade a cada 10 minutos no Natal; janela conferida pelo relógio do servidor
 	local Sleigh = if script then require(script.Parent.Sleigh) else require("./Sleigh")
 	Sleigh(G)
+	local Circuit = if script then require(script.Parent.Circuit) else require("./Circuit")
+	Circuit(G)
 	G.EvData = if script then require(script.Parent.EvData) else require("./EvData")
 	local Dev = if script then require(script.Parent.Dev) else require("./Dev")
 	Dev(G)

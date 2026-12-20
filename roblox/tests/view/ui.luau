@@ -1296,6 +1296,31 @@ local screens = {
 			end
 		end
 	end },
+	{ "circuito_dia", function()
+		local G = require(scripts["Shared/Game"])
+		s.b.hq.lvl = 12
+		s.circuit = nil
+		local d = G.circuitState(s)
+		G[d.picks[1] .. "State"](s).used = 1
+		d.streak, d.lastDay, d.total = 5, G.dayNum() - 1, 9
+		push()
+		require(scripts["Client/UI/Circuit"]).open()
+	end },
+	{ "circuito_pronto", function()
+		local G = require(scripts["Shared/Game"])
+		s.b.hq.lvl = 12
+		local d = G.circuitState(s)
+		for _, id in d.picks do
+			G[id .. "State"](s).used = 1
+		end
+		push()
+		require(scripts["Client/UI/Circuit"]).open()
+		for _, x in Hud.root:GetDescendants() do
+			if rawget(x, "_c") == "ScrollingFrame" and x.Parent and x.Parent.Name == "Sheet" then
+				x.CanvasPosition = Vector2.new(0, 200)
+			end
+		end
+	end },
 	{ "transferencia", function()
 		local h = s.world.home
 		local G = require(scripts["Shared/Game"])

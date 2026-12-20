@@ -1,0 +1,32 @@
+--!strict
+-- Dicionário português → espanhol (Circuito do Dia). Veja Lang.luau.
+local T: { [string]: string } = {
+	["Circuito do Dia"] = "Circuito del Día",
+	["Jogue os 3 minijogos sorteados do dia e abra o Baú do Circuito!"] = "¡Juega los 3 minijuegos sorteados del día y abre el Cofre del Circuito!",
+	["O Circuito do Dia libera no QG {}"] = "El Circuito del Día se desbloquea en el CG {}",
+	["Você já abriu o baú de hoje"] = "Ya abriste el cofre de hoy",
+	["Jogue os {} minijogos do dia primeiro"] = "Juega primero los {} minijuegos del día",
+	["🎯 {} dias seguidos no Circuito do Dia!"] = "🎯 ¡{} días seguidos en el Circuito del Día!",
+	["✔ Baú aberto hoje · volte amanhã"] = "✔ Cofre abierto hoy · vuelve mañana",
+	["🎁 Baú do Circuito pronto!"] = "🎁 ¡Cofre del Circuito listo!",
+	["🎯 Minijogos do dia: {}/{}"] = "🎯 Minijuegos del día: {}/{}",
+	["2 Acelerações 15 min"] = "2 Aceleraciones 15 min",
+	["100 💎 Diamantes"] = "100 💎 Diamantes",
+	["🔒 O Circuito do Dia libera no QG {}."] = "🔒 El Circuito del Día se desbloquea en el CG {}.",
+	["✔ Baú aberto hoje"] = "✔ Cofre abierto hoy",
+	["🎁 Baú pronto!"] = "🎁 ¡Cofre listo!",
+	["{}/{} minijogos"] = "{}/{} minijuegos",
+	["Todo dia o servidor sorteia 3 minijogos que você já liberou. Jogue uma partida de cada e abra o Baú do Circuito!"] = "Cada día el servidor sortea 3 minijuegos que ya desbloqueaste. ¡Juega una partida de cada uno y abre el Cofre del Circuito!",
+	["✔ Jogado hoje"] = "✔ Jugado hoy",
+	["▶ Jogar"] = "▶ Jugar",
+	["<b>Baú do Circuito</b>"] = "<b>Cofre del Circuito</b>",
+	["Prêmio fixo: {}"] = "Premio fijo: {}",
+	["✔ Você já abriu o baú de hoje. Amanhã tem novo sorteio!"] = "✔ Ya abriste el cofre de hoy. ¡Mañana hay nuevo sorteo!",
+	["🎁 Abrir o Baú do Circuito"] = "🎁 Abrir el Cofre del Circuito",
+	["🎯 Circuito do Dia completo!"] = "🎯 ¡Circuito del Día completo!",
+	["Progresso: {}/{} minijogos jogados hoje"] = "Progreso: {}/{} minijuegos jugados hoy",
+	["🎲 Bônus sorteado no baú (chances):"] = "🎲 Bonificación sorteada en el cofre (probabilidades):",
+	["🔥 Sequência: {} dia(s) seguidos · a cada {} dias seguidos: +{} 💎 (faltam {})"] = "🔥 Racha: {} día(s) seguidos · cada {} días seguidos: +{} 💎 (faltan {})",
+	["Baús abertos no total: {} · vale qualquer partida do dia, grátis ou extra."] = "Cofres abiertos en total: {} · vale cualquier partida del día, gratis o extra.",
+}
+return T
