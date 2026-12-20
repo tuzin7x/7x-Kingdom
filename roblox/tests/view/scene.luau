@@ -334,6 +334,16 @@ do
 	dump("voos_ceu")
 	LP.update(nil, nil)
 end
+-- Laboratório de Inventos, ao sul dos trilhos
+do
+	local LH = require(scripts["Client/LabHouse"])
+	LH.update(workspace, 10)
+	local p = LH.POS
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(18, 16, -26), p + Vector3.new(0, 3, 0))
+	dump("laboratorio_3d")
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(8, 6, -14), p + Vector3.new(0, 3, -2))
+	dump("laboratorio_3d_perto")
+end
 -- decoração de Natal da base: luzinhas nas muralhas, guirlandas nas torres e bonecos de neve
 do
 	local XD = require(scripts["Client/XmasDecor"])
