@@ -1,6 +1,7 @@
 -- 7x Kingdom — modelos 3D das tropas por tipo e nível (frente para +X, apoiados em y = 0)
 -- Visual de miniatura estilizada: cabeça grande, formas arredondadas, detalhes dourados nos níveis altos.
 local B = require(script.Parent:WaitForChild("Build3D"))
+local Models3D = require(script.Parent:WaitForChild("Models3D"))
 local M = Enum.Material
 local CYL, BALL = Enum.PartType.Cylinder, Enum.PartType.Ball
 
@@ -175,10 +176,24 @@ local function tnk(m: Instance, tier: number)
 	end
 end
 
+-- largura (maior medida no chão) de cada unidade, igual às montadas por peças
+local WIDTH = {
+	inf = { 4.0, 4.0, 4.2 },
+	art = { 5.2, 6.8, 7.4 },
+	tnk = { 5.0, 6.4, 7.9 },
+}
+
 function Units.build(parent: Instance, ty: string, tier: number): Model
 	local m = Instance.new("Model")
 	m.Name = "Unidade"
-	if ty == "inf" then
+	-- modelo do Blender (tropa_<tipo>_<nível>), quando enviado: olha para -Y no Blender, aqui gira para +X
+	local mesh = Models3D.place("tropa_" .. ty .. "_" .. tier, CFrame.new(0, B.lift, 0) * CFrame.Angles(0, math.pi / 2, 0), WIDTH[ty][tier])
+	if mesh then
+		for _, d in mesh:GetChildren() do
+			d.Parent = m
+		end
+		mesh:Destroy()
+	elseif ty == "inf" then
 		inf(m, tier)
 	elseif ty == "art" then
 		art(m, tier)
