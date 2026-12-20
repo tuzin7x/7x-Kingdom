@@ -39,69 +39,88 @@
       "$properties": {
         "Technology": "ShadowMap",
         "Ambient": [
-          0.38,
-          0.38,
-          0.36
+          0.4,
+          0.39,
+          0.4
         ],
         "OutdoorAmbient": [
-          0.52,
-          0.52,
-          0.5
+          0.55,
+          0.54,
+          0.56
         ],
-        "Brightness": 2.6,
+        "Brightness": 2.8,
         "ClockTime": 14.6,
         "GeographicLatitude": 23,
         "GlobalShadows": true,
-        "EnvironmentDiffuseScale": 0.6,
-        "EnvironmentSpecularScale": 0.6,
-        "ShadowSoftness": 0.25,
-        "ExposureCompensation": 0.1
+        "EnvironmentDiffuseScale": 0.85,
+        "EnvironmentSpecularScale": 1,
+        "ShadowSoftness": 0.35,
+        "ExposureCompensation": 0.12,
+        "ColorShift_Top": [
+          1,
+          0.93,
+          0.8
+        ],
+        "ColorShift_Bottom": [
+          0.55,
+          0.62,
+          0.78
+        ]
       },
       "Atmosphere": {
         "$className": "Atmosphere",
         "$properties": {
-          "Density": 0.28,
+          "Density": 0.26,
           "Offset": 0.1,
           "Color": [
-            0.78,
-            0.8,
-            0.82
+            0.76,
+            0.84,
+            0.93
           ],
           "Decay": [
-            0.42,
-            0.47,
-            0.52
+            0.55,
+            0.5,
+            0.46
           ],
-          "Glare": 0.2,
-          "Haze": 1.2
+          "Glare": 0.35,
+          "Haze": 1.0
         }
       },
       "Bloom": {
         "$className": "BloomEffect",
         "$properties": {
-          "Intensity": 0.45,
-          "Size": 22,
-          "Threshold": 1.6
+          "Intensity": 0.6,
+          "Size": 28,
+          "Threshold": 1.35
         }
       },
       "Cor": {
         "$className": "ColorCorrectionEffect",
         "$properties": {
-          "Brightness": 0.02,
-          "Contrast": 0.1,
-          "Saturation": 0.12,
+          "Brightness": 0.03,
+          "Contrast": 0.16,
+          "Saturation": 0.22,
           "TintColor": [
             1,
-            0.98,
-            0.94
+            0.97,
+            0.92
           ]
         }
       },
       "Raios": {
         "$className": "SunRaysEffect",
         "$properties": {
-          "Intensity": 0.04,
-          "Spread": 0.6
+          "Intensity": 0.06,
+          "Spread": 0.7
+        }
+      },
+      "Foco": {
+        "$className": "DepthOfFieldEffect",
+        "$properties": {
+          "FarIntensity": 0.22,
+          "NearIntensity": 0.12,
+          "FocusDistance": 170,
+          "InFocusRadius": 80
         }
       }
     },

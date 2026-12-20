@@ -8,7 +8,7 @@ local Sky = {}
 Sky.PERIOD = 16 * 60 -- segundos por dia completo
 Sky.enabled = true
 
-local DAY = { amb = Color3.new(0.38, 0.38, 0.36), out = Color3.new(0.52, 0.52, 0.5), bright = 2.6, exp = 0.1, atm = Color3.new(0.78, 0.8, 0.82), cloud = Color3.new(1, 1, 1) }
+local DAY = { amb = Color3.new(0.4, 0.39, 0.4), out = Color3.new(0.55, 0.54, 0.56), bright = 2.8, exp = 0.12, atm = Color3.new(0.76, 0.84, 0.93), cloud = Color3.new(1, 1, 1) }
 local DUSK = { amb = Color3.fromRGB(110, 92, 80), out = Color3.fromRGB(150, 118, 96), bright = 2.2, exp = 0.15, atm = Color3.fromRGB(235, 176, 130), cloud = Color3.fromRGB(255, 196, 150) }
 local NIGHT = { amb = Color3.fromRGB(70, 82, 112), out = Color3.fromRGB(92, 108, 150), bright = 0.9, exp = 0.35, atm = Color3.fromRGB(70, 84, 120), cloud = Color3.fromRGB(80, 92, 128) }
 

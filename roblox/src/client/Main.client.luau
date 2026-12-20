@@ -760,7 +760,14 @@ Net.on(function(s, events)
 	local fx = s.settings.fx ~= false
 	if fx ~= fxOn then
 		fxOn = fx
-		game:GetService("Lighting").GlobalShadows = fx
+		local light = game:GetService("Lighting")
+		light.GlobalShadows = fx
+		for _, nm in { "Foco", "Raios", "Bloom" } do
+			local e = light:FindFirstChild(nm)
+			if e and e:IsA("PostEffect") then
+				e.Enabled = fx
+			end
+		end
 		pcall(function()
 			workspace.Terrain.Decoration = fx
 		end)

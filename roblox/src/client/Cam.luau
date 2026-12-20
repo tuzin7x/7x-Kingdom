@@ -86,6 +86,23 @@ local function apply()
 	camera.CFrame = CFrame.lookAt(v.focus + dir * v.dist, v.focus)
 end
 
+-- foco de miniatura: nítido no ponto olhado, fundo e frente levemente desfocados
+local foco: DepthOfFieldEffect? = nil
+local function updFoco(d: number)
+	if not foco then
+		local f = game:GetService("Lighting"):FindFirstChild("Foco")
+		if f and f:IsA("DepthOfFieldEffect") then
+			foco = f
+		else
+			return
+		end
+	end
+	local f = foco :: DepthOfFieldEffect
+	f.FocusDistance = d
+	f.InFocusRadius = d * 0.5
+	f.FarIntensity = math.clamp(0.32 - d / 2000, 0.08, 0.26)
+end
+
 -- ---------- entrada ----------
 local touches: { [InputObject]: Vector2 } = {}
 local dragStart: Vector2? = nil
@@ -241,6 +258,7 @@ RunService.RenderStepped:Connect(function(dt)
 		clampFocus(v)
 	end
 	apply()
+	updFoco(if shot then 120 else v.dist)
 	local sh = shot
 	if sh then
 		sh.t += math.min(dt, 0.1)
