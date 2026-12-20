@@ -142,31 +142,51 @@ local function face(box: Frame, h: any, L: any): (Frame, number)
 	local skin = Color3.fromHex(L.skin)
 	local hair = L.hair or "#5a4a3a"
 	f(box, 0.42, 0.6, 0.16, 0.17, skin:Lerp(Color3.new(0, 0, 0), 0.12), nil, 2) -- pescoço
-	local headW = L.round and 0.46 or 0.4
+	local headW = L.round and 0.44 or 0.38
 	local x0 = 0.5 - headW / 2
 	-- orelhas
 	for _, ex in { x0 - 0.03, x0 + headW - 0.04 } do
 		f(box, ex, 0.4, 0.07, 0.11, skin:Lerp(Color3.new(0, 0, 0), 0.08), 1, 2)
 	end
-	-- queixo (atrás da cabeça, alarga a mandíbula)
-	f(box, 0.5 - headW * 0.38, 0.47, headW * 0.76, 0.2, skin, 1, 2)
-	local head = f(box, x0, 0.23, headW, 0.42, skin, 1, 3)
-	shade(head, 1, 0.88, 70)
-	-- bochechas rosadas
-	for _, cx in { 0.12, 0.72 } do
-		local c = f(head, cx, 0.6, 0.16, 0.1, "#ff8a7a", 1, 4)
-		c.BackgroundTransparency = 0.72
+	-- queixo e mandíbula (atrás da cabeça)
+	local jaw = f(box, 0.5 - headW * 0.36, 0.47, headW * 0.72, 0.21, skin, 0.45, 2)
+	shade(jaw, 1, 0.86)
+	local head = f(box, x0, 0.22, headW, 0.44, skin, 0.46, 3)
+	shade(head, 1, 0.86, 70)
+	local dark = Color3.new(0, 0, 0)
+	-- sombra das maçãs do rosto e das têmporas (rosto adulto, sem bochecha rosada)
+	for _, cx in { 0.02, 0.8 } do
+		local c = f(head, cx, 0.5, 0.18, 0.3, skin:Lerp(dark, 0.35), 0.5, 4)
+		c.BackgroundTransparency = 0.78
 	end
-	-- olhos com brilho e sobrancelhas decididas
-	for i, ex in { 0.22, 0.65 } do
-		f(head, ex, 0.43, 0.13, 0.12, "#1e1e1e", 1, 5)
-		f(head, ex + 0.025, 0.445, 0.045, 0.04, "#ffffff", 1, 6)
-		rot(f(head, ex - 0.04, 0.33, 0.21, 0.06, hair, 0.5, 6), i == 1 and 10 or -10)
+	-- arco das sobrancelhas (sombra sobre os olhos)
+	local ridge = f(head, 0.14, 0.4, 0.72, 0.07, skin:Lerp(dark, 0.3), 0.5, 4)
+	ridge.BackgroundTransparency = 0.75
+	-- olhos amendoados: branco, íris, pupila, brilho pequeno e pálpebra de cima
+	local iris = L.eyes or "#3a2a1e"
+	for i, ex in { 0.2, 0.6 } do
+		f(head, ex, 0.45, 0.2, 0.075, "#f3eee6", 1, 5)
+		f(head, ex + 0.065, 0.443, 0.075, 0.085, iris, 1, 6)
+		f(head, ex + 0.088, 0.462, 0.03, 0.045, "#111111", 1, 7)
+		f(head, ex + 0.1, 0.452, 0.015, 0.02, "#ffffff", 1, 8)
+		f(head, ex - 0.01, 0.438, 0.22, 0.022, skin:Lerp(dark, 0.55), 0.5, 8) -- pálpebra
+		local under = f(head, ex + 0.02, 0.53, 0.16, 0.02, skin:Lerp(dark, 0.3), 0.5, 5)
+		under.BackgroundTransparency = 0.6
+		rot(f(head, ex - 0.02, 0.37, 0.24, 0.035, hair, 0.5, 6), i == 1 and 6 or -6) -- sobrancelha
 	end
-	f(head, 0.44, 0.54, 0.12, 0.1, skin:Lerp(Color3.new(0, 0, 0), 0.1), 1, 5) -- nariz
-	-- sorriso (meia-lua)
-	f(head, 0.38, 0.7, 0.24, 0.1, "#8a3a30", 1, 5)
-	f(head, 0.36, 0.665, 0.28, 0.085, skin, 1, 5)
+	-- nariz: ponte sombreada, ponta e narinas
+	local bridge = f(head, 0.47, 0.47, 0.05, 0.16, skin:Lerp(dark, 0.25), 0.5, 5)
+	bridge.BackgroundTransparency = 0.55
+	f(head, 0.43, 0.6, 0.14, 0.075, skin:Lerp(dark, 0.08), 1, 5)
+	for _, nx in { 0.445, 0.525 } do
+		f(head, nx, 0.645, 0.03, 0.02, skin:Lerp(dark, 0.45), 1, 6)
+	end
+	-- boca neutra: lábio de cima fino e lábio de baixo um pouco mais claro
+	f(head, 0.39, 0.735, 0.22, 0.025, "#7a3f36", 0.5, 5)
+	f(head, 0.42, 0.758, 0.16, 0.03, skin:Lerp(Color3.fromHex("#b05a4a"), 0.35), 0.5, 5)
+	-- covinha do queixo
+	local chin = f(head, 0.45, 0.86, 0.1, 0.04, skin:Lerp(dark, 0.25), 0.5, 5)
+	chin.BackgroundTransparency = 0.6
 	-- bigode
 	if L.must then
 		local w = ({ small = 0.22, full = 0.4, big = 0.52 })[L.must] or 0.3
