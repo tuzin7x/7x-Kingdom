@@ -453,6 +453,16 @@ do
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(6, 7, 20), p + Vector3.new(-2, 3, 0))
 	dump("oleoduto_3d_perto")
 end
+do
+	local CY = require(scripts["Client/CrateYard"])
+	CY.update(workspace, 10)
+	frames(20)
+	local p = CY.POS
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(30, 20, 26), p + Vector3.new(0, 3, 0))
+	dump("deposito_3d")
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(18, 6, 8), p + Vector3.new(0, 4, -2))
+	dump("deposito_3d_perto")
+end
 -- visão de cima da cidade inteira (para achar lugar livre)
 workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(88, 420, 100), Vector3.new(88, 0, 99))
 dump("cidade_topo")

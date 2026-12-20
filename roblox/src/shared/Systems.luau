@@ -106,6 +106,9 @@ return function(G: any)
 	-- Oleoduto do Reino: girar canos, quadro gerado no servidor sempre com solução
 	local Pipe = if script then require(script.Parent.Pipe) else require("./Pipe")
 	Pipe(G)
+	-- Torres do Depósito: torre de Hanói com caixas de munição, cada movimento conferido no servidor
+	local Crates = if script then require(script.Parent.Crates) else require("./Crates")
+	Crates(G)
 	G.EvData = if script then require(script.Parent.EvData) else require("./EvData")
 	local Dev = if script then require(script.Parent.Dev) else require("./Dev")
 	Dev(G)

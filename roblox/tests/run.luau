@@ -7044,6 +7044,139 @@ do
 	T = keepT
 end
 
+-- Torres do Depósito
+do
+	local DP = G.Crates
+	local keepT = T
+	T = 1797768000
+	local sc = G.newState("Intendente")
+	sc.b.hq.lvl = 1
+	ok(G.act(sc, "cratesNew", { lvl = 1 }) ~= nil, "QG 1: depósito fechado")
+	sc.b.hq.lvl = DP.HQ
+	ok(DP.min(3) == 7 and DP.min(6) == 63 and DP.stars(7, 3) == 3 and DP.stars(10, 3) == 2 and DP.stars(11, 3) == 1 and DP.stars(15, 4) == 3, "mínimo e estrelas")
+	ok(DP.reward(1, 3, 2).gold == 500 and DP.reward(1, 1, 2).gold == 250 and DP.reward(4, 3, 1).gems == 12 and DP.reward(4, 2, 1).gems == nil, "prêmios")
+	local pg = DP.start(3)
+	ok(#pg[1] == 3 and pg[1][1] == 3 and pg[1][3] == 1 and DP.canMove(pg, 1, 2) == 1 and DP.canMove(pg, 2, 1) == nil and DP.canMove(pg, 1, 1) == nil, "pilha inicial e movimento")
+	local d = G.cratesState(sc)
+	ok(G.act(sc, "cratesMove", { from = 1, to = 3 }) ~= nil, "sem pilha não move")
+	ok(G.act(sc, "cratesNew") ~= nil and G.act(sc, "cratesNew", { lvl = 9 }) ~= nil and G.act(sc, "cratesNew", { lvl = 2 }) ~= nil, "nível inválido ou ainda fechado")
+	ok(G.act(sc, "cratesNew", { lvl = 1 }) == nil and d.game and G.cratesFree(sc) == DP.FREE_DAY - 1 and G.act(sc, "cratesNew", { lvl = 1 }) ~= nil, "começa pilha (uma por vez)")
+	ok(G.act(sc, "cratesMove", { from = 2, to = 3 }) ~= nil and G.act(sc, "cratesMove", { from = 1, to = 1 }) ~= nil and G.act(sc, "cratesMove", { from = 1, to = 4 }) ~= nil and G.act(sc, "cratesMove", { from = 1.5, to = 2 }) ~= nil, "movimento inválido")
+	G.act(sc, "cratesMove", { from = 1, to = 2 })
+	ok(G.act(sc, "cratesMove", { from = 1, to = 2 }) ~= nil and d.game.moves == 1, "caixa grande não vai sobre pequena")
+	G.act(sc, "cratesMove", { from = 2, to = 1 })
+	d.game.moves = 0
+	-- solução ótima (recursiva)
+	local function solve(n: number, a: number, b: number, c: number, out: { { number } })
+		if n == 0 then
+			return
+		end
+		solve(n - 1, a, c, b, out)
+		table.insert(out, { a, c })
+		solve(n - 1, b, a, c, out)
+	end
+	local moves = {}
+	solve(3, 1, 2, 3, moves)
+	local g0 = sc.res.gold
+	local last
+	for _, mv in moves do
+		local err
+		err, last = G.act(sc, "cratesMove", { from = mv[1], to = mv[2] })
+		if err then
+			print("erro: " .. err)
+		end
+	end
+	ok(last.done and last.win and last.stars == 3 and last.unlocked and d.top == 2 and d.game == nil and d.solved == 1 and sc.stats.cratesSolved == 1 and d.best["1"] == 7, "pilha levada no mínimo, libera o próximo nível")
+	ok(sc.res.gold - g0 == DP.reward(1, 3, G.castle(sc)).gold, "prêmio de 3 estrelas")
+	-- nível 2 com movimentos a mais (2 estrelas)
+	G.act(sc, "cratesNew", { lvl = 2 })
+	G.act(sc, "cratesMove", { from = 1, to = 2 })
+	G.act(sc, "cratesMove", { from = 2, to = 1 })
+	moves = {}
+	solve(4, 1, 2, 3, moves)
+	for _, mv in moves do
+		_, last = G.act(sc, "cratesMove", { from = mv[1], to = mv[2] })
+	end
+	ok(last.done and last.win and last.stars == 2 and last.moves == 17 and d.top == 3, "nível 2 com 2 estrelas")
+	-- limite de movimentos
+	sc.gems = 100
+	d.used = DP.FREE_DAY
+	G.act(sc, "cratesNew", { lvl = 1, paid = true })
+	ok(d.paid == 1 and sc.gems == 100 - DP.EXTRA_GEMS, "pilha extra pago")
+	local res
+	for _ = 1, DP.maxMoves(3) do
+		_, res = G.act(sc, "cratesMove", { from = 1, to = 2 })
+		if res.done then
+			break
+		end
+		_, res = G.act(sc, "cratesMove", { from = 2, to = 1 })
+		if res.done then
+			break
+		end
+	end
+	ok(res.done and not res.win and d.game == nil, "acaba no limite de movimentos")
+	ok(G.act(sc, "cratesNew", { lvl = 1 }) ~= nil, "sem grátis precisa pagar")
+	G.act(sc, "cratesNew", { lvl = 1, paid = true })
+	ok(G.act(sc, "cratesQuit") == nil and d.game == nil and G.act(sc, "cratesQuit") ~= nil, "desistir")
+	G.act(sc, "cratesNew", { lvl = 1, paid = true })
+	G.act(sc, "cratesQuit")
+	ok(G.act(sc, "cratesNew", { lvl = 1, paid = true }) ~= nil, "limite de pilhas extras")
+	d.solved = 15
+	ok(G.cratesTrophies(sc) == 2 and G.act(sc, "cratesTrophy", { i = 2 }) == nil and G.act(sc, "cratesTrophy", { i = 2 }) ~= nil and G.act(sc, "cratesTrophy", { i = 3 }) ~= nil and G.act(sc, "cratesTrophy", { i = 9 }) ~= nil, "troféus")
+	T += 86400
+	ok(G.cratesFree(sc) == DP.FREE_DAY and G.cratesState(sc).paid == 0, "dia novo")
+	local found, unl = false, 0
+	for _, a in G.activities(sc) do
+		if a.id == "crates" then
+			found = true
+		end
+	end
+	for _, u in G.Data.UNLOCKS do
+		if u.go == "crates" then
+			unl += 1
+		end
+	end
+	ok(found and unl == 1 and G.Data.ACH_BY_ID.crates ~= nil, "Depósito na Central, no aviso de novos recursos e conquista")
+	local all2 = {}
+	for kk = 1, 40 do
+		local okReq, dd = pcall(require, "../src/client/Locale/EN" .. kk)
+		if okReq and type(dd) == "table" then
+			for key in dd do
+				all2[key] = true
+			end
+		end
+	end
+	local en, es = require("../src/client/Locale/EN37"), require("../src/client/Locale/ES37")
+	local badT = 0
+	for pt, tr in en do
+		local _, a1 = string.gsub(pt, "{}", "")
+		local _, a2 = string.gsub(tr, "{}", "")
+		local _, a3 = string.gsub(es[pt] or "", "{}", "")
+		if a1 ~= a2 or a1 ~= a3 or es[pt] == nil then
+			badT += 1
+			print("tradução do depósito com problema: " .. pt)
+		end
+	end
+	local need = { "Torres do Depósito" }
+	for _, x in DP.LEVELS do
+		table.insert(need, x.name)
+	end
+	for _, x in DP.TROPHIES do
+		table.insert(need, x.name)
+	end
+	for _, x in DP.TIPS do
+		table.insert(need, x)
+	end
+	for _, x in need do
+		if not all2[x] then
+			badT += 1
+			print("depósito sem tradução: " .. x)
+		end
+	end
+	ok(badT == 0, "Torres do Depósito traduzido em inglês e espanhol")
+	T = keepT
+end
+
 -- ======================================================================
 -- todos os produtos válidos
 for _, p in P.list do

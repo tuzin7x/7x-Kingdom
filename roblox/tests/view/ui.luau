@@ -2587,6 +2587,28 @@ do
 				end
 			end
 		end },
+		{ "deposito_inicio", function()
+			s.b.hq.lvl = math.max(s.b.hq.lvl, 10)
+			local d = G.cratesState(s)
+			d.game = nil
+			d.solved, d.top, d.used = 5, 3, 1
+			d.best = { ["1"] = 7, ["2"] = 19 }
+			push()
+			Hud.handlers.crates()
+		end },
+		{ "deposito_partida", function()
+			local KT = require(scripts["Client/UI/Kit"]).tags
+			local d = G.cratesState(s)
+			d.game = nil
+			d.used = 0
+			G.act(s, "cratesNew", { lvl = 3 })
+			for _, mv in { { 1, 3 }, { 1, 2 }, { 3, 2 }, { 1, 3 }, { 2, 1 }, { 2, 3 } } do
+				G.act(s, "cratesMove", { from = mv[1], to = mv[2] })
+			end
+			push()
+			Hud.handlers.crates()
+			KT["btn:crates-p1"].Activated:Fire()
+		end },
 		{ "atividades_minijogos", function()
 			Hud.handlers.hub()
 			local KT = require(scripts["Client/UI/Kit"]).tags
