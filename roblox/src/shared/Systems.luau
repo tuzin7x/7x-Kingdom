@@ -82,6 +82,9 @@ return function(G: any)
 	-- Cofre do General: senha de luzes coloridas sorteada e guardada no servidor, pistas a cada tentativa
 	local Safe = if script then require(script.Parent.Safe) else require("./Safe")
 	Safe(G)
+	-- Concurso de Aeromodelos: vento e sopro sorteados no servidor, metas do dia e recordes
+	local Glide = if script then require(script.Parent.Glide) else require("./Glide")
+	Glide(G)
 	G.EvData = if script then require(script.Parent.EvData) else require("./EvData")
 	local Dev = if script then require(script.Parent.Dev) else require("./Dev")
 	Dev(G)

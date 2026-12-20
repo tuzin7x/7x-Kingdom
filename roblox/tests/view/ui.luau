@@ -2221,6 +2221,24 @@ do
 			push()
 			Hud.handlers.safe()
 		end },
+		{ "aeromodelos", function()
+			s.b.hq.lvl = math.max(s.b.hq.lvl, 8)
+			local d = G.glideState(s)
+			d.wind, d.rec, d.best, d.used = 2, 47, 44, 2
+			d.got = { ["1"] = true, ["2"] = true }
+			push()
+			Hud.handlers.glide()
+			local KT = require(scripts["Client/UI/Kit"]).tags
+			KT["btn:glide-angle-high"].Activated:Fire()
+		end },
+		{ "aeromodelos_baixo", function()
+			Hud.handlers.glide()
+			for _, o in Hud.root:GetDescendants() do
+				if rawget(o, "_c") == "ScrollingFrame" and o.Parent and o.Parent.Name == "Sheet" then
+					o.CanvasPosition = Vector2.new(0, 300)
+				end
+			end
+		end },
 		{ "hud_pombo_reveillon", function()
 			local t = math.floor(1798718400 / G.Pigeon.EVERY) * G.Pigeon.EVERY + 30
 			G.now = function()

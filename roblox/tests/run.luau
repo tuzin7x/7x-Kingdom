@@ -5800,6 +5800,134 @@ do
 end
 
 -- ======================================================================
+-- Concurso de Aeromodelos
+-- ======================================================================
+do
+	local GL = G.Glide
+	local keepT = T
+	T = 1797768000
+	local sb = G.newState("Piloto")
+	sb.b.hq.lvl = 1
+	ok(G.act(sb, "glideThrow", { m = "paper", a = "mid" }) ~= nil, "QG 1: concurso fechado")
+	sb.b.hq.lvl = 2
+	-- conta da distância
+	ok(GL.dist("paper", "mid", 0) == 24 and GL.dist("biplane", "high", 3) == math.floor(44 * 1.35) and GL.dist("paper", "low", -3) > GL.dist("paper", "high", -3) and GL.dist("glider", "high", 2) > GL.dist("glider", "low", 2), "distância: baixo no vento contra, alto no vento a favor")
+	ok(GL.windText(2) == "a favor +2" and GL.windText(-1) == "contra -1" and GL.windText(0) == "calmo", "texto do vento")
+	local d = G.glideState(sb)
+	ok(d.wind >= -3 and d.wind <= 3 and G.glideThrows(sb) == GL.FREE_DAY and G.glideHas(sb, "paper") and not G.glideHas(sb, "glider"), "vento sorteado, 5 lançamentos, só o avião de papel")
+	ok(G.act(sb, "glideThrow", { m = "glider", a = "mid" }) ~= nil and G.act(sb, "glideThrow", { m = "xx", a = "mid" }) ~= nil and G.act(sb, "glideThrow", { m = "paper", a = "zz" }) ~= nil and G.glideThrows(sb) == GL.FREE_DAY, "modelo trancado ou inválido não gasta")
+	-- lançamento com vento conhecido: distância dentro da faixa prevista
+	d.wind = 3
+	local e1, r1 = G.act(sb, "glideThrow", { m = "paper", a = "high" })
+	local c1 = GL.dist("paper", "high", 3)
+	ok(e1 == nil and r1.wind == 3 and r1.dist >= c1 - GL.JITTER and r1.dist <= c1 + GL.JITTER and G.glideFree(sb) == GL.FREE_DAY - 1, "usa o vento mostrado e cai na faixa prevista")
+	ok(r1.next == d.wind and d.last.d == r1.dist and d.rec == r1.dist and sb.stats.glideBest == r1.dist and r1.rec, "recorde e vento novo")
+	-- metas: força uma distância alta pelo recorde e lança com o biplano
+	d.rec = 42
+	d.wind = 3
+	local g0 = sb.res.gold
+	local _, r2 = G.act(sb, "glideThrow", { m = "biplane", a = "high" })
+	local expectHits = 0
+	for _, t in GL.TARGETS do
+		if r2.dist >= t.m then
+			expectHits += 1
+		end
+	end
+	ok(r2.dist >= 56 and #r2.hits >= 2 and sb.res.gold > g0 and d.got["1"] and d.got["2"], "metas do dia pagam")
+	local nGot = 0
+	for _ in d.got do
+		nGot += 1
+	end
+	d.wind = 3
+	local _, r3 = G.act(sb, "glideThrow", { m = "biplane", a = "high" })
+	ok(#r3.hits <= 1 and (r3.rew == nil or #r3.hits == 1), "meta já paga não paga de novo")
+	-- pacotes
+	while G.glideFree(sb) > 0 do
+		G.act(sb, "glideThrow", { m = "paper", a = "mid" })
+	end
+	ok(G.act(sb, "glideThrow", { m = "paper", a = "mid" }) ~= nil, "sem lançamentos")
+	sb.gems = 0
+	ok(G.act(sb, "glideBuy") ~= nil, "pacote sem diamantes")
+	sb.gems = 100
+	ok(G.act(sb, "glideBuy") == nil and G.glideThrows(sb) == GL.PACK and sb.gems == 100 - GL.PACK_GEMS, "compra lançamentos")
+	G.act(sb, "glideBuy")
+	G.act(sb, "glideBuy")
+	ok(G.act(sb, "glideBuy") ~= nil and G.glideThrows(sb) == GL.PACK * GL.MAX_PACKS, "limite de pacotes")
+	ok(G.act(sb, "glideThrow", { m = "paper", a = "low" }) == nil and G.glideThrows(sb) == GL.PACK * GL.MAX_PACKS - 1, "lançamento extra")
+	-- troféus pelo recorde
+	d.rec = 53
+	ok(G.glideTrophies(sb) == 2 and G.act(sb, "glideTrophy", { i = 2 }) == nil and G.act(sb, "glideTrophy", { i = 2 }) ~= nil and G.act(sb, "glideTrophy", { i = 3 }) ~= nil and G.act(sb, "glideTrophy", { i = 9 }) ~= nil, "troféus")
+	-- vento uniforme de −3 a +3
+	local seenW = {}
+	for _ = 1, 400 do
+		d.extra = 5
+		local _, r = G.act(sb, "glideThrow", { m = "paper", a = "mid" })
+		if r then
+			seenW[r.next] = true
+		end
+	end
+	local all7 = true
+	for wv = -3, 3 do
+		if not seenW[wv] then
+			all7 = false
+		end
+	end
+	ok(all7 and seenW[4] == nil and seenW[-4] == nil, "vento vai de −3 a +3")
+	T += 86400
+	ok(G.glideFree(sb) == GL.FREE_DAY and G.glideState(sb).best == 0 and next(G.glideState(sb).got) == nil and G.glideState(sb).rec >= 53, "dia novo: metas e melhor do dia zeram, recorde fica")
+	local found, unl = false, 0
+	for _, a in G.activities(sb) do
+		if a.id == "glide" then
+			found = true
+		end
+	end
+	for _, u in G.Data.UNLOCKS do
+		if u.go == "glide" then
+			unl += 1
+		end
+	end
+	ok(found and unl == 1 and G.Data.ACH_BY_ID.glide ~= nil, "Aeromodelos na Central, no aviso de novos recursos e conquista")
+	local all2 = {}
+	for kk = 1, 30 do
+		local okReq, dd = pcall(require, "../src/client/Locale/EN" .. kk)
+		if okReq and type(dd) == "table" then
+			for key in dd do
+				all2[key] = true
+			end
+		end
+	end
+	local en, es = require("../src/client/Locale/EN28"), require("../src/client/Locale/ES28")
+	local badT = 0
+	for pt, tr in en do
+		local _, a1 = string.gsub(pt, "{}", "")
+		local _, a2 = string.gsub(tr, "{}", "")
+		local _, a3 = string.gsub(es[pt] or "", "{}", "")
+		if a1 ~= a2 or a1 ~= a3 or es[pt] == nil then
+			badT += 1
+			print("tradução dos aeromodelos com problema: " .. pt)
+		end
+	end
+	local need = { "Concurso de Aeromodelos" }
+	for _, x in GL.MODELS do
+		table.insert(need, x.name)
+	end
+	for _, x in GL.ANGLES do
+		table.insert(need, x.name)
+	end
+	for _, t in GL.TROPHIES do
+		table.insert(need, t.name)
+	end
+	for _, x in need do
+		if not all2[x] then
+			badT += 1
+			print("aeromodelos sem tradução: " .. x)
+		end
+	end
+	ok(badT == 0, "Aeromodelos traduzido em inglês e espanhol")
+	T = keepT
+end
+
+-- ======================================================================
 -- todos os produtos válidos
 for _, p in P.list do
 	ok(p.robux > 0 and p.name ~= nil, "produto " .. p.key)

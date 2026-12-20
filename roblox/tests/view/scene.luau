@@ -366,6 +366,9 @@ do
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(-1, 5, -17), p + Vector3.new(-2, 2.5, -6))
 	dump("bingo_3d_perto")
 end
+-- visão de cima da cidade inteira (para achar lugar livre)
+workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(88, 420, 100), Vector3.new(88, 0, 99))
+dump("cidade_topo")
 -- decoração de Natal da base: luzinhas nas muralhas, guirlandas nas torres e bonecos de neve
 do
 	local XD = require(scripts["Client/XmasDecor"])
