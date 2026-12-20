@@ -131,7 +131,7 @@ local SNOW = Color3.fromHex("#eef2f4")
 -- quanto cada material fica branco (pelo nome do material)
 local GROUND = { Grass = 0.8, LeafyGrass = 0.8, Ground = 0.6, Slate = 0.6, Mud = 0.45 }
 -- (Concrete só no terreno = prados de grama clara do mapa, ver WorldGround)
-local TERRAIN_BASE = { Grass = "#6f8f45", LeafyGrass = "#55803a", Ground = "#8f7f55", Mud = "#6a5a3a", Concrete = "#8aa84e" }
+local TERRAIN_BASE = { Grass = "#78a246", LeafyGrass = "#5a8e38", Ground = "#8f7f55", Mud = "#6a5a3a", Concrete = "#9cba55" }
 local snowCover, shownCover = 0, -1
 local ground: { [BasePart]: Color3 } = setmetatable({}, { __mode = "k" }) :: any
 local weight: { [BasePart]: number } = setmetatable({}, { __mode = "k" }) :: any

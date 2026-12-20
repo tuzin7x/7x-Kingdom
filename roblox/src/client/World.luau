@@ -45,8 +45,8 @@ end
 local builtSeed = nil
 local terrain = workspace:WaitForChild("Terrain") :: Terrain
 pcall(function()
-	terrain:SetMaterialColor(Enum.Material.Grass, Color3.fromHex("#6f8f45"))
-	terrain:SetMaterialColor(Enum.Material.LeafyGrass, Color3.fromHex("#55803a"))
+	terrain:SetMaterialColor(Enum.Material.Grass, Color3.fromHex("#78a246"))
+	terrain:SetMaterialColor(Enum.Material.LeafyGrass, Color3.fromHex("#5a8e38"))
 	terrain:SetMaterialColor(Enum.Material.Ground, Color3.fromHex("#8f7f55"))
 	terrain:SetMaterialColor(Enum.Material.Rock, Color3.fromHex("#86847a"))
 	terrain:SetMaterialColor(Enum.Material.Mud, Color3.fromHex("#6a5a3a"))
@@ -156,13 +156,38 @@ local function buildTerrain(seed: number, objs: { any }?, home: any?)
 		local cell = row and row[x]
 		return cell and cell.t or 3
 	end
-	-- 1) chão plano: planícies, matas e colinas (as colinas ficam 1 stud mais altas)
+	-- 1) chão plano: planícies, matas e colinas (as colinas ficam 1 stud mais altas). Mata e colina só
+	-- entram em blocos no miolo (vizinhos iguais); na borda viram discos de tamanho variado, para as
+	-- manchas ficarem redondas e orgânicas em vez de quadradinhos
+	local function interior(x: number, y: number, t: number): boolean
+		for dy = -1, 1 do
+			for dx = -1, 1 do
+				if cellT(x + dx, y + dy) ~= t then
+					return false
+				end
+			end
+		end
+		return true
+	end
+	local rims = {}
+	local function eff(x: number, y: number): number
+		local t = grid[y][x].t
+		if (t == 1 or t == 2) and not interior(x, y, t) then
+			table.insert(rims, { x, y, t })
+			return 0
+		end
+		return t
+	end
 	for y = 0, N - 1 do
+		local row = table.create(N, 0)
+		for x = 0, N - 1 do
+			row[x + 1] = eff(x, y)
+		end
 		local x = 0
 		while x < N do
-			local t = grid[y][x].t
+			local t = row[x + 1]
 			local x2 = x
-			while x2 + 1 < N and grid[y][x2 + 1].t == t do
+			while x2 + 1 < N and row[x2 + 2] == t do
 				x2 += 1
 			end
 			if t ~= 3 then
@@ -172,6 +197,20 @@ local function buildTerrain(seed: number, objs: { any }?, home: any?)
 				terrain:FillBlock(CFrame.new(cx, -4 + hy / 2, O.Z + (y + 0.5) * WT), Vector3.new(len, 8 + hy, WT), t == 4 and Enum.Material.Ground or MAT[t])
 			end
 			x = x2 + 1
+		end
+	end
+	-- borda das matas e colinas: disco com raio e centro levemente sorteados (fixos pela posição)
+	local disc = CFrame.new()
+	for _, e in rims do
+		local x, y, t = e[1], e[2], e[3]
+		local h1 = ((x * 73 + y * 151) % 97) / 97
+		local h2 = ((x * 31 + y * 197) % 89) / 89
+		local cx = O.X + (x + 0.5 + (h1 - 0.5) * 0.3) * WT
+		local cz = O.Z + (y + 0.5 + (h2 - 0.5) * 0.3) * WT
+		if t == 1 then
+			terrain:FillCylinder(disc + Vector3.new(cx, -2, cz), 4, WT * (0.62 + h1 * 0.16), Enum.Material.LeafyGrass)
+		else
+			terrain:FillCylinder(disc + Vector3.new(cx, -1.5, cz), 5, WT * (0.56 + h2 * 0.08), Enum.Material.Grass)
 		end
 	end
 	-- 2) margens redondas: cada quadrado de água junto da terra vira um círculo com praia de areia
@@ -516,78 +555,6 @@ local function buildTerrain(seed: number, objs: { any }?, home: any?)
 	local fine = Instance.new("Model")
 	fine.Name = "Fino"
 	WorldDecor(m, { grid = grid, N = N, O = O, WT = WT, seed = seed, villages = G.villages(seed), forts = fl, cap = cap, size = size, busy = busy, trees = treeAt, terrain = terrain, roads = roadSegs, fine = fine, lite = Anim.lite })
-	-- espuma das ondas na beira da água (camada fina): faixas brancas na linha da praia, metade delas
-	-- indo e voltando devagar como onda quebrando na areia
-	local foams = 0
-	-- onde fica a linha d'água de verdade: dentro de algum círculo de água das margens, ou num quadrado
-	-- de água longe dos círculos de areia (mesma conta das margens redondas lá em cima)
-	local shoreAt: { [number]: boolean } = {}
-	local function sk(x: number, y: number): number
-		return (y + 3) * (N + 6) + x + 3
-	end
-	for _, p in shore do
-		shoreAt[sk(math.floor((p.X - O.X) / WT), math.floor((p.Z - O.Z) / WT))] = true
-	end
-	local function wet(q: Vector3): boolean
-		local qx, qy = math.floor((q.X - O.X) / WT), math.floor((q.Z - O.Z) / WT)
-		local sand = false
-		for oy = -1, 1 do
-			for ox = -1, 1 do
-				if shoreAt[sk(qx + ox, qy + oy)] then
-					local cx, cz = O.X + (qx + ox + 0.5) * WT, O.Z + (qy + oy + 0.5) * WT
-					local d2 = (q.X - cx) ^ 2 + (q.Z - cz) ^ 2
-					if d2 < (WT * 0.7) ^ 2 then
-						return true
-					elseif d2 < (WT * 0.98) ^ 2 then
-						sand = true
-					end
-				end
-			end
-		end
-		return not sand and cellT(qx, qy) == 3
-	end
-	for i, p in shore do
-		local tx, ty = math.floor((p.X - O.X) / WT), math.floor((p.Z - O.Z) / WT)
-		local dx, dz, rocky = 0, 0, false
-		for oy = -1, 1 do
-			for ox = -1, 1 do
-				local t = cellT(tx + ox, ty + oy)
-				local inside = tx + ox >= 0 and ty + oy >= 0 and tx + ox < N and ty + oy < N
-				if inside and t == 4 then
-					rocky = true
-				elseif inside and t ~= 3 then
-					dx += ox
-					dz += oy
-				end
-			end
-		end
-		local dir = Vector3.new(dx, 0, dz)
-		if rocky or dir.Magnitude < 0.5 or ((tx * 7 + ty * 3) % 5) == 0 or foams >= 3200 then
-			continue
-		end
-		dir = dir.Unit
-		-- anda do meio da água em direção à terra até sair da água: a espuma fica logo antes da areia
-		local reach = 0
-		while reach < 14 and wet(p + dir * (reach + 0.5)) do
-			reach += 0.5
-		end
-		if reach < 2.5 or reach >= 14 then
-			continue
-		end
-		local fp = Vector3.new(p.X, 0.14, p.Z) + dir * (reach - 1.3)
-		local f = B.part(fine, Vector3.new(7.4, 0.12, 0.9), CFrame.lookAt(fp, fp + dir), "#f6fbfc", Enum.Material.SmoothPlastic)
-		f.Transparency = 0.3
-		f.CastShadow = false
-		f.CanQuery = false
-		foams += 1
-		if not Anim.lite and i % 2 == 0 then
-			local c0 = f.CFrame
-			local ph = (tx * 0.7 + ty * 1.3) % 6.28
-			Anim.add(f, function(t: number): CFrame
-				return c0 + dir * (math.sin(t * 1.1 + ph) * 0.55)
-			end)
-		end
-	end
 	-- cachoeiras: onde a serra encontra um lago ou rio, um paredão de rocha com a água caindo,
 	-- riscos de espuma descendo e a névoa branca no pé
 	local falls, fallAt = 0, {}
@@ -694,9 +661,15 @@ local function buildTerrain(seed: number, objs: { any }?, home: any?)
 			if tt == 3 or tt == 4 then
 				continue -- o tracejado não passa por cima de lagos e serras
 			end
-			local seg = B.part(m, Vector3.new(1, 0.2, 2 * math.pi * r * WT / segs * 0.6), CFrame.lookAt(p, center) * CFrame.Angles(0, math.pi / 2, 0) + Vector3.new(0, 0.25, 0), "#e9b949", Enum.Material.Neon)
-			seg.Transparency = 0.55
+			-- faixa dourada contínua (fronteira do setor, não tracejado de estrada) e um marco de pedra
+			-- com ponta dourada a cada 5 trechos
+			local seg = B.part(m, Vector3.new(0.7, 0.16, 2 * math.pi * r * WT / segs * 1.02), CFrame.lookAt(p, center) * CFrame.Angles(0, math.pi / 2, 0) + Vector3.new(0, 0.22, 0), "#f0c65a", Enum.Material.Neon)
+			seg.Transparency = 0.45
 			seg.CastShadow = false
+			if i % 5 == 0 then
+				B.part(m, Vector3.new(1.1, 2.4, 1.1), CFrame.new(p + Vector3.new(0, 1.2, 0)), "#cfc6b0", Enum.Material.Slate)
+				B.part(m, Vector3.new(0.9, 0.9, 0.9), CFrame.new(p + Vector3.new(0, 2.75, 0)), "#e8bd4a", Enum.Material.Metal, Enum.PartType.Ball).CastShadow = false
+			end
 		end
 	end
 	-- cenário em pedaços de 16×16 quadrados: só os perto da câmera ficam montados (celular aguenta o mapa grande)

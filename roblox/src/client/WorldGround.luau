@@ -14,7 +14,7 @@ local WG = {}
 -- prado de grama clara: um material do terreno que o mapa não usa, pintado de verde-claro
 -- (a neve do Weather também cobre ele)
 local MEADOW = M.Concrete
-WG.MEADOW_COLOR = "#8aa84e"
+WG.MEADOW_COLOR = "#9cba55"
 pcall(function()
 	(workspace:WaitForChild("Terrain") :: Terrain):SetMaterialColor(MEADOW, Color3.fromHex(WG.MEADOW_COLOR))
 end)
