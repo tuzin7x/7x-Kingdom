@@ -115,6 +115,7 @@ local GardenUI = require(UI:WaitForChild("Garden"))
 local Garden3D = require(script.Parent:WaitForChild("Garden3D"))
 local MemoUI = require(UI:WaitForChild("Memo"))
 local MemoTent = require(script.Parent:WaitForChild("MemoTent"))
+local SpyKiosk = require(script.Parent:WaitForChild("SpyKiosk"))
 local SpyUI = require(UI:WaitForChild("Spy"))
 local NewYearSky = require(script.Parent:WaitForChild("NewYearSky"))
 CityFest.init(City.root)
@@ -533,6 +534,7 @@ GardenUI.soundHook = function(n)
 end
 Hud.handlers.memo = MemoUI.open
 MemoTent.onTap = MemoUI.open
+SpyKiosk.onTap = SpyUI.open
 Hud.handlers.spy = SpyUI.open
 SpyUI.rootFn = function()
 	return Hud.root
@@ -841,6 +843,7 @@ Net.on(function(s, events)
 	RallyTrack.update(if visiting then nil else City.root)
 	Garden3D.update(if visiting then nil else City.root, s)
 	MemoTent.update(if visiting then nil else City.root, G.castle(s))
+	SpyKiosk.update(if visiting then nil else City.root, G.castle(s))
 	for _, e in events or {} do
 		if e.fx and e.fx.t == "pigeon" then
 			Sfx.play("fanfare")

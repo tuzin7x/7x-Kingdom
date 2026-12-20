@@ -304,6 +304,16 @@ do
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(10, 4.6, 8), p + Vector3.new(0, 2.6, 0))
 	dump("memoria_tenda_perto")
 end
+-- Banca da Estação (Caça ao Espião), ao lado da estação de trem
+do
+	local SK = require(scripts["Client/SpyKiosk"])
+	SK.update(workspace, 10)
+	local p = SK.POS
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(14, 12, 22), p + Vector3.new(0, 2, 0))
+	dump("espiao_banca")
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(3, 4.5, 11), p + Vector3.new(-2, 2.8, 1))
+	dump("espiao_banca_perto")
+end
 -- decoração de Natal da base: luzinhas nas muralhas, guirlandas nas torres e bonecos de neve
 do
 	local XD = require(scripts["Client/XmasDecor"])
