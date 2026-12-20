@@ -136,6 +136,8 @@ return function(G: any)
 	local Snowball = if script then require(script.Parent.Snowball) else require("./Snowball")
 	Snowball(G)
 	G.EvData = if script then require(script.Parent.EvData) else require("./EvData")
+	local Friend = if script then require(script.Parent.Friend) else require("./Friend")
+	Friend(G)
 	local Dev = if script then require(script.Parent.Dev) else require("./Dev")
 	Dev(G)
 end

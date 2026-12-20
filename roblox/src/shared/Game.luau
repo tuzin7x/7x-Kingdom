@@ -1438,12 +1438,16 @@ function genWorld(s, seed: number, uid: number?)
 		table.insert(w.objs, { id = s.seq, k = "fort", fid = fo.id, x = c + fo.dx, y = c + fo.dy, lvl = fo.lvl, capital = fo.capital or nil, owner = pick(names), troops = G.fortTroops(fo) })
 		s.seq += 1
 	end
-	-- sua base: no anel externo, num setor que depende da conta (o mesmo para todos verem)
+	-- sua base: num ponto sorteado pela conta (o mesmo para todos verem), em qualquer lugar do mapa fora do
+	-- miolo da Capital; o raio é sorteado por área, então os castelos se espalham por igual (cabem mais de mil
+	-- sem encostar uns nos outros)
 	local a0 = uid and ((uid * 2654435761) % 4294967296) / 4294967296 * math.pi * 2 or rnd(0, math.pi * 2)
+	local r0, r1 = 10 * Data.MAP_K, c - 6
 	w.home = { x = -99, y = -99 }
-	for i = 0, 40 do
-		local a = a0 + i * 0.4
-		local d = (22 + ((i + (uid or 0)) % 9)) * Data.MAP_K
+	for i = 0, 60 do
+		local hh = uid and (((uid + i * 7919) * 2246822519) % 4294967296) / 4294967296 or rnd(0, 1)
+		local a = a0 + i * 2.39996 -- ângulo de ouro: as tentativas não se repetem
+		local d = math.sqrt(r0 * r0 + hh * (r1 * r1 - r0 * r0))
 		local x, y = math.floor(c + math.cos(a) * d + 0.5), math.floor(c + math.sin(a) * d + 0.5)
 		local ok = true
 		for dx = -2, 2 do

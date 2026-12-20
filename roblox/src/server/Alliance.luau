@@ -592,7 +592,7 @@ OPS.join = function(player, sess, args)
 			reason = "Aliança não encontrada"
 			return nil
 		end
-		if not old.open then
+		if not old.open and not G.friendInvite(s, tag) then
 			reason = "Esta aliança está fechada"
 			return nil
 		end
@@ -608,6 +608,9 @@ OPS.join = function(player, sess, args)
 	end
 	G.setAlliance(s, tag)
 	G.setForts(s, forts)
+	if s.friend and s.friend.tag then
+		s.friend.tag = nil -- convite do amigo usado (ou trocado por outra aliança)
+	end
 	setCache(tag, d)
 	updateIndex(d)
 	notify(tag, "doc")

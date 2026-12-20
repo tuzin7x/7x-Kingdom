@@ -8629,6 +8629,38 @@ do
 	end
 	ok(bad == 0, "traduções do HUD e da loja novos completas")
 end
+-- Entrar junto com um amigo: castelo ao lado do dele e convite da aliança
+do
+	local host = G.newState("Amigo", 5151)
+	local hc = G.card(host)
+	local me = G.newState("Novato", 6262)
+	local moved = G.joinFriend(me, { uid = 5151, name = "Amigo", x = hc.x, y = hc.y, tag = "abc" })
+	local h = me.world.home
+	local cheb = math.max(math.abs(h.x - hc.x), math.abs(h.y - hc.y))
+	ok(moved and cheb >= 5 and cheb <= 24, "castelo nasce perto do amigo sem encostar")
+	ok(G.relocateCheck(me, h.x, h.y) == "Sua base já está aqui", "lugar escolhido é terreno bom")
+	local good = true
+	for dx = -2, 2 do
+		for dy = -2, 2 do
+			good = good and G.walkable(me.world.seed, h.x + dx, h.y + dy)
+		end
+	end
+	ok(good, "base 5x5 inteira em terra firme")
+	ok(me.friend and me.friend.tag == "ABC" and G.friendInvite(me, "ABC") and not G.friendInvite(me, "XYZ"), "convite vale só para a aliança do amigo")
+	ok(not G.joinFriend(me, { uid = 5151, name = "Amigo", x = 20, y = 20 }), "só vale uma vez")
+	ok(not G.joinFriend(G.newState("Eu", 77), { uid = 77, name = "Eu", x = hc.x, y = hc.y }), "não dá para convidar a si mesmo")
+	local npc = G.newState("Novato2", 6363)
+	G.joinFriend(npc, { uid = 5151, name = "Amigo", x = hc.x, y = hc.y, tag = Data.ALLIANCES[1].tag })
+	ok(not G.friendInvite(npc), "aliança de oficiais não vira convite")
+	local realNow = G.now
+	G.now = function()
+		return realNow() + 8 * 86400
+	end
+	ok(not G.friendInvite(me, "ABC"), "convite vence em 7 dias")
+	G.now = realNow
+	ok(G.spotNear(me, "x", 3) == nil, "posição inválida é recusada")
+	ok(jsonSafe(me.friend, "friend"), "convite salvável")
+end
 print(string.format("%d ok, %d falhas", passes, fails))
 if fails > 0 then
 	error("testes falharam")

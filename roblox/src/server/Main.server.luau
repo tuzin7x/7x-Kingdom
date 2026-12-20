@@ -118,6 +118,28 @@ local function push(player: Player, force: boolean?)
 	StateRE:FireClient(player, snapshot(sess, withWorld), ev)
 end
 
+-- conta nova que entrou pelo convite de um amigo: castelo ao lado do dele e convite da aliança.
+-- A posição e a sigla vêm do cartão público do amigo (servidor), nunca do cliente; o convite da
+-- aliança só vale se os dois forem amigos no Roblox.
+local function joinViaFriend(player: Player, s)
+	local jd = player:GetJoinData()
+	local fuid = type(jd) == "table" and tonumber(jd.ReferredByPlayerId) or nil
+	if (not fuid or fuid <= 0) and type(jd) == "table" and type(jd.LaunchData) == "string" then
+		fuid = tonumber(string.match(jd.LaunchData, "^amigo:(%d+)$"))
+	end
+	if not fuid or fuid <= 0 or fuid == player.UserId then
+		return
+	end
+	local card = Kingdom.getCard(fuid)
+	if type(card) ~= "table" then
+		return
+	end
+	local okf, friends = pcall(function()
+		return player:IsFriendsWithAsync(fuid)
+	end)
+	G.joinFriend(s, { uid = fuid, name = card.name, x = card.x, y = card.y, tag = (okf and friends) and card.tag or nil })
+end
+
 local function onJoin(player: Player)
 	local data, err = Store.load(player.UserId)
 	if err then
@@ -128,6 +150,7 @@ local function onJoin(player: Player)
 		return -- saiu enquanto carregava
 	end
 	local s
+	local isNew = not (data and data.world)
 	if data and data.world then
 		data.uid = player.UserId
 		s = G.migrate(data)
@@ -136,6 +159,9 @@ local function onJoin(player: Player)
 	end
 	s.name = player.DisplayName
 	s.uid = player.UserId
+	if isNew then
+		pcall(joinViaFriend, player, s)
+	end
 	G.tick(s) -- produção e filas do tempo offline (até 8 h)
 	-- o que chegou enquanto estava fora (ataques, cartas, ajudas)
 	for _, ev in Kingdom.drain(player.UserId) do

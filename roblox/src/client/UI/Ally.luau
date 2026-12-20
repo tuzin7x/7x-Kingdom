@@ -213,6 +213,19 @@ end
 
 -- ---------- sem aliança de jogadores ----------
 local function noneView(c, s, st)
+	-- convite do amigo que trouxe você ao jogo (vale mesmo se a aliança dele estiver fechada)
+	local fr = s.friend
+	if fr and fr.tag and G.friendInvite(s, fr.tag) then
+		local box = block(c, "#1f4a2a")
+		blockHead(box, "🤝", "Convite de " .. fr.name, "#2a7a3a", { { "aliança do seu amigo", "#2a5a32" } })
+		local row = K.frame(box, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 64) })
+		K.crest(row, fr.tag, 58, { Position = UDim2.fromOffset(4, 3) }, { crown = true })
+		K.new("TextLabel", { Position = UDim2.fromOffset(74, 4), Size = UDim2.new(1, -220, 1, -8), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 14, TextWrapped = true, RichText = true,
+			TextColor3 = K.C.paper, TextXAlignment = Enum.TextXAlignment.Left, Text = "<b>" .. fr.name .. "</b> está na aliança <b>[" .. fr.tag .. "]</b>. Entre para jogarem juntos: ajuda nas filas, chat e ataques em grupo." }, row)
+		K.shine(K.tag("btn:friend-join", K.button(row, "Entrar em [" .. fr.tag .. "]", "green", function()
+			op("join", { tag = fr.tag })
+		end, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -4, 0.5, 0), Size = UDim2.fromOffset(136, 40), AutomaticSize = Enum.AutomaticSize.None })), 3)
+	end
 	-- vitrine de fundação: brasão ao vivo entre raios + formulário
 	local info, em = vitrine(c, st.tag and #st.tag > 0 and st.tag or "?", 206, 104)
 	K.list(info, 6)

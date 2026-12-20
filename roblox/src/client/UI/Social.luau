@@ -8,6 +8,7 @@ local G = require(Shared:WaitForChild("Game"))
 local K = require(script.Parent:WaitForChild("Kit"))
 local Panels = require(script.Parent:WaitForChild("Panels"))
 local Net = require(script.Parent.Parent:WaitForChild("Net"))
+local Lang = require(script.Parent.Parent:WaitForChild("Lang"))
 
 local M = {}
 
@@ -18,7 +19,11 @@ function M.invite()
 		end)
 		if ok and can then
 			pcall(function()
-				game:GetService("SocialService"):PromptGameInvite(Players.LocalPlayer)
+				-- o amigo que entrar por aqui nasce ao lado do seu castelo (o servidor confere a amizade)
+				local opts = Instance.new("ExperienceInviteOptions")
+				opts.LaunchData = "amigo:" .. Players.LocalPlayer.UserId
+				opts.PromptMessage = Lang.t("Venha jogar comigo: seu castelo nasce ao lado do meu!")
+				game:GetService("SocialService"):PromptGameInvite(Players.LocalPlayer, opts)
 			end)
 		elseif Net.onToast then
 			Net.onToast("Convites não estão disponíveis nesta conta.", "bad")
