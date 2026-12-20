@@ -30,6 +30,8 @@ local T: { [string]: string } = {
 	["Chances de cada foguete"] = "Odds for each rocket",
 	["Como funciona: de 30 de dezembro a 3 de janeiro o céu da base enche de fogos. Solte até {} foguetes por dia: cada um traz um prêmio sorteado no servidor e conta para os baús da virada."] = "How it works: from December 30 to January 3 the sky over your base fills with fireworks. Launch up to {} rockets a day: each one brings a prize drawn on the server and counts toward the New Year chests.",
 	["🎆  FOGUETE DO RÉVEILLON"] = "🎆  NEW YEAR'S ROCKET",
+	["🕊️ Pombo · <font color=\"#ffe9a6\">{}</font>"] = "🕊️ Pigeon · <font color=\"#ffe9a6\">{}</font>",
+	["🎆 Réveillon {}"] = "🎆 New Year's Eve {}",
 }
 
 return T

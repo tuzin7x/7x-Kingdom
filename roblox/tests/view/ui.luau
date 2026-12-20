@@ -1623,6 +1623,16 @@ do
 				end
 			end
 		end },
+		{ "hud_pombo_reveillon", function()
+			local t = math.floor(1798718400 / G.Pigeon.EVERY) * G.Pigeon.EVERY + 30
+			G.now = function()
+				return t
+			end
+			s.b.hq.lvl = math.max(s.b.hq.lvl, 10)
+			push()
+			frames(2)
+			clean(true)
+		end },
 		{ "festival_grande_final", function()
 			evTime()
 			local last = E.FEST_ROCKETS[#E.FEST_ROCKETS]

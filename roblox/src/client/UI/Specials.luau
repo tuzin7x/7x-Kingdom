@@ -80,16 +80,18 @@ end
 
 -- ---------- pílulas no canto da tela ----------
 local pills: Frame? = nil
+local deps: any = nil -- ligações com o resto do cliente (preenchidas por M.wire)
 local pillBtns: { [string]: { b: TextButton, t: TextLabel, dot: Frame } } = {}
 local handlers: { [string]: () -> () } = {}
-local COLORS = { srain = { "#2f6f9f", "#1d4566" }, fest = { "#9a3fa8", "#5a2266" }, zep = { "#a8452f", "#66261a" } }
+local COLORS = { srain = { "#2f6f9f", "#1d4566" }, fest = { "#9a3fa8", "#5a2266" }, zep = { "#a8452f", "#66261a" }, pigeon = { "#4f8fbf", "#2a4f6e" }, newyear = { "#5a3ab0", "#1e1250" } }
+local PILLS = { "srain", "fest", "zep", "pigeon", "newyear" }
 
 function M.initHud(root: Instance, hand: { [string]: () -> () })
 	handlers = hand
-	local f = K.new("Frame", { Name = "EventosEspeciais", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 240), Size = UDim2.fromOffset(3 * 178, 32), BackgroundTransparency = 1 }, root)
+	local f = K.new("Frame", { Name = "EventosEspeciais", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 240), Size = UDim2.fromOffset(#PILLS * 178, 32), BackgroundTransparency = 1 }, root)
 	K.list(f, 6, true, Enum.HorizontalAlignment.Right)
 	pills = f
-	for i, id in { "srain", "fest", "zep" } do
+	for i, id in PILLS do
 		local col = COLORS[id]
 		local b = K.new("TextButton", { Name = id, LayoutOrder = i, Size = UDim2.fromOffset(172, 30), BackgroundColor3 = Color3.new(1, 1, 1), Text = "", AutoButtonColor = true, Visible = false }, f)
 		K.round(b)
@@ -105,7 +107,7 @@ function M.initHud(root: Instance, hand: { [string]: () -> () })
 		K.squish(b)
 		K.tag("pill:" .. id, b)
 		b.Activated:Connect(function()
-			local h = handlers[id]
+			local h = handlers[id] or (deps and deps.Hud.handlers[id])
 			if h then
 				h()
 			end
@@ -132,6 +134,26 @@ function M.updateHud(s)
 				local ready = (a.id == "srain" and G.rainReady(s) > 0) or (a.id == "fest" and G.festReady(s) > 0) or (a.id == "zep" and G.zepReady(s) > 0)
 				p.dot.Visible = ready
 			end
+		end
+	end
+	-- Pombo-Correio (só enquanto a carta espera) e Réveillon (durante o evento)
+	local pg = pillBtns.pigeon
+	if pg then
+		local on = G.pigeonReady(s)
+		pg.b.Visible = on
+		if on then
+			local _, _, _, stop = G.pigeonWin(now)
+			pg.t.Text = '🕊️ Pombo · <font color="#ffe9a6">' .. U.fmtTime(math.max(0, stop - now)) .. "</font>"
+			pg.dot.Visible = true
+		end
+	end
+	local ny = pillBtns.newyear
+	if ny then
+		local on = G.nyOn() and hq >= G.NewYear.HQ
+		ny.b.Visible = on
+		if on then
+			ny.t.Text = "🎆 Réveillon " .. G.nyYear()
+			ny.dot.Visible = G.nyLeft(s) > 0 or G.nyChests(s) > 0
 		end
 	end
 end
@@ -195,7 +217,6 @@ end
 
 -- ---------- ligação com o resto do cliente (chamada pelo Main) ----------
 -- deps: Hud, Panels, World, City, CityFest, Cam, Sfx, rain/fest/zep (painéis), setView(v), view(), state()
-local deps: any = nil
 function M.wire(d: any)
 	deps = d
 	local Hud = d.Hud
