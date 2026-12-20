@@ -402,7 +402,7 @@ function K.rewardText(rew): string
 end
 
 -- recompensa em quadradinhos (ícone grande + quantidade), para ofertas e baús
-local ITEM_ICON = { speed = "⏱️", xp = "📘", token = "📜", shield = "🛡️", tp = "📍", tpr = "🎲" }
+local ITEM_ICON = { speed = "⏱️", xp = "📘", token = "📜", shield = "🛡️", tp = "📍", tpr = "🎲", boost = "📯", merit = "🏅" }
 local function shortItem(it): string
 	if it.kind == "speed" then
 		local sec = it.sec
@@ -415,6 +415,10 @@ local function shortItem(it): string
 		return "Escudo " .. (it.sec >= 3600 and (math.floor(it.sec / 3600) .. " h") or (math.floor(it.sec / 60) .. " min"))
 	elseif it.kind == "res" then
 		return U.fmt(it.amt)
+	elseif it.kind == "boost" then
+		return (it.stat == "def" and "Defesa +" or "Ataque +") .. math.floor((it.pct or 0.2) * 100 + 0.5) .. "%"
+	elseif it.kind == "merit" then
+		return "Mérito"
 	end
 	return it.name
 end
@@ -424,7 +428,7 @@ function K.itemIcon(it): string
 end
 -- cor da insígnia de cada recurso e tipo de item (K.icon)
 local RES_THEME = { gems = "gem", food = "base", steel = "steel", oil = "navy", gold = "economy" }
-local ITEM_THEME = { speed = "blue", xp = "games", token = "rose", shield = "teal", tp = "gold", tpr = "games" }
+local ITEM_THEME = { speed = "blue", xp = "games", token = "rose", shield = "teal", tp = "gold", tpr = "games", boost = "red", merit = "gold" }
 K.RES_THEME = RES_THEME
 function K.itemTheme(it): string
 	return it.kind == "res" and RES_THEME[it.res] or ITEM_THEME[it.kind] or "navy"
@@ -470,6 +474,11 @@ function K.rewardTiles(parent: Instance?, rew, size: number?)
 			local cnt = rew.items[k]
 			tile(icon, shortItem(it), cnt > 1 and ("×" .. cnt) or nil, K.itemTheme(it))
 		end
+	end
+	-- fragmentos de um comandante exclusivo (trilha premium do Passe)
+	if type(rew.frag) == "number" and rew.frag > 0 and type(rew.fragHero) == "string" then
+		local h = Data.heroById(rew.fragHero)
+		tile("🧩", h and (string.match(h.name, "(%S+)$") or h.name) or "Fragmentos", "×" .. rew.frag, "rose")
 	end
 	return box
 end

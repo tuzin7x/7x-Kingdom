@@ -92,6 +92,7 @@ local TreasureUI = require(UI:WaitForChild("Treasure"))
 local NationWarUI = require(UI:WaitForChild("NationWar"))
 local ForgeUI = require(UI:WaitForChild("Forge"))
 local ArsenalUI = ForgeUI.Arsenal
+local FxUI = require(UI:WaitForChild("Fx"))
 local MonumentUI = require(UI:WaitForChild("Monument"))
 local AntiairUI = require(UI:WaitForChild("Antiair"))
 local WorkshopUI = require(UI:WaitForChild("Workshop"))
@@ -246,8 +247,8 @@ local function setView(v: string)
 	end
 end
 
-local function openShop(tab: string?)
-	Panels.open("shop", "Loja", Shop.shopPanel, tab or "gems")
+local function openShop(tab: string?, focus: string?)
+	Panels.open("shop", "Loja", Shop.shopPanel, tab or "gems", focus)
 end
 Panels.hooks.openShop = openShop
 Panels.hooks.rewards = function(rew)
@@ -1184,6 +1185,47 @@ local storyShownFor = 0
 local lastIncoming = 0
 local fxOn: boolean? = nil
 local langAsked = false
+local lastReportId: number? = nil
+-- relatório novo de batalha com habilidade sua: aviso discreto com o nome do golpe (e o cerco, se houve)
+local function reportToast(s)
+	local top = s.reports and s.reports[1]
+	local tid = top and tonumber(top.id) or 0
+	if lastReportId == nil or visiting then
+		lastReportId = tid
+		return
+	end
+	local prev = lastReportId :: number
+	if tid <= prev then
+		lastReportId = tid
+		return
+	end
+	lastReportId = tid
+	for _, r in s.reports do
+		if (tonumber(r.id) or 0) <= prev then
+			break
+		end
+		local mine = r.swap and 2 or 1
+		local best, dmg, siege = nil, 0, nil
+		for _, e in (type(r.ev) == "table" and r.ev or {}) do
+			if type(e) == "table" then
+				if e.kind == "skill" and e.side == mine then
+					if not best then
+						best = e.name
+					end
+					if e.name == best then
+						dmg += tonumber(e.dmg) or 0
+					end
+				elseif e.kind == "siege" and mine == 1 then
+					siege = tonumber(e.pct)
+				end
+			end
+		end
+		if best then
+			FxUI.skillToast(Hud.root, tostring(best), dmg, true, siege and ("🏰 Cerco +" .. siege .. "%") or nil)
+			return
+		end
+	end
+end
 Net.on(function(s, events)
 	if s.settings.lang and s.settings.lang ~= Lang.lang then
 		Lang.set(s.settings.lang)
@@ -1232,6 +1274,7 @@ Net.on(function(s, events)
 	Hud.minimap(s)
 	Hud.update(s)
 	Specials.onState(s, events)
+	reportToast(s)
 	-- Pombo-Correio rodeando o QG quando há carta esperando
 	Pigeon.update(if visiting then nil else s, City.root, City.slotPos("hq"))
 	-- Réveillon: fogos sobre a base durante o evento

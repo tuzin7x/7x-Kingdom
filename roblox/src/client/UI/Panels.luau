@@ -9,6 +9,7 @@ local G = require(Shared:WaitForChild("Game"))
 local K = require(script.Parent:WaitForChild("Kit"))
 local Portrait = require(script.Parent:WaitForChild("Portrait"))
 local Fx = require(script.Parent:WaitForChild("Fx"))
+local Orders = require(script.Parent:WaitForChild("Orders"))
 local Net = require(script.Parent.Parent:WaitForChild("Net"))
 local Lang = require(script.Parent.Parent:WaitForChild("Lang"))
 local Flag = require(script.Parent.Parent:WaitForChild("Flag"))
@@ -1550,7 +1551,11 @@ function P.heroesPanel(c, s, st)
 			bg.Size = UDim2.new(1, -62, 0, 10)
 			bg.ZIndex = 4
 		else
-			K.new("TextLabel", { Position = UDim2.fromOffset(6, 153), Size = UDim2.new(1, -12, 0, 22), BackgroundTransparency = 1, Text = h.vipOnly and "Exclusivo VIP" or "Não recrutado", Font = K.BODY, TextSize = 12, TextColor3 = h.vipOnly and K.C.gold or K.C.dim, ZIndex = 3 }, b)
+			local sub = h.vipOnly and "Exclusivo VIP" or "Não recrutado"
+			if h.exclusive and G.exclFrag then
+				sub = "Exclusivo · 🧩 " .. G.exclFrag(s, h.id) .. "/" .. ((G.Premium and G.Premium.FRAG_NEED) or 50)
+			end
+			K.new("TextLabel", { Position = UDim2.fromOffset(6, 153), Size = UDim2.new(1, -12, 0, 22), BackgroundTransparency = 1, Text = sub, Font = K.BODY, TextSize = 12, TextColor3 = h.vipOnly and K.C.gold or K.C.dim, ZIndex = 3 }, b)
 		end
 		if h.rarity >= 3 then
 			Fx.sweep(b, 8, 2.4 + (i % 4) * 0.4)
@@ -1562,6 +1567,11 @@ function P.heroesPanel(c, s, st)
 		b.Activated:Connect(function()
 			if K.onPress then
 				K.onPress(b)
+			end
+			-- exclusivo que você ainda não tem: vai direto para a vitrine dele na Loja
+			if h.exclusive and not hd and P.hooks.openShop then
+				P.hooks.openShop("excl", h.id)
+				return
 			end
 			P.open("hero", h.name, P.heroPanel, h.id)
 		end)
@@ -1620,6 +1630,9 @@ end
 -- número da habilidade no jeito do português (1,8)
 local function multText(m: number): string
 	return (string.gsub(string.format("%g", m), "%.", ","))
+end
+local function round2(x: number): number
+	return math.floor(x * 100 + 0.5) / 100
 end
 
 -- ordem dos comandantes nas listas: recrutados primeiro, depois raridade e nome
@@ -1819,7 +1832,7 @@ local function heroHeader(c: Instance, s, st, h, hd, id: string, onSec: (string)
 			TextColor3 = K.C.paper, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3,
 		}, info)
 		K.new("TextLabel", {
-			Position = UDim2.fromOffset(pad, 88), Size = UDim2.new(1, -pad * 2, 0, 30), BackgroundTransparency = 1, Text = h.vipOnly and "Exclusivo VIP" or "Recrute no Gabinete de Guerra.",
+			Position = UDim2.fromOffset(pad, 88), Size = UDim2.new(1, -pad * 2, 0, 30), BackgroundTransparency = 1, Text = (h.exclusive and G.exclFrag) and ("Exclusivo · 🧩 " .. G.exclFrag(s, id) .. "/50 fragmentos") or (h.vipOnly and "Exclusivo VIP" or "Recrute no Gabinete de Guerra."),
 			Font = K.BODY, TextSize = 13, TextWrapped = true, TextColor3 = h.vipOnly and K.C.gold or K.C.khaki, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 3,
 		}, info)
 	end
@@ -1832,7 +1845,8 @@ local function heroHeader(c: Instance, s, st, h, hd, id: string, onSec: (string)
 	K.medal(skRow, "⚡", 22, "#b8322a", { Position = UDim2.fromOffset(0, 0), ZIndex = 3 })
 	local skn = K.new("TextLabel", {
 		Position = UDim2.fromOffset(28, 0), Size = UDim2.new(1, -28, 1, 0), BackgroundTransparency = 1, RichText = true, Font = K.BOLD, TextScaled = true,
-		Text = h.skill.name .. '  <font color="#ffd76a">×' .. multText(h.skill.mult) .. "</font>", TextColor3 = K.C.paper, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3,
+		Text = h.skill.name .. '  <font color="#ffd76a">×' .. multText(hd and G.skillMult and round2(G.skillMult(hd)) or h.skill.mult) .. "</font>" .. ((hd and G.skillLevel) and ('  <font color="#9fd0ff">Nv ' .. G.skillLevel(hd) .. "</font>") or "") .. ((hd and hd.awake) and " 🌟" or ""),
+		TextColor3 = K.C.paper, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3,
 	}, skRow)
 	K.new("UITextSizeConstraint", { MaxTextSize = 14, MinTextSize = 9 }, skn)
 	-- botões grandes: Talentos (ouro) e Habilidades (azul metálico)
@@ -1853,28 +1867,52 @@ local function heroHeader(c: Instance, s, st, h, hd, id: string, onSec: (string)
 	return top
 end
 
--- cartão da habilidade em pergaminho dourado (aberto pelo botão "Habilidades")
-local function heroSkillCard(c: Instance, h, hd)
+-- cartão da habilidade em pergaminho dourado (aberto pelo botão "Habilidades"): nível 1 a 5 com insígnias,
+-- próximo multiplicador, botão "Melhorar habilidade" e o Despertar (requisitos e brilho quando desperto)
+local function heroSkillCard(c: Instance, s, h, hd, id: string)
+	local info = hd and G.skillInfo and G.skillInfo(s, hd) or nil
+	local awake = info ~= nil and info.awake == true
 	local sk = K.frame(c, { Name = "Habilidade", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = WHITE })
 	K.corner(sk, 10)
-	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#fbf1d6"), Color3.fromHex("#e3cf9c")) }, sk)
+	K.new("UIGradient", { Rotation = 90, Color = awake and ColorSequence.new(Color3.fromHex("#fff4cf"), Color3.fromHex("#f0c86a")) or ColorSequence.new(Color3.fromHex("#fbf1d6"), Color3.fromHex("#e3cf9c")) }, sk)
 	K.new("UIStroke", { Color = Color3.fromHex("#e9b949"), Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, sk)
+	if awake then
+		K.glow(sk)
+		Fx.sweep(sk, 6, 3.2)
+	end
 	K.pad(sk, 10, 8)
 	K.list(sk, 5)
 	local skTop = K.new("Frame", { Size = UDim2.new(1, 0, 0, 42), BackgroundTransparency = 1, LayoutOrder = 1 }, sk)
-	K.medal(skTop, "⚡", 42, "#b8322a", { Position = UDim2.fromOffset(0, 0) })
+	K.medal(skTop, awake and "🌟" or "⚡", 42, awake and "#c88a12" or "#b8322a", { Position = UDim2.fromOffset(0, 0) })
 	K.new("TextLabel", {
-		Position = UDim2.fromOffset(50, 0), Size = UDim2.new(1, -50, 0, 14), BackgroundTransparency = 1, Text = "HABILIDADE", Font = K.BOLD, TextSize = 11,
-		TextColor3 = Color3.fromHex("#9a2a1f"), TextXAlignment = Enum.TextXAlignment.Left,
+		Position = UDim2.fromOffset(50, 0), Size = UDim2.new(1, -50, 0, 14), BackgroundTransparency = 1, Text = awake and "HABILIDADE · DESPERTA" or "HABILIDADE", Font = K.BOLD, TextSize = 11,
+		TextColor3 = Color3.fromHex(awake and "#8a5a06" or "#9a2a1f"), TextXAlignment = Enum.TextXAlignment.Left,
 	}, skTop)
 	K.new("TextLabel", {
-		Position = UDim2.fromOffset(50, 14), Size = UDim2.new(1, -50, 0, 28), BackgroundTransparency = 1, Text = h.skill.name, Font = K.HEAD, TextSize = 20,
+		Position = UDim2.fromOffset(50, 14), Size = UDim2.new(1, -170, 0, 28), BackgroundTransparency = 1, Text = h.skill.name, Font = K.HEAD, TextSize = 20,
 		TextColor3 = Color3.fromHex("#2a1a08"), TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
 	}, skTop)
+	-- nível da habilidade: 5 bolinhas (douradas até o nível atual)
+	if info then
+		local dots = K.new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 2), Size = UDim2.fromOffset(116, 38), BackgroundTransparency = 1 }, skTop)
+		K.new("TextLabel", { Size = UDim2.new(1, 0, 0, 14), BackgroundTransparency = 1, Text = "Nível " .. info.lv .. "/" .. info.max, Font = K.BOLD, TextSize = 11, TextColor3 = Color3.fromHex("#6a4a1c"), TextXAlignment = Enum.TextXAlignment.Right }, dots)
+		for i = 1, info.max do
+			local on = i <= info.lv
+			local d = K.new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -(info.max - i) * 22, 0, 18), Size = UDim2.fromOffset(17, 17), BackgroundColor3 = WHITE }, dots)
+			K.round(d)
+			if on then
+				K.gold(d, 90)
+			else
+				d.BackgroundColor3 = Color3.fromHex("#cbb88a")
+			end
+			K.new("UIStroke", { Color = Color3.fromHex(on and "#6a3e08" or "#9a8a64"), Thickness = 1.4, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, d)
+		end
+	end
+	local mult = info and info.mult or h.skill.mult
 	local mrow = K.new("Frame", { Size = UDim2.new(1, 0, 0, 28), BackgroundTransparency = 1, LayoutOrder = 2 }, sk)
 	K.list(mrow, 8, true)
 	local pill = K.new("TextLabel", {
-		Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, Text = "×" .. multText(h.skill.mult), Font = K.HEAD, TextSize = 18,
+		Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, Text = "×" .. multText(round2(mult)), Font = K.HEAD, TextSize = 18,
 		TextColor3 = Color3.fromHex("#3a2406"), LayoutOrder = 1,
 	}, mrow)
 	K.gold(pill, 90)
@@ -1885,11 +1923,67 @@ local function heroSkillCard(c: Instance, h, hd)
 		Size = UDim2.new(1, -80, 0, 28), BackgroundTransparency = 1, Text = "de dano a cada 3 rodadas", Font = K.BOLD, TextSize = 13, TextWrapped = true,
 		TextColor3 = Color3.fromHex("#4a3418"), TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 2,
 	}, mrow)
-	K.new("Frame", { Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = Color3.fromHex("#8a6a3a"), BackgroundTransparency = 0.5, BorderSizePixel = 0, LayoutOrder = 3 }, sk)
+	-- melhorar a habilidade (insígnias do próprio comandante + estrelas)
+	if info then
+		local up = K.new("Frame", { Name = "Melhorar", Size = UDim2.new(1, 0, 0, 40), BackgroundColor3 = Color3.fromHex("#5a3a14"), BackgroundTransparency = 0.82, LayoutOrder = 3 }, sk)
+		K.corner(up, 8)
+		local txt
+		if info.nextMult then
+			txt = string.format("Próximo nível: <b>×%s</b> · custo <b>%d</b> insígnias (você tem %d) · precisa de ★%d", multText(round2(info.nextMult)), info.cost or 0, hd.medals or 0, info.stars or 0)
+		else
+			txt = "Habilidade no nível máximo"
+		end
+		K.new("TextLabel", { Position = UDim2.fromOffset(8, 0), Size = UDim2.new(1, -196, 1, 0), BackgroundTransparency = 1, RichText = true, TextWrapped = true, Font = K.BODY, TextSize = 12,
+			TextColor3 = Color3.fromHex("#2e2210"), TextXAlignment = Enum.TextXAlignment.Left, Text = txt }, up)
+		local ub = K.tag("btn:skill-up", K.button(up, "⚡ Melhorar habilidade", "gold", function()
+			act("skillUp", { hero = id })
+		end, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -4, 0.5, 0), Size = UDim2.fromOffset(184, 34), AutomaticSize = Enum.AutomaticSize.None, TextSize = 14 }))
+		if info.upErr then
+			K.disable(ub, info.upErr)
+			ub.TextSize = 12
+		else
+			K.glow(ub)
+		end
+		-- Despertar: requisitos com ✔/✖ e o botão; desperto = brilho dourado no cartão
+		local P2 = G.Premium or {}
+		local aw = K.new("Frame", { Name = "Despertar", Size = UDim2.new(1, 0, 0, awake and 40 or 56), BackgroundColor3 = Color3.fromHex(awake and "#c88a12" or "#3a2a5e"), BackgroundTransparency = awake and 0.7 or 0.85, LayoutOrder = 4 }, sk)
+		K.corner(aw, 8)
+		if awake then
+			K.new("TextLabel", { Position = UDim2.fromOffset(8, 0), Size = UDim2.new(1, -16, 1, 0), BackgroundTransparency = 1, RichText = true, TextWrapped = true, Font = K.BOLD, TextSize = 13, TextColor3 = Color3.fromHex("#4a2c04"), TextXAlignment = Enum.TextXAlignment.Left,
+				Text = "🌟 <b>Comandante desperto</b>: habilidade +" .. math.floor((G.Combat and G.Combat.AWAKE_POW or 0.25) * 100 + 0.5) .. "% mais forte e +" .. math.floor((info.awakeBonus or 0.1) * 100 + 0.5) .. "% em todos os bônus." }, aw)
+		else
+			local function req(ok: boolean, text: string): string
+				return (ok and '<font color="#2f7a2a">✔</font> ' or '<font color="#a8322a">✖</font> ') .. text
+			end
+			local merit = s.items.merit or 0
+			local needMerit = info.awakeMerit or P2.AWAKE_MERIT or 10
+			local reqs = table.concat({
+				req((hd.stars or 0) >= (P2.AWAKE_STARS or 5), "★" .. (P2.AWAKE_STARS or 5)),
+				req(info.lv >= info.max, "Habilidade nível " .. info.max),
+				req((hd.lvl or 1) >= (P2.AWAKE_LVL or 30), "Comandante nível " .. (P2.AWAKE_LVL or 30)),
+				req(merit >= needMerit, "Medalhas de Mérito " .. merit .. "/" .. needMerit),
+			}, " · ")
+			K.new("TextLabel", { Position = UDim2.fromOffset(8, 3), Size = UDim2.new(1, -204, 0, 16), BackgroundTransparency = 1, RichText = true, Font = K.BOLD, TextSize = 12, TextColor3 = Color3.fromHex("#2e2210"), TextXAlignment = Enum.TextXAlignment.Left,
+				TextTruncate = Enum.TextTruncate.AtEnd, Text = "🌟 <b>Despertar</b>: habilidade mais forte e +" .. math.floor((info.awakeBonus or 0.1) * 100 + 0.5) .. "% nos bônus." }, aw)
+			K.new("TextLabel", { Position = UDim2.fromOffset(8, 20), Size = UDim2.new(1, -204, 0, 32), BackgroundTransparency = 1, RichText = true, TextWrapped = true, Font = K.BODY, TextSize = 11, TextColor3 = Color3.fromHex("#2e2210"), TextXAlignment = Enum.TextXAlignment.Left,
+				TextYAlignment = Enum.TextYAlignment.Top, Text = reqs }, aw)
+			local ab = K.tag("btn:awaken", K.button(aw, "🌟 Despertar", "gem", function()
+				act("awaken", { hero = id })
+			end, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -6, 0.5, 0), Size = UDim2.fromOffset(184, 40), AutomaticSize = Enum.AutomaticSize.None, TextSize = 14 }))
+			if info.awakeErr then
+				K.disable(ab, info.awakeErr)
+				ab.TextSize = 11
+				ab.TextWrapped = true
+			else
+				K.glow(ab)
+			end
+		end
+	end
+	K.new("Frame", { Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = Color3.fromHex("#8a6a3a"), BackgroundTransparency = 0.5, BorderSizePixel = 0, LayoutOrder = 5 }, sk)
 	K.new("TextLabel", {
 		Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, RichText = true, TextWrapped = true, Font = K.BODY, TextSize = 13,
 		Text = hd and ("<b>Bônus atuais:</b> " .. bonusText(h.bonus)) or ("Bônus: " .. bonusText(h.bonus)),
-		TextColor3 = Color3.fromHex("#2e2210"), TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 4,
+		TextColor3 = Color3.fromHex("#2e2210"), TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 6,
 	}, sk)
 	return sk
 end
@@ -2003,16 +2097,23 @@ function P.heroPanel(c, s, st, id: string)
 		end)
 	end)
 	if st.sec == "hab" then
-		heroSkillCard(c, h, hd)
+		heroSkillCard(c, s, h, hd, id)
 	elseif st.sec == "tal" and hd then
 		heroTalents(c, hd, id)
 	end
 	heroScroll(c, h, id)
 	if st.sec ~= "hab" then
-		heroSkillCard(c, h, hd)
+		heroSkillCard(c, s, h, hd, id)
 	end
 	if not hd then
-		if h.vipOnly then
+		if h.exclusive then
+			K.label(c, "Comandante exclusivo: 50 fragmentos liberam (pacote com Robux, marcos VIP e trilha premium do Passe). Você tem 🧩 " .. (G.exclFrag and G.exclFrag(s, id) or 0) .. "/50.", 15, { TextColor3 = K.C.gold })
+			K.tag("btn:excl-shop", K.button(c, "⭐ Ver Exclusivos", "gem", function()
+				if P.hooks.openShop then
+					P.hooks.openShop("excl", id)
+				end
+			end))
+		elseif h.vipOnly then
 			K.label(c, "Comandante exclusivo: liberado pelas ofertas da Campanha do Deserto (VIP).", 15, { TextColor3 = K.C.gold })
 			K.button(c, "Ver Campanha do Deserto", "gem", function()
 				if P.hooks.openShop then
@@ -3607,9 +3708,25 @@ function P.itemsPanel(c, s, st)
 						act("useItem", { item = k, n = 10 })
 					end)
 				end
+			elseif it.kind == "boost" then
+				-- Ordens de Ataque/Defesa: +20% por 4 h, somam até 7 dias; mostra quanto ainda resta
+				local left = G.boostLeft and G.boostLeft(s, it.stat) or 0
+				if left > 0 then
+					local tl = K.new("TextLabel", { AnchorPoint = Vector2.new(0, 0), Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(0, 18), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Color3.fromHex("#2a6a32"),
+						Font = K.BOLD, TextSize = 11, TextColor3 = K.C.paper, Text = "Ativa · " .. U.fmtTime(left), ZIndex = 4 }, card)
+					K.corner(tl, 7)
+					K.pad(tl, 5, 0)
+				end
+				local ub = btn("📯 Usar", "gold", -34, 1, 0, function()
+					act("useItem", { item = k, n = 1 })
+				end)
+				K.tag("btn:use-" .. k, ub)
+				if left + (it.sec or 0) > ((G.Premium and G.Premium.BOOST_MAX) or 7 * 86400) then
+					K.disable(ub, "Máximo 7 dias")
+				end
 			else
 				K.new("TextLabel", { Position = UDim2.new(0, 6, 1, -50), Size = UDim2.new(1, -12, 0, 44), BackgroundTransparency = 1, Font = K.BODY, TextSize = 11, TextColor3 = K.C.khaki, TextWrapped = true, ZIndex = 2,
-					Text = it.kind == "speed" and "Use nas filas (botão Acelerar)" or (it.kind == "xp" and "Use na ficha do comandante" or (it.kind == "tp" and "Toque num lugar livre do mapa-múndi" or "Use no recrutamento")) }, card)
+					Text = it.kind == "speed" and "Use nas filas (botão Acelerar)" or (it.kind == "xp" and "Use na ficha do comandante" or (it.kind == "tp" and "Toque num lugar livre do mapa-múndi" or (it.kind == "merit" and "Use para despertar um comandante (ficha do comandante)" or "Use no recrutamento"))) }, card)
 			end
 		end
 	end
@@ -3725,6 +3842,117 @@ local function reportSide(parent: Instance, heroId: string?, icon: string, name:
 	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(WHITE, Color3.fromRGB(150, 150, 150)) }, fg)
 	return row
 end
+-- ---------- combate: fúria, habilidades, cerco e feridos (relatório e replay) ----------
+local RAGE_MAX = 1000
+-- soma os números de uma lista de tropas ("60 Fuzileiro, 30 Obuseiro" ou "nenhuma")
+local function sumTroopText(txt: string): number
+	local n = 0
+	for d in string.gmatch(txt, "(%d+)") do
+		n += tonumber(d) or 0
+	end
+	return n
+end
+-- feridos e mortos do seu lado, lidos das linhas prontas do relatório
+local function reportCasualties(r): (number?, number?)
+	for _, l in r.lines or {} do
+		if type(l) == "string" then
+			local dead, wounded = string.match(l, "^Suas perdas: (.-) mortos, (.-) feridos")
+			if dead and wounded then
+				return sumTroopText(wounded), sumTroopText(dead)
+			end
+			local w = string.match(l, "^Seus feridos: (.*)$")
+			if w then
+				local over = tonumber(string.match(w, "%((%d+) morreram") or "0") or 0
+				local list = string.gsub(w, "%s*%(.*$", "")
+				return sumTroopText(list), over
+			end
+		end
+	end
+	return nil, nil
+end
+P.reportCasualties = reportCasualties
+-- habilidades da batalha agrupadas por lado e nome: { side, name, hero, n, dmg, vice }
+local function skillSummary(r): { any }
+	local out, by = {}, {}
+	for _, e in (type(r.ev) == "table" and r.ev or {}) do
+		if type(e) == "table" and e.kind == "skill" and type(e.name) == "string" then
+			local key = tostring(e.side) .. ":" .. e.name
+			local x = by[key]
+			if not x then
+				x = { side = e.side, name = e.name, hero = e.hero, n = 0, dmg = 0, vice = e.vice == true, round = e.round }
+				by[key] = x
+				table.insert(out, x)
+			end
+			x.n += 1
+			x.dmg += tonumber(e.dmg) or 0
+		end
+	end
+	return out
+end
+local function siegeOf(r): number?
+	for _, e in (type(r.ev) == "table" and r.ev or {}) do
+		if type(e) == "table" and e.kind == "siege" then
+			return tonumber(e.pct)
+		end
+	end
+	return nil
+end
+P.skillSummary, P.siegeOf = skillSummary, siegeOf
+-- faixa de fúria rodada a rodada: colunas sobem até a habilidade (coluna dourada) e zeram
+local function rageLane(parent: Instance, tl, idx: number, flagSide: number, color: string, label: string, order: number)
+	local lane = K.new("Frame", { Name = "Furia", Size = UDim2.new(1, 0, 0, 18), BackgroundTransparency = 1, LayoutOrder = order }, parent)
+	K.new("TextLabel", { Size = UDim2.fromOffset(60, 18), BackgroundTransparency = 1, Text = label, Font = K.BOLD, TextSize = 11, TextColor3 = K.C.khaki, TextXAlignment = Enum.TextXAlignment.Left }, lane)
+	local bg = K.new("Frame", { Position = UDim2.fromOffset(62, 1), Size = UDim2.new(1, -62, 1, -2), BackgroundColor3 = Color3.fromHex("#08101e"), BackgroundTransparency = 0.2, ClipsDescendants = true }, lane)
+	K.corner(bg, 4)
+	local n = #tl - 1
+	for i = 2, #tl do
+		local e = tl[i]
+		local rage = tonumber(e[idx]) or 0
+		local fired = (tonumber(e[3]) or 0) == flagSide or (tonumber(e[3]) or 0) == 3
+		local h = fired and 1 or math.clamp(rage / RAGE_MAX, 0.06, 1)
+		local col = K.new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new((i - 2) / n, 1, 1, 0), Size = UDim2.new(1 / n, -2, h, 0), BorderSizePixel = 0,
+			BackgroundColor3 = fired and Color3.fromHex("#ffd76a") or Color3.fromHex(color), BackgroundTransparency = fired and 0 or 0.25 }, bg)
+		if fired then
+			K.new("UIStroke", { Color = Color3.fromHex("#fff6c8"), Thickness = 1, Transparency = 0.3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, col)
+		end
+	end
+	return lane
+end
+-- quadro de combate do relatório: cerco, feridos x mortos, habilidades e fúria dos dois lados
+local function battleStrip(parent: Instance, r)
+	local tl = r.tl
+	local mine = r.swap and 2 or 1
+	local wounded, dead = reportCasualties(r)
+	local siege = siegeOf(r)
+	local skills = skillSummary(r)
+	local hasRage = type(tl) == "table" and #tl > 1 and type(tl[1]) == "table" and tl[1][4] ~= nil
+	if not wounded and not siege and #skills == 0 and not hasRage then
+		return
+	end
+	local box = K.new("Frame", { Name = "Combate", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = Color3.fromHex("#08101e"), BackgroundTransparency = 0.45, LayoutOrder = 5 }, parent)
+	K.corner(box, 8)
+	K.pad(box, 6, 5)
+	K.list(box, 4)
+	local pills = K.new("Frame", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 1 }, box)
+	local pl = K.list(pills, 5, true)
+	pl.Wraps = true
+	if siege then
+		K.pill(pills, (mine == 1 and "Cerco +" or "Cerco inimigo +") .. siege .. "%", mine == 1 and "#6a4c12" or "#7a2a22", "🏰")
+	end
+	if wounded then
+		K.pill(pills, "Feridos: " .. U.fmt(wounded), "#1f5a3a", "🩹")
+		K.pill(pills, "Mortos: " .. U.fmt(dead or 0), "#5a1f1a", "💀")
+	end
+	for _, x in skills do
+		local me = x.side == mine
+		K.pill(pills, x.name .. (x.n > 1 and (" ×" .. x.n) or "") .. ' <font color="#ffb0a0">−' .. U.fmt(x.dmg) .. "</font>", me and "#1d4a7a" or "#6a2220", "⚡")
+	end
+	if hasRage then
+		rageLane(box, tl, 3 + mine, mine, "#e0922a", "⚡ Você", 2)
+		rageLane(box, tl, 3 + (3 - mine), 3 - mine, "#c8483a", "⚡ Inimigo", 3)
+	end
+end
+
 function P.reportsPanel(c, s)
 	if (s.unread or 0) > 0 then
 		task.spawn(Net.act, "readReports", {})
@@ -3796,6 +4024,9 @@ function P.reportsPanel(c, s)
 			local mi, fi = r.swap and 2 or 1, r.swap and 1 or 2
 			reportSide(left, r.me, "🪖", "Você", tl[1][mi], tl[#tl][mi], "#5cb847", 1)
 			reportSide(left, r.foeHero, "☠️", tostring(r.foe or "Inimigo"), tl[1][fi], tl[#tl][fi], "#e44c3e", 2)
+		end
+		if not r.scout then
+			battleStrip(left, r)
 		end
 		for i, l in r.lines do
 			local lr = K.new("Frame", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 10 + i }, left)
@@ -3869,6 +4100,8 @@ function P.replay(r)
 	K.new("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 2, Transparency = 0.3 }, roundL)
 	-- campo de batalha 3D: os dois comandantes e suas tropas, que somem conforme as baixas
 	local field = battlefield(ov, r.me, r.foeHero, r.mix and (r.swap and { r.mix[2], r.mix[1] } or r.mix) or nil, (not r.swap) and r.me2 or nil)
+	-- fúria guardada no relatório (r.tl[i][4] e [5]); relatórios antigos não têm
+	local hasRage = type(tl[1]) == "table" and tl[1][4] ~= nil
 	local function side(xs: number, name: string, color: Color3, mirror: boolean)
 		local f = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(xs, 0, 1, -36), Size = UDim2.fromOffset(280, 72), BackgroundTransparency = 1, ZIndex = 71 }, ov)
 		K.new("TextLabel", { Position = UDim2.fromOffset(0, 0), Size = UDim2.new(1, 0, 0, 24), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 17, TextColor3 = K.C.paper, Text = name, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 72 }, f)
@@ -3877,13 +4110,91 @@ function P.replay(r)
 		K.stroke(bg, Color3.new(0, 0, 0), 1, 0.4)
 		local fill = K.new("Frame", { AnchorPoint = Vector2.new(mirror and 1 or 0, 0), Position = UDim2.fromScale(mirror and 1 or 0, 0), Size = UDim2.fromScale(1, 1), BackgroundColor3 = color, ZIndex = 73 }, bg)
 		K.corner(fill, 6)
-		local cnt = K.new("TextLabel", { Position = UDim2.fromOffset(0, 48), Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 16, TextColor3 = K.C.khaki, Text = "", ZIndex = 72 }, f)
+		-- barra de fúria (laranja; brilha em ouro quando a habilidade dispara)
+		local rage, rageBg
+		if hasRage then
+			rageBg = K.new("Frame", { Position = UDim2.fromOffset(mirror and 0 or 0, 46), Size = UDim2.new(1, 0, 0, 7), BackgroundColor3 = Color3.fromHex("#1a1208"), ZIndex = 72 }, f)
+			K.corner(rageBg, 4)
+			K.stroke(rageBg, Color3.fromHex("#e9b949"), 1, 0.55)
+			rage = K.new("Frame", { AnchorPoint = Vector2.new(mirror and 1 or 0, 0), Position = UDim2.fromScale(mirror and 1 or 0, 0), Size = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.fromHex("#f0a030"), ZIndex = 73 }, rageBg)
+			K.corner(rage, 4)
+			K.new("TextLabel", { AnchorPoint = Vector2.new(mirror and 0 or 1, 0.5), Position = UDim2.new(mirror and 0 or 1, mirror and -22 or 22, 0.5, 0), Size = UDim2.fromOffset(18, 14), BackgroundTransparency = 1, Text = "⚡", TextSize = 12, ZIndex = 73 }, rageBg)
+		end
+		local cnt = K.new("TextLabel", { Position = UDim2.fromOffset(0, hasRage and 54 or 48), Size = UDim2.new(1, 0, 0, hasRage and 18 or 22), BackgroundTransparency = 1, Font = K.BOLD, TextSize = hasRage and 15 or 16, TextColor3 = K.C.khaki, Text = "", ZIndex = 72 }, f)
 		local fx = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, -40), Size = UDim2.fromOffset(220, 30), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 26, TextColor3 = Color3.fromHex("#ff8a7a"), Text = "", ZIndex = 75 }, f)
 		K.new("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 2, Transparency = 0.2 }, fx)
-		return { fill = fill, cnt = cnt, fx = fx, side = mirror and 2 or 1 }
+		return { fill = fill, cnt = cnt, fx = fx, side = mirror and 2 or 1, rage = rage, f = f }
 	end
 	local A = side(0.24, "Você", K.C.green, false)
 	local B = side(0.76, tostring(r.foe or "Inimigo"), K.C.red, true)
+	-- fúria da rodada (0..1000) na barra de cada lado
+	local function showRage(sd: any, v: number?, fired: boolean)
+		if not sd.rage or not v then
+			return
+		end
+		if fired then
+			sd.rage.Size = UDim2.fromScale(1, 1)
+			sd.rage.BackgroundColor3 = Color3.fromHex("#ffe28a")
+			task.delay(0.12, function()
+				if sd.rage.Parent then
+					sd.rage.BackgroundColor3 = Color3.fromHex("#f0a030")
+					K.tween(sd.rage, 0.15, { Size = UDim2.fromScale(math.clamp(v / RAGE_MAX, 0, 1), 1) })
+				end
+			end)
+		else
+			K.tween(sd.rage, 0.2, { Size = UDim2.fromScale(math.clamp(v / RAGE_MAX, 0, 1), 1) })
+		end
+	end
+	-- golpe flutuante da habilidade: "⚡ A Cobra Vai Fumar! −1.234" subindo do lado de quem usou
+	local function callout(sd: any, name: string, dmg: number?, k: number)
+		-- um golpe novo tira os da rodada anterior do mesmo lado (não empilha)
+		if k == 0 then
+			for _, old in sd.calls or {} do
+				if old.Parent then
+					old:Destroy()
+				end
+			end
+			sd.calls = {}
+		end
+		local t = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -6 - k * 26), Size = UDim2.fromOffset(300, 26), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 19, RichText = true,
+			TextColor3 = Color3.fromHex("#ffd76a"), Text = "⚡ " .. name .. "!" .. ((dmg and dmg > 0) and (' <font color="#ff9a8a">−' .. U.fmt(dmg) .. "</font>") or ""), ZIndex = 76 }, sd.f)
+		K.new("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 2, Transparency = 0.15 }, t)
+		sd.calls = sd.calls or {}
+		table.insert(sd.calls, t)
+		K.pop(t, 1.4, 0.25)
+		task.delay(0.9, function()
+			if t.Parent then
+				K.tween(t, 0.5, { Position = UDim2.new(0.5, 0, 0, -36 - k * 26), TextTransparency = 1 })
+				task.delay(0.55, function()
+					t:Destroy()
+				end)
+			end
+		end)
+	end
+	-- eventos da batalha por rodada (habilidades) e o cerco
+	local evByRound: { [number]: { any } } = {}
+	local siegePct: number? = nil
+	for _, e in (type(r.ev) == "table" and r.ev or {}) do
+		if type(e) == "table" then
+			if e.kind == "skill" and type(e.round) == "number" then
+				evByRound[e.round] = evByRound[e.round] or {}
+				table.insert(evByRound[e.round], e)
+			elseif e.kind == "siege" then
+				siegePct = tonumber(e.pct)
+			end
+		end
+	end
+	local mySide = r.swap and 2 or 1
+	if siegePct then
+		local sg = K.pill(ov, (mySide == 1 and "Cerco +" or "Cerco inimigo +") .. siegePct .. "% de ataque", mySide == 1 and "#6a4c12" or "#7a2a22", "🏰",
+			{ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 46), ZIndex = 74 })
+		for _, d in sg:GetDescendants() do
+			if d:IsA("GuiObject") then
+				d.ZIndex = 75
+			end
+		end
+		K.pop(sg, 1.3, 0.3)
+	end
 	local function show(sd: any, n: number, tot: number, prev: number?)
 		K.tween(sd.fill, 0.2, { Size = UDim2.fromScale(math.clamp(n / tot, 0, 1), 1) })
 		sd.cnt.Text = U.fmt(n) .. " tropas"
@@ -3920,6 +4231,24 @@ function P.replay(r)
 			TextColor3 = r.win and K.C.gold or Color3.fromHex("#ff8a7a"), Text = r.win and "🏆 VITÓRIA" or "💥 DERROTA", ZIndex = 74 }, ov)
 		K.new("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 2.5, Transparency = 0.2 }, res)
 		K.pop(res, 1.8, 0.45)
+		if hasRage then
+			showRage(A, last[3 + mi], false)
+			showRage(B, last[3 + fi], false)
+		end
+		-- feridos (vão para o Hospital) e mortos do seu lado
+		local wounded, dead = reportCasualties(r)
+		if wounded then
+			local cas = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.36, 34), Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, ZIndex = 74 }, ov)
+			K.list(cas, 8, true)
+			for _, pl in { K.pill(cas, "Feridos: " .. U.fmt(wounded), "#1f5a3a", "🩹"), K.pill(cas, "Mortos: " .. U.fmt(dead or 0), "#5a1f1a", "💀") } do
+				pl.ZIndex = 74
+				for _, d in pl:GetDescendants() do
+					if d:IsA("GuiObject") then
+						d.ZIndex = 75
+					end
+				end
+			end
+		end
 		hint.Text = "Toque para fechar"
 		if P.hooks.onReplayEnd then
 			P.hooks.onReplayEnd(r.win)
@@ -3985,14 +4314,41 @@ function P.replay(r)
 			local sk = e[3] or 0
 			local meSkill = r.swap and (sk == 2 or sk == 3) or (sk == 1 or sk == 3)
 			local foeSkill = r.swap and (sk == 1 or sk == 3) or (sk == 2 or sk == 3)
+			if hasRage then
+				showRage(A, e[3 + mi], meSkill)
+				showRage(B, e[3 + fi], foeSkill)
+			end
+			-- nome do golpe e o dano extra (r.ev); sem eventos, o aviso genérico
+			local calls = evByRound[i - 1]
+			local kA, kB = 0, 0
+			for _, ev in calls or {} do
+				-- principal e vice na mesma rodada: o segundo golpe fica numa linha logo acima
+				local isMe = ev.side == mySide
+				callout(isMe and A or B, tostring(ev.name or "Habilidade"), tonumber(ev.dmg), isMe and kA or kB)
+				if isMe then
+					kA += 1
+				else
+					kB += 1
+				end
+			end
+			if kA > 0 then
+				A.fx.Text = ""
+			end
+			if kB > 0 then
+				B.fx.Text = ""
+			end
 			if meSkill then
-				A.fx.Text = "⚡ Habilidade!"
-				A.fx.TextColor3 = K.C.gold
+				if kA == 0 then
+					A.fx.Text = "⚡ Habilidade!"
+					A.fx.TextColor3 = K.C.gold
+				end
 				cutIn(true, r.me)
 			end
 			if foeSkill then
-				B.fx.Text = "⚡ Habilidade!"
-				B.fx.TextColor3 = K.C.gold
+				if kB == 0 then
+					B.fx.Text = "⚡ Habilidade!"
+					B.fx.TextColor3 = K.C.gold
+				end
 				cutIn(false, r.foeHero)
 			end
 			if field then
@@ -4360,7 +4716,15 @@ function P.marchPanel(c, s, st, id: number, mtype: string, px: number?, py: numb
 				local r = K.row(box, 8)
 				local mx, my = G.marchPos(s, m, t)
 				local d = math.sqrt((mx - o.x) ^ 2 + (my - o.y) ^ 2)
-				K.label(r, P.armyLine(m) .. " · ⏱ " .. U.fmtTime(G.travelTime(s, d, m.troops, G.heroData(s, m.hero))), 13, { Size = UDim2.new(1, -170, 0, 36), AutomaticSize = Enum.AutomaticSize.None, TextWrapped = true })
+				local adv = ""
+				if mtype == "attack" then
+					local ci = G.counterInfo(s, m.troops, o)
+					local a = ci and Orders.ADV[ci.adv]
+					if a then
+						adv = ' · <font color="' .. a.edge .. '">' .. a.icon .. " " .. a.tag .. "</font>"
+					end
+				end
+				K.label(r, P.armyLine(m) .. " · ⏱ " .. U.fmtTime(G.travelTime(s, d, m.troops, G.heroData(s, m.hero))) .. adv, 13, { Size = UDim2.new(1, -170, 0, 36), AutomaticSize = Enum.AutomaticSize.None, TextWrapped = true })
 				K.tag("btn:field-" .. m.id, K.button(r, mtype == "gather" and "Coletar" or "Atacar", mtype == "gather" and "gold" or "red", function()
 					if Net.act("redirect", { id = m.id, target = id, type = mtype }) then
 						P.close()
@@ -4490,6 +4854,14 @@ function P.marchPanel(c, s, st, id: number, mtype: string, px: number?, py: numb
 	local dist = math.sqrt((o.x - h.x) ^ 2 + (o.y - h.y) ^ 2)
 	if total > 0 then
 		K.label(c, "⏱ Viagem: " .. U.fmtTime(G.travelTime(s, dist, st.troops, hd)), 14, { TextColor3 = K.C.khaki })
+	end
+	-- vantagem de tropa contra o alvo (verde/vermelho/cinza; "?" sem espionagem) e o triângulo
+	if mtype == "attack" then
+		local ci = G.counterInfo(s, st.troops, o)
+		Orders.counterBadge(c, ci)
+		Orders.counterLegend(c, ci and ci.mine, ci and ci.theirs)
+	elseif mtype == "move" then
+		Orders.counterLegend(c, G.mainType(st.troops), nil)
 	end
 	if mtype == "attack" and P.hooks.formPicker then
 		P.hooks.formPicker(c, s, st)
@@ -4636,7 +5008,7 @@ local function campFight(st, pi: number, si: number)
 		st.pick = nil
 		local newRelic = type(res.relic) == "table" and res.relic.new and res.relic.id or nil
 		if res.tl then
-			P.replay({ tl = res.tl, mix = res.mix, win = res.win, me = st.hero, foe = name, foeHero = res.foeHero, after = newRelic and function()
+			P.replay({ tl = res.tl, ev = res.ev, mix = res.mix, win = res.win, me = st.hero, foe = name, foeHero = res.foeHero, after = newRelic and function()
 				P.relicReveal(newRelic)
 			end or nil })
 		elseif newRelic then
@@ -4922,7 +5294,7 @@ function P.arenaPanel(c, s, st)
 			if ok and res then
 				st.result = res
 				if res.tl then
-					P.replay({ tl = res.tl, mix = res.mix, win = res.win, me = st.hero, foe = res.foe, foeHero = res.foeHero })
+					P.replay({ tl = res.tl, ev = res.ev, mix = res.mix, win = res.win, me = st.hero, foe = res.foe, foeHero = res.foeHero })
 				end
 			end
 			P.refresh()

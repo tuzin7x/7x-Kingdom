@@ -72,7 +72,7 @@ local function fight(st, f: number)
 	if ok and res then
 		st.last = res
 		if res.tl then
-			Panels.replay({ tl = res.tl, mix = res.mix, win = res.win, me = st.hero, foe = "Casamata " .. f, foeHero = res.foeHero, after = res.win and function()
+			Panels.replay({ tl = res.tl, ev = res.ev, mix = res.mix, win = res.win, me = st.hero, foe = "Casamata " .. f, foeHero = res.foeHero, after = res.win and function()
 				if Panels.hooks.rewards and res.rewards then
 					Panels.hooks.rewards(res.rewards, "Casamata " .. f .. " tomada!")
 				end

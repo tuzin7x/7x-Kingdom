@@ -138,8 +138,15 @@ local function allPanels(deep)
 	for i = 1, #Data.STORY do
 		table.insert(list, { "story", "x", Panels.storyPanel, i })
 	end
-	for _, tab in { "gems", "hq", "vip", "lawrence" } do
+	for _, tab in { "gems", "hq", "vip", "lawrence", "excl", "packs", "pass" } do
 		table.insert(list, { "shop", "Loja", Shop.shopPanel, tab })
+	end
+	-- Loja aberta num exclusivo (atalho da lista de Líderes)
+	table.insert(list, { "shop", "Loja", Shop.shopPanel, "excl", "nimitz" })
+	-- Arsenal: as 5 abas
+	local Arsenal = require(scripts["Client/UI/Forge"]).Arsenal
+	for _, tab in { "equip", "forge", "mats", "jewels", "sets" } do
+		table.insert(list, { "arsenal", "Arsenal", Arsenal.panel, tab })
 	end
 	table.insert(list, { "login", "x", Shop.loginPanel })
 	for _, tab in { "main", "daily", "ach" } do

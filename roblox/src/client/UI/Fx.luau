@@ -255,4 +255,44 @@ function Fx.lift(o: Instance, z: number)
 	end
 end
 
+-- aviso discreto de habilidade numa batalha do mapa: faixa estreita no alto que desce, fica um pouco e some
+-- (mine = golpe seu, em azul e ouro; do inimigo, em vinho)
+local skillToastF: Frame? = nil
+function Fx.skillToast(root: Instance?, name: string, dmg: number?, mine: boolean?, extra: string?)
+	if not root then
+		return
+	end
+	if skillToastF and skillToastF.Parent then
+		skillToastF:Destroy()
+	end
+	local f = K.new("Frame", { Name = "AvisoHabilidade", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 74), Size = UDim2.fromOffset(0, 28), AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.1, ZIndex = 60, Active = false }, root)
+	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex(mine ~= false and "#24507e" or "#6a2420"), Color3.fromHex("#0a1222")) }, f)
+	K.corner(f, 14)
+	K.new("UIStroke", { Color = Color3.fromHex("#e9b949"), Thickness = 1.2, Transparency = 0.25, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, f)
+	K.pad(f, 12, 0)
+	local l = K.new("TextLabel", { Size = UDim2.fromOffset(0, 28), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, Font = K.BOLD, TextSize = 14, RichText = true, TextColor3 = Color3.fromHex("#ffd76a"), ZIndex = 61,
+		Text = "⚡ " .. name .. "!" .. ((dmg and dmg > 0) and (' <font color="#ff9a8a">−' .. U.fmt(dmg) .. "</font>") or "") .. (extra and ('  <font color="#cfe0f5">' .. extra .. "</font>") or ""),
+		TextStrokeColor3 = Color3.fromHex("#05080f"), TextStrokeTransparency = 0.3 }, f)
+	skillToastF = f
+	f.Position = UDim2.new(0.5, 0, 0, 54)
+	l.TextTransparency = 1
+	K.tween(f, 0.25, { Position = UDim2.new(0.5, 0, 0, 74) }, Enum.EasingStyle.Back)
+	K.tween(l, 0.25, { TextTransparency = 0 })
+	task.delay(2.4, function()
+		if f.Parent then
+			K.tween(f, 0.4, { BackgroundTransparency = 1 })
+			K.tween(l, 0.4, { TextTransparency = 1, TextStrokeTransparency = 1 })
+			local st = f:FindFirstChildOfClass("UIStroke")
+			if st then
+				K.tween(st, 0.4, { Transparency = 1 })
+			end
+			task.delay(0.45, function()
+				f:Destroy()
+			end)
+		end
+	end)
+	return f
+end
+
 return Fx

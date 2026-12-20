@@ -1,4 +1,5 @@
--- 7x Kingdom — Loja (Robux): Diamantes, Ofertas do QG, VIP 0–15 e Campanha do Deserto (Lawrence)
+-- 7x Kingdom — Loja (Robux): Diamantes, Ofertas do QG, VIP 0–15, Campanha do Deserto (Lawrence),
+-- Comandantes Exclusivos (Premium.luau) e Pacotes com limite diário (chances dos baús à mostra)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Data = require(Shared:WaitForChild("Data"))
@@ -374,8 +375,11 @@ local function productCard(c, s, p, extra: string?, locked: boolean?)
 	return outer
 end
 
-function S.shopPanel(c, s, st, tab: string?)
+function S.shopPanel(c, s, st, tab: string?, focus: string?)
 	st.tab = st.tab or tab or "gems"
+	if st.focus == nil then
+		st.focus = focus or false
+	end
 	-- abas num trilho escuro: a escolhida é dourada e maior; selo vermelho onde há algo para pegar
 	local strip = K.frame(c, { Name = "Abas", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = WHITE, BackgroundTransparency = 0.2 })
 	K.new("UIGradient", { Rotation = 90, Color = seq("#050a14", "#14223c") }, strip)
@@ -389,12 +393,13 @@ function S.shopPanel(c, s, st, tab: string?)
 		vip = G.vipLevel(s) >= 1 and s.vip.chestDay ~= G.dayNum(),
 		hq = #G.activeHqOffers(s) > 0,
 	}
-	for _, t in { { "gems", "💎 Diamantes" }, { "pass", "🎖️ Passe" }, { "hq", "🎁 Ofertas do QG" }, { "vip", "👑 VIP" }, { "lawrence", "🏜️ Lawrence" } } do
+	for _, t in { { "gems", "💎 Diamantes" }, { "pass", "🎖️ Passe" }, { "excl", "⭐ Exclusivos" }, { "packs", "📦 Pacotes" }, { "hq", "🎁 Ofertas do QG" }, { "vip", "👑 VIP" }, { "lawrence", "🏜️ Lawrence" } } do
 		local on = st.tab == t[1]
 		local b = K.button(strip, t[2], on and "gold" or "ghost", function()
 			st.tab = t[1]
 			Panels.refresh()
 		end, { Size = UDim2.fromOffset(0, on and 32 or 30), TextSize = on and 16 or 15 })
+		K.tag("btn:shoptab-" .. t[1], b)
 		if on then
 			K.shine(b, 3)
 		end
@@ -467,6 +472,10 @@ function S.shopPanel(c, s, st, tab: string?)
 		end
 	elseif st.tab == "lawrence" then
 		S.lawrenceBlock(c, s)
+	elseif st.tab == "excl" then
+		S.exclBlock(c, s, st)
+	elseif st.tab == "packs" then
+		S.packsBlock(c, s, st)
 	elseif st.tab == "pass" then
 		S.cardBlock(c, s)
 		S.fundBlock(c, s)
@@ -602,6 +611,10 @@ local COL = 100
 -- recompensa como lista (ícone, texto), na ordem: Diamantes, recursos, itens
 local function rewardEntries(rew)
 	local out = {}
+	-- fragmentos do exclusivo da temporada (trilha premium): vêm primeiro, com o busto do comandante
+	if type(rew.frag) == "number" and rew.frag > 0 and type(rew.fragHero) == "string" then
+		table.insert(out, { "🧩", rew.frag .. " frag.", rew.fragHero })
+	end
 	for _, res in { "gems", "food", "steel", "oil", "gold" } do
 		if rew[res] and rew[res] > 0 then
 			table.insert(out, { Data.RES_ICON[res], U.fmt(rew[res]) })
@@ -632,7 +645,13 @@ local function passCell(parent, x: number, y: number, rew, state: string, paid: 
 	K.stroke(cell, paid and K.C.gold or K.C.khaki, state == "ready" and 2 or 1, state == "ready" and 0 or 0.6)
 	local list = rewardEntries(rew)
 	local main = list[1]
-	if main then
+	if main and main[3] then
+		-- busto do comandante exclusivo com a pecinha de quebra-cabeça no canto
+		local pic = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 3), Size = UDim2.fromOffset(36, 36), BackgroundTransparency = 1 }, cell)
+		pcall(Portrait.make, pic, main[3])
+		K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -2, 1, -2), Size = UDim2.fromOffset(18, 18), BackgroundTransparency = 1, Text = "🧩", TextSize = 14, ZIndex = 3 }, pic)
+		K.new("TextLabel", { Position = UDim2.fromOffset(2, 38), Size = UDim2.new(1, -4, 0, 22), BackgroundTransparency = 1, Text = main[2], Font = K.HEAD, TextSize = 17, TextColor3 = Color3.fromHex("#ff9ad0") }, cell)
+	elseif main then
 		K.new("TextLabel", { Position = UDim2.fromOffset(0, 6), Size = UDim2.new(1, 0, 0, 32), BackgroundTransparency = 1, Text = main[1], TextSize = 28 }, cell)
 		K.new("TextLabel", { Position = UDim2.fromOffset(2, 38), Size = UDim2.new(1, -4, 0, 22), BackgroundTransparency = 1, Text = main[2], Font = K.HEAD, TextSize = 19, TextColor3 = paid and K.C.gold or K.C.paper, TextScaled = #main[2] > 8 }, cell)
 	end
@@ -724,7 +743,16 @@ function S.passPanel(c, s, st)
 			premTotal.items[k] = (premTotal.items[k] or 0) + n
 		end
 	end
-	K.label(bar, "Trilha premium: <b>" .. U.fmt(premTotal.gems) .. " 💎</b>, " .. premTotal.items.token .. " Ordens de Convocação, " .. premTotal.items.xp5 .. " Diários de Campanha e mais", 13, { TextColor3 = K.C.khaki, Size = UDim2.new(1, -200, 1, 0), AutomaticSize = Enum.AutomaticSize.None, TextYAlignment = Enum.TextYAlignment.Center, TextWrapped = true })
+	local fragTotal, fragHero = 0, nil
+	for i = 1, maxLv do
+		local r = Data.passReward(i, true)
+		if type(r.frag) == "number" then
+			fragTotal += r.frag
+			fragHero = r.fragHero
+		end
+	end
+	local fh = fragHero and Data.heroById(fragHero)
+	K.label(bar, "Trilha premium: <b>" .. U.fmt(premTotal.gems) .. " 💎</b>, " .. ((premTotal.items.token or 0) .. " Ordens de Convocação, ") .. ((premTotal.items.xp5 or 0) .. " Diários de Campanha") .. (fh and (", <b>" .. fragTotal .. " fragmentos de " .. fh.name .. "</b> (exclusivo)") or " e mais"), 13, { TextColor3 = K.C.khaki, Size = UDim2.new(1, -200, 1, 0), AutomaticSize = Enum.AutomaticSize.None, TextYAlignment = Enum.TextYAlignment.Center, TextWrapped = true })
 	local ab = K.button(bar, ready > 0 and ("Resgatar tudo (" .. ready .. ")") or "Nada para resgatar", ready > 0 and "green" or "ghost", function()
 		Panels.act("passClaim", { all = true })
 	end, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0), Size = UDim2.fromOffset(190, 38) })
@@ -878,6 +906,201 @@ function S.lawrenceBlock(c, s)
 			extra = "+" .. p.medals .. " insígnias do Lawrence · " .. extra
 		end
 		productCard(c, s, p, extra)
+	end
+end
+
+-- ---------- Comandantes Exclusivos ----------
+-- vitrine de cada exclusivo: arte de corpo inteiro (ou busto), bônus e habilidade, fragmentos X/50,
+-- pacote que libera (1.700 Robux), insígnias extras (800 Robux, até 8 vezes), marcos VIP e o selo do Passe
+local function buyBtn(parent: Instance, p, err: string?, bought: boolean, props: { [string]: any }): TextButton
+	local b = K.priceButton(parent, bought and "Comprado ✔" or price(p), function()
+		Net.buy(p.key)
+		task.wait(0.3)
+		Panels.refresh()
+	end, props)
+	if bought then
+		K.disable(b)
+	elseif err then
+		K.disable(b, "🔒 " .. err)
+		b.TextSize = 12
+		b.TextWrapped = true
+	end
+	return b
+end
+local function exclCard(c, s, x, focus: boolean)
+	local h = Data.heroById(x.hero)
+	if not h then
+		return
+	end
+	local outer = K.frame(c, { Name = "Exclusivo", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = WHITE })
+	Fx.metal(outer, 3, 135)
+	K.corner(outer, 14)
+	K.pad(outer, 3, 3)
+	K.list(outer, 0)
+	edge(outer, "#140a02", 1, 0.3)
+	if focus then
+		K.glow(outer)
+	end
+	local inner = K.frame(outer, { Size = UDim2.new(1, 0, 0, 196), BackgroundColor3 = WHITE, ClipsDescendants = true })
+	K.corner(inner, 12)
+	K.new("UIGradient", { Rotation = 0, Color = seq("#5a2a1c", "#1c2a48", "#0c1424") }, inner)
+	-- arte: corpo inteiro pintado (heroi_<id>) ou o busto numa moldura, com raios atrás
+	local art = K.new("Frame", { Name = "Arte", Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(140, 188), BackgroundTransparency = 1, ZIndex = 2 }, inner)
+	local sun = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromOffset(2, 2), BackgroundTransparency = 1, ZIndex = 1 }, art)
+	Fx.glow(sun, 170, Color3.fromHex("#ffe08a"), 1, 0.8)
+	Fx.rays(sun, { n = 8, len = 220, width = 20, alpha = 0.6, period = 22, z = 1, color = Color3.fromHex("#fff0c0") })
+	local full = K.Art and K.Art.id("heroi_" .. x.hero)
+	if full then
+		K.new("ImageLabel", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 0), Size = UDim2.fromOffset(140, 184), BackgroundTransparency = 1, Image = full, ScaleType = Enum.ScaleType.Fit, ZIndex = 3,
+			ImageTransparency = x.owned and 0 or 0.05 }, art)
+	else
+		local pic = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromOffset(118, 118), BackgroundTransparency = 1, ZIndex = 3 }, art)
+		Portrait.make(pic, x.hero)
+	end
+	cornerTag(art, "EXCLUSIVO", false, "#c8382e", 4)
+	-- informações
+	local info = K.new("Frame", { Position = UDim2.fromOffset(150, 8), Size = UDim2.new(1, -150 - 226, 1, -16), BackgroundTransparency = 1, ZIndex = 3 }, inner)
+	K.list(info, 3)
+	K.label(info, "<b>" .. h.name .. "</b>", 19, { Font = K.HEAD, TextColor3 = K.C.gold, ZIndex = 3 })
+	K.label(info, h.role .. " · " .. h.from, 12, { TextColor3 = K.C.khaki, ZIndex = 3 })
+	K.label(info, "Bônus: " .. Panels.bonusText(h.bonus), 12, { ZIndex = 3 })
+	K.label(info, "⚡ " .. h.skill.name .. " (×" .. (string.gsub(tostring(h.skill.mult), "%.", ",")) .. ")", 12, { TextColor3 = Color3.fromHex("#ffd76a"), ZIndex = 3 })
+	if x.owned then
+		local hd = G.heroData(s, x.hero)
+		K.label(info, "✔ <b>No seu exército</b> · " .. string.rep("★", hd and hd.stars or 0) .. " · " .. (hd and hd.medals or 0) .. " insígnias", 13, { TextColor3 = Color3.fromHex("#9fe08a"), ZIndex = 3 })
+	else
+		K.label(info, "🧩 Fragmentos: <b>" .. x.frag .. " / " .. x.need .. "</b> (" .. x.need .. " liberam o comandante)", 13, { ZIndex = 3 })
+		local bg, fg = K.bar(info, x.frag / math.max(1, x.need), Color3.fromHex("#c4407a"), 10)
+		bg.ZIndex = 3
+		fg.ZIndex = 4
+	end
+	-- selos: Passe da temporada e marcos VIP
+	local chips = K.new("Frame", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, ZIndex = 3 }, info)
+	local cl = K.list(chips, 4, true)
+	cl.Wraps = true
+	if x.pass then
+		Fx.lift(K.pill(chips, "Passe desta temporada: fragmentos na trilha premium", "#6a4c12", "🎖️"), 3)
+	end
+	for _, v in x.vip or {} do
+		Fx.lift(K.pill(chips, "VIP " .. v.vip .. ": " .. v.frag .. " 🧩" .. (v.got and " ✔" or ""), v.got and "#2a6a32" or "#4a3a6e", "👑"), 3)
+	end
+	-- compras
+	local col = K.new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.fromOffset(214, 180), BackgroundColor3 = Color3.fromHex("#050a14"), BackgroundTransparency = 0.35, ZIndex = 3 }, inner)
+	K.corner(col, 10)
+	K.pad(col, 7, 6)
+	K.list(col, 4)
+	local pEx = Products.byKey[x.buy]
+	local pMed = Products.byKey[x.medals]
+	if pEx then
+		K.label(col, x.owned and "Pacote do comandante (você já tem: vira " .. ((G.Premium and G.Premium.EXCL_DUP_MEDALS) or 50) .. " insígnias)" or "<b>LIBERA o comandante</b> + " .. K.rewardText(pEx.give), 11, { TextColor3 = K.C.khaki, ZIndex = 4 })
+		K.tag("btn:excl-" .. x.hero, buyBtn(col, pEx, G.canBuy(s, pEx.key), (s.bought[pEx.key] or 0) > 0, { Size = UDim2.new(1, 0, 0, 38), AutomaticSize = Enum.AutomaticSize.None, TextSize = 17, ZIndex = 4 }))
+	end
+	if pMed then
+		local n = s.bought[pMed.key] or 0
+		K.label(col, "+" .. pMed.medals .. " insígnias de " .. (string.match(h.name, "(%S+)$") or h.name) .. " · " .. n .. "/" .. pMed.total .. " compras", 11, { TextColor3 = K.C.khaki, ZIndex = 4 })
+		K.tag("btn:exclm-" .. x.hero, buyBtn(col, pMed, G.canBuy(s, pMed.key), n >= pMed.total, { Size = UDim2.new(1, 0, 0, 34), AutomaticSize = Enum.AutomaticSize.None, TextSize = 15, ZIndex = 4 }))
+		K.label(col, "+" .. U.fmt(Products.vipPoints(pEx and pEx.robux or 0)) .. " pontos VIP no pacote", 10, { TextColor3 = K.C.dim, ZIndex = 4 })
+	end
+	return outer
+end
+function S.exclBlock(c, s, st)
+	K.label(c, "Comandantes Exclusivos ficam fora do recrutamento. <b>50 fragmentos</b> liberam; depois, cada fragmento vira 1 insígnia dele. Fragmentos vêm do pacote, da trilha premium do Passe (um exclusivo por temporada) e dos marcos VIP 8, 11 e 14.", 13, { TextColor3 = K.C.khaki })
+	local list = G.exclusives and G.exclusives(s) or {}
+	-- o comandante escolhido na lista dos Líderes vem primeiro (com brilho)
+	local focus = type(st.focus) == "string" and st.focus or nil
+	table.sort(list, function(a, b)
+		if (a.hero == focus) ~= (b.hero == focus) then
+			return a.hero == focus
+		end
+		return false
+	end)
+	for _, x in list do
+		exclCard(c, s, x, x.hero == focus)
+	end
+end
+
+-- ---------- Pacotes com limite diário ----------
+local PACK_ICON = { speed = "⏱️", arsenal = "⚒️", move = "📍", shield = "🛡️", boost = "📯", hero = "🏅" }
+local PACK_COL = { speed = "#2f5a9a", arsenal = "#7a4a1c", move = "#2a6a5a", shield = "#2a5a7a", boost = "#9a2a20", hero = "#6a4c12" }
+local function pctText(v: number): string
+	return (string.gsub(tostring(math.floor(v * 10 + 0.5) / 10), "%.", ",")) .. "%"
+end
+-- chances do baú, em linhas (sorteio feito no servidor)
+local function oddsLines(o): { string }
+	local E = G.EquipData
+	local out = {}
+	local nm = E and #E.MATS or 6
+	table.insert(out, "<b>" .. o.n .. " materiais</b> · tipo: " .. nm .. " tipos, " .. pctText(o.matPct) .. " cada")
+	local gs = table.clone(o.grades or {})
+	table.sort(gs, function(a, b)
+		return (a.grade or 0) < (b.grade or 0)
+	end)
+	local parts = {}
+	for _, g in gs do
+		if (g.pct or 0) > 0 then
+			table.insert(parts, g.name .. " " .. pctText(g.pct))
+		end
+	end
+	table.insert(out, "Grau: " .. table.concat(parts, " · "))
+	if (o.jewels or 0) > 0 then
+		table.insert(out, "<b>+" .. o.jewels .. " insígnia(s) Nv 1</b> · " .. (E and #E.JEWELS or 0) .. " tipos, " .. pctText(o.jewelPct) .. " cada")
+	end
+	return out
+end
+S.oddsLines = oddsLines
+local function packCard(grid: Instance, s, st, pk, i: number)
+	local p = Products.byKey[pk.key]
+	local cell = K.new("Frame", { Name = "Pacote", LayoutOrder = i, BackgroundColor3 = WHITE }, grid)
+	K.corner(cell, 12)
+	local col = PACK_COL[pk.tag] or "#2f5a9a"
+	K.new("UIGradient", { Rotation = 90, Color = seq("#1c2d4c", "#0e1729") }, cell)
+	edge(cell, "#e9b949", 1.2, 0.35)
+	local band = headBand(cell, 28, col, 12)
+	local nm = K.new("TextLabel", { Position = UDim2.fromOffset(8, 1), Size = UDim2.new(1, -16, 1, -3), BackgroundTransparency = 1, Font = K.HEAD, TextScaled = true, TextColor3 = Color3.fromHex("#fff4d6"), TextXAlignment = Enum.TextXAlignment.Left,
+		Text = (PACK_ICON[pk.tag] or "📦") .. " " .. pk.name, ZIndex = 6, TextStrokeColor3 = Color3.fromHex("#0a0f1a"), TextStrokeTransparency = 0.3 }, band)
+	K.new("UITextSizeConstraint", { MaxTextSize = 14, MinTextSize = 9 }, nm)
+	local body = K.new("Frame", { Position = UDim2.fromOffset(8, 32), Size = UDim2.new(1, -16, 1, -82), BackgroundTransparency = 1, ZIndex = 2 }, cell)
+	K.list(body, 4)
+	local soldOut = (pk.left or 0) <= 0
+	K.label(body, "Hoje: <b>" .. (pk.left or 0) .. "/" .. (pk.daily or 0) .. "</b> restantes" .. (soldOut and " · volta amanhã" or ""), 12, { TextColor3 = soldOut and Color3.fromHex("#ff8a7a") or K.C.khaki })
+	if st.odds == pk.key and pk.odds then
+		-- verso do cartão: as chances do sorteio
+		local box = K.frame(body, { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = Color3.fromHex("#050a14"), BackgroundTransparency = 0.3 })
+		K.corner(box, 8)
+		K.pad(box, 6, 4)
+		K.list(box, 2)
+		K.label(box, "🎲 <b>Chances do sorteio</b>", 12, { TextColor3 = K.C.gold })
+		for _, l in oddsLines(pk.odds) do
+			K.label(box, l, 11)
+		end
+	else
+		if pk.give then
+			K.rewardTiles(body, pk.give, 46)
+		end
+		if pk.odds then
+			K.label(body, "🎲 + " .. pk.odds.n .. " materiais" .. ((pk.odds.jewels or 0) > 0 and (" e " .. pk.odds.jewels .. " insígnia(s)") or "") .. " sorteados", 12, { TextColor3 = Color3.fromHex("#9fd0ff") })
+		end
+		K.label(body, "👑 +" .. U.fmt(Products.vipPoints(pk.robux)) .. " pontos VIP", 11, { TextColor3 = K.C.dim })
+	end
+	local foot = K.new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -8), Size = UDim2.new(1, -16, 0, 38), BackgroundTransparency = 1, ZIndex = 3 }, cell)
+	local bought = false
+	local bw = pk.odds and UDim2.new(1, -92, 1, 0) or UDim2.fromScale(1, 1)
+	local b = buyBtn(foot, p, pk.err, bought, { Size = bw, AutomaticSize = Enum.AutomaticSize.None, TextSize = 16, ZIndex = 4 })
+	K.tag("btn:pack-" .. pk.key, b)
+	if pk.odds then
+		local ob = K.button(foot, st.odds == pk.key and "Voltar" or "🎲 Chances", "blue", function()
+			st.odds = st.odds ~= pk.key and pk.key or nil
+			Panels.refresh()
+		end, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0, 86, 1, 0), AutomaticSize = Enum.AutomaticSize.None, TextSize = 13, ZIndex = 4 })
+		K.tag("btn:odds-" .. pk.key, ob)
+	end
+end
+function S.packsBlock(c, s, st)
+	K.label(c, "Pacotes com limite por dia: acelerações, baús de materiais do Arsenal, mudança de base, escudos e Ordens de Ataque/Defesa. Nos baús, o sorteio é feito no servidor e as chances ficam à mostra (🎲 Chances).", 13, { TextColor3 = K.C.khaki })
+	local grid = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
+	K.new("UIGridLayout", { CellSize = UDim2.new(1 / 3, -7, 0, 200), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder }, grid)
+	for i, pk in (G.packList and G.packList(s) or {}) do
+		packCard(grid, s, st, pk, i)
 	end
 end
 

@@ -36,7 +36,7 @@ local function afterFight(res, st)
 			Panels.hooks.rewards(res.rewards, string.format("Andar %d vencido!", f))
 		end
 	end
-	Panels.replay({ tl = res.tl, mix = res.mix, win = res.win, me = st.hero, foe = "Trincheira " .. f, foeHero = res.foeHero, after = done })
+	Panels.replay({ tl = res.tl, ev = res.ev, mix = res.mix, win = res.win, me = st.hero, foe = "Trincheira " .. f, foeHero = res.foeHero, after = done })
 end
 
 local function choose(st, i: number)

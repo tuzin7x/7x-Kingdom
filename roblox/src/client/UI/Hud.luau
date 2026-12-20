@@ -37,6 +37,9 @@ local arsenalB: GuiObject? = nil
 local arsenalDot: Frame? = nil
 local navLocks: { { id: string, lock: GuiObject, icon: TextLabel, face: GuiObject } } = {}
 local natFlag, natFlagId
+-- Ordens de Ataque/Defesa ativas: selinhos ao lado do perfil com o tempo restante
+local buffFrame: Frame? = nil
+local buffChips: { [string]: { f: TextButton, l: TextLabel } } = {}
 local toastsFrame, alertFrame, alertText, worldHud, coordsLabel
 local miniFrame: TextButton? = nil
 local miniScroll: TextButton? = nil
@@ -282,6 +285,22 @@ function H.init()
 	prof.Activated:Connect(function()
 		fire("profile")
 	end)
+	-- selos das Ordens ativas (aparecem só com a ordem ligada; toque abre o inventário)
+	buffFrame = K.new("Frame", { Name = "Ordens", Position = UDim2.fromOffset(252, 14), Size = UDim2.fromOffset(0, 22), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, Active = false }, root)
+	K.list(buffFrame :: Frame, 4, true)
+	for i, b in { { "atk", "⚔️", "#9a2a20" }, { "def", "🛡️", "#24507e" } } do
+		local f = K.new("TextButton", { Name = "Ordem_" .. b[1], Size = UDim2.fromOffset(0, 22), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Color3.fromHex(b[3]), Text = "", AutoButtonColor = false, Visible = false, LayoutOrder = i }, buffFrame)
+		K.corner(f, 11)
+		K.new("UIStroke", { Color = Color3.fromHex("#e9b949"), Thickness = 1.2, Transparency = 0.2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, f)
+		K.pad(f, 6, 0)
+		local l = K.new("TextLabel", { Size = UDim2.fromOffset(0, 22), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, Font = K.BOLD, TextSize = 12, TextColor3 = Color3.fromHex("#fff4d6"), Text = b[2],
+			TextStrokeColor3 = Color3.fromHex("#05080f"), TextStrokeTransparency = 0.3 }, f)
+		f.Activated:Connect(function()
+			fire("items")
+		end)
+		K.tag("btn:buff-" .. b[1], f)
+		buffChips[b[1]] = { f = f, l = l }
+	end
 
 	-- recursos: bandeja escura com fio de ouro; cada recurso num trilho com medalhão em relevo
 	local res = K.new("Frame", { Name = "Recursos", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 6), Size = UDim2.fromOffset(0, 34), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.15 }, root)
@@ -1103,6 +1122,16 @@ local function rebuildQueues(s)
 	end
 end
 local lastS = nil
+local function updateBuffs(s)
+	for stat, ch in buffChips do
+		local left = G.boostLeft and G.boostLeft(s, stat) or 0
+		ch.f.Visible = left > 0
+		if left > 0 then
+			ch.l.Text = (stat == "atk" and "⚔️ +20% " or "🛡️ +20% ") .. U.fmtTime(left)
+		end
+	end
+end
+
 function H.tickTimers()
 	local s = lastS
 	if not s then
@@ -1126,6 +1155,7 @@ function H.tickTimers()
 	if eventTime then
 		eventTime.Text = U.fmtTime(G.eventEnds() - now)
 	end
+	updateBuffs(s)
 	alertFrame.Visible = #s.incoming > 0
 	if #s.incoming > 0 then
 		local inc = s.incoming[1]
@@ -1139,6 +1169,7 @@ function H.update(s)
 	lastS = s
 	profileName.Text = s.name
 	profilePower.Text = "Poder " .. U.fmt(G.power(s))
+	updateBuffs(s)
 	local na = s.nation and Data.NATION_BY_ID[s.nation]
 	natFlag.Visible = na ~= nil
 	if na then
