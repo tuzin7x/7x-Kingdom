@@ -745,7 +745,7 @@ KIND.boss = function(m, p, _o)
 	end
 	-- peças animadas: o movimento começa depois de aumentar o modelo
 	local sways: { { any } } = {}
-	local ARMOR, DARK, CAMO = "#56604c", "#2e3228", "#7d6a44"
+	local ARMOR, DARK, CAMO, RED, GOLD = "#6b7a4e", "#353a2c", "#9c8456", "#b8362b", "#e2b33a"
 	-- leito, dormentes e trilhos (passam do trem para os dois lados)
 	bx(64, 0.4, 6.4, 0, 0, 0, "#6f6a5e", M.Slate)
 	for i = -15, 15 do
@@ -761,6 +761,9 @@ KIND.boss = function(m, p, _o)
 			local wx = cx - len / 2 + 1.4 + k * (len - 2.8) / 3
 			for _, z in { -1.9, 1.9 } do
 				B.cylH(m, 1.6, 0.4, base * CFrame.new(wx, 1.6, z) * CFrame.Angles(0, math.pi / 2, 0), "#1b1b1b", M.Metal)
+				-- aro vermelho com cubo dourado (rodas de desenho animado)
+				B.cylH(m, 1.1, 0.46, base * CFrame.new(wx, 1.6, z) * CFrame.Angles(0, math.pi / 2, 0), RED, M.SmoothPlastic).CastShadow = false
+				B.cylH(m, 0.4, 0.52, base * CFrame.new(wx, 1.6, z) * CFrame.Angles(0, math.pi / 2, 0), GOLD, M.Metal).CastShadow = false
 			end
 		end
 	end
@@ -768,16 +771,26 @@ KIND.boss = function(m, p, _o)
 	bogie(15, 14)
 	bx(14, 0.8, 4.8, 15, 1.9, 0, DARK)
 	B.cylH(m, 3.6, 9, base * CFrame.new(18, 4.5, 0), ARMOR, M.Metal)
+	-- cintas vermelhas na caldeira e a porta dourada da caixa de fumaça com a estrela
+	for _, x in { 15.2, 18, 20.8 } do
+		B.cylH(m, 3.8, 0.4, base * CFrame.new(x, 4.5, 0), RED, M.SmoothPlastic).CastShadow = false
+	end
+	B.cylH(m, 3.4, 0.3, base * CFrame.new(22.55, 4.5, 0), GOLD, M.Metal).CastShadow = false
+	B.cylH(m, 2.2, 0.36, base * CFrame.new(22.6, 4.5, 0), RED, M.SmoothPlastic).CastShadow = false
+	B.ball(m, 1.6, 18, 6.4, 0, GOLD, M.Metal) -- domo do vapor
 	bx(9, 1.6, 4.4, 18, 2.7, 0, ARMOR)
 	bx(5, 5, 4.8, 10.5, 2.7, 0, ARMOR)
-	bx(5.4, 0.5, 5.2, 10.5, 7.7, 0, DARK)
+	bx(5.4, 0.5, 5.2, 10.5, 7.7, 0, RED)
+	bx(5.6, 0.25, 5.4, 10.5, 7.5, 0, GOLD).CastShadow = false
 	bx(3, 0.6, 0.1, 10.5, 5.6, 2.45, "#111111", M.SmoothPlastic)
 	bx(3, 0.6, 0.1, 10.5, 5.6, -2.45, "#111111", M.SmoothPlastic)
 	bx(4, 0.5, 4.9, 17, 3.2, 0, CAMO)
 	-- limpa-trilhos em cunha
-	B.part(m, Vector3.new(4.6, 1.6, 2.2), base * CFrame.new(23.2, 1.6, 0) * CFrame.Angles(0, -math.pi / 2, 0), DARK, M.Metal, Enum.PartType.Wedge)
+	B.part(m, Vector3.new(4.6, 1.6, 2.2), base * CFrame.new(23.2, 1.6, 0) * CFrame.Angles(0, -math.pi / 2, 0), RED, M.SmoothPlastic, Enum.PartType.Wedge)
 	local stack = B.cyl(m, 1.3, 2.6, 0, 0, 0, DARK, M.Metal)
 	stack.CFrame = base * CFrame.new(20.6, 7.4, 0) * CFrame.Angles(0, 0, math.pi / 2)
+	local rim = B.cyl(m, 1.9, 0.6, 0, 0, 0, GOLD, M.Metal)
+	rim.CFrame = base * CFrame.new(20.6, 8.6, 0) * CFrame.Angles(0, 0, math.pi / 2)
 	local smoke = Instance.new("Smoke")
 	smoke.Color = Color3.fromRGB(60, 58, 55)
 	smoke.Opacity = 0.35
@@ -799,12 +812,27 @@ KIND.boss = function(m, p, _o)
 	local tur = B.cyl(m, 4, 1.8, 0, 0, 0, ARMOR, M.Metal)
 	tur.CFrame = base * CFrame.new(1, 6.2, 0) * CFrame.Angles(0, 0, math.pi / 2)
 	local barrel = B.cylH(m, 0.8, 8, base * CFrame.new(5.2, 6.4, 0), DARK, M.Metal)
+	-- freio de boca e estrela branca na torre (giram junto com o canhão)
+	local brake = B.part(m, Vector3.new(1, 1.1, 1.1), base * CFrame.new(9.3, 6.4, 0), DARK, M.Metal)
+	table.insert(sways, { brake, Vector3.new(1, 6.4, 0), 0.55, 0.25, 0 })
+	for _, z in { -2.02, 2.02 } do
+		local star = B.part(m, Vector3.new(0.1, 1.4, 1.4), base * CFrame.new(1, 6.2, z) * CFrame.Angles(0, math.pi / 2, 0), "#f2efe4", M.SmoothPlastic, Enum.PartType.Cylinder)
+		star.CastShadow = false
+		table.insert(sways, { star, Vector3.new(1, 6.2, 0), 0.55, 0.25, 0 })
+	end
+	for _, z in { -2.33, 2.33 } do
+		bx(12.1, 0.45, 0.1, 0, 4.4, z, RED, M.SmoothPlastic).CastShadow = false
+		bx(12.1, 0.15, 0.12, 0, 4.95, z, GOLD).CastShadow = false
+	end
 	table.insert(sways, { barrel, Vector3.new(1, 6.4, 0), 0.55, 0.25, 0 })
 	table.insert(sways, { tur, Vector3.new(1, 6.2, 0), 0.55, 0.25, 0 })
 	-- vagão antiaéreo: sacos de areia e canhões duplos apontados para o céu
 	bogie(-15, 13)
 	bx(13, 0.8, 4.8, -15, 1.9, 0, DARK)
 	bx(12, 1.8, 4.6, -15, 2.7, 0, ARMOR)
+	for _, z in { -2.33, 2.33 } do
+		bx(12.1, 0.45, 0.1, -15, 3.6, z, RED, M.SmoothPlastic).CastShadow = false
+	end
 	for k = 0, 5 do
 		local a = k / 6 * math.pi * 2
 		bx(1.6, 0.8, 1, -15 + math.cos(a) * 2.2, 4.5, math.sin(a) * 1.6, "#9c8a62", M.Fabric)
