@@ -124,6 +124,12 @@ local function citizen(kind: string, r: () -> number): Walker
 	add(Vector3.new(0.26, 0.26, 0.26), CFrame.new(0.5 * k, sh, 0), CFrame.new(0, -0.64 * k, 0), skin, 4, M.SmoothPlastic, BALL)
 	local hp = CFrame.new(0, neck, 0)
 	add(Vector3.new(0.94, 0.94, 0.94), hp, CFrame.new(0, 0.46 * k, 0), skin, 5, M.SmoothPlastic, BALL)
+	if kind == "kid" then
+		-- olhinhos (só nas crianças, que acenam de perto na escadaria)
+		for _, sx in { -1, 1 } do
+			add(Vector3.new(0.14, 0.17, 0.1), hp, CFrame.new(sx * 0.17 * k, 0.5 * k, -0.43 * k), "#1d1a18", 5, M.SmoothPlastic, BALL)
+		end
+	end
 	local hat = pick(HATS, r)
 	if kind == "hat" then
 		add(Vector3.new(0.5, 0.74, 0.74), hp, CFrame.new(0, 0.98 * k, 0) * CFrame.Angles(0, 0, math.pi / 2), hat, 5, M.Fabric, CYL)
@@ -391,18 +397,19 @@ local function addSmoke(sm: Instance)
 		return
 	end
 	local bp = p :: BasePart
-	if bp.Transparency >= 0.95 then
-		return -- poeira da obra (âncora invisível): fica só a fumaça do Roblox
+	local smk = sm :: Smoke
+	local size: number = (smk :: any).Size or 2
+	if size >= 5 then
+		return -- poeira da obra e fumaça de incêndio (grandes): fica só a fumaça do Roblox
 	end
 	for _, s in sources do
 		if s.smoke == sm then
 			return
 		end
 	end
-	local smk = sm :: Smoke
 	local c: Color3 = (smk :: any).Color or Color3.new(1, 1, 1)
 	local dark = (c.R + c.G + c.B) / 3 < 0.5
-	local sc = math.clamp(((smk :: any).Size or 2) / 2.2, 0.55, 1.4)
+	local sc = math.clamp(size / 2.2, 0.55, 1.4)
 	local src: Src = { smoke = sm, part = bp, puffs = {}, org = {}, last = {}, sc = sc, ph = (#sources * 0.37) % 1 }
 	local top = topOf(bp)
 	for k = 1, PUFFS do
