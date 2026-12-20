@@ -600,6 +600,21 @@ dump("world")
 local mc = World.O + Vector3.new(Data.MAP * 5, 0, Data.MAP * 5)
 workspace.CurrentCamera.CFrame = CFrame.lookAt(mc + Vector3.new(0, 430, 330), mc)
 dump("overview")
+-- uma nuvem fofa de perto (vista de cima, como ao afastar o zoom)
+do
+	local cp: BasePart? = nil
+	for _, d in workspace:GetDescendants() do
+		if d:IsA("BasePart") and d:GetAttribute("Movel") and d.Size.X == d.Size.Y and d.Size.X > 10 then
+			cp = d
+			break
+		end
+	end
+	if cp then
+		local c = cp.Position
+		workspace.CurrentCamera.CFrame = CFrame.lookAt(c + Vector3.new(0, 80, 120), c)
+		dump("nuvens")
+	end
+end
 -- o mapa inteiro de cima (tamanho do continente)
 workspace.CurrentCamera.CFrame = CFrame.lookAt(mc + Vector3.new(0, 1750, 1050), mc + Vector3.new(0, 0, 60))
 dump("mapa_inteiro")
@@ -827,6 +842,19 @@ do
 	local c3 = row(mx, my, 9)
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(c3 + Vector3.new(0, 36, 56), c3 + Vector3.new(0, 2, 0))
 	dump("mapa_inimigos")
+	-- pontos de coleta e acampamentos inimigos de perto (dois ou três por foto)
+	local function near(x0: number, y0: number, w: number, back: number, up: number)
+		local c = row(x0, y0, w)
+		workspace.CurrentCamera.CFrame = CFrame.lookAt(c + Vector3.new(0, up, back), c + Vector3.new(0, 2, 0))
+	end
+	near(rx, ry, 3, 34, 22)
+	dump("pontos_a")
+	near(rx + 6, ry, 6, 46, 28)
+	dump("pontos_b")
+	near(mx, my, 3, 36, 22)
+	dump("inimigos_a")
+	near(mx + 6, my, 3, 40, 25)
+	dump("inimigos_b")
 	local hp0 = World.tilePos(h.x, h.y)
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(hp0 + Vector3.new(16, 34, 50), hp0 + Vector3.new(0, 4, 0))
 	dump("mapa_casa")
