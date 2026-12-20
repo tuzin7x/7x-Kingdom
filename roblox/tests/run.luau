@@ -6531,7 +6531,7 @@ do
 	end
 	ok(found and unl == 1 and G.Data.ACH_BY_ID.navy ~= nil, "Batalha Naval na Central, no aviso de novos recursos e conquista")
 	local all2 = {}
-	for kk = 1, 40 do
+	for kk = 1, 60 do
 		local okReq, dd = pcall(require, "../src/client/Locale/EN" .. kk)
 		if okReq and type(dd) == "table" then
 			for key in dd do
@@ -6722,7 +6722,7 @@ do
 	end
 	ok(found and unl == 1 and G.Data.ACH_BY_ID.hill ~= nil, "Colina na Central, no aviso de novos recursos e conquista")
 	local all2 = {}
-	for kk = 1, 40 do
+	for kk = 1, 60 do
 		local okReq, dd = pcall(require, "../src/client/Locale/EN" .. kk)
 		if okReq and type(dd) == "table" then
 			for key in dd do
@@ -6871,7 +6871,7 @@ do
 	end
 	ok(found and unl == 1 and G.Data.ACH_BY_ID.sudoku ~= nil, "Enigma na Central, no aviso de novos recursos e conquista")
 	local all2 = {}
-	for kk = 1, 40 do
+	for kk = 1, 60 do
 		local okReq, dd = pcall(require, "../src/client/Locale/EN" .. kk)
 		if okReq and type(dd) == "table" then
 			for key in dd do
@@ -7005,7 +7005,7 @@ do
 	end
 	ok(found and unl == 1 and G.Data.ACH_BY_ID.pipe ~= nil, "Oleoduto na Central, no aviso de novos recursos e conquista")
 	local all2 = {}
-	for kk = 1, 40 do
+	for kk = 1, 60 do
 		local okReq, dd = pcall(require, "../src/client/Locale/EN" .. kk)
 		if okReq and type(dd) == "table" then
 			for key in dd do
@@ -7138,7 +7138,7 @@ do
 	end
 	ok(found and unl == 1 and G.Data.ACH_BY_ID.crates ~= nil, "Depósito na Central, no aviso de novos recursos e conquista")
 	local all2 = {}
-	for kk = 1, 40 do
+	for kk = 1, 60 do
 		local okReq, dd = pcall(require, "../src/client/Locale/EN" .. kk)
 		if okReq and type(dd) == "table" then
 			for key in dd do
@@ -7307,7 +7307,7 @@ do
 	T = 1797768000 + 86400 * 365
 	ok(G.lightsState(sl).hung == 0 and not G.lightsState(sl).star and G.lightsState(sl).solved == 15, "Natal novo: árvore da cidade recomeça")
 	local all2 = {}
-	for kk = 1, 40 do
+	for kk = 1, 60 do
 		local okReq, dd = pcall(require, "../src/client/Locale/EN" .. kk)
 		if okReq and type(dd) == "table" then
 			for key in dd do
@@ -7466,7 +7466,7 @@ do
 	end
 	ok(found and unl == 1 and G.Data.ACH_BY_ID.reversi ~= nil, "Cerco na Central, no aviso de novos recursos e conquista")
 	local all2 = {}
-	for kk = 1, 40 do
+	for kk = 1, 60 do
 		local okReq, dd = pcall(require, "../src/client/Locale/EN" .. kk)
 		if okReq and type(dd) == "table" then
 			for key in dd do
@@ -7503,6 +7503,165 @@ do
 		end
 	end
 	ok(badT == 0, "Cerco das Fichas traduzido em inglês e espanhol")
+	T = keepT
+end
+
+-- Mosaico Secreto
+do
+	local MO = G.Mosaic
+	local keepT = T
+	T = 1797768000
+	local sm = G.newState("Fotografo")
+	sm.b.hq.lvl = 1
+	ok(G.act(sm, "mosaicNew", { size = 5 }) ~= nil, "QG 1: mosaico fechado")
+	sm.b.hq.lvl = MO.HQ
+	-- toda foto tem o tamanho certo e uma solução só por lógica, em qualquer giro e espelho
+	local badPic, ids = 0, {}
+	for _, p in MO.PICS do
+		ids[p.id] = (ids[p.id] or 0) + 1
+		local good = #p.rows == p.n and MO.size(p.n) ~= nil
+		for _, r in p.rows do
+			if #r ~= p.n then
+				good = false
+			end
+		end
+		if good then
+			for rot = 0, 3 do
+				for m = 0, 1 do
+					local g = MO.grid(p, rot, m == 1)
+					local rr, cc = MO.clues(g, p.n)
+					if not MO.lineSolve(rr, cc, p.n) then
+						good = false
+					end
+				end
+			end
+		end
+		if not good then
+			badPic += 1
+			print("foto do mosaico com problema: " .. p.id)
+		end
+	end
+	local dup = false
+	for _, k in ids do
+		if k > 1 then
+			dup = true
+		end
+	end
+	ok(badPic == 0 and not dup and #MO.PICS == 12, "12 fotos válidas, cada uma com solução única sem chute")
+	local g0 = MO.grid(MO.pic("arrow"), 0, false)
+	local r0, c0 = MO.clues(g0, 5)
+	ok(r0[1][1] == 1 and r0[2][1] == 3 and #r0[3] == 3 and c0[3][1] == 5 and c0[1][1] == 1, "números das fileiras e colunas")
+	local g1 = MO.grid(MO.pic("arrow"), 2, false)
+	ok(g1[23] == 1 and g1[3] == 1 and g1[17] == 1 and g1[12] == 0, "giro de 180° vira a seta para baixo")
+	local hole = {}
+	for i = 1, 5 do
+		hole[i] = 0
+	end
+	local rr0, _ = MO.clues(hole, 1)
+	ok(rr0[1][1] == 0, "fileira vazia mostra 0")
+	ok(MO.stars(3) == 3 and MO.stars(1) == 1 and MO.reward(MO.SIZES[2], 3, 10).gems == 22 and MO.reward(MO.SIZES[1], 1, 10).gems == nil, "estrelas e prêmios")
+	local d = G.mosaicState(sm)
+	ok(G.act(sm, "mosaicNew", {}) ~= nil and G.act(sm, "mosaicMark", { i = 1, fill = true }) ~= nil, "pede o tamanho / sem mosaico não marca")
+	ok(G.act(sm, "mosaicNew", { size = 5 }) == nil and d.game and d.game.size == 5 and G.mosaicFree(sm) == MO.FREE_DAY - 1 and G.act(sm, "mosaicNew", { size = 8 }) ~= nil, "começa mosaico (um por vez)")
+	local sol = sm._mosaic.sol
+	ok(type(sol) == "table" and d.game.sol == nil and d.game.grid[1] == 0, "resposta só no servidor")
+	-- resolve certo
+	local gold0 = sm.res.gold
+	local lastRes
+	for i = 1, 25 do
+		if d.game then
+			local e, r = G.act(sm, "mosaicMark", { i = i, fill = sol[i] == 1 })
+			ok(e == nil, "marca certa " .. i)
+			lastRes = r
+		end
+	end
+	ok(lastRes and lastRes.done and lastRes.win and lastRes.stars == 3 and d.solved == 1 and sm.res.gold > gold0 and d.game == nil and sm._mosaic == nil and sm.stats.mosaicSolved == 1, "foto revelada com 3 estrelas")
+	ok(G.mosaicAlbumCount(sm) == 1, "foto vai para o álbum")
+	-- erra três vezes
+	G.act(sm, "mosaicNew", { size = 8 })
+	sol = sm._mosaic.sol
+	ok(G.act(sm, "mosaicMark", { i = 0 }) ~= nil and G.act(sm, "mosaicMark", { i = 65 }) ~= nil and G.act(sm, "mosaicMark", { i = 1.5 }) ~= nil, "casa inválida")
+	local wrongs, res = 0, nil
+	for i = 1, 64 do
+		if d.game and wrongs < 3 then
+			local e, r = G.act(sm, "mosaicMark", { i = i, fill = sol[i] ~= 1 })
+			if e == nil and r.wrong then
+				wrongs += 1
+				ok(d.game == nil or (d.game.grid[i] == (if sol[i] == 1 then 1 else 2) and G.act(sm, "mosaicMark", { i = i, fill = true }) ~= nil and d.game.bad[tostring(i)] == true), "erro revela a casa e não deixa marcar de novo")
+				res = r
+			end
+		end
+	end
+	ok(res and res.done and res.win == false and d.game == nil and res.wrong and d.solved == 1 and d.last and d.last.win == false, "3 erros: foto perdida")
+	-- sem grátis, pago
+	d.used = MO.FREE_DAY
+	ok(G.act(sm, "mosaicNew", { size = 5 }) ~= nil, "sem mosaico grátis")
+	sm.gems = 100
+	ok(G.act(sm, "mosaicNew", { size = 5, paid = true }) == nil and sm.gems == 100 - MO.EXTRA_GEMS and d.paid == 1, "mosaico extra com diamantes")
+	ok(G.act(sm, "mosaicQuit") == nil and d.game == nil and sm._mosaic == nil and G.act(sm, "mosaicQuit") ~= nil, "desistir")
+	-- álbum completo
+	ok(G.act(sm, "mosaicAlbum") ~= nil, "álbum incompleto")
+	for _, p in MO.PICS do
+		d.album[p.id] = true
+	end
+	local g2 = sm.gems
+	ok(G.mosaicTrophies(sm) == 1 and G.act(sm, "mosaicAlbum") == nil and sm.gems == g2 + MO.ALBUM_REW.gems and G.act(sm, "mosaicAlbum") ~= nil, "prêmio do álbum uma vez")
+	d.solved = 15
+	ok(G.mosaicTrophies(sm) == 2 and G.act(sm, "mosaicTrophy", { i = 2 }) == nil and G.act(sm, "mosaicTrophy", { i = 2 }) ~= nil and G.act(sm, "mosaicTrophy", { i = 3 }) ~= nil and G.act(sm, "mosaicTrophy", { i = 9 }) ~= nil, "troféus")
+	T += 86400
+	ok(G.mosaicFree(sm) == MO.FREE_DAY and G.mosaicState(sm).paid == 0, "dia novo")
+	local found, unl = false, 0
+	for _, a in G.activities(sm) do
+		if a.id == "mosaic" then
+			found = true
+		end
+	end
+	for _, u in G.Data.UNLOCKS do
+		if u.go == "mosaic" then
+			unl += 1
+		end
+	end
+	ok(found and unl == 1 and G.Data.ACH_BY_ID.mosaic ~= nil, "Mosaico na Central, no aviso de novos recursos e conquista")
+	local all2 = {}
+	for kk = 1, 60 do
+		local okReq, dd = pcall(require, "../src/client/Locale/EN" .. kk)
+		if okReq and type(dd) == "table" then
+			for key in dd do
+				all2[key] = true
+			end
+		end
+	end
+	local en, es = require("../src/client/Locale/EN40"), require("../src/client/Locale/ES40")
+	local badT = 0
+	for pt, tr in en do
+		local _, a1 = string.gsub(pt, "{}", "")
+		local _, a2 = string.gsub(tr, "{}", "")
+		local _, a3 = string.gsub(es[pt] or "", "{}", "")
+		if a1 ~= a2 or a1 ~= a3 or es[pt] == nil then
+			badT += 1
+			print("tradução do mosaico com problema: " .. pt)
+		end
+	end
+	local need = { "Mosaico Secreto" }
+	for _, x in MO.SIZES do
+		table.insert(need, x.name)
+	end
+	for _, x in MO.PICS do
+		table.insert(need, x.name)
+	end
+	for _, x in MO.TROPHIES do
+		table.insert(need, x.name)
+	end
+	for _, x in MO.TIPS do
+		table.insert(need, x)
+	end
+	for _, x in need do
+		if not all2[x] then
+			badT += 1
+			print("mosaico sem tradução: " .. x)
+		end
+	end
+	ok(badT == 0, "Mosaico Secreto traduzido em inglês e espanhol")
 	T = keepT
 end
 

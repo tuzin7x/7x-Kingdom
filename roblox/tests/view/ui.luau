@@ -2657,6 +2657,60 @@ do
 			local mv = RV.moves(d.game.board, 1)
 			KT["btn:reversi-" .. mv[1]].Activated:Fire()
 		end },
+		{ "mosaico_inicio", function()
+			s.b.hq.lvl = math.max(s.b.hq.lvl, 10)
+			local MO = G.Mosaic
+			local d = G.mosaicState(s)
+			d.game = nil
+			d.used, d.solved = 1, 5
+			for k, p in MO.PICS do
+				if k % 2 == 1 or k == 8 then
+					d.album[p.id] = true
+				end
+			end
+			d.last = { win = true, pic = "ship", stars = 3, sol = MO.grid(MO.pic("ship"), 0, false), size = 8 }
+			push()
+			Hud.handlers.mosaic()
+		end },
+		{ "mosaico_partida", function()
+			local KT = require(scripts["Client/UI/Kit"]).tags
+			local d = G.mosaicState(s)
+			d.game = nil
+			d.used = 0
+			G.act(s, "mosaicNew", { size = 8 })
+			local sol = s._mosaic.sol
+			local wrongDone = false
+			for i = 1, 64 do
+				if i <= 30 or (i % 3 == 0 and i < 50) then
+					G.act(s, "mosaicMark", { i = i, fill = sol[i] == 1 })
+				elseif not wrongDone and i > 50 then
+					G.act(s, "mosaicMark", { i = i, fill = sol[i] ~= 1 })
+					wrongDone = true
+				end
+			end
+			push()
+			Hud.handlers.mosaic()
+			for i = 31, 64 do
+				if sol[i] == 1 and d.game.grid[i] == 0 then
+					KT["btn:mosaic-" .. i].Activated:Fire()
+					break
+				end
+			end
+		end },
+		{ "mosaico_5x5", function()
+			local d = G.mosaicState(s)
+			d.game = nil
+			d.used = 0
+			G.act(s, "mosaicNew", { size = 5 })
+			local sol = s._mosaic.sol
+			for i = 1, 12 do
+				G.act(s, "mosaicMark", { i = i, fill = sol[i] == 1 })
+			end
+			push()
+			Hud.handlers.mosaic()
+			local KT = require(scripts["Client/UI/Kit"]).tags
+			KT["btn:mosaic-x"].Activated:Fire()
+		end },
 		{ "atividades_minijogos", function()
 			Hud.handlers.hub()
 			local KT = require(scripts["Client/UI/Kit"]).tags
