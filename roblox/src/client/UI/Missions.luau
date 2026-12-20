@@ -717,31 +717,62 @@ function M.questsPanel(c, s, st, tab: string?)
 end
 
 -- ---------- correio ----------
+-- cartas com medalhão (lacre vermelho = nova, presente = prêmio para pegar), carta aberta em pergaminho
 function M.mailPanel(c, s, st)
-	local top = K.row(c, 8)
-	K.button(top, "Resgatar tudo", "green", function()
+	local unread, pend = 0, 0
+	for _, m in s.mail do
+		if not m.read then
+			unread += 1
+		end
+		if m.rew and not m.claimed then
+			pend += 1
+		end
+	end
+	local top = K.frame(c, { Name = "Topo", Size = UDim2.new(1, 0, 0, 44), BackgroundColor3 = Color3.new(1, 1, 1) })
+	K.corner(top, 12)
+	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#14223c"), Color3.fromHex("#050a14")) }, top)
+	K.stroke(top, Color3.fromHex("#e9b949"), 1.2, 0.5)
+	local pills = K.frame(top, { BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -190, 1, 0) })
+	K.list(pills, 6, true)
+	K.pill(pills, string.format("Cartas: %d", #s.mail), "#25406a", "📨")
+	if unread > 0 then
+		K.pill(pills, string.format("Novas: %d", unread), "#8a2a1e", "✉️")
+	end
+	if pend > 0 then
+		K.pill(pills, string.format("Com prêmio: %d", pend), "#7a5a14", "🎁")
+	end
+	local all = K.button(top, "Resgatar tudo", "green", function()
 		act("claimAllMail")
-	end)
+	end, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -6, 0.5, 0), Size = UDim2.fromOffset(0, 34) })
+	if pend > 0 then
+		K.glow(all)
+	end
 	if #s.mail == 0 then
-		K.label(c, "Nenhuma carta.", 15)
+		local e = K.card(c, Color3.fromHex("#1e3152"))
+		K.new("TextLabel", { Size = UDim2.new(1, 0, 0, 56), BackgroundTransparency = 1, Text = "📭", TextSize = 44, LayoutOrder = 1 }, e)
+		K.label(e, "Nenhuma carta.", 15, { TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 2 })
 	end
 	for _, m in s.mail do
 		local pending = m.rew and not m.claimed
 		local open = st.open == m.id
 		local fresh = not m.read or pending
-		local card = K.frame(c, { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = fresh and Color3.fromHex("#4a4630") or K.C.olive2 })
-		K.corner(card, 10)
-		K.stroke(card, fresh and K.C.gold or Color3.fromHex("#4a5238"), fresh and 1.5 or 1, fresh and 0.3 or 0)
+		local card = K.frame(c, { Name = "Carta", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = Color3.new(1, 1, 1) })
+		K.corner(card, 12)
+		K.new("UIGradient", { Rotation = 90, Color = fresh and ColorSequence.new(Color3.fromHex("#4a3d1c"), Color3.fromHex("#1c1a1e")) or ColorSequence.new(Color3.fromHex("#22385e"), Color3.fromHex("#101a2e")) }, card)
+		K.new("UIStroke", { Name = "Borda", Color = fresh and K.C.gold or Color3.fromHex("#d9a843"), Thickness = fresh and 1.6 or 1.1, Transparency = fresh and 0.15 or 0.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, card)
 		K.new("UISizeConstraint", { MinSize = Vector2.new(0, 76) }, card)
 		K.new("UIPadding", { PaddingLeft = UDim.new(0, 80), PaddingRight = UDim.new(0, 236), PaddingTop = UDim.new(0, 10), PaddingBottom = UDim.new(0, 10) }, card)
 		K.list(card, 4)
 		local overlay = K.frame(card, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), LayoutOrder = -1 })
-		local icon = K.new("TextLabel", { Position = UDim2.fromOffset(-70, 0), Size = UDim2.fromOffset(56, 56), BackgroundColor3 = Color3.fromHex("#20261a"), Text = pending and "🎁" or (m.read and "📨" or "📩"), TextSize = 30 }, overlay)
-		K.corner(icon, 10)
-		K.stroke(icon, K.C.gold, 1, 0.5)
+		-- medalhão: presente (prêmio), envelope com lacre (nova) ou envelope aberto (lida)
+		local medCol = pending and "#c8922e" or (m.read and "#3d5a80" or "#b8322a")
+		local rim, core = K.medallion(overlay, 58, medCol, { Position = UDim2.fromOffset(-72, -2) })
+		K.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = pending and "🎁" or (m.read and "📨" or "✉️"), TextSize = 24, ZIndex = 3 }, core)
 		if not m.read then
-			local dot = K.new("Frame", { Position = UDim2.fromOffset(-24, -4), Size = UDim2.fromOffset(14, 14), BackgroundColor3 = K.C.red }, overlay)
-			K.round(dot)
+			K.alertDot(rim, 16, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 2, 0, -2), Visible = true })
+		end
+		if pending then
+			K.beat(core, 0.06)
 		end
 		local btns = K.frame(overlay, { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 226, 0, 4), Size = UDim2.fromOffset(216, 38) })
 		K.list(btns, 8, true, Enum.HorizontalAlignment.Right)
@@ -754,21 +785,34 @@ function M.mailPanel(c, s, st)
 			end
 		end)
 		if pending then
-			K.button(btns, "Resgatar", "green", function()
+			K.glow(K.button(btns, "Resgatar", "green", function()
 				act("claimMail", { id = m.id })
-			end)
+			end))
 		else
 			K.button(btns, "Apagar", "red", function()
 				act("delMail", { id = m.id })
 			end)
 		end
-		K.label(card, m.title, 17, { Font = K.HEAD, TextColor3 = fresh and K.C.gold or K.C.paper })
-		K.label(card, "🕑 há " .. U.fmtTime(G.now() - m.t) .. (m.rew and (m.claimed and " · recompensa recebida ✔" or " · contém recompensa") or ""), 12, { TextColor3 = K.C.dim })
+		K.label(card, m.title, 18, { Font = K.HEAD, TextColor3 = fresh and K.C.gold or K.C.paper, TextStrokeColor3 = Color3.fromHex("#0a0f1a"), TextStrokeTransparency = 0.5 })
+		local meta = K.row(card, 6)
+		K.pill(meta, "há " .. U.fmtTime(G.now() - m.t), "#0e1729", "🕑")
+		if m.rew then
+			K.pill(meta, m.claimed and "recompensa recebida ✔" or "contém recompensa", m.claimed and "#2a5a32" or "#7a5a14", if m.claimed then nil else "🎁")
+		end
 		if open then
-			K.label(card, m.text, 14)
+			-- carta aberta: papel claro com tinta escura
+			local paper = K.frame(card, { Name = "Papel", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = Color3.new(1, 1, 1) })
+			K.corner(paper, 8)
+			K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromHex("#e9d6a6")), ColorSequenceKeypoint.new(0.12, Color3.fromHex("#fbf1d6")), ColorSequenceKeypoint.new(1, Color3.fromHex("#e8d6a8")),
+			}) }, paper)
+			K.new("UIStroke", { Color = Color3.fromHex("#b08a4a"), Thickness = 1, Transparency = 0.3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, paper)
+			K.pad(paper, 12, 8)
+			K.list(paper, 6)
+			K.label(paper, m.text, 15, { TextColor3 = K.C.parchInk })
 		end
 		if m.rew and (open or pending) then
-			K.rewardTiles(card, m.rew, 50)
+			K.rewardTiles(card, m.rew, 52)
 		end
 	end
 end

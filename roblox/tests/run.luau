@@ -5927,6 +5927,28 @@ do
 	T = keepT
 end
 
+-- telas de aliança, relatórios, correio e nação refeitas: EN29/ES29 com as mesmas chaves e os mesmos {}
+do
+	local en, es = require("../src/client/Locale/EN29"), require("../src/client/Locale/ES29")
+	local bad = 0
+	for pt, tr in en do
+		local _, a1 = string.gsub(pt, "{}", "")
+		local _, a2 = string.gsub(tr, "{}", "")
+		local _, a3 = string.gsub(es[pt] or "", "{}", "")
+		if a1 ~= a2 or a1 ~= a3 or es[pt] == nil then
+			bad += 1
+			print("tradução da aliança com problema: " .. pt)
+		end
+	end
+	for pt in es do
+		if en[pt] == nil then
+			bad += 1
+			print("tradução da aliança só em espanhol: " .. pt)
+		end
+	end
+	ok(bad == 0, "Aliança, relatórios e nação traduzidos em inglês e espanhol")
+end
+
 -- ======================================================================
 -- todos os produtos válidos
 for _, p in P.list do
