@@ -24,19 +24,21 @@ export type Ctx = {
 	cap: Vector3,
 	size: number,
 	busy: { [number]: boolean },
+	trees: { [number]: { BasePart } }?,
 }
 
-local function tree(m: Instance, x: number, z: number, h: number, pine: boolean, k: number, dry: boolean?)
-	B.cyl(m, 0.7, h * 0.4, x, 0, z, "#6b4a2a", M.Wood)
+local function tree(m: Instance, x: number, z: number, h: number, pine: boolean, k: number, dry: boolean?): { BasePart }
+	local out = { B.cyl(m, 0.7, h * 0.4, x, 0, z, "#6b4a2a", M.Wood) :: BasePart }
 	if pine then
 		local col = PINE[k % #PINE + 1]
 		for i = 0, 1 do
 			local d = h * (0.85 - i * 0.32)
-			B.part(m, Vector3.new(h * 0.3, d, d), CFrame.new(x, h * (0.5 + i * 0.3), z) * CFrame.Angles(0, 0, math.pi / 2), col, M.Grass, Enum.PartType.Cylinder)
+			table.insert(out, B.part(m, Vector3.new(h * 0.3, d, d), CFrame.new(x, h * (0.5 + i * 0.3), z) * CFrame.Angles(0, 0, math.pi / 2), col, M.Grass, Enum.PartType.Cylinder))
 		end
 	else
-		B.ball(m, h * 0.72, x, h * 0.66, z, if dry then DRY[k % #DRY + 1] else LEAF[k % #LEAF + 1], M.Grass)
+		table.insert(out, B.ball(m, h * 0.72, x, h * 0.66, z, if dry then DRY[k % #DRY + 1] else LEAF[k % #LEAF + 1], M.Grass))
 	end
+	return out
 end
 
 -- barco a vela de pesca (frente para -Z): casco de madeira, mastro e vela triangular
@@ -283,7 +285,16 @@ return function(m: Instance, c: Ctx)
 					local roll = ((x * 37 + y * 91 + i * 13) % 100) / 100
 					local pine = roll < math.clamp(0.85 - f * 1.05, 0.08, 0.85)
 					local dry = not pine and f > 0.62 and ((x * 53 + y * 29 + i) % 100) / 100 < (f - 0.62) * 2.6
-					tree(m, px, pz, (n == 1 and 8 or 6.5) + ((k + i) % 4) * 1.1, pine, k + i, dry)
+					local parts = tree(m, px, pz, (n == 1 and 8 or 6.5) + ((k + i) % 4) * 1.1, pine, k + i, dry)
+					-- guarda as árvores de cada quadrado: o mapa abre clareira onde surgir um ponto de coleta
+					local reg = c.trees
+					if reg then
+						local list = reg[y * N + x] or {}
+						reg[y * N + x] = list
+						for _, q in parts do
+							table.insert(list, q)
+						end
+					end
 					trees += 1
 				end
 			end

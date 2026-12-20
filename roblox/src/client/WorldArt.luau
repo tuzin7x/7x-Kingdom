@@ -392,9 +392,22 @@ function A.node(m: Instance, p: Vector3, res: string)
 		A.wedge(m, Vector3.new(5, 2.4, 3.6), CFrame.new(X - 1.6, 1.2, Z - 2.6) * CFrame.Angles(0, math.pi + 0.3, 0), "#6b6f72", M.CorrodedMetal)
 		B.box(m, 3.6, 1.2, 2, X + 2.4, 0, Z + 3.4, "#8a4a2a", M.CorrodedMetal, 0.5)
 		B.box(m, 2, 0.9, 1.8, X + 2.2, 1.2, Z + 3.5, "#6a3a22", M.CorrodedMetal, 0.5)
-		for i = 0, 1 do
-			B.box(m, 0.6, 0.6, 6, X - 5.2 + i * 0.75, 0, Z - 0.4, "#8a4a2a", M.CorrodedMetal, 0.1)
+		-- pilha de lingotes de aço brilhantes e forno aceso (a parte "boa" do ferro-velho)
+		for row = 0, 2 do
+			for i = 0, 2 - row do
+				B.box(m, 0.9, 0.55, 2.6, X - 5.6 + i * 1.0 + row * 0.5, row * 0.55, Z - 0.6, "#b9c3cc", M.Metal, 0.1).CastShadow = false
+			end
 		end
+		B.cyl(m, 2.4, 2.6, X + 0.2, 0, Z + 5.6, "#5b4a40", M.Brick)
+		B.cyl(m, 2.6, 0.4, X + 0.2, 2.6, Z + 5.6, "#3a3a36", M.Metal)
+		B.cyl(m, 0.8, 2.4, X + 0.2, 3.0, Z + 5.6, "#3a3a36", M.Metal)
+		local mouth = B.part(m, Vector3.new(1.2, 0.9, 0.3), CFrame.new(X + 0.2, 0.9, Z + 6.85), "#ff8a2a", M.Neon)
+		mouth.CastShadow = false
+		local fl = Instance.new("PointLight")
+		fl.Color = Color3.fromHex("#ff9a4a")
+		fl.Range = 10
+		fl.Brightness = 1.6
+		fl.Parent = mouth
 		-- guindaste amarelo
 		local cx, cz = X + 3.6, Z - 2.6
 		B.box(m, 1.2, 8, 1.2, cx, 0, cz, "#e0b020", M.Metal)

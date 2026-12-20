@@ -662,7 +662,7 @@ do
 					for xx = h.x - 26, h.x + 8 do
 						local okRow = true
 						for dx = -1, w + 1 do
-							for dy = -1, 1 do
+							for dy = -1, 7 do -- a câmera fica do lado +Z: sem morro no caminho
 								if okRow and not G.walkable(s.world.seed, xx + dx, yy + dy) then
 									okRow = false
 								end

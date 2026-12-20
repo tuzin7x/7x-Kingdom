@@ -104,6 +104,9 @@ local function tileLift(x: number, y: number): number
 	return (cell and cell.t == 2) and 1 or 0
 end
 
+-- árvores das matas por quadrado (y * MAP + x) e os quadrados com clareira aberta agora
+local treeAt: { [number]: { BasePart } } = {}
+local cleared: { [number]: boolean } = {}
 local function buildTerrain(seed: number, objs: { any }?, home: any?)
 	local terrain = TQ -- tudo entra na fila (ver World.flushTerrain)
 	local old = root:FindFirstChild("Terreno")
@@ -427,7 +430,9 @@ local function buildTerrain(seed: number, objs: { any }?, home: any?)
 			table.insert(fl, { pos = fortPos(f), out = Vector3.new(f.dx, 0, f.dy).Unit })
 		end
 	end
-	WorldDecor(m, { grid = grid, N = N, O = O, WT = WT, seed = seed, villages = G.villages(seed), forts = fl, cap = cap, size = size, busy = busy })
+	table.clear(treeAt)
+	table.clear(cleared)
+	WorldDecor(m, { grid = grid, N = N, O = O, WT = WT, seed = seed, villages = G.villages(seed), forts = fl, cap = cap, size = size, busy = busy, trees = treeAt })
 	-- nuvens passando (com sombra andando pelo chão); não bloqueiam toques
 	local W = size + 160
 	for _ = 1, math.floor(9 * Data.MAP_K) do
@@ -1486,6 +1491,7 @@ function World.update(s)
 	cullAt, cullH = focus, camH
 	cullDecor(focus, camH)
 	local rIn = cullRadius(camH)
+	local clear: { [number]: boolean } = {}
 	for _, o in s.world.objs do
 		-- longe da câmera: não monta (e desmonta com uma folga, para não piscar na borda)
 		if not nearCam(o, focus, views[o.id] and rIn + 80 or rIn) then
@@ -1502,6 +1508,30 @@ function World.update(s)
 			views[o.id] = makeObj(s, o)
 		elseif o.k == "fort" and v.text then
 			v.text.Text = (objText(s, o))
+		end
+		if o.k == "node" or o.k == "mon" then
+			for dy = -1, 1 do
+				for dx = -1, 1 do
+					clear[(o.y + dy) * Data.MAP + o.x + dx] = true
+				end
+			end
+		end
+	end
+	-- clareiras: some com as árvores em volta dos pontos de coleta e acampamentos montados
+	for k in clear do
+		if not cleared[k] and treeAt[k] then
+			cleared[k] = true
+			for _, q in treeAt[k] do
+				q.Transparency = 1
+			end
+		end
+	end
+	for k in cleared do
+		if not clear[k] then
+			cleared[k] = nil
+			for _, q in treeAt[k] do
+				q.Transparency = 0
+			end
 		end
 	end
 	for id, v in views do
