@@ -1844,6 +1844,89 @@ do
 			SP.reveal(Hud.root, "✨ Tomate de ouro!", "🍅", "+5.040 Comida · +720 Ouro · +12 💎", "#ffd75a")
 			task.delay = keepDelay
 		end },
+		{ "memoria", function()
+			s.b.hq.lvl = math.max(s.b.hq.lvl, 7)
+			G.act(s, "memoNew")
+			local deck = s._memo
+			local done, pairs_ = {}, 0
+			for i = 1, 16 do
+				if not done[i] and pairs_ < 3 then
+					for j = i + 1, 16 do
+						if deck[j] == deck[i] then
+							G.act(s, "memoFlip", { i = i })
+							G.act(s, "memoFlip", { i = j })
+							done[i], done[j] = true, true
+							pairs_ += 1
+							break
+						end
+					end
+				end
+			end
+			for i = 16, 1, -1 do
+				if not done[i] then
+					G.act(s, "memoFlip", { i = i })
+					break
+				end
+			end
+			s.memo.miss = 2
+			push()
+			Hud.handlers.memo()
+		end },
+		{ "memoria_erro", function()
+			Hud.handlers.memo()
+			local deck, f = s._memo, s.memo.first
+			for i = 1, 16 do
+				if not s.memo.m[tostring(i)] and i ~= f.i and deck[i] ~= f.id then
+					local b = require(scripts["Client/UI/Kit"]).tags["btn:memo-" .. i]
+					if b then
+						b.Activated:Fire()
+					end
+					break
+				end
+			end
+		end },
+		{ "memoria_fim", function()
+			local deck = s._memo
+			local open = {}
+			for k in s.memo.m do
+				open[tonumber(k)] = true
+			end
+			local todo = {}
+			for i = 1, 16 do
+				if not open[i] then
+					for j = i + 1, 16 do
+						if not open[j] and deck[j] == deck[i] then
+							table.insert(todo, { i, j })
+							open[i], open[j] = true, true
+							break
+						end
+					end
+				end
+			end
+			for k = 1, #todo - 1 do
+				G.act(s, "memoFlip", { i = todo[k][1] })
+				G.act(s, "memoFlip", { i = todo[k][2] })
+			end
+			push()
+			Hud.handlers.memo()
+			local K = require(scripts["Client/UI/Kit"])
+			local last = todo[#todo]
+			K.tags["btn:memo-" .. last[1]].Activated:Fire()
+			K.tags["btn:memo-" .. last[2]].Activated:Fire()
+			for _, d in Hud.root:GetChildren() do
+				if d.Name ~= "Rali" and d.Name ~= "PremioEvento" and rawget(d, "_c") ~= nil and d:FindFirstChild("Sheet", true) == nil and d.Name:find("Premio") then
+					d:Destroy()
+				end
+			end
+		end },
+		{ "memoria_baixo", function()
+			Hud.handlers.memo()
+			for _, d in Hud.root:GetDescendants() do
+				if rawget(d, "_c") == "ScrollingFrame" and d.Parent and d.Parent.Name == "Sheet" then
+					d.CanvasPosition = Vector2.new(0, 420)
+				end
+			end
+		end },
 		{ "hud_pombo_reveillon", function()
 			local t = math.floor(1798718400 / G.Pigeon.EVERY) * G.Pigeon.EVERY + 30
 			G.now = function()

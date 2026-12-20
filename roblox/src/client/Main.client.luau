@@ -113,6 +113,7 @@ local RallyUI = require(UI:WaitForChild("Rally"))
 local RallyTrack = require(script.Parent:WaitForChild("RallyTrack"))
 local GardenUI = require(UI:WaitForChild("Garden"))
 local Garden3D = require(script.Parent:WaitForChild("Garden3D"))
+local MemoUI = require(UI:WaitForChild("Memo"))
 local NewYearSky = require(script.Parent:WaitForChild("NewYearSky"))
 CityFest.init(City.root)
 
@@ -526,6 +527,13 @@ GardenUI.rootFn = function()
 	return Hud.root
 end
 GardenUI.soundHook = function(n)
+	Sfx.play(n)
+end
+Hud.handlers.memo = MemoUI.open
+MemoUI.rootFn = function()
+	return Hud.root
+end
+MemoUI.soundHook = function(n)
 	Sfx.play(n)
 end
 TruceUI.soundHook = function(n)

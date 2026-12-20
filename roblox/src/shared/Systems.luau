@@ -61,6 +61,9 @@ return function(G: any)
 	-- Horta da Vitória: canteiros que crescem com o tempo, rega e legume de ouro
 	local Garden = if script then require(script.Parent.Garden) else require("./Garden")
 	Garden(G)
+	-- Memória do Quartel: jogo da memória com cartas embaralhadas no servidor
+	local Memo = if script then require(script.Parent.Memo) else require("./Memo")
+	Memo(G)
 	G.EvData = if script then require(script.Parent.EvData) else require("./EvData")
 	local Dev = if script then require(script.Parent.Dev) else require("./Dev")
 	Dev(G)

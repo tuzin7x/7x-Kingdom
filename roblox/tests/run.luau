@@ -4770,6 +4770,161 @@ do
 	T = keepT
 end
 
+-- ======================================================================
+-- Memória do Quartel
+-- ======================================================================
+do
+	local MO = G.Memo
+	local keepT = T
+	T = 1797768000
+	local sm = G.newState("Memorioso")
+	sm.b.hq.lvl = 2
+	ok(G.act(sm, "memoNew") ~= nil, "QG 2: memória fechada")
+	sm.b.hq.lvl = 5
+	ok(G.act(sm, "memoFlip", { i = 1 }) ~= nil, "sem partida não vira carta")
+	ok(G.act(sm, "memoNew") == nil and G.memoFree(sm) == MO.FREE_DAY - 1, "começa partida grátis")
+	local deck = sm._memo
+	local count = {}
+	for _, id in deck do
+		count[id] = (count[id] or 0) + 1
+	end
+	local okPairs = #deck == 16
+	for id, n in count do
+		okPairs = okPairs and n == 2 and MO.BY_ID[id] ~= nil
+	end
+	ok(okPairs, "16 cartas em 8 pares, embaralhadas no servidor")
+	local leak = false
+	for _, v in sm.memo do
+		if type(v) == "table" and #v == 16 then
+			leak = true
+		end
+	end
+	ok(not leak and sm.memo.first == nil, "o estado visível não guarda o baralho")
+	ok(G.act(sm, "memoNew") ~= nil, "não começa outra no meio")
+	ok(G.act(sm, "memoFlip", { i = 0 }) ~= nil and G.act(sm, "memoFlip", { i = 17 }) ~= nil and G.act(sm, "memoFlip", { i = 1.5 }) ~= nil, "carta inválida")
+	-- erro de propósito: duas cartas diferentes
+	local a, b = 1, nil
+	for j = 2, 16 do
+		if deck[j] ~= deck[1] then
+			b = j
+			break
+		end
+	end
+	local e1, r1 = G.act(sm, "memoFlip", { i = a })
+	ok(e1 == nil and r1.id == deck[a] and sm.memo.first.i == a, "primeira carta revelada pelo servidor")
+	ok(G.act(sm, "memoFlip", { i = a }) ~= nil, "não vira a mesma duas vezes")
+	local e2, r2 = G.act(sm, "memoFlip", { i = b })
+	ok(e2 == nil and r2.match == false and sm.memo.miss == 1 and sm.memo.first == nil, "par errado conta erro")
+	-- agora acerta todos os pares
+	local g0, f0 = sm.res.gold, sm.res.food
+	local last
+	local done = {}
+	for i = 1, 16 do
+		if not done[i] then
+			for j = i + 1, 16 do
+				if not done[j] and deck[j] == deck[i] then
+					G.act(sm, "memoFlip", { i = i })
+					local _, r = G.act(sm, "memoFlip", { i = j })
+					ok(r and r.match == true, "par certo " .. deck[i])
+					done[i], done[j] = true, true
+					last = r
+					break
+				end
+			end
+		end
+	end
+	ok(last and last.done and last.stars == 3 and last.miss == 1, "fim com 1 erro: 3 estrelas")
+	ok(sm.res.gold - g0 == last.rew.gold and sm.res.food - f0 == last.rew.food and last.rew.gems == MO.PERFECT_GEMS, "prêmio entregue no servidor")
+	ok(not sm.memo.play and sm._memo == nil and sm.memo.stars == 3 and sm.stats.memoStars == 3 and sm.memo.best == 1, "partida fecha e soma estrelas")
+	local seen = 0
+	for _ in sm.memo.seen do
+		seen += 1
+	end
+	ok(seen == 8, "8 cartas na coleção")
+	ok(MO.stars(0) == 3 and MO.stars(4) == 3 and MO.stars(5) == 2 and MO.stars(8) == 2 and MO.stars(9) == 1, "tabela de estrelas")
+	-- partidas grátis e extras
+	G.act(sm, "memoNew")
+	sm.memo.play = false
+	G.act(sm, "memoNew")
+	sm.memo.play = false
+	ok(G.memoFree(sm) == 0 and G.act(sm, "memoNew") ~= nil, "acabaram as grátis")
+	sm.gems = 100
+	ok(G.act(sm, "memoNew", { paid = true }) == nil and sm.gems == 100 - MO.EXTRA_GEMS, "partida extra custa diamantes")
+	sm.memo.paid = MO.MAX_EXTRA
+	sm.memo.play = false
+	ok(G.act(sm, "memoNew", { paid = true }) ~= nil, "limite de extras por dia")
+	T += 86400
+	ok(G.memoFree(sm) == MO.FREE_DAY, "dia novo: partidas grátis de volta")
+	-- baralho com sorteio fixo é sempre válido
+	local x = 7
+	local function lcg()
+		x = (x * 1103515245 + 12345) % 2147483648
+		return x / 2147483648
+	end
+	local valid = true
+	for _ = 1, 50 do
+		local dk = G.memoDeal(lcg)
+		local c2 = {}
+		for _, id in dk do
+			c2[id] = (c2[id] or 0) + 1
+		end
+		local kinds = 0
+		for _, n in c2 do
+			kinds += 1
+			valid = valid and n == 2
+		end
+		valid = valid and kinds == 8 and #dk == 16
+	end
+	ok(valid, "embaralhar sempre dá 8 pares")
+	-- troféus
+	sm.memo.stars = 12
+	ok(G.memoTrophies(sm) == 1 and G.act(sm, "memoTrophy", { i = 1 }) == nil and G.act(sm, "memoTrophy", { i = 1 }) ~= nil, "troféu uma vez só")
+	ok(G.act(sm, "memoTrophy", { i = 2 }) ~= nil and G.act(sm, "memoTrophy", { i = 9 }) ~= nil, "troféu trancado ou inválido")
+	local found, unl = false, 0
+	for _, act in G.activities(sm) do
+		if act.id == "memo" then
+			found = true
+		end
+	end
+	for _, u in G.Data.UNLOCKS do
+		if u.go == "memo" then
+			unl += 1
+		end
+	end
+	ok(found and unl == 1 and G.Data.ACH_BY_ID.memo ~= nil, "Memória na Central, no aviso de novos recursos e conquista")
+	-- traduções
+	local all2 = {}
+	for k = 1, 30 do
+		local okReq, d2 = pcall(require, "../src/client/Locale/EN" .. k)
+		if okReq and type(d2) == "table" then
+			for key in d2 do
+				all2[key] = true
+			end
+		end
+	end
+	local en, es = require("../src/client/Locale/EN18"), require("../src/client/Locale/ES18")
+	local bad = 0
+	for pt, tr in en do
+		local _, n1 = string.gsub(pt, "{}", "")
+		local _, n2 = string.gsub(tr, "{}", "")
+		local _, n3 = string.gsub(es[pt] or "", "{}", "")
+		if n1 ~= n2 or n1 ~= n3 or es[pt] == nil then
+			bad += 1
+			print("tradução da memória com problema: " .. pt)
+		end
+	end
+	for _, list in { MO.CARDS, MO.TROPHIES } do
+		for _, c in list do
+			if not all2[c.name] or (c.fact and not all2[c.fact]) then
+				bad += 1
+				print("memória sem tradução: " .. c.name)
+			end
+		end
+	end
+	ok(bad == 0, "Memória traduzida em inglês e espanhol")
+	T = keepT
+end
+
 -- todos os produtos válidos
 for _, p in P.list do
 	ok(p.robux > 0 and p.name ~= nil, "produto " .. p.key)
