@@ -2417,6 +2417,11 @@ do
 			push()
 			Hud.handlers.puzzle()
 		end },
+		{ "atividades_minijogos", function()
+			Hud.handlers.hub()
+			local KT = require(scripts["Client/UI/Kit"]).tags
+			KT["btn:hubtab-games"].Activated:Fire()
+		end },
 		{ "hud_pombo_reveillon", function()
 			local t = math.floor(1798718400 / G.Pigeon.EVERY) * G.Pigeon.EVERY + 30
 			G.now = function()

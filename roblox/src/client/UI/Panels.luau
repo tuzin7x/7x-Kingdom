@@ -2789,10 +2789,44 @@ end
 
 -- Central de Atividades: todos os sistemas da base num lugar, com status e bolinha.
 -- Ordem: prontas primeiro, depois as abertas e por fim as bloqueadas (cartões menores).
-function P.hubPanel(c, s)
+-- categorias das abas (o que não estiver na lista fica em "Base e coleções")
+local HUB_CAT: { [string]: string } = {
+	boss = "war", airdrop = "war", villages = "war", ops = "war", atw = "war", convoy = "war", air = "war", reinf = "war", flags = "war", treasure = "war", nwar = "war", flak = "war", sea = "war", ws = "war",
+	maze = "games", truce = "games", fishing = "games", rally = "games", memo = "games", spy = "games", lab = "games", merge = "games", bingo = "games", safe = "games", glide = "games", derby = "games", duel = "games", puzzle = "games", space = "games",
+	srain = "events", fest = "events", zep = "events", pigeon = "events", lift = "events", chron = "events", parade = "events",
+}
+local HUB_TABS = {
+	{ id = "all", label = "⭐ Todas" },
+	{ id = "games", label = "🎮 Minijogos" },
+	{ id = "war", label = "⚔️ Guerra" },
+	{ id = "events", label = "🎉 Eventos" },
+	{ id = "base", label = "🏰 Base e coleções" },
+}
+P.HUB_CAT = HUB_CAT
+
+function P.hubPanel(c, s, st)
+	st = st or {}
+	local tab = st.tab or "all"
+	local all = G.activities(s)
+	local readyIn: { [string]: boolean } = {}
+	for _, a in all do
+		if a.open and a.ready then
+			readyIn[HUB_CAT[a.id] or "base"] = true
+		end
+	end
+	local tabs = {}
+	for _, t in HUB_TABS do
+		table.insert(tabs, { id = t.id, label = t.label, dot = t.id ~= "all" and readyIn[t.id] == true, tag = "btn:hubtab-" .. t.id })
+	end
+	K.tabs(c, tabs, tab, function(id)
+		st.tab = id
+		P.refresh()
+	end)
 	local ready, open, locked = {}, {}, {}
-	for _, a in G.activities(s) do
-		table.insert(if not a.open then locked elseif a.ready then ready else open, a)
+	for _, a in all do
+		if tab == "all" or (HUB_CAT[a.id] or "base") == tab then
+			table.insert(if not a.open then locked elseif a.ready then ready else open, a)
+		end
 	end
 	table.sort(locked, function(x, y)
 		if x.hq ~= y.hq then
@@ -2816,7 +2850,7 @@ function P.hubPanel(c, s)
 	end
 	local function grid(list, small: boolean)
 		local g = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
-		K.new("UIGridLayout", { CellSize = if small then UDim2.new(1 / 7, -7, 0, 92) else UDim2.new(1 / 6, -7, 0, 144), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }, g)
+		K.new("UIGridLayout", { CellSize = if small then UDim2.new(1 / 8, -7, 0, 92) else UDim2.new(1 / 6, -7, 0, 144), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }, g)
 		for i, a in list do
 			local cell = K.new("TextButton", { BackgroundColor3 = if a.ready then Color3.fromHex("#33301f") elseif a.open then Color3.fromHex("#2a3222") else Color3.fromHex("#1e2218"), Text = "", AutoButtonColor = a.open, LayoutOrder = i }, g)
 			K.corner(cell, 12)

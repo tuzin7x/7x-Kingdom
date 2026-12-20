@@ -52,5 +52,10 @@ local T: { [string]: string } = {
 	["Mapas grátis hoje: {}/{} · extras: {}/{} (💎 {} cada)"] = "Free maps today: {}/{} · extra: {}/{} (💎 {} each)",
 	["Dica: monte primeiro a fileira de cima, depois a do meio; as duas últimas peças se acertam girando em volta da casa vazia."] = "Tip: build the top row first, then the middle one; the last two pieces fall into place by circling around the empty square.",
 	["Mapas: {}/{}"] = "Maps: {}/{}",
+	["⭐ Todas"] = "⭐ All",
+	["🎮 Minijogos"] = "🎮 Minigames",
+	["⚔️ Guerra"] = "⚔️ War",
+	["🎉 Eventos"] = "🎉 Events",
+	["🏰 Base e coleções"] = "🏰 Base & collections",
 }
 return T
