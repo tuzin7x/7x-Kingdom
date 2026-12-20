@@ -470,4 +470,223 @@ function Flag.cloth(part: BasePart, nid: string, x0: number?, x1: number?, flip:
 	part.Color = Flag.main(nid)
 end
 
+-- ---------------------------------------------------------------- bandeira em peças (para ViewportFrame)
+-- ViewportFrame não mostra SurfaceGui: sem a imagem enviada, o pano ficaria liso. Flag.solid(modelo) troca o
+-- desenho de cada pano (atributo "Bandeira") por peças finas coladas nas duas faces, com o mesmo desenho oficial.
+local function solidPart(holder: Instance, cls: string, size: Vector3, cf: CFrame, color: string, shape: Enum.PartType?): BasePart
+	local q = Instance.new(cls) :: BasePart
+	q.Anchored = true
+	q.CanCollide = false
+	q.CanTouch = false
+	q.CanQuery = false
+	q.CastShadow = false
+	q.Material = Enum.Material.SmoothPlastic
+	q.Size = size
+	q.CFrame = cf
+	q.Color = hex(color)
+	if shape then
+		(q :: Part).Shape = shape
+	end
+	q.Name = "BandeiraPeca"
+	q.Parent = holder
+	return q
+end
+
+type SolidCtx = { P: (number, number) -> Vector3, k: number, N: Vector3, base: CFrame, holder: Instance, layer: number }
+
+local function sOff(S: SolidCtx): Vector3
+	return S.N * (0.004 * S.layer)
+end
+local function sRect(S: SolidCtx, x: number, y: number, w: number, h: number, color: string)
+	local a, b = S.P(x, y), S.P(x + w, y + h)
+	local c = (a + b) / 2 + sOff(S)
+	local U = Vector3.yAxis
+	local vX = (S.P(x + 1, y) - S.P(x, y)).Unit
+	solidPart(S.holder, "Part", Vector3.new(w * S.k, h * S.k, 0.01), S.base * CFrame.fromMatrix(c, vX, U), color)
+end
+local function sBand(S: SolidCtx, x0: number, y0: number, x1: number, y1: number, t: number, color: string)
+	local a, b = S.P(x0, y0), S.P(x1, y1)
+	local d = b - a
+	local vX = d.Unit
+	local vY = S.N:Cross(vX)
+	solidPart(S.holder, "Part", Vector3.new(d.Magnitude, t * S.k, 0.01), S.base * CFrame.fromMatrix((a + b) / 2 + sOff(S), vX, vY), color)
+end
+local function sDisc(S: SolidCtx, cx: number, cy: number, r: number, color: string)
+	local d = 2 * r * S.k
+	solidPart(S.holder, "Part", Vector3.new(0.01, d, d), S.base * CFrame.fromMatrix(S.P(cx, cy) + sOff(S), S.N, Vector3.yAxis), color, Enum.PartType.Cylinder)
+end
+-- triângulo retângulo (q = canto reto) com uma WedgePart: Y local vai de q até pa, -Z de q até pb
+local function sTri3(S: SolidCtx, q: Vector3, pa: Vector3, pb: Vector3, color: string)
+	local la, lb = pa - q, pb - q
+	if la.Magnitude < 1e-4 or lb.Magnitude < 1e-4 then
+		return
+	end
+	local Y, Z = la.Unit, -lb.Unit
+	local X = Y:Cross(Z)
+	local c = q + la / 2 + lb / 2 + sOff(S)
+	solidPart(S.holder, "WedgePart", Vector3.new(0.01, la.Magnitude, lb.Magnitude), S.base * CFrame.fromMatrix(c, X, Y), color)
+end
+local function sTri(S: SolidCtx, p0: Vector2, p1: Vector2, q: Vector2, color: string)
+	sTri3(S, S.P(q.X, q.Y), S.P(p0.X, p0.Y), S.P(p1.X, p1.Y), color)
+end
+-- triângulo qualquer: dois retos a partir do pé da altura que sai de "apex"
+local function sTriAny(S: SolidCtx, apex: Vector3, b0: Vector3, b1: Vector3, color: string)
+	local e = b1 - b0
+	local t = (apex - b0):Dot(e) / e:Dot(e)
+	local foot = b0 + e * t
+	sTri3(S, foot, apex, b0, color)
+	sTri3(S, foot, apex, b1, color)
+end
+-- estrela de 5 pontas cheia (raio externo R em unidades do desenho; rot em graus, 0 = ponta para cima)
+local function sStar(S: SolidCtx, cx: number, cy: number, R: number, color: string, rot: number?)
+	local outer, inner = {}, {}
+	local r = R * 0.382
+	for i = 0, 4 do
+		local a = math.rad(-90 + (rot or 0) + i * 72)
+		local b = a + math.rad(36)
+		outer[i + 1] = S.P(cx + math.cos(a) * R, cy + math.sin(a) * R)
+		inner[i + 1] = S.P(cx + math.cos(b) * r, cy + math.sin(b) * r)
+	end
+	local C = S.P(cx, cy)
+	for i = 1, 5 do
+		local prev = inner[(i + 3) % 5 + 1]
+		sTriAny(S, outer[i], prev, inner[i], color)
+		sTriAny(S, C, prev, inner[i], color)
+	end
+end
+
+local SOLID = {}
+SOLID.fr = function(S: SolidCtx)
+	-- (o pano já tem a cor principal, o azul)
+	sRect(S, 1, 0, 1, 2, "#ffffff")
+	sRect(S, 2, 0, 1, 2, "#ed2939")
+end
+SOLID.ru = function(S: SolidCtx)
+	sRect(S, 0, 0, 3, 2 / 3, "#ffffff")
+	sRect(S, 0, 4 / 3, 3, 2 / 3, "#d52b1e")
+end
+SOLID.uk = function(S: SolidCtx)
+	sBand(S, 0, 0, 60, 30, 6, "#ffffff")
+	sBand(S, 60, 0, 0, 30, 6, "#ffffff")
+	S.layer += 1
+	for _, q in { { 0, 0, -1, 1 }, { 60, 0, -1, -1 }, { 60, 30, 1, -1 }, { 0, 30, 1, 1 } } do
+		local dx, dy = q[1] - 30, q[2] - 15
+		local L = math.sqrt(dx * dx + dy * dy)
+		local px, py = -dy / L, dx / L
+		if px * q[3] + py * q[4] < 0 then
+			px, py = -px, -py
+		end
+		sBand(S, 30 + px, 15 + py, q[1] + px, q[2] + py, 2, "#C8102E")
+	end
+	S.layer += 1
+	sRect(S, 25, 0, 10, 30, "#ffffff")
+	sRect(S, 0, 10, 60, 10, "#ffffff")
+	S.layer += 1
+	sRect(S, 27, 0, 6, 30, "#C8102E")
+	sRect(S, 0, 12, 60, 6, "#C8102E")
+end
+SOLID.us = function(S: SolidCtx)
+	for i = 1, 12, 2 do
+		sRect(S, 0, i * 300, 7410, 300, "#ffffff")
+	end
+	S.layer += 1
+	sRect(S, 0, 0, 2964, 2100, "#3c3b6e")
+	S.layer += 1
+	for row = 0, 8 do
+		local n, x0 = 6, 247
+		if row % 2 == 1 then
+			n, x0 = 5, 494
+		end
+		for c = 0, n - 1 do
+			sDisc(S, x0 + c * 494, 210 + row * 210, 70, "#ffffff")
+		end
+	end
+end
+SOLID.su = function(S: SolidCtx)
+	sStar(S, 201, 74, 34, "#ffd700")
+	sDisc(S, 205, 180, 60, "#ffd700")
+	S.layer += 1
+	sDisc(S, 192, 166, 52, "#cc0000")
+	S.layer += 1
+	sBand(S, 166, 224, 130, 252, 14, "#ffd700")
+	sDisc(S, 127, 254, 9, "#ffd700")
+	sBand(S, 172, 172, 270, 254, 16, "#ffd700")
+	sBand(S, 140, 182, 192, 134, 27, "#ffd700")
+end
+SOLID.tr = function(S: SolidCtx)
+	sDisc(S, 425, 400, 200, "#ffffff")
+	S.layer += 1
+	sDisc(S, 475, 400, 160, "#e30a17")
+	sStar(S, 683.3, 400, 100, "#ffffff", -90)
+end
+SOLID.vn = function(S: SolidCtx)
+	sStar(S, 450, 300, 180, "#ffff00")
+end
+SOLID.br = function(S: SolidCtx)
+	local L, T, R, B, C = Vector2.new(1.7, 7), Vector2.new(10, 1.7), Vector2.new(18.3, 7), Vector2.new(10, 12.3), Vector2.new(10, 7)
+	sTri(S, L, T, C, "#fedf00")
+	sTri(S, T, R, C, "#fedf00")
+	sTri(S, R, B, C, "#fedf00")
+	sTri(S, B, L, C, "#fedf00")
+	S.layer += 1
+	sDisc(S, 10, 7, 3.5, "#002776")
+	S.layer += 1
+	-- faixa branca (arco de raio ~8,25 com centro em 8;14), em dois trechos retos dentro do círculo
+	sBand(S, 6.75, 5.85, 10, 6.0, 0.5, "#ffffff")
+	sBand(S, 10, 6.0, 13.35, 7.72, 0.5, "#ffffff")
+	for _, st in { { 8.6, 7.4 }, { 11.2, 8.1 }, { 10, 8.6 }, { 9.2, 9.2 }, { 12.1, 9.0 }, { 10.9, 6.6 } } do
+		sDisc(S, st[1], st[2], 0.13, "#ffffff")
+	end
+end
+
+-- troca o desenho (SurfaceGui) de cada pano do modelo por peças: use dentro de ViewportFrame
+function Flag.solid(root: Instance)
+	for _, part in root:GetDescendants() do
+		local attr = part:IsA("BasePart") and part:GetAttribute("Bandeira")
+		if type(attr) == "string" and not part:FindFirstChildOfClass("Decal") then
+			local nid, sa, sb, sf = string.match(attr, "^(%a+):([%d%.%-]+):([%d%.%-]+):(%d)$")
+			local sp = nid and SPEC[nid]
+			local draw = nid and SOLID[nid]
+			local a, b = tonumber(sa) or 0, tonumber(sb) or 1
+			if sp and draw and a <= 0 and b >= 1 then
+				local bp = part :: BasePart
+				for _, c in bp:GetChildren() do
+					if c.Name == "BandeiraGui" then
+						c:Destroy()
+					end
+				end
+				local flip = sf == "1"
+				local sz = bp.Size
+				-- (faces largas; "left" = lado esquerdo de quem olha a face; as faces 1 mostram o mastro à esquerda)
+				local list
+				if sz.X <= sz.Y and sz.X <= sz.Z then
+					list = { { N = -Vector3.xAxis, left = -Vector3.zAxis, wide = sz.Z, thick = sz.X }, { N = Vector3.xAxis, left = Vector3.zAxis, wide = sz.Z, thick = sz.X } }
+				else
+					list = { { N = -Vector3.zAxis, left = Vector3.xAxis, wide = sz.X, thick = sz.Z }, { N = Vector3.zAxis, left = -Vector3.xAxis, wide = sz.X, thick = sz.Z } }
+				end
+				for i, f in list do
+					local mir = (i == 2)
+					if flip then
+						mir = not mir
+					end
+					-- direção do +x do desenho: para a direita de quem olha (ou espelhado no verso)
+					local Rv = mir and f.left or -f.left
+					local wide, Nn, th = f.wide, f.N, f.thick
+					local S: SolidCtx = {
+						P = function(x: number, y: number): Vector3
+							return Rv * ((x / sp.w - 0.5) * wide) + Vector3.yAxis * ((0.5 - y / sp.h) * sz.Y) + Nn * (th / 2 + 0.006)
+						end,
+						k = sz.Y / sp.h,
+						N = Nn,
+						base = bp.CFrame,
+						holder = bp.Parent or root,
+						layer = 0,
+					}
+					draw(S)
+				end
+			end
+		end
+	end
+end
+
 return Flag

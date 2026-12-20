@@ -293,6 +293,14 @@ local screens = {
 	{ "heroi_bloqueado", function()
 		Panels.open("hero", "Joseph Stalin", Panels.heroPanel, "stalin")
 	end },
+	-- estátua com a bandeira de cada país (na janela 3D a bandeira vira peças)
+	{ "heroi_br", function() Panels.open("hero", "Mascarenhas de Moraes", Panels.heroPanel, "mascarenhas") end },
+	{ "heroi_us", function() Panels.open("hero", "George S. Patton", Panels.heroPanel, "patton") end },
+	{ "heroi_su", function() Panels.open("hero", "Georgy Zhukov", Panels.heroPanel, "zhukov") end },
+	{ "heroi_fr", function() Panels.open("hero", "Ferdinand Foch", Panels.heroPanel, "foch") end },
+	{ "heroi_tr", function() Panels.open("hero", "Mustafa Kemal Atatürk", Panels.heroPanel, "ataturk") end },
+	{ "heroi_vn", function() Panels.open("hero", "Võ Nguyên Giáp", Panels.heroPanel, "giap") end },
+	{ "heroi_ru", function() Panels.open("hero", "Aleksei Brusilov", Panels.heroPanel, "brusilov") end },
 	{ "heroi_lendario", function()
 		local G = require(scripts["Shared/Game"])
 		if not G.heroData(s, "churchill") then

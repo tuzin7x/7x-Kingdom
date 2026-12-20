@@ -129,6 +129,8 @@ local function viewport3D(parent: Instance, key: string, build: (Model) -> (), c
 			vpf:Destroy()
 			return nil
 		end
+		-- ViewportFrame não mostra SurfaceGui: bandeiras viram peças
+		pcall(Flag.solid, m)
 		m.Parent = world
 		local cam = Instance.new("Camera")
 		cam.FieldOfView = 40

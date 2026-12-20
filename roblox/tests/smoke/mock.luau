@@ -222,6 +222,11 @@ function CFrame.fromAxisAngle(axis, ang)
 	local x, y, z = u.X, u.Y, u.Z
 	return cfm(Vector3.new(), { t * x * x + c, t * x * y - s * z, t * x * z + s * y, t * x * y + s * z, t * y * y + c, t * y * z - s * x, t * x * z - s * y, t * y * z + s * x, t * z * z + c })
 end
+function CFrame.fromMatrix(pos, vX, vY, vZ)
+	assert(getmetatable(pos) == V3 and getmetatable(vX) == V3 and getmetatable(vY) == V3, "fromMatrix precisa de Vector3")
+	local z = vZ or vX:Cross(vY).Unit
+	return cfm(pos, { vX.X, vY.X, z.X, vX.Y, vY.Y, z.Y, vX.Z, vY.Z, z.Z })
+end
 CFrame.identity = CFrame.new()
 local RaycastParams = { new = function() return {} end }
 
