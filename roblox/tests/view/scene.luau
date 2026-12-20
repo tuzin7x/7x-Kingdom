@@ -182,6 +182,20 @@ do
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(-22, 5, 12), p + Vector3.new(-14, 1.5, 0))
 	dump("tregua_gol")
 end
+-- decoração de Natal da base: luzinhas nas muralhas, guirlandas nas torres e bonecos de neve
+do
+	local XD = require(scripts["Client/XmasDecor"])
+	local keep = G.now
+	G.now = function()
+		return 1797768000
+	end
+	XD.update(workspace)
+	G.now = keep
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(40, 30, 60), Vector3.new(20, 4, 10))
+	dump("natal_muralha")
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(24, 7, 34), Vector3.new(12, 3, 24))
+	dump("natal_boneco")
+end
 -- helicóptero das Operações Especiais pousado no heliponto
 do
 	local Heli = require(scripts["Client/Heli"])

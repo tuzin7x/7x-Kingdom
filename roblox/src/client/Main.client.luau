@@ -106,6 +106,7 @@ local NewYearUI = require(UI:WaitForChild("NewYear"))
 local AlbumUI = require(UI:WaitForChild("Album"))
 local TruceUI = require(UI:WaitForChild("Truce"))
 local TrucePitch = require(script.Parent:WaitForChild("TrucePitch"))
+local XmasDecor = require(script.Parent:WaitForChild("XmasDecor"))
 local NewYearSky = require(script.Parent:WaitForChild("NewYearSky"))
 CityFest.init(City.root)
 
@@ -787,6 +788,7 @@ Net.on(function(s, events)
 	-- Réveillon: fogos sobre a base durante o evento
 	NewYearSky.update(if visiting then nil else City.root, City.slotPos("hq"))
 	TrucePitch.update(City.root)
+	XmasDecor.update(City.root)
 	for _, e in events or {} do
 		if e.fx and e.fx.t == "pigeon" then
 			Sfx.play("fanfare")
