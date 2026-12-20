@@ -28,8 +28,9 @@ D.BUILDINGS = {
 	lab = { name = "Centro de Pesquisa", desc = "Desenvolve tecnologias. O nível limita o nível das pesquisas.", cost = { food = 200, steel = 200, oil = 100 }, time = 12, power = 80, max = 25 },
 	command = { name = "Gabinete de Guerra", desc = "Recruta comandantes. O nível define o nível máximo dos comandantes.", cost = { food = 150, steel = 100 }, time = 8, power = 50, max = 25 },
 	depot = { name = "Depósito Blindado", desc = "Protege recursos contra saques de nações inimigas.", cost = { steel = 150, oil = 100 }, time = 8, power = 40, max = 25 },
+	arsenal = { name = "Arsenal", desc = "Forja equipamentos para todo o exército: armas, capacetes, uniformes, botas e acessórios. Cada nível deixa a forja 3% mais rápida.", cost = { food = 180, steel = 220, oil = 120 }, time = 11, power = 70, max = 25 },
 	embassy = { name = "Embaixada", desc = "Liga você à aliança. Cada nível aumenta as ajudas recebidas por tarefa.", cost = { food = 200, steel = 200, oil = 100 }, time = 10, power = 60, max = 25 },
-}
+} :: { [string]: any } -- anotado: a tabela inteira pesava no verificador de tipos do Game.luau
 
 -- Terrenos da base (grade; 1 unidade = 1 célula). unlock = nível do QG necessário.
 D.SLOTS = {
@@ -48,6 +49,7 @@ D.SLOTS = {
 	{ id = "farm2", type = "farm", gx = 4.5, gy = 16, w = 2, d = 2, unlock = 4, start = 0 },
 	{ id = "steel2", type = "steelmill", gx = 16, gy = 4.6, w = 2, d = 2, unlock = 5, start = 0 },
 	{ id = "mint", type = "mint", gx = 9.3, gy = 1.4, w = 2, d = 2, unlock = 5, start = 0 },
+	{ id = "arsenal", type = "arsenal", gx = 18.6, gy = 12.2, w = 2, d = 2, unlock = 5, start = 0 },
 	{ id = "embassy", type = "embassy", gx = 13, gy = 16.2, w = 2, d = 2, unlock = 6, start = 0 },
 	{ id = "farm3", type = "farm", gx = 1.6, gy = 14, w = 2, d = 2, unlock = 8, start = 0 },
 	{ id = "oil2", type = "oilwell", gx = 6.6, gy = 1.6, w = 2, d = 2, unlock = 9, start = 0 },
@@ -708,6 +710,8 @@ local function anyResearch(s)
 	end
 	return false
 end
+-- Ordem pensada para o onboarding por QG: Centro de Pesquisa e Aliança só abrem no QG 5 (Gates.luau),
+-- por isso vêm logo depois da missão do QG 5; Fortes abrem no QG 9 (última missão).
 D.QUESTS = {
 	{ text = "Colete recursos da Fazenda", check = function(s) return s.stats.collected > 0 end, reward = { food = 500, steel = 500 } },
 	{ text = "Construa o Gabinete de Guerra", check = function(s) return lv(s, "command") >= 1 end, reward = { food = 600, steel = 600 } },
@@ -720,17 +724,18 @@ D.QUESTS = {
 	{ text = "Construa o Poço de Petróleo", check = function(s) return lv(s, "oil1") >= 1 end, reward = { steel = 1500, oil = 800 } },
 	{ text = "Melhore as Fortificações para o nível 2", check = function(s) return lv(s, "defense") >= 2 end, reward = { oil = 1200, items = { sp5 = 2 } } },
 	{ text = "Melhore o Quartel-General para o nível 3", check = function(s) return lv(s, "hq") >= 3 end, reward = { food = 3000, steel = 3000, oil = 1000, gems = 100 } },
-	{ text = "Construa o Centro de Pesquisa", check = function(s) return lv(s, "lab") >= 1 end, reward = { food = 2000, steel = 2000 } },
-	{ text = "Conclua uma pesquisa", check = anyResearch, reward = { items = { sp15 = 1 }, gems = 60 } },
-	{ text = "Entre em uma aliança", check = function(s) return s.alliance ~= nil and s.alliance ~= false end, reward = { gems = 150 } },
 	{ text = "Tenha 300 tropas", check = function(s) return troopsTotal(s) >= 300 end, reward = { food = 5000, steel = 4000, oil = 2000 } },
 	{ text = "Vença 5 batalhas no mapa", check = function(s) return s.stats.kills >= 5 end, reward = { gems = 150, items = { token = 1 } } },
 	{ text = "Melhore o Quartel-General para o nível 5", check = function(s) return lv(s, "hq") >= 5 end, reward = { food = 10000, steel = 10000, oil = 5000, gold = 1500, gems = 200 } },
+	{ text = "Construa o Centro de Pesquisa", check = function(s) return lv(s, "lab") >= 1 end, reward = { food = 2000, steel = 2000 } },
+	{ text = "Conclua uma pesquisa", check = anyResearch, reward = { items = { sp15 = 1 }, gems = 60 } },
+	{ text = "Entre em uma aliança", check = function(s) return s.alliance ~= nil and s.alliance ~= false end, reward = { gems = 150 } },
 	{ text = "Ataque uma nação rival e vença", check = function(s) return s.stats.pvpWins >= 1 end, reward = { gems = 200, items = { sp60 = 1 } } },
-	{ text = "Capture um Forte no mapa", check = function(s) return s.stats.forts >= 1 end, reward = { gems = 300, items = { sp60 = 2 } } },
+	{ text = "Vença 10 batalhas no mapa", check = function(s) return s.stats.kills >= 10 end, reward = { gems = 300, items = { sp60 = 2 } } },
 	{ text = "Melhore o Quartel-General para o nível 8", check = function(s) return lv(s, "hq") >= 8 end, reward = { gems = 400, gold = 5000, items = { sp60 = 2 } } },
 	{ text = "Destrua um Colosso Blindado", check = function(s) return s.stats.bossKills >= 1 end, reward = { gems = 600, items = { token = 3 } } },
 	{ text = "Melhore o Quartel-General para o nível 12", check = function(s) return lv(s, "hq") >= 12 end, reward = { gems = 1000, items = { sp60 = 3 } } },
+	{ text = "Capture um Forte no mapa (libera no QG 9)", check = function(s) return s.stats.forts >= 1 end, reward = { gems = 300, items = { sp60 = 2 } } },
 }
 
 -- ---------- História ----------

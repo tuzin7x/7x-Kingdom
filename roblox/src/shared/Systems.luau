@@ -145,4 +145,10 @@ return function(G: any)
 	-- movimento livre: segurar no mapa manda o exército, que acampa e pode mudar de destino
 	local Field = if script then require(script.Parent.Field) else require("./Field")
 	Field(G)
+	-- Arsenal: equipamento do jogador (8 espaços, raridades, insígnias, forja, fusão e conjuntos)
+	local Equipment = if script then require(script.Parent.Equipment) else require("./Equipment")
+	Equipment(G)
+	-- portões por nível do QG e bandeiras do MVP: fica por último para embrulhar as ações de todos
+	local Gates = if script then require(script.Parent.Gates) else require("./Gates")
+	Gates(G)
 end

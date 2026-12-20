@@ -1139,6 +1139,11 @@ function A.handle(player, sess, op: string, args)
 		args = {}
 	end
 	G.tick(sess.s)
+	-- portões por QG (Gates.luau): criar/entrar numa aliança no QG 5, reunião contra Forte no QG 9
+	local gate = G.allyOpGate and G.allyOpGate(sess.s, op)
+	if gate then
+		return gate, nil
+	end
 	local ok, err, res = pcall(f, player, sess, args)
 	if not ok then
 		return tostring(err), nil
