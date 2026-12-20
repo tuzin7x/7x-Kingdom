@@ -108,6 +108,80 @@ local function gifts(m: Model, x: number, z: number, seed: number)
 	end
 end
 
+-- trenó voando sobre a base (frente para -Z, como pede o Anim.path): renas puxando, saco de presentes e
+-- um rastro de faíscas douradas
+local function sleigh(parent: Instance): Model
+	local m = Instance.new("Model")
+	m.Name = "Treno"
+	B.root(m)
+	-- trenó vermelho com frisos dourados e esquis curvos
+	B.box(m, 3.2, 1.4, 4.4, 0, 1.0, 1.2, "#c8322b", M.SmoothPlastic)
+	B.box(m, 3.3, 0.18, 4.5, 0, 2.4, 1.2, "#f0c04a", M.Metal)
+	B.box(m, 3.2, 1.6, 0.6, 0, 2.2, 3.1, "#c8322b", M.SmoothPlastic) -- encosto alto
+	B.box(m, 3.3, 0.16, 0.7, 0, 3.8, 3.1, "#f0c04a", M.Metal)
+	B.part(m, Vector3.new(3.0, 1.4, 1.4), CFrame.new(0, 1.7, -0.9), "#c8322b", M.SmoothPlastic, Enum.PartType.Cylinder) -- frente enrolada
+	for _, x in { -1.3, 1.3 } do
+		B.box(m, 0.22, 0.22, 5.6, x, 0.1, 0.9, "#f0c04a", M.Metal)
+		B.part(m, Vector3.new(0.22, 1.2, 1.2), CFrame.new(x, 0.75, -1.9) * CFrame.Angles(0, 0, math.pi / 2), "#f0c04a", M.Metal, Enum.PartType.Cylinder).CastShadow = false
+		for _, z in { -0.6, 2.4 } do
+			B.box(m, 0.16, 0.9, 0.16, x, 0.2, z, "#f0c04a", M.Metal).CastShadow = false
+		end
+	end
+	-- o bom velhinho: casaco vermelho, barba branca, gorro com pompom
+	B.box(m, 1.6, 1.5, 1.2, 0, 2.3, 1.9, "#d9343a", M.Fabric)
+	B.box(m, 1.65, 0.2, 1.25, 0, 2.8, 1.9, "#2a1c14", M.Leather)
+	B.part(m, Vector3.new(1.2, 1.2, 1.2), CFrame.new(0, 4.2, 1.8), "#f0c29c", M.SmoothPlastic, Enum.PartType.Ball)
+	B.part(m, Vector3.new(1.0, 0.9, 0.7), CFrame.new(0, 3.85, 1.35), "#f4f4f4", M.Fabric, Enum.PartType.Ball)
+	B.part(m, Vector3.new(0.25, 1.25, 1.25), CFrame.new(0, 4.7, 1.8) * CFrame.Angles(0, 0, math.pi / 2), "#f4f4f4", M.Fabric, Enum.PartType.Cylinder)
+	B.part(m, Vector3.new(0.9, 0.9, 0.9), CFrame.new(0, 5.1, 1.9), "#d9343a", M.Fabric, Enum.PartType.Ball)
+	B.part(m, Vector3.new(0.4, 0.4, 0.4), CFrame.new(0, 5.5, 2.3), "#f4f4f4", M.Fabric, Enum.PartType.Ball)
+	for _, x in { -0.9, 0.9 } do
+		B.box(m, 0.4, 0.4, 1.1, x, 2.9, 1.3, "#d9343a", M.Fabric) -- braços segurando as rédeas
+	end
+	-- saco de presentes atrás, com laços aparecendo
+	B.part(m, Vector3.new(2.0, 2.2, 1.8), CFrame.new(0, 3.0, 3.9), "#8a5a2a", M.Fabric, Enum.PartType.Ball)
+	for i, c in { "#3d8ad9", "#2f8a3a", "#f2c94c" } do
+		B.box(m, 0.7, 0.7, 0.7, -0.6 + (i - 1) * 0.6, 3.8 + (i % 2) * 0.2, 3.8, c, M.SmoothPlastic, i * 0.5)
+	end
+	-- duas parelhas de renas com sininho dourado no pescoço
+	for row = 0, 1 do
+		for _, x in { -1.1, 1.1 } do
+			local z = -4.6 - row * 3.4
+			B.box(m, 1.0, 1.0, 2.0, x, 1.6, z, "#8a5a32", M.Fabric) -- corpo
+			B.part(m, Vector3.new(0.6, 1.1, 0.6), CFrame.new(x, 2.6, z - 1.0) * CFrame.Angles(math.rad(-25), 0, 0), "#8a5a32", M.Fabric) -- pescoço
+			B.part(m, Vector3.new(0.7, 0.7, 0.9), CFrame.new(x, 3.2, z - 1.5), "#8a5a32", M.Fabric, Enum.PartType.Ball) -- cabeça
+			B.part(m, Vector3.new(0.25, 0.25, 0.25), CFrame.new(x, 3.1, z - 1.95), "#2a1c14", M.SmoothPlastic, Enum.PartType.Ball).CastShadow = false
+			B.part(m, Vector3.new(0.3, 0.3, 0.3), CFrame.new(x, 2.4, z - 0.9), "#f0c04a", M.Neon, Enum.PartType.Ball).CastShadow = false
+			for _, sx in { -0.25, 0.25 } do
+				-- chifres
+				B.part(m, Vector3.new(0.12, 0.9, 0.12), CFrame.new(x + sx, 3.85, z - 1.4) * CFrame.Angles(0, 0, sx * 1.6), "#d8c8a0", M.Wood).CastShadow = false
+				B.part(m, Vector3.new(0.1, 0.5, 0.1), CFrame.new(x + sx * 1.9, 4.1, z - 1.2) * CFrame.Angles(math.rad(30), 0, sx * 2), "#d8c8a0", M.Wood).CastShadow = false
+			end
+			-- pernas esticadas, em pose de galope no ar
+			for _, lz in { -0.7, 0.7 } do
+				for _, sx in { -0.3, 0.3 } do
+					B.part(m, Vector3.new(0.22, 1.1, 0.22), CFrame.new(x + sx, 0.9, z + lz) * CFrame.Angles(lz * 0.9, 0, 0), "#6a4428", M.Fabric).CastShadow = false
+				end
+			end
+			B.part(m, Vector3.new(0.35, 0.35, 0.35), CFrame.new(x, 2.0, z + 1.05), "#f4f4f4", M.Fabric, Enum.PartType.Ball).CastShadow = false -- rabinho
+		end
+	end
+	-- rédeas douradas até o trenó
+	for _, x in { -1.1, 1.1 } do
+		B.box(m, 0.08, 0.08, 7.0, x, 2.2, -4.2, "#f0c04a", M.Metal).CastShadow = false
+	end
+	-- rastro de faíscas atrás do trenó
+	for k = 1, 10 do
+		local sp = B.part(m, Vector3.new(1, 1, 1) * (0.7 - k * 0.05), CFrame.new(math.sin(k * 1.7) * 0.8, 1.2 + math.cos(k * 1.3) * 0.5, 5 + k * 1.6), k % 2 == 0 and "#ffe9a0" or "#fff6d8", M.Neon, Enum.PartType.Ball)
+		sp.CastShadow = false
+		sp.Transparency = math.min(0.85, 0.15 + k * 0.07)
+	end
+	m.Parent = parent
+	return m
+end
+
+X.sleigh = sleigh
+
 local function build(parent: Instance): Model
 	local m = Instance.new("Model")
 	m.Name = "NatalBase"
@@ -134,6 +208,13 @@ local function build(parent: Instance): Model
 		snowman(m, p[1], p[2], math.atan2(-(center.X - p[1]), -(center.Z - p[2])), i * 1.3)
 		gifts(m, p[1] + 4.2, p[2] + 2.4, i)
 	end
+	-- trenó dando voltas bem alto sobre a base (rota em círculo)
+	local loop = {}
+	for k = 0, 35 do
+		local a = -k / 36 * math.pi * 2
+		table.insert(loop, Vector3.new(center.X + math.cos(a) * 150, 0, center.Z + math.sin(a) * 120))
+	end
+	Anim.path(sleigh(m), loop, 22, 58, 0)
 	m.Parent = parent
 	return m
 end

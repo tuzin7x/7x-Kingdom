@@ -272,6 +272,12 @@ do
 	dump("natal_muralha")
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(24, 7, 34), Vector3.new(12, 3, 24))
 	dump("natal_boneco")
+	-- trenó voando sobre a base (começa no ponto leste da volta)
+	local tp = Vector3.new(60, 40, 120)
+	local tr = XD.sleigh(workspace)
+	tr:PivotTo(CFrame.lookAt(tp, tp + Vector3.new(1, 0, -0.4)))
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(tp + Vector3.new(-6, 7, 16), tp + Vector3.new(0, 1, -2))
+	dump("natal_treno")
 end
 -- helicóptero das Operações Especiais pousado no heliponto
 do
