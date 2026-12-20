@@ -36,6 +36,12 @@ RETRATOS DOS COMANDANTES (PNG 256×256 renderizados no Blender):
         python tools/blender/retratos/retratos.py tools/blender/retratos/png )
   Envia cada <id>.png como imagem e grava retrato_<id> em src/shared/ImageIds.luau.
   Com o ID, a interface mostra o retrato renderizado; sem ele, o retrato desenhado por código.
+
+ARTE DA INTERFACE (botões, painéis, molduras, ícones 3D e fotos das tropas/prédios, em tools/arte/png):
+        python3 tools/enviar_modelos.py --usuario SEU_ID --arte
+  Envia cada <nome>.png como imagem e grava <nome> em src/shared/ImageIds.luau (ui_botao_ouro, icone_gems,
+  carta_inf1, predio_hq...). Com os IDs, a interface veste a arte pintada; sem eles, segue o desenho por código.
+  Para refazer a arte:  python tools/arte/montar.py  (veja tools/arte/README.md)
 """
 import argparse
 import getpass
@@ -161,10 +167,15 @@ def main():
     ap.add_argument("--atualizar", action="store_true", help="manda versão nova até dos que já têm ID")
     ap.add_argument("--bandeiras", action="store_true", help="envia as bandeiras oficiais (PNG de assets/bandeiras) como imagens")
     ap.add_argument("--retratos", metavar="PASTA", help="envia os retratos dos comandantes (<id>.png do Blender) como imagens")
+    ap.add_argument("--arte", nargs="?", const=os.path.join(AQUI, "arte", "png"), metavar="PASTA",
+                    help="envia a arte da interface (tools/arte/png: botões, painéis, ícones e fotos) como imagens")
     a = ap.parse_args()
 
     if a.bandeiras:
         return enviar_bandeiras(a)
+    if a.arte:
+        return enviar_imagens(a, a.arte, "", "Arte da interface (%s) do jogo 7x Kingdom",
+                              "Gere com: python tools/arte/montar.py")
     if a.retratos:
         return enviar_imagens(a, a.retratos, "retrato_", "Retrato do comandante %s do jogo 7x Kingdom",
                               "Gere com: python tools/blender/retratos/retratos.py <pasta>")

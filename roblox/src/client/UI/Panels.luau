@@ -59,6 +59,13 @@ function P.init(root: Frame)
 	-- janela: azul profundo com moldura dourada chanfrada; cabeçalho escuro com filete de ouro e fita vermelha do título
 	K.navy(sheet, "#203558", "#0e182b")
 	K.ornate(sheet, 14, 26)
+	-- arte pintada da janela (se já enviada): painel azul com moldura de ouro no lugar do degradê e do contorno
+	if K.Art.skin(sheet, "ui_painel", 0.6) then
+		local f = sheet:FindFirstChild("Filete")
+		if f then
+			f:Destroy()
+		end
+	end
 	local header = K.new("Frame", { Size = UDim2.new(1, 0, 0, 50), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 22 }, sheet)
 	K.corner(header, 14)
 	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#30507f"), Color3.fromHex("#152440")) }, header)
@@ -101,6 +108,12 @@ function P.init(root: Frame)
 	if xb and xb:IsA("UIStroke") then
 		xb.Color = Color3.fromHex("#f2c14e")
 		xb.Thickness = 2.5
+	end
+	local xpele = x:FindFirstChild("Pele")
+	if xpele and xpele:IsA("ImageLabel") then
+		xpele.SliceScale = 1 -- cantos grandes: botão quase redondo
+		xpele.Position = UDim2.new() -- o recuo (UIPadding) do botão foi tirado acima
+		xpele.Size = UDim2.fromScale(1, 1)
 	end
 	K.tag("close", x)
 	body = K.new("ScrollingFrame", {
@@ -199,13 +212,21 @@ local function worldPreview(parent: Instance, key: string, src: Model?, height: 
 	return vpf
 end
 P.worldPreview = worldPreview
-local function buildingPreview(parent: Instance, btype: string, w: number, d: number, lvl: number): ViewportFrame?
+local function buildingPreview(parent: Instance, btype: string, w: number, d: number, lvl: number): any
 	local fn = (CityBuild :: any)[btype]
 	if not fn then
 		return nil
 	end
+	-- foto de estúdio do prédio na faixa de nível (arte enviada): fica no lugar da janela 3D
+	local tier = CityBuild.tier(lvl)
+	for _, foto in { "predio_" .. btype .. "_" .. tier, "predio_" .. btype } do
+		local im = K.Art.image(parent, foto, { Size = UDim2.new(1, 0, 0, 170) })
+		if im then
+			return im
+		end
+	end
 	-- modelo do Blender do prédio (versão da faixa de nível, se houver), igual ao da cidade
-	local nome = Models3D.building(btype, CityBuild.tier(lvl))
+	local nome = Models3D.building(btype, tier)
 	return viewport3D(parent, btype .. ":" .. lvl .. ":" .. tostring(nome), function(m)
 		local mdl = nome and Models3D.place(nome, CFrame.new(0, 0.3, 0), math.min(w, d) * 0.9)
 		if mdl then
@@ -996,7 +1017,14 @@ function P.trainPanel(c, s, st, ty: string)
 			rays.Position = UDim2.fromScale(0.5, 0.55)
 		end
 		local spare = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.55), Size = UDim2.fromOffset(70, 70), BackgroundTransparency = 1, Text = SPEC_ICON[ty] or "🪖", TextSize = 50, Font = K.BOLD, ZIndex = 3 }, stage)
-		local vpf = unitViewport(stage, ty, t)
+		-- foto de estúdio da tropa (arte enviada) sobre pergaminho; sem ela, o modelo 3D gira na janela
+		local fotoNome = "carta_" .. ty .. t
+		local vpf = if K.Art.has(fotoNome) then nil else unitViewport(stage, ty, t)
+		if K.Art.has(fotoNome) then
+			K.Art.skin(stage, "ui_carta", 0.6)
+			K.Art.image(stage, fotoNome, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 4), Size = UDim2.new(1, 0, 1, 14), ZIndex = 4, ImageTransparency = unlocked and 0 or 0.5 })
+			spare.Visible = false
+		end
 		if vpf then
 			vpf.Position = UDim2.fromOffset(0, 0)
 			vpf.Size = UDim2.fromScale(1, 1)

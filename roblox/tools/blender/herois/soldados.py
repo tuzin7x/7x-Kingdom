@@ -15,7 +15,7 @@ from mathutils import Matrix, Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from base import juntar, mat  # noqa: E402
 from _boneco import PT, Boneco  # noqa: E402
-from _formas import anel, calota, caixa_lisa, disco, elipsoide, loft, tubo  # noqa: E402
+from _formas import anel, calota, caixa_lisa, disco, elipsoide, estrela, loft, tubo  # noqa: E402
 import _heroico as H  # noqa: E402
 
 NIVEL = {
@@ -32,6 +32,9 @@ MAO_D = (-0.45, -0.6, 3.0)
 COT_D = (-1.0, -0.2, 3.38)
 MAO_E = (0.36, -0.72, 3.86)
 COT_E = (1.06, -0.38, 3.56)
+# porta-estandarte: as duas mãos na mesma linha, quase em pé (direita embaixo, esquerda em cima)
+MAO_D_P = (0.5, -0.62, 3.02)
+MAO_E_P = (0.62, -0.66, 3.92)
 
 
 def _braco_novo(p):
@@ -52,6 +55,7 @@ class Soldado(Boneco):
         super().__init__({"id": "soldado", "rarity": 0, "role": "", "look": look})
         self.nivel = nivel
         self.porta = porta
+        self.mao_d, self.mao_e = (MAO_D_P, MAO_E_P) if porta else (MAO_D, MAO_E)
         # materiais com nome próprio por nível e por variação (mat() reaproveita pelo nome)
         self.m_pele = mat("pele_%d" % (var % len(PELE)), look["skin"], 0.55)
         self.m_cabelo = mat("cabelo_%d" % (var % len(CABELO)), look["hair"], 0.7)
@@ -100,11 +104,11 @@ class Soldado(Boneco):
 
     def bracos(self):
         mu, mp = self.m_uni, self.m_pele
-        for S, E, W in (((0.8, 0.02, 4.1), COT_E, MAO_E), ((-0.8, 0.02, 4.1), COT_D, MAO_D)):
+        for S, E, W in (((0.8, 0.02, 4.1), COT_E, self.mao_e), ((-0.8, 0.02, 4.1), COT_D, self.mao_d)):
             tubo("braco", [(S, 0.21), (E, 0.18), (W, 0.17)], mu, 16, pontas=(True, False))
             self._punho(E, W, 0.17)
-        elipsoide("mao", MAO_E, (0.15, 0.15, 0.13), mp, 14, 10)
-        elipsoide("mao", MAO_D, (0.14, 0.15, 0.15), mp, 14, 10)
+        elipsoide("mao", self.mao_e, (0.15, 0.15, 0.13), mp, 14, 10)
+        elipsoide("mao", self.mao_d, (0.14, 0.15, 0.15), mp, 14, 10)
 
     def _chapeu(self):
         z = 4.62
@@ -135,25 +139,100 @@ class Soldado(Boneco):
         H.heroico(None, objs=novos)
         self._fuzil()
 
+    # estandarte do regimento: haste com ponta de lança, pano carmesim ondulando com bordas e franja douradas,
+    # medalhão no centro (coroa de louros em anel e estrela) nos dois lados, e cordões com borlas
+    def _estandarte(self, p, eixo, dist):
+        md, mo = self.m_madeira, self.m_ouro
+        pano = mat("estandarte", "#a3202a", 0.85)
+        fundo = mat("estandarte_medalhao", "#1d2f55", 0.7)
+        a, b = p(-1.9), p(dist + 4.0)
+        tubo("haste", [(a, 0.065), (b, 0.06)], md, 12)
+        anel("haste_virola", tuple(a + eixo * 0.08), 0.075, 0.02, mo, rot=_rot(eixo), seg=12, seg2=4)
+        elipsoide("haste_bola", tuple(b + eixo * 0.06), (0.11, 0.11, 0.09), mo, 12, 8)
+        tubo("haste_lanca", [(b + eixo * 0.12, 0.09), (b + eixo * 0.3, 0.07), (b + eixo * 0.55, 0.004)], mo, 8, achatar=0.35)
+        L, A = 2.3, 1.45  # comprimento (para +X) e altura do pano
+        topo = b - eixo * 0.22
+        def onda(u, v):
+            return 0.17 * math.sin(1.366 * u) + 0.07 * math.sin(4.1 * u + 0.9 * v) * (u / L)
+
+        def ponto(u, v, dy=0.0):
+            # u: da haste para a ponta solta; v: de cima para baixo; dy: para a frente (-) ou para trás (+)
+            x = 0.07 + u
+            return topo + Vector((x, onda(u, v) + dy, -v - 0.07 * (u / L) ** 2 - 0.04 * v * (u / L)))
+
+        def folha(nome, f, ns, nt, dy, m, esp):
+            vs, fs = [], []
+            for i in range(ns + 1):
+                for j in range(nt + 1):
+                    u, v = f(i / ns, j / nt)
+                    vs.append(ponto(u, v, dy))
+            for i in range(ns):
+                for j in range(nt):
+                    k = i * (nt + 1) + j
+                    fs.append((k, k + nt + 1, k + nt + 2, k + 1))
+            me = bpy.data.meshes.new(nome)
+            me.from_pydata([tuple(x) for x in vs], [], fs)
+            me.update()
+            o = bpy.data.objects.new(nome, me)
+            bpy.context.scene.collection.objects.link(o)
+            o.data.materials.append(m)
+            for pl in o.data.polygons:
+                pl.use_smooth = True
+            sd = o.modifiers.new("espessura", "SOLIDIFY")
+            sd.thickness = esp
+            sd.offset = 0
+            return o
+
+        def ret(u0, u1, v0, v1):
+            return lambda s_, t_: (u0 + (u1 - u0) * s_, v0 + (v1 - v0) * t_)
+
+        folha("pano", ret(0, L, 0, A), 24, 10, 0.0, pano, 0.05)
+        # bordas douradas (os dois lados do pano) e a franja embaixo e na ponta solta
+        bd = 0.09
+        for lado in (-1, 1):
+            dy = lado * 0.03
+            folha("pano_borda", ret(0, L, 0.05, 0.05 + bd), 24, 1, dy, mo, 0.008)
+            folha("pano_borda", ret(0, L, A - 0.05 - bd, A - 0.05), 24, 1, dy, mo, 0.008)
+            folha("pano_borda", ret(L - 0.05 - bd, L - 0.05, 0.05, A - 0.05), 1, 8, dy, mo, 0.008)
+            folha("pano_borda", ret(0.12, 0.12 + bd, 0.05, A - 0.05), 1, 8, dy, mo, 0.008)
+        folha("pano_franja", ret(0, L, A, A + 0.14), 24, 1, 0.0, mo, 0.035)
+        folha("pano_franja", ret(L, L + 0.12, 0, A + 0.14), 1, 8, 0.0, mo, 0.035)
+        for k in range(12):
+            u = 0.1 + k * (L - 0.1) / 11
+            elipsoide("pano_borla", tuple(ponto(u, A + 0.18)), (0.035, 0.035, 0.05), mo, 8, 6)
+        # medalhão no centro (onde o pano não inclina): disco azul-escuro, coroa de louros e estrela
+        uc, vc = L / 2, A / 2
+        for lado in (-1, 1):
+            c = ponto(uc, vc, lado * 0.03)
+            r = (math.pi / 2, 0, 0)
+            disco("pano_medalhao", tuple(c), 0.36, 0.012, fundo, 28, rot=r, bevel=0.0)
+            anel("pano_louros", tuple(c + Vector((0, lado * 0.008, 0))), 0.38, 0.045, mo, rot=r, seg=32, seg2=6,
+                 escala=(1, 1, 0.45))
+            for kk in range(14):
+                ang = math.pi * (0.15 + 0.7 * (kk % 7) / 6) + (0 if kk < 7 else math.pi)
+                q = c + Vector((math.cos(ang) * 0.38, lado * 0.02, math.sin(ang) * 0.38))
+                elipsoide("pano_folha", tuple(q), (0.07, 0.02, 0.03), mo, 8, 6, rot=(0, -(ang + math.pi / 2), 0))
+            estrela("pano_estrela", tuple(c + Vector((0, lado * 0.02, 0))), 0.22, 0.03, mo,
+                    rot=(math.pi / 2, 0, 0 if lado < 0 else math.pi))
+        # cordões dourados com borla pendurados do topo da haste
+        for dx, dz in ((0.12, 0.0), (-0.05, -0.12)):
+            q0 = topo + eixo * 0.12
+            q1 = q0 + Vector((dx - 0.1, -0.16, -0.5 + dz))
+            q2 = q0 + Vector((dx - 0.12, -0.12, -0.95 + dz))
+            tubo("cordao", [(q0, 0.022), (q1, 0.022), (q2, 0.02)], mo, 6)
+            elipsoide("cordao_borla", tuple(q2 + Vector((0, 0, -0.1))), (0.06, 0.06, 0.13), mo, 10, 8)
+
     # fuzil montado depois da proporção heroica, preso entre as duas mãos já no lugar novo
     def _fuzil(self):
         md, mt = self.m_madeira, self.m_metal
-        d = _braco_novo(MAO_D)
-        e = _braco_novo(MAO_E)
+        d = _braco_novo(self.mao_d)
+        e = _braco_novo(self.mao_e)
         eixo = (e - d).normalized()
         fr = Vector((0, -0.04, 0))
         p = lambda t: d + eixo * t + fr  # noqa: E731
         dist = (e - d).length
         if self.porta:
-            # porta-estandarte: haste comprida no lugar do fuzil, com o pano azul e franja dourada
-            pano, mo = mat("estandarte", "#2f5fa8", 0.8), self.m_ouro
-            a, b = p(-1.2), p(dist + 3.6)
-            tubo("haste", [(a, 0.06), (b, 0.06)], md, 10)
-            elipsoide("ponta", tuple(b + eixo * 0.15), (0.14, 0.14, 0.2), mo, 10, 8)
-            topo = b - eixo * 0.25
-            ca = topo + Vector((2.3, 0.0, -0.1))
-            caixa_lisa("pano", tuple((topo + ca) / 2 + Vector((0, 0, -0.75))), (2.3, 0.06, 1.5), pano, 0.03)
-            caixa_lisa("franja", tuple((topo + ca) / 2 + Vector((0, 0, -1.54))), (2.3, 0.08, 0.12), mo, 0.02)
+            self._estandarte(p, eixo, dist)
             return
         # coronha (mais grossa atrás), caixa da culatra com ferrolho, telha de madeira, cano e massa de mira
         tubo("coronha", [(p(-0.95), 0.2), (p(-0.5), 0.16), (p(0.05), 0.1)], md, 12, achatar=0.55)
@@ -181,6 +260,8 @@ def _otimizar(raiz, alvo):
     for o in raiz.children:
         if o.type != "MESH" or len(o.data.polygons) < 300:
             continue
+        if any(m and m.name.startswith("estandarte") for m in o.data.materials):
+            continue  # o pano ondulado perde a forma se reduzir
         bpy.context.view_layer.objects.active = o
         for md in list(o.modifiers):
             bpy.ops.object.modifier_apply(modifier=md.name)

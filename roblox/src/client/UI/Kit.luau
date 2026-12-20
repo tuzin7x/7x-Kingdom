@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Data = require(Shared:WaitForChild("Data"))
 local U = require(Shared:WaitForChild("Util"))
+local Art = require(script.Parent:WaitForChild("Art"))
 
 local K = {}
 
@@ -250,6 +251,24 @@ function K.button(parent: Instance?, text: string, style: string?, onClick: (() 
 		b.TextStrokeColor3 = st.edge or Color3.new(0, 0, 0)
 		b.TextStrokeTransparency = 0.35
 	end
+	-- arte pintada (se já enviada): o botão veste a textura do estilo e troca junto quando a cor muda
+	if Art.skin(b, Art.BUTTON[style or "gold"] or "ui_botao_ouro", 0.5) then
+		b:GetPropertyChangedSignal("BackgroundColor3"):Connect(function()
+			local pele = b:FindFirstChild("Pele")
+			if not (pele and pele:IsA("ImageLabel")) or b:GetAttribute("Apagado") then
+				return
+			end
+			local c, best, bestD = b.BackgroundColor3, "gold", math.huge
+			for k, s0 in K.STYLES do
+				local d = (c.R - s0.bg.R) ^ 2 + (c.G - s0.bg.G) ^ 2 + (c.B - s0.bg.B) ^ 2
+				if d < bestD then
+					best, bestD = k, d
+				end
+			end
+			pele.Image = Art.id(Art.BUTTON[best]) or pele.Image
+			b.BackgroundTransparency = 1
+		end)
+	end
 	set(b, props)
 	if onClick then
 		squish(b)
@@ -283,6 +302,13 @@ function K.disable(b: GuiButton, why: string?)
 	local st = b:FindFirstChild("Borda")
 	if st and st:IsA("UIStroke") then
 		st.Color = Color3.fromHex("#2a3242")
+	end
+	local pele = b:FindFirstChild("Pele")
+	if pele and pele:IsA("ImageLabel") then
+		b:SetAttribute("Apagado", true)
+		pele.Image = Art.id("ui_botao_cinza") or pele.Image
+		pele.ImageColor3 = Color3.fromHex("#a3abb8")
+		b.BackgroundTransparency = 1
 	end
 	if why and b:IsA("TextButton") then
 		b.Text = why
@@ -505,7 +531,7 @@ end
 function K.ribbon(parent: Instance?, text: string, props: { [string]: any }?, color: string?, notch: string?)
 	local base = Color3.fromHex(color or "#c8382e")
 	local l = K.new("TextLabel", {
-		Name = "Fita", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(0, 34), AutomaticSize = Enum.AutomaticSize.X,
+		Name = "Fita", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(0, 36), AutomaticSize = Enum.AutomaticSize.X,
 		BackgroundColor3 = Color3.new(1, 1, 1), Text = text, Font = K.HEAD, TextSize = 22, TextColor3 = Color3.fromHex("#fff4d6"),
 		TextStrokeColor3 = Color3.fromHex("#3a0d08"), TextStrokeTransparency = 0.25, TextTruncate = Enum.TextTruncate.AtEnd, LayoutOrder = nextOrder(),
 	}, parent)
@@ -527,9 +553,23 @@ function K.ribbon(parent: Instance?, text: string, props: { [string]: any }?, co
 			BackgroundColor3 = Color3.fromHex(notch or "#1f3456"), BorderSizePixel = 0, ZIndex = l.ZIndex,
 		}, tail)
 	end
+	if (color == nil or color == "#c8382e") and Art.skin(l, "ui_fita", 0.75) then
+		for _, c in l:GetChildren() do
+			if c.Name == "Ponta" or c:IsA("UICorner") then
+				c:Destroy()
+			end
+		end
+		-- o texto fica só sobre o corpo vermelho: recuo maior que as pontas e dobras da textura
+		local pad = l:FindFirstChildOfClass("UIPadding")
+		if pad then
+			pad.PaddingLeft = UDim.new(0, 34)
+			pad.PaddingRight = UDim.new(0, 34)
+		end
+	end
 	set(l, props)
 	return l
 end
+K.Art = Art
 -- ícone num medalhão redondo com aro dourado
 function K.medal(parent: Instance?, icon: string, size: number, color: string?, props: { [string]: any }?)
 	local ring = K.new("Frame", { Name = "Medalhao", Size = UDim2.fromOffset(size, size), LayoutOrder = nextOrder() }, parent)
@@ -711,6 +751,29 @@ function K.icon(parent: Instance?, emoji: string, size: number, theme: string?, 
 	local es = o.emoji or math.floor(coreS * 0.72)
 	local lab = K.new("TextLabel", { Name = "Emoji", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, -1), Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = emoji, TextSize = es, Font = K.BOLD,
 		TextColor3 = K.C.paper, TextStrokeColor3 = Color3.fromHex("#0a0f1a"), TextStrokeTransparency = 0.5, TextTransparency = if locked then 0.4 else 0, ZIndex = z + 3, Active = false }, core)
+	-- ícone 3D pintado no lugar do emoji (se a arte já foi enviada): um pouco maior que o miolo, "saltando" do aro
+	local arte = Art.image(core, Art.EMOJI[emoji], {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.46), Size = UDim2.fromScale(1.22, 1.22), ZIndex = z + 3,
+		ImageTransparency = if locked then 0.45 else 0,
+	})
+	if arte then
+		lab.TextTransparency = 1
+		lab.TextStrokeTransparency = 1
+		cs.Visible = false
+		-- casa quadrada (inventário, missões): veste a casa de item pintada no lugar do aro e do vidro
+		if tile and Art.has("ui_casa") then
+			for _, o2 in { rim, bevel, core } do
+				o2.BackgroundTransparency = 1
+				for _, c in o2:GetChildren() do
+					if c:IsA("UIGradient") or c:IsA("UIStroke") or (c:IsA("Frame") and c ~= bevel and c ~= core) then
+						c:Destroy()
+					end
+				end
+			end
+			Art.skin(rim, if locked then "ui_casa_roxa" else "ui_casa", math.clamp(size / 80, 0.4, 1))
+			arte.Size = UDim2.fromScale(1.12, 1.12)
+		end
+	end
 	if o.ready and not locked then
 		sparkle(h, 0.86, 0.12, math.max(9, math.floor(size * 0.26)), z + 4, 0)
 		sparkle(h, 0.1, 0.78, math.max(7, math.floor(size * 0.16)), z + 4, 0.5)

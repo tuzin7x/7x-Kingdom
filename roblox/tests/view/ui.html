@@ -214,7 +214,24 @@ function build(node, parentEl, parentLayout) {
     inner.appendChild(t);
   }
   if (node.c === 'ImageLabel' || node.c === 'ImageButton') {
-    if (p.Image) {
+    const art = p.Image && p.Image.startsWith('arte:') && window.__arte ? window.__arte[p.Image.slice(5)] : null;
+    if (art) {
+      // arte pintada (ARTE=pasta): Fit = proporção mantida; Slice = 9-slice como border-image
+      const im = document.createElement('div');
+      im.style.cssText = 'position:absolute;inset:0;box-sizing:border-box;pointer-events:none';
+      im.style.opacity = String(1 - (p.ImageTransparency || 0));
+      if (p.ScaleType === 'Slice' && p.SliceCenter && p.SliceCenter.a) {
+        const [l, t, R, B] = p.SliceCenter.a;
+        const r = art.w - R, b = art.h - B, k = p.SliceScale || 1;
+        im.style.borderStyle = 'solid';
+        im.style.borderWidth = `${t * k}px ${r * k}px ${b * k}px ${l * k}px`;
+        im.style.borderImage = `url(${art.url}) ${t} ${r} ${b} ${l} fill stretch`;
+      } else {
+        im.style.background = `url(${art.url}) center/${p.ScaleType === 'Stretch' ? '100% 100%' : 'contain'} no-repeat`;
+      }
+      if (p.ImageColor3 && p.ImageColor3 !== '#ffffff') im.style.filter = 'grayscale(0.6) brightness(0.85)';
+      inner.appendChild(im);
+    } else if (p.Image) {
       const im = document.createElement('div');
       im.style.cssText = `position:absolute;inset:12%;border-radius:50%;background:${rgba(p.ImageColor3 || '#ffffff', 0.6)}`;
       inner.appendChild(im);

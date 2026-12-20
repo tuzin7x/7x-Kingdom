@@ -422,7 +422,7 @@ class Boneco:
             anel("emblema_aro", (0, -0.665, zb + 0.32), 0.13, 0.022, mo, rot=(math.pi / 2 - 0.4, 0, 0), seg=18, seg2=5)
             pts = [((x, _frente([(0, 0.6, 0.625, 0, 0.02), (1, 0.6, 0.625, 0, 0.02)], x, 0.5), zb + 0.05), 0.025)
                    for x in (-0.48, -0.25, 0, 0.25, 0.48)]
-            tubo("cordao", pts, mo, 8)
+            tubo("quepe_cordao", pts, mo, 8)
         elif hat == "kepi":
             zb = z + 0.95
             loft("quepi", [(zb, 0.57, 0.59, 0, 0.02), (zb + 0.56, 0.5, 0.52, 0, 0.1), (zb + 0.6, 0.44, 0.46, 0, 0.1),
@@ -430,12 +430,19 @@ class Boneco:
             loft("quepi_galao", [(zb - 0.01, 0.58, 0.6, 0, 0.02), (zb + 0.12, 0.575, 0.595, 0, 0.03)], mo, 28)
             loft("quepi_galao2", [(zb + 0.2, 0.56, 0.585, 0, 0.04), (zb + 0.25, 0.555, 0.58, 0, 0.045)], mo, 28)
             calota("pala", (0, -0.34, zb + 0.01), (0.5, 0.4, 0.06), me, [((0, -1, 0), 0.3)], 28, 10, rot=(-0.45, 0, 0))
-            elipsoide("botao_topo", (0, 0.1, zb + 0.63), (0.07, 0.07, 0.04), mo, 10, 6)
+            elipsoide("quepi_botao", (0, 0.1, zb + 0.63), (0.07, 0.07, 0.04), mo, 10, 6)
         elif hat == "beret":
-            elipsoide("boina", (0.2, 0.04, z + 1.22), (0.76, 0.72, 0.2), mh, 28, 12, rot=(0.05, -0.32, 0))
-            loft("boina_aro", [(z + 1.0, 0.55, 0.57, 0, 0.02), (z + 1.1, 0.56, 0.58, 0, 0.02)], mh, 24)
-            elipsoide("boina_insignia", (-0.27, -0.53, z + 1.14), (0.08, 0.04, 0.1), mo, 10, 8, rot=(-0.3, 0, 0.3))
-            elipsoide("boina_insignia2", (-0.1, -0.56, z + 1.12), (0.06, 0.035, 0.07), mm, 10, 8, rot=(-0.3, 0, 0.1))
+            # boina de feltro: aro justo na testa e a copa macia caída para o lado direito (+X), cobrindo a orelha
+            loft("boina", [(z + 0.93, 0.555, 0.575, 0, 0.02), (z + 1.02, 0.6, 0.62, 0.03, 0.02),
+                           (z + 1.12, 0.67, 0.67, 0.09, 0.02), (z + 1.21, 0.68, 0.66, 0.13, 0.02),
+                           (z + 1.29, 0.58, 0.58, 0.15, 0.02), (z + 1.34, 0.38, 0.4, 0.14, 0.02),
+                           (z + 1.36, 0.12, 0.13, 0.13, 0.02)], mh, 32, tampa=(False, True))
+            elipsoide("boina_caida", (0.52, 0.02, z + 1.1), (0.28, 0.48, 0.18), mh, 18, 10, rot=(0, 0.75, 0))
+            loft("boina_aro", [(z + 0.92, 0.565, 0.585, 0, 0.02), (z + 1.0, 0.575, 0.595, 0, 0.02)], me, 32)
+            elipsoide("boina_bico", (0.13, 0.02, z + 1.38), (0.05, 0.05, 0.05), mh, 8, 6)
+            # distintivo no lado esquerdo da frente, sobre o aro
+            elipsoide("boina_insignia", (-0.3, -0.53, z + 1.1), (0.1, 0.04, 0.12), mo, 12, 8, rot=(-0.25, 0, 0.5))
+            elipsoide("boina_insignia2", (-0.3, -0.57, z + 1.1), (0.055, 0.03, 0.065), mm, 10, 8, rot=(-0.25, 0, 0.5))
         elif hat == "helmet":
             calota("capacete", (0, 0.03, z + 0.93), (0.67, 0.71, 0.62), mh, [((0, 0, 1), -0.02)], 28, 16)
             anel("capacete_aba", (0, 0.03, z + 0.94), 0.7, 0.065, mh, seg=32, seg2=8, escala=(1, 1.06, 0.55))

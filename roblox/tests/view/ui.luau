@@ -4,6 +4,13 @@ local RunService = game:GetService("RunService")
 local VW, VH = tonumber(UI_W) or 844, tonumber(UI_H) or 390
 workspace.CurrentCamera.ViewportSize = Vector2.new(VW, VH)
 
+-- prévia da arte pintada (ARTE=pasta no ui.sh): cada PNG da pasta vira um "ID" arte:<nome>, desenhado pelo ui.html
+if ARTE_NAMES then
+	local ids = require(scripts["Shared/ImageIds"])
+	for _, n in ARTE_NAMES do
+		ids[n] = "arte:" .. n
+	end
+end
 local ok, e = pcall(loaders["Client/Main"])
 if not ok then
 	report("Main: " .. tostring(e))

@@ -39,6 +39,24 @@ async function viewport(vp, w, h) {
   return 'data:image/png;base64,' + png.toString('base64');
 }
 
+// arte pintada (ARTE=pasta de PNG): nome → data URL + tamanho, para as imagens "arte:<nome>"
+const arte = {};
+if (process.env.ARTE && fs.existsSync(process.env.ARTE)) {
+  for (const f of fs.readdirSync(process.env.ARTE)) {
+    if (!f.endsWith('.png')) continue;
+    const buf = fs.readFileSync(path.join(process.env.ARTE, f));
+    arte[f.slice(0, -4)] = { url: 'data:image/png;base64,' + buf.toString('base64'), w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
+  }
+  const rd = process.env.ARTE_RETRATOS;
+  if (rd && fs.existsSync(rd)) {
+    for (const f of fs.readdirSync(rd)) {
+      if (!f.endsWith('.png') || f.startsWith('estatua_')) continue;
+      const buf = fs.readFileSync(path.join(rd, f));
+      arte['retrato_' + f.slice(0, -4)] = { url: 'data:image/png;base64,' + buf.toString('base64'), w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
+    }
+  }
+}
+
 for (const l of lines) {
   const m = l.match(/^@@UI@@([^@]+)@@(.*)$/);
   const name = m[1];
@@ -46,6 +64,7 @@ for (const l of lines) {
   const page = await browser.newPage({ viewport: { width: data.w, height: data.h }, deviceScaleFactor: scale });
   page.on('pageerror', (e) => console.log('erro na página:', e.message));
   await page.goto('file://' + path.join(here, 'ui.html'));
+  await page.evaluate((a) => { window.__arte = a; }, arte);
   await page.evaluate((d) => window.render(d), data);
   // fundo: print 3D da base/mapa (BG_CITY / BG_WORLD), se houver
   const bg = name === 'hud_mapa' ? process.env.BG_WORLD : process.env.BG_CITY;

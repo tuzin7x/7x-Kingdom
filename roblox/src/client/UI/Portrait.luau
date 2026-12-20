@@ -303,7 +303,7 @@ function P.make(parent: Instance, heroId: string, skinId: string?): Frame
 		il.BackgroundTransparency = 1
 		il.Size = UDim2.fromScale(1, 1)
 		il.ScaleType = Enum.ScaleType.Fit
-		il.Image = "rbxassetid://" .. tostring(img)
+		il.Image = if type(img) == "string" and string.find(img, ":") then img else "rbxassetid://" .. tostring(img)
 		il.ZIndex = 3
 		il.Parent = box
 	else

@@ -108,7 +108,11 @@ local function chip(parent: Instance, icon: string, w: number, tint: string?)
 	}) }, f)
 	local rim, core = K.medallion(f, 32, tint, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, -5, 0.5, 0), ZIndex = 2 })
 	rim.ZIndex = 2
-	K.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = icon, TextSize = 16, ZIndex = 3 }, core)
+	local em = K.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = icon, TextSize = 16, ZIndex = 3 }, core)
+	-- ícone 3D pintado (arte enviada) no lugar do emoji, um pouco maior que o medalhão
+	if K.Art.image(core, K.Art.EMOJI[icon], { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1.45, 1.45), ZIndex = 4 }) then
+		em.TextTransparency = 1
+	end
 	local l = K.new("TextLabel", { Position = UDim2.fromOffset(31, 0), Size = UDim2.new(1, -35, 1, 0), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 16, TextColor3 = K.C.paper, TextXAlignment = Enum.TextXAlignment.Left, Text = "0", ZIndex = 2 }, f)
 	K.outline(l, Color3.fromHex("#060a12"), 0.1)
 	return f, l
@@ -761,7 +765,7 @@ function H.rewards(rew, title: string?)
 	Fx.rays(back, { n = 8, len = 400, width = 16, alpha = 0.55, period = 20, dir = -1, z = 61, color = Color3.fromHex("#fff8e0") })
 	Fx.sparkles(back, 10, 210, nil, 62)
 	-- faixa do título (pontas lisas: o fundo atrás muda o tempo todo)
-	local ribbon = K.ribbon(center, title or "RECOMPENSAS", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 4), Size = UDim2.fromOffset(0, 48), TextSize = 32, ZIndex = 64 })
+	local ribbon = K.ribbon(center, title or "RECOMPENSAS", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 4), Size = UDim2.fromOffset(0, 52), TextSize = 30, ZIndex = 64 })
 	for _, d in ribbon:GetChildren() do
 		if d.Name == "Ponta" then
 			for _, n in d:GetChildren() do
@@ -952,7 +956,7 @@ function H.celebrate(big: string, msg: string): (Frame?, number)
 	msc.Scale = 0.2
 	K.tween(msc, 0.5, { Scale = 1 }, Enum.EasingStyle.Back)
 	-- fita com o título
-	local rib = K.ribbon(mid, st.title, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 30), Size = UDim2.fromOffset(0, 46), TextSize = 34, ZIndex = 64 }, st.ribbon)
+	local rib = K.ribbon(mid, st.title, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 30), Size = UDim2.fromOffset(0, 52), TextSize = 32, ZIndex = 64 }, st.ribbon)
 	for _, d in rib:GetChildren() do
 		if d.Name == "Ponta" then
 			for _, nn in d:GetChildren() do
