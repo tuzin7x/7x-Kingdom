@@ -672,8 +672,9 @@ local function countryside(m)
 		local onJam = math.abs(x - 332) < 17 and math.abs(z - 214) < 14 -- Pátio de Manobras
 		local onDamas = math.abs(x - 374) < 17 and math.abs(z - 214) < 14 -- Praça das Damas
 		local onSnow = math.abs(x - 60) < 13 and math.abs(z - 246) < 11 -- Boneco de Neve Gigante
+		local onAdvent = math.abs(x - 6) < 13 and math.abs(z - 248) < 11 -- Casa do Advento
 		local onCircuit = math.abs(x - 416) < 17 and math.abs(z - 214) < 14 -- Arena do Circuito
-		if not onGarden and not onMemo and not onLab and not onMerge and not onBingo and not onVault and not onGlide and not onDerby and not onWar and not onNavy and not onHill and not onHerald and not onPipe and not onCrates and not onTree and not onReversi and not onMosaic and not onJam and not onDamas and not onCircuit and not onSnow and not onRoad and not inLake and not onRail and not onArena and not onMuseum and not onSpace and not onHarbor and not onStation and not onMaze and not onTruce and not onRally then
+		if not onGarden and not onMemo and not onLab and not onMerge and not onBingo and not onVault and not onGlide and not onDerby and not onWar and not onNavy and not onHill and not onHerald and not onPipe and not onCrates and not onTree and not onReversi and not onMosaic and not onJam and not onDamas and not onCircuit and not onSnow and not onAdvent and not onRoad and not inLake and not onRail and not onArena and not onMuseum and not onSpace and not onHarbor and not onStation and not onMaze and not onTruce and not onRally then
 			B.tree(m, x, z, 6 + r() * 7, r() < 0.45)
 		end
 	end

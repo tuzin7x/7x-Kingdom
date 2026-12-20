@@ -137,6 +137,7 @@ local JamYard = require(script.Parent:WaitForChild("JamYard"))
 local DamasCourt = require(script.Parent:WaitForChild("DamasCourt"))
 local CircuitArena = require(script.Parent:WaitForChild("CircuitArena"))
 local SnowmanGiant = require(script.Parent:WaitForChild("SnowmanGiant"))
+local AdventHouse = require(script.Parent:WaitForChild("AdventHouse"))
 local SpyUI = require(UI:WaitForChild("Spy"))
 local LiftUI = require(UI:WaitForChild("Lift"))
 local LabUI = require(UI:WaitForChild("Lab"))
@@ -657,6 +658,7 @@ AdventUI.soundHook = function(n)
 	Sfx.play(n)
 end
 SnowmanGiant.onTap = SnowUI.open
+AdventHouse.onTap = AdventUI.open
 SnowUI.rootFn = function()
 	return Hud.root
 end
@@ -1093,6 +1095,8 @@ Net.on(function(s, events)
 		local ld = G.lightsState(s)
 		XmasTree.update(if visiting then nil else City.root, G.castle(s), ld.hung, ld.star)
 		SnowmanGiant.update(if visiting then nil else City.root, G.castle(s), G.snowState(s).stage)
+		local _, adDay = G.Advent.today(G.now())
+		AdventHouse.update(if visiting then nil else City.root, G.castle(s), G.adventState(s), if G.adventReady(s) > 0 then adDay else 0)
 	end
 	for _, e in events or {} do
 		if e.fx and e.fx.t == "pigeon" then

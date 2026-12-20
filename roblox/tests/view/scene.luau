@@ -537,6 +537,27 @@ do
 	frames(12)
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(10, 16, 38), p + Vector3.new(0, 9, 0))
 	dump("boneco_neve_pronto")
+-- Casa do Advento: 16 janelas acesas, a do dia 20 com laço dourado
+do
+	local G = require(scripts["Shared/Game"])
+	local AH = require(scripts["Client/AdventHouse"])
+	local keep = G.now
+	G.now = function()
+		return 1797768000 + 30
+	end
+	local d = { open = {} }
+	for _, n in { 1, 2, 3, 4, 6, 7, 8, 10, 11, 12, 13, 15, 16, 17, 18, 19 } do
+		d.open[tostring(n)] = true
+	end
+	AH.update(workspace, 10, d, 20)
+	frames(10)
+	local p = AH.POS
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(8, 12, 34), p + Vector3.new(0, 7, 0))
+	dump("casa_advento")
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(30, 34, 70), p + Vector3.new(0, 4, 0))
+	dump("casa_advento_longe")
+	G.now = keep
+end
 	G.now = keep
 end
 do

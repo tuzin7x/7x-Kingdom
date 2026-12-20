@@ -44,5 +44,6 @@ local T: { [string]: string } = {
 	["🎄 Janela {}"] = "🎄 Ventana {}",
 	["⭐ Estrela do Advento conquistada! Feliz Natal!"] = "⭐ ¡Estrella de Adviento conseguida! ¡Feliz Navidad!",
 	["⭐ Abra as {} janelas e ganhe a Estrela do Advento: {}"] = "⭐ Abre las {} ventanas y gana la Estrella de Adviento: {}",
+	["🎄 Calendário do Advento {}/{}"] = "🎄 Calendario de Adviento {}/{}",
 }
 return T
