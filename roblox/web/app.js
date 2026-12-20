@@ -721,12 +721,28 @@ function styleGui(n) {
   const pad = kid(n, 'UIPadding'), list = kid(n, 'UIListLayout'), grid = kid(n, 'UIGridLayout'), sc = kid(n, 'UIScale');
   const corner = kid(n, 'UICorner'), stroke = kid(n, 'UIStroke'), grad = kid(n, 'UIGradient'), szc = kid(n, 'UISizeConstraint'), ar = kid(n, 'UIAspectRatioConstraint');
   const inFlow = !!playout;
+  // no Roblox o UIPadding do pai recua também os filhos soltos (posição e tamanho medidos na área de dentro);
+  // no CSS um filho absoluto ignora o padding do pai, então a conta é feita aqui
+  const ppad = inFlow ? null : kid(par, 'UIPadding');
+  let cx = calc, cy = calc, sx = calc, sy = calc;
+  if (ppad) {
+    const pv = (k) => { const v = ppad.p[k]; return v ? (v[0] ? `${v[0] * 100}%` : `${v[1]}px`) : '0px'; };
+    const pl = pv('PaddingLeft'), pr = pv('PaddingRight'), pt = pv('PaddingTop'), pb = pv('PaddingBottom');
+    if (pl !== '0px' || pr !== '0px') {
+      sx = (s, o) => (s ? `calc(${s} * (100% - ${pl} - ${pr}) + ${o}px)` : `${o}px`);
+      cx = (s, o) => `calc(${pl} + ${s ? `${s} * (100% - ${pl} - ${pr}) + ` : ''}${o}px)`;
+    }
+    if (pt !== '0px' || pb !== '0px') {
+      sy = (s, o) => (s ? `calc(${s} * (100% - ${pt} - ${pb}) + ${o}px)` : `${o}px`);
+      cy = (s, o) => `calc(${pt} + ${s ? `${s} * (100% - ${pt} - ${pb}) + ` : ''}${o}px)`;
+    }
+  }
   if (inFlow) { st.position = 'relative'; st.flexShrink = '0'; st.order = p.LayoutOrder || 0; }
-  else { st.left = calc(pos[0], pos[1]); st.top = calc(pos[2], pos[3]); }
+  else { st.left = cx(pos[0], pos[1]); st.top = cy(pos[2], pos[3]); }
   if (playout === 'UIGridLayout') { st.width = '100%'; st.height = '100%'; }
   else {
-    if (auto === 'X' || auto === 'XY') { st.width = 'max-content'; st.minWidth = calc(size[0], size[1]); } else st.width = calc(size[0], size[1]);
-    if (auto === 'Y' || auto === 'XY') { st.height = 'auto'; st.minHeight = calc(size[2], size[3]); } else st.height = calc(size[2], size[3]);
+    if (auto === 'X' || auto === 'XY') { st.width = 'max-content'; st.minWidth = sx(size[0], size[1]); } else st.width = sx(size[0], size[1]);
+    if (auto === 'Y' || auto === 'XY') { st.height = 'auto'; st.minHeight = sy(size[2], size[3]); } else st.height = sy(size[2], size[3]);
   }
   if (szc) {
     const mx = szc.p.MaxSize, mn = szc.p.MinSize;
@@ -785,7 +801,8 @@ function styleGui(n) {
     ist.width = acs === 'X' || acs === 'XY' ? 'max-content' : calc(cs[0], cs[1]);
     ist.minWidth = '100%';
     ist.height = acs === 'Y' || acs === 'XY' ? 'auto' : calc(cs[2], cs[3]);
-    if (acs === 'Y' || acs === 'XY') ist.minHeight = '100%';
+    // no Roblox a tela de rolagem nunca é menor que a janela (CanvasSize 0 = altura da janela)
+    ist.minHeight = '100%';
     if (cs[0] === 0 && cs[1] === 0 && acs === 'None') ist.width = '100%';
     const cp = p.CanvasPosition || [0, 0];
     if (!el._userScroll && (!el._want || Math.abs(el._want[1] - cp[1]) > 1 || Math.abs(el._want[0] - cp[0]) > 1)) { el._want = [cp[0], cp[1]]; } // aplicada depois, com o conteúdo já montado
@@ -941,7 +958,11 @@ function measurePass() {
     const lines = p.TextWrapped ? 1 : Math.max(1, str.split('\n').length);
     const longest = p.TextWrapped ? str.length : Math.max(1, ...str.split('\n').map((l) => [...l].length));
     let fs = Math.min(h / lines / 1.2, (w / Math.max(1, longest)) / 0.56);
-    if (p.TextWrapped && str.length) fs = Math.min(h / 1.2, Math.sqrt((w * h) / (str.length * 0.62 * 1.2)));
+    if (p.TextWrapped && str.length) {
+      // como no Roblox: a palavra mais longa também tem que caber inteira numa linha
+      const word = Math.max(1, ...str.split(/\s+/).map((x) => [...x].length));
+      fs = Math.min(h / 1.2, Math.sqrt((w * h) / (str.length * 0.62 * 1.2)), w / word / 0.6);
+    }
     const tsc = kid(n, 'UITextSizeConstraint');
     fs = Math.min(fs, tsc ? tsc.p.MaxTextSize || 100 : 100);
     fs = Math.max(fs, tsc ? tsc.p.MinTextSize || 1 : 1);

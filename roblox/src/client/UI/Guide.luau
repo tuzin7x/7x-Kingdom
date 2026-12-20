@@ -167,10 +167,19 @@ local function step(s, idx: number)
 	elseif idx == 11 then
 		return build("hq")
 	elseif idx == 12 then
-		return build("lab")
+		-- ordem nova (Gates.luau): tropas e batalhas antes do QG 5; pesquisa e aliança depois dele
+		return gui("btn:train", "Treinar") or gui("btn:train-open", "Treinar") or slot("barracks", "Toque no Quartel")
 	elseif idx == 13 then
-		return gui("btn:research", "Pesquise") or gui("btn:research-open", "Pesquisar") or slot("lab", "Toque no Centro de Pesquisa")
+		return worldObj(function(o)
+			return o.k == "mon" and o.lvl <= 3 -- Nv 4+ só no QG 5 (recurso "militia")
+		end, "Ataque esta Milícia", "btn:attack")
 	elseif idx == 14 then
+		return build("hq")
+	elseif idx == 15 then
+		return build("lab")
+	elseif idx == 16 then
+		return gui("btn:research", "Pesquise") or gui("btn:research-open", "Pesquisar") or slot("lab", "Toque no Centro de Pesquisa")
+	elseif idx == 17 then
 		return gui("btn:join", "Entre nesta aliança") or (not pname and gui("nav:alliance", "Abra a Aliança")) or closeHint()
 	end
 	return nil
@@ -183,7 +192,7 @@ function Guide.target()
 	end
 	local idx = s.quest
 	local q = Data.QUESTS[idx]
-	if not q or idx > 14 then
+	if not q or idx > 17 then
 		return nil
 	end
 	local pname = Guide.panelName and Guide.panelName()

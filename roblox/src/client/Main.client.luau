@@ -91,6 +91,7 @@ local FlagsUI = require(UI:WaitForChild("Flags"))
 local TreasureUI = require(UI:WaitForChild("Treasure"))
 local NationWarUI = require(UI:WaitForChild("NationWar"))
 local ForgeUI = require(UI:WaitForChild("Forge"))
+local ArsenalUI = ForgeUI.Arsenal
 local MonumentUI = require(UI:WaitForChild("Monument"))
 local AntiairUI = require(UI:WaitForChild("Antiair"))
 local WorkshopUI = require(UI:WaitForChild("Workshop"))
@@ -268,6 +269,12 @@ local function openSlot(id: string)
 	if not sl then
 		return
 	end
+	-- Arsenal construído: o toque no prédio abre a oficina direto (melhorar o prédio fica no botão da Forja)
+	local st = Net.s
+	if sl.type == "arsenal" and st and G.featureOn(st, "arsenal") and G.lvl(st, id) >= 1 and not G.buildingInQueue(st, id) then
+		ArsenalUI.open()
+		return
+	end
 	Panels.open("slot", Data.BUILDINGS[sl.type].name, Panels.slotPanel, id)
 end
 local function openObj(id: number)
@@ -405,13 +412,34 @@ end
 Hud.handlers.army = function()
 	Panels.open("army", "Exército", Panels.armyPanel)
 end
+-- Pesquisa e Aliança liberam no QG 5: a aba mostra o cadeado e o toque explica
+local function gateToast(fid: string): boolean
+	local st = Net.s
+	local err = st and G.featureErr(st, fid)
+	if err then
+		Hud.toast("🔒 " .. err, "info")
+		return true
+	end
+	return false
+end
 Hud.handlers.research = function()
+	if gateToast("research") then
+		return
+	end
 	Panels.open("research", "Centro de Pesquisa", Panels.researchPanel)
 end
 Panels.hooks.alliance = Ally.panel
 Hud.handlers.alliance = function()
+	if gateToast("alliance") then
+		return
+	end
 	Panels.open("alliance", "Aliança", Ally.panel)
 end
+-- Arsenal: equipamento para todo o exército (QG 5)
+Hud.handlers.arsenal = function()
+	ArsenalUI.open()
+end
+Panels.hooks.arsenal = Hud.handlers.arsenal
 Hud.handlers.atw = function()
 	Panels.open("atw", "Muralha do Atlântico", Atw.panel)
 end
@@ -1208,45 +1236,71 @@ Net.on(function(s, events)
 	Pigeon.update(if visiting then nil else s, City.root, City.slotPos("hq"))
 	-- Réveillon: fogos sobre a base durante o evento
 	NewYearSky.update(if visiting then nil else City.root, City.slotPos("hq"))
-	TrucePitch.update(City.root)
+	-- minijogos desligados nesta versão (ou ainda trancados pelo QG) não montam nada na base: menos peças no celular
+	local function sceneRoot(...: string): Instance?
+		if visiting then
+			return nil
+		end
+		for _, fid in { ... } do
+			if G.featureOn(s, fid) then
+				return City.root
+			end
+		end
+		return nil
+	end
+	TrucePitch.update(G.featureOn(s, "truce") and City.root or nil)
 	XmasDecor.update(City.root)
-	SleighFly.update(if visiting then nil else City.root, s)
-	FishPier.update(if visiting then nil else City.root)
-	RallyTrack.update(if visiting then nil else City.root)
-	Garden3D.update(if visiting then nil else City.root, s)
-	LiftPlanes.update(if visiting then nil else City.root, s)
-	MemoTent.update(if visiting then nil else City.root, G.castle(s))
-	SpyKiosk.update(if visiting then nil else City.root, G.castle(s))
-	LabHouse.update(if visiting then nil else City.root, G.castle(s))
-	MergeFactory.update(if visiting then nil else City.root, G.castle(s))
-	BingoTent.update(if visiting then nil else City.root, G.castle(s))
-	VaultBank.update(if visiting then nil else City.root, G.castle(s))
-	GlideField.update(if visiting then nil else City.root, G.castle(s))
-	DerbyTrack.update(if visiting then nil else City.root, G.castle(s))
-	WarRoom.update(if visiting then nil else City.root, G.castle(s))
-	NavyPond.update(if visiting then nil else City.root, G.castle(s))
-	HillBoard.update(if visiting then nil else City.root, G.castle(s))
-	HeraldHall.update(if visiting then nil else City.root, G.castle(s))
-	PipeWorks.update(if visiting then nil else City.root, G.castle(s))
-	CrateYard.update(if visiting then nil else City.root, G.castle(s))
-	ReversiHall.update(if visiting then nil else City.root, G.castle(s))
-	MosaicTower.update(if visiting then nil else City.root, G.castle(s))
-	JamYard.update(if visiting then nil else City.root, G.castle(s))
-	DamasCourt.update(if visiting then nil else City.root, G.castle(s))
-	CircuitArena.update(if visiting then nil else City.root, G.castle(s))
+	SleighFly.update(sceneRoot("sleigh"), s)
+	FishPier.update(sceneRoot("fishing"))
+	RallyTrack.update(sceneRoot("rally"))
+	Garden3D.update(sceneRoot("garden"), s)
+	LiftPlanes.update(sceneRoot("lift"), s)
+	MemoTent.update(sceneRoot("memo"), G.castle(s))
+	SpyKiosk.update(sceneRoot("spy"), G.castle(s))
+	LabHouse.update(sceneRoot("inventos"), G.castle(s))
+	MergeFactory.update(sceneRoot("merge"), G.castle(s))
+	BingoTent.update(sceneRoot("bingo"), G.castle(s))
+	VaultBank.update(sceneRoot("safe"), G.castle(s))
+	GlideField.update(sceneRoot("glide"), G.castle(s))
+	DerbyTrack.update(sceneRoot("derby"), G.castle(s))
+	WarRoom.update(sceneRoot("duel", "puzzle"), G.castle(s))
+	NavyPond.update(sceneRoot("navy"), G.castle(s))
+	HillBoard.update(sceneRoot("hill"), G.castle(s))
+	HeraldHall.update(sceneRoot("sudoku"), G.castle(s))
+	PipeWorks.update(sceneRoot("pipe"), G.castle(s))
+	CrateYard.update(sceneRoot("crates"), G.castle(s))
+	ReversiHall.update(sceneRoot("reversi"), G.castle(s))
+	MosaicTower.update(sceneRoot("mosaic"), G.castle(s))
+	JamYard.update(sceneRoot("jam"), G.castle(s))
+	DamasCourt.update(sceneRoot("damas"), G.castle(s))
+	CircuitArena.update(sceneRoot("circuit"), G.castle(s))
+	-- Labirinto das Trincheiras (cenário fixo da base): sai junto com o minijogo
+	if not G.featureOn(s, "maze") then
+		local mz = City.root:FindFirstChild("LabirintoTrincheiras")
+		if mz then
+			mz:Destroy()
+		end
+	end
 	do
 		local ld = G.lightsState(s)
-		XmasTree.update(if visiting then nil else City.root, G.castle(s), ld.hung, ld.star)
-		SnowmanGiant.update(if visiting then nil else City.root, G.castle(s), G.snowState(s).stage)
+		XmasTree.update(sceneRoot("lights"), G.castle(s), ld.hung, ld.star)
+		SnowmanGiant.update(sceneRoot("snow"), G.castle(s), G.snowState(s).stage)
 		local _, adDay = G.Advent.today(G.now())
-		AdventHouse.update(if visiting then nil else City.root, G.castle(s), G.adventState(s), if G.adventReady(s) > 0 then adDay else 0)
-		SnowFort.update(if visiting then nil else City.root, G.castle(s), G.snowballState(s).wins)
+		AdventHouse.update(sceneRoot("advent"), G.castle(s), G.adventState(s), if G.adventReady(s) > 0 then adDay else 0)
+		SnowFort.update(sceneRoot("snowball"), G.castle(s), G.snowballState(s).wins)
 		HeroHall.update(if visiting then nil else City.root, s)
 	end
 	for _, e in events or {} do
 		if e.fx and e.fx.t == "pigeon" then
 			Sfx.play("fanfare")
 			Specials.reveal(Hud.root, "🕊️  CARTA DO POMBO-CORREIO", e.fx.ic, e.fx.label, "#ffe69a")
+		elseif e.fx and e.fx.t == "eqItem" then
+			-- Arsenal: peça pronta na forja (faixa na cor da raridade)
+			local ic, label, col = ArsenalUI.revealInfo(e.fx)
+			if ic then
+				Sfx.play("fanfare")
+				Specials.reveal(Hud.root, "⚒️  ARSENAL: PEÇA FORJADA", ic, label, col)
+			end
 		elseif e.fx and e.fx.t == "ny" then
 			Sfx.play("fanfare")
 			NewYearSky.volley(City.root, City.slotPos("hq"), e.fx.col)
