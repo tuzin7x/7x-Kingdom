@@ -465,6 +465,9 @@ end
 Hud.handlers.items = function()
 	Panels.open("items", "Itens", Panels.itemsPanel)
 end
+Hud.handlers.intercept = function(incId)
+	Panels.open("march", "Interceptar ofensiva", Panels.marchPanel, incId, "icpt")
+end
 Hud.handlers.reports = function()
 	Panels.open("reports", "Relatórios", Panels.reportsPanel)
 end

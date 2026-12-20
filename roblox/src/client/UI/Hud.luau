@@ -41,6 +41,7 @@ local natFlag, natFlagId
 local buffFrame: Frame? = nil
 local buffChips: { [string]: { f: TextButton, l: TextLabel } } = {}
 local toastsFrame, alertFrame, alertText, worldHud, coordsLabel
+local lastS: any = nil -- último estado (o alerta de ataque lê a ofensiva da vez)
 local miniFrame: TextButton? = nil
 local miniScroll: TextButton? = nil
 local chatStrip: TextButton? = nil
@@ -626,12 +627,19 @@ function H.init()
 	miniScroll = scroll
 
 	-- alerta de ataque
-	alertFrame = K.new("TextButton", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 44), Size = UDim2.fromOffset(330, 34), BackgroundColor3 = K.C.red, Visible = false, Text = "", AutoButtonColor = true }, root)
+	alertFrame = K.new("TextButton", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 44), Size = UDim2.fromOffset(400, 34), BackgroundColor3 = K.C.red, Visible = false, Text = "", AutoButtonColor = true }, root)
 	K.corner(alertFrame, 10)
-	alertText = K.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 14, TextColor3 = K.C.paper }, alertFrame)
+	alertText = K.new("TextLabel", { Size = UDim2.new(1, -12, 1, -4), Position = UDim2.fromOffset(6, 2), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 14, TextScaled = true, TextColor3 = K.C.paper }, alertFrame)
+	K.new("UITextSizeConstraint", { MaxTextSize = 14, MinTextSize = 9 }, alertText)
 	K.squish(alertFrame)
 	alertFrame.Activated:Connect(function()
-		fire("items")
+		-- ofensiva do mapa: abre a interceptação; de jogador real: Cessar-Fogo (itens)
+		local inc = lastS and lastS.incoming and lastS.incoming[1]
+		if inc and not inc.pl then
+			fire("intercept", inc.id)
+		else
+			fire("items")
+		end
 	end)
 	TweenService:Create(alertFrame, TweenInfo.new(0.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { BackgroundColor3 = Color3.fromHex("#7a1f1f") }):Play()
 
@@ -1121,7 +1129,7 @@ local function rebuildQueues(s)
 		end
 	end
 end
-local lastS = nil
+
 local function updateBuffs(s)
 	for stat, ch in buffChips do
 		local left = G.boostLeft and G.boostLeft(s, stat) or 0
@@ -1161,7 +1169,7 @@ function H.tickTimers()
 		local inc = s.incoming[1]
 		local who = inc.pl and ("🚨 " .. inc.name .. ((inc.tag and inc.tag ~= "") and (" [" .. inc.tag .. "]") or "")) or ("⚠ " .. inc.name)
 		local more = #s.incoming > 1 and (" (+" .. (#s.incoming - 1) .. ")") or ""
-		alertText.Text = who .. " ataca em " .. U.fmtTime(math.max(0, inc.arrive - now)) .. more .. " · toque para Cessar-Fogo"
+		alertText.Text = who .. " ataca em " .. U.fmtTime(math.max(0, inc.arrive - now)) .. more .. (inc.pl and " · toque para Cessar-Fogo" or " · toque para interceptar")
 	end
 end
 

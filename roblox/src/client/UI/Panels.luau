@@ -4700,14 +4700,49 @@ local function autoFill(s, hd)
 end
 function P.marchPanel(c, s, st, id: number, mtype: string, px: number?, py: number?)
 	-- "move": destino é um quadrado livre do mapa (px, py), não um objeto
-	local o = if mtype == "move" then { x = px or 0, y = py or 0 } else G.objAt(s, id)
+	-- "icpt": id é a ofensiva inimiga (s.incoming); o destino é o ponto de encontro no caminho dela
+	local inc
+	if mtype == "icpt" then
+		for _, x in s.incoming or {} do
+			if x.id == id then
+				inc = x
+			end
+		end
+		if not inc then
+			K.label(c, "Essa ofensiva já chegou ou recuou.", 15)
+			return
+		end
+	end
+	local o
+	if mtype == "move" then
+		o = { x = px or 0, y = py or 0 }
+	elseif inc then
+		local ix, iy = G.incPos(s, inc, G.now())
+		o = { x = ix, y = iy }
+	else
+		o = G.objAt(s, id)
+	end
 	if not o then
 		K.label(c, "Alvo não encontrado.", 15)
 		return
 	end
+	if inc then
+		local box = K.card(c, Color3.fromHex("#5a1f1f"))
+		K.label(box, "<b>⚠ Ofensiva de " .. inc.name .. "</b> · " .. U.fmt(G.sumTroops(inc.troops)) .. " tropas · chega à base em " .. U.fmtTime(math.max(0, inc.arrive - G.now())), 15)
+		K.label(box, "Cruze com ela no caminho e lute em campo aberto. Vitória: a ofensiva se desfaz e você leva recursos. Derrota: ela chega à base mais fraca.", 13, { TextColor3 = K.C.khaki })
+	end
 	-- exércitos já no campo (a caminho ou acampados) partem de onde estão, sem voltar à base
 	if mtype ~= "move" and P.fieldArmies then
 		local field = P.fieldArmies(s)
+		if inc then
+			local free = {}
+			for _, m in field do
+				if G.inField(m) then
+					table.insert(free, m)
+				end
+			end
+			field = free
+		end
 		if #field > 0 then
 			local box = K.card(c, K.C.olive3)
 			K.label(box, "<b>🚩 Exércitos no campo</b> · partem de onde estão", 15)
@@ -4725,8 +4760,14 @@ function P.marchPanel(c, s, st, id: number, mtype: string, px: number?, py: numb
 					end
 				end
 				K.label(r, P.armyLine(m) .. " · ⏱ " .. U.fmtTime(G.travelTime(s, d, m.troops, G.heroData(s, m.hero))) .. adv, 13, { Size = UDim2.new(1, -170, 0, 36), AutomaticSize = Enum.AutomaticSize.None, TextWrapped = true })
-				K.tag("btn:field-" .. m.id, K.button(r, mtype == "gather" and "Coletar" or "Atacar", mtype == "gather" and "gold" or "red", function()
-					if Net.act("redirect", { id = m.id, target = id, type = mtype }) then
+				K.tag("btn:field-" .. m.id, K.button(r, (inc and "Interceptar") or (mtype == "gather" and "Coletar") or "Atacar", mtype == "gather" and "gold" or "red", function()
+					local okr
+					if inc then
+						okr = Net.act("intercept", { inc = id, id = m.id })
+					else
+						okr = Net.act("redirect", { id = m.id, target = id, type = mtype })
+					end
+					if okr then
 						P.close()
 					end
 				end, { Size = UDim2.new(0, 150, 0, 36) }))
@@ -4852,7 +4893,11 @@ function P.marchPanel(c, s, st, id: number, mtype: string, px: number?, py: numb
 	end)
 	local h = s.world.home
 	local dist = math.sqrt((o.x - h.x) ^ 2 + (o.y - h.y) ^ 2)
-	if total > 0 then
+	local plan
+	if inc then
+		plan = G.interceptInfo(s, id, st.troops, st.hero)
+		K.label(c, (plan.ok and "⏱ " or "⛔ ") .. plan.text, 14, { TextColor3 = plan.ok and K.C.khaki or Color3.fromHex("#ff8a7a") })
+	elseif total > 0 then
 		K.label(c, "⏱ Viagem: " .. U.fmtTime(G.travelTime(s, dist, st.troops, hd)), 14, { TextColor3 = K.C.khaki })
 	end
 	-- vantagem de tropa contra o alvo (verde/vermelho/cinza; "?" sem espionagem) e o triângulo
@@ -4860,16 +4905,20 @@ function P.marchPanel(c, s, st, id: number, mtype: string, px: number?, py: numb
 		local ci = G.counterInfo(s, st.troops, o)
 		Orders.counterBadge(c, ci)
 		Orders.counterLegend(c, ci and ci.mine, ci and ci.theirs)
+	elseif inc then
+		Orders.counterLegend(c, G.mainType(st.troops), G.mainType(inc.troops))
 	elseif mtype == "move" then
 		Orders.counterLegend(c, G.mainType(st.troops), nil)
 	end
 	if mtype == "attack" and P.hooks.formPicker then
 		P.hooks.formPicker(c, s, st)
 	end
-	local sendText = (mtype == "move" and "🚩 Marchar para cá") or (mtype == "gather" and "Enviar coleta") or "Enviar ataque"
-	local b = K.tag("btn:send", K.button(c, sendText, mtype == "attack" and "red" or "gold", function()
+	local sendText = (inc and "⚔ Interceptar") or (mtype == "move" and "🚩 Marchar para cá") or (mtype == "gather" and "Enviar coleta") or "Enviar ataque"
+	local b = K.tag("btn:send", K.button(c, sendText, (mtype == "attack" or inc) and "red" or "gold", function()
 		local ok
-		if mtype == "move" then
+		if inc then
+			ok = Net.act("intercept", { inc = id, hero = st.hero, hero2 = vice, troops = st.troops })
+		elseif mtype == "move" then
 			ok = Net.act("move", { x = o.x, y = o.y, hero = st.hero, hero2 = vice, troops = st.troops })
 		else
 			ok = Net.act("march", { target = id, hero = st.hero, hero2 = vice, troops = st.troops, type = mtype, form = mtype == "attack" and st.form or nil })
@@ -4882,6 +4931,8 @@ function P.marchPanel(c, s, st, id: number, mtype: string, px: number?, py: numb
 	end))
 	if total <= 0 or total > lead then
 		K.disable(b, total > lead and "Acima da liderança" or "Escolha tropas")
+	elseif plan and not plan.ok then
+		K.disable(b, "Não dá tempo")
 	end
 end
 
@@ -4889,7 +4940,7 @@ end
 -- Movimento livre: toque e segure no mapa para mandar tropas; toque no exército para dar ordens
 -- ======================================================================
 local PHASE_NAME = { out = "a caminho", gather = "coletando", back = "voltando", camp = "acampado" }
-local TYPE_NAME = { attack = "ataque", gather = "coleta", move = "deslocamento" }
+local TYPE_NAME = { attack = "ataque", gather = "coleta", move = "deslocamento", icpt = "interceptação" }
 P.PHASE_NAME, P.TYPE_NAME = PHASE_NAME, TYPE_NAME
 -- exércitos que podem receber nova ordem (a caminho ou acampados)
 local function fieldArmies(s)

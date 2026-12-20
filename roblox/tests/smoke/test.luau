@@ -160,6 +160,9 @@ local function allPanels(deep)
 	for _, tab in { "geral", "membros", "ajuda", "chat", "rally" } do
 		table.insert(list, { "alliance", "x", allyTab, tab })
 	end
+	-- interceptação: a ofensiva de teste (id 9, conta avançada) e uma que já não existe
+	table.insert(list, { "march", "x", Panels.marchPanel, 9, "icpt" })
+	table.insert(list, { "march", "x", Panels.marchPanel, 424242, "icpt" })
 	-- eventos especiais
 	table.insert(list, { "srain", "x", require(scripts["Client/UI/SupplyRain"]).panel })
 	table.insert(list, { "fest", "x", require(scripts["Client/UI/Fest"]).panel })
