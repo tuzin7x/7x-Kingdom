@@ -7,6 +7,7 @@ local G = require(Shared:WaitForChild("Game"))
 local Products = require(Shared:WaitForChild("Products"))
 local K = require(script.Parent:WaitForChild("Kit"))
 local Portrait = require(script.Parent:WaitForChild("Portrait"))
+local Fx = require(script.Parent:WaitForChild("Fx"))
 local Panels = require(script.Parent:WaitForChild("Panels"))
 local Net = require(script.Parent.Parent:WaitForChild("Net"))
 
@@ -221,25 +222,39 @@ local GEM_ART: { (Instance) -> () } = {
 		end
 	end,
 }
--- estilo do cartão por faixa de tamanho: azul → roxo → ouro
+-- estilo do cartão por faixa de tamanho: azul → roxo → ouro (metal da moldura: prata, ouro, ouro em brasa)
 local GEM_TIER = {
-	{ top = "#3d6c9c", bot = "#13203a", edge = "#7fd6ff" },
-	{ top = "#3a72a8", bot = "#12223e", edge = "#7fd6ff" },
-	{ top = "#5e4aa6", bot = "#1a1440", edge = "#c4a2ff" },
-	{ top = "#4f5ea8", bot = "#161b40", edge = "#b8ccff" },
-	{ top = "#8a5a1c", bot = "#2a1608", edge = "#f2c14e" },
-	{ top = "#9a6a1e", bot = "#2e1606", edge = "#ffd76a" },
+	{ top = "#3d6c9c", bot = "#101a30", edge = "#7fd6ff", band = "#2a5a8e", metal = 1 },
+	{ top = "#3a72a8", bot = "#10203a", edge = "#7fd6ff", band = "#2a6aa8", metal = 1 },
+	{ top = "#6a52b8", bot = "#170f3a", edge = "#c4a2ff", band = "#5a3ea6", metal = 2 },
+	{ top = "#5266b4", bot = "#12163a", edge = "#b8ccff", band = "#3e4ea0", metal = 2 },
+	{ top = "#9a6420", bot = "#2a1406", edge = "#f2c14e", band = "#8a4e14", metal = 3 },
+	{ top = "#a8701e", bot = "#2e1406", edge = "#ffd76a", band = "#9a5a12", metal = 3 },
 }
--- faixa de canto (DOBRO, MELHOR VALOR...)
+-- faixa de canto (MELHOR VALOR, MAIOR PACOTE...)
 local function cornerTag(cell: Instance, text: string, right: boolean, col: string)
-	local rib = K.new("TextLabel", { AnchorPoint = Vector2.new(right and 1 or 0, 0), Position = UDim2.new(right and 1 or 0, right and 7 or -7, 0, -8), Size = UDim2.fromOffset(0, 19), AutomaticSize = Enum.AutomaticSize.X, Rotation = right and 7 or -7,
-		BackgroundColor3 = WHITE, Font = K.BOLD, TextSize = 11, TextColor3 = K.C.paper, Text = text, ZIndex = 9, TextStrokeColor3 = Color3.fromHex("#2a0806"), TextStrokeTransparency = 0.4 }, cell)
+	local rib = K.new("TextLabel", { AnchorPoint = Vector2.new(right and 1 or 0, 0), Position = UDim2.new(right and 1 or 0, right and 7 or -7, 0, -9), Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X, Rotation = right and 6 or -6,
+		BackgroundColor3 = WHITE, Font = K.BOLD, TextSize = 11, TextColor3 = K.C.paper, Text = text, ZIndex = 12, TextStrokeColor3 = Color3.fromHex("#2a0806"), TextStrokeTransparency = 0.3 }, cell)
 	local c = Color3.fromHex(col)
-	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(c:Lerp(WHITE, 0.2), c:Lerp(Color3.new(0, 0, 0), 0.3)) }, rib)
+	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(c:Lerp(WHITE, 0.25), c:Lerp(Color3.new(0, 0, 0), 0.3)) }, rib)
 	K.corner(rib, 6)
-	K.pad(rib, 7, 0)
-	edge(rib, "#ffd76a", 1.5, 0.1)
+	K.pad(rib, 8, 0)
+	edge(rib, "#ffd76a", 1.6, 0)
 	return rib
+end
+-- cabeçalho colorido no alto de um cartão de cantos redondos (faixa de destaque com o nome)
+local function headBand(card: Instance, h: number, col: string, r: number): Frame
+	local base = Color3.fromHex(col)
+	local band = K.new("Frame", { Name = "Faixa", Size = UDim2.new(1, 0, 0, h), BackgroundColor3 = base, BorderSizePixel = 0, ZIndex = 3 }, card)
+	K.corner(band, r)
+	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(base:Lerp(WHITE, 0.3), base:Lerp(Color3.new(0, 0, 0), 0.15)) }, band)
+	-- metade de baixo sem canto (o canto redondo só em cima)
+	local sq = K.new("Frame", { Position = UDim2.new(0, 0, 0.5, 0), Size = UDim2.new(1, 0, 0.5, 0), BackgroundColor3 = base:Lerp(Color3.new(0, 0, 0), 0.1), BorderSizePixel = 0, ZIndex = 3 }, band)
+	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(235, 235, 235), Color3.fromRGB(215, 215, 215)) }, sq)
+	-- friso de ouro embaixo
+	local line = K.new("Frame", { Name = "Friso", Position = UDim2.new(0, 0, 1, -1), Size = UDim2.new(1, 0, 0, 3), BorderSizePixel = 0, ZIndex = 5 }, band)
+	K.gold(line, 90)
+	return band
 end
 local function gemCard(grid: Instance, s, i: number, g, bestI: number)
 	local p = Products.byKey[g.key]
@@ -247,77 +262,108 @@ local function gemCard(grid: Instance, s, i: number, g, bestI: number)
 	local tier = GEM_TIER[i] or GEM_TIER[#GEM_TIER]
 	local cell = K.frame(grid, { LayoutOrder = i, BackgroundTransparency = 1 })
 	-- sombra embaixo do cartão
-	local sh = K.new("Frame", { Position = UDim2.fromOffset(2, 4), Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.6, BorderSizePixel = 0 }, cell)
-	K.corner(sh, 12)
-	local card = K.new("Frame", { Name = "Cartao", Size = UDim2.fromScale(1, 1), BackgroundColor3 = WHITE, BorderSizePixel = 0, ClipsDescendants = true, ZIndex = 1 }, cell)
+	local sh = K.new("Frame", { Position = UDim2.fromOffset(2, 5), Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.55, BorderSizePixel = 0 }, cell)
+	K.corner(sh, 14)
+	-- moldura de metal (prata nos pequenos, ouro nos médios, ouro em brasa nos grandes)
+	local frame = K.new("Frame", { Name = "Moldura", Size = UDim2.fromScale(1, 1), BorderSizePixel = 0, ZIndex = 1 }, cell)
+	Fx.metal(frame, tier.metal, 135)
+	K.corner(frame, 14)
+	edge(frame, "#140a02", 1, 0.3)
+	local card = K.new("Frame", { Name = "Cartao", Position = UDim2.fromOffset(3, 3), Size = UDim2.new(1, -6, 1, -6), BackgroundColor3 = WHITE, BorderSizePixel = 0, ClipsDescendants = true, ZIndex = 2 }, cell)
 	K.corner(card, 12)
 	K.new("UIGradient", { Rotation = 90, Color = seq(tier.top, tier.bot) }, card)
-	K.new("UIStroke", { Name = "Borda", Color = Color3.fromHex(tier.edge), Thickness = i >= 5 and 2.5 or 1.8, Transparency = 0.1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, card)
-	-- filete interno claro (acabamento de vitrine)
-	local fil = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -8, 1, -8), BackgroundTransparency = 1, ZIndex = 2 }, card)
-	K.corner(fil, 9)
-	edge(fil, "#ffffff", 1, 0.8)
-	-- arte no alto; o nome logo abaixo
-	local art = K.new("Frame", { Name = "Arte", Position = UDim2.fromOffset(0, 4), Size = UDim2.new(1, 0, 0, 84), BackgroundTransparency = 1, ZIndex = 2 }, card)
+	-- faixa de destaque com o nome
+	local band = headBand(card, 26, tier.band, 12)
+	K.new("TextLabel", { Position = UDim2.fromOffset(8, 1), Size = UDim2.new(1, -16, 1, -3), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 15, TextColor3 = Color3.fromHex("#fff4d6"), Text = g.name, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 6, TextStrokeColor3 = Color3.fromHex("#0a0f1a"), TextStrokeTransparency = 0.2 }, band)
+	-- arte no meio, com brilho atrás
+	local art = K.new("Frame", { Name = "Arte", Position = UDim2.fromOffset(0, 26), Size = UDim2.new(1, 0, 0, 70), BackgroundTransparency = 1, ZIndex = 2 }, card)
 	local draw = GEM_ART[i] or GEM_ART[#GEM_ART]
 	draw(art)
-	K.new("TextLabel", { Position = UDim2.fromOffset(6, 88), Size = UDim2.new(1, -12, 0, 18), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 15, TextColor3 = K.C.khaki, Text = g.name, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 4, TextStrokeColor3 = Color3.fromHex("#0a0f1a"), TextStrokeTransparency = 0.3 }, card)
+	if i >= 3 then
+		local sp = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.55, 0), Size = UDim2.fromOffset(2, 2), BackgroundTransparency = 1, ZIndex = 8 }, art)
+		Fx.sparkles(sp, 3 + math.floor(i / 2), 44 + i * 2, nil, 8)
+	end
 	-- quantidade grande (dobrada na 1ª compra) e bônus em relação ao pacote menor
 	local amt = U.fmt(g.gems * (first and 2 or 1))
-	K.new("TextLabel", { Position = UDim2.fromOffset(4, 105), Size = UDim2.new(1, -8, 0, 26), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 22, RichText = true, TextColor3 = K.C.paper, ZIndex = 4,
-		Text = "💎 <b>" .. amt .. "</b>" .. (first and ' <font color="#ffd76a">(2×)</font>' or ""), TextStrokeColor3 = Color3.fromHex("#060a12"), TextStrokeTransparency = 0.2 }, card)
+	K.new("TextLabel", { Position = UDim2.fromOffset(4, 93), Size = UDim2.new(1, -8, 0, 26), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 22, RichText = true, TextColor3 = K.C.paper, ZIndex = 6,
+		Text = "💎 <b>" .. amt .. "</b>" .. (first and ' <font color="#ffd76a">(2×)</font>' or ""), TextStrokeColor3 = Color3.fromHex("#060a12"), TextStrokeTransparency = 0.1 }, card)
 	local base = Products.GEMS[1]
 	local bonus = math.floor((g.gems / g.robux) / (base.gems / base.robux) * 100 - 100 + 0.5)
-	K.new("TextLabel", { Position = UDim2.fromOffset(4, 131), Size = UDim2.new(1, -8, 0, 16), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 12, ZIndex = 4,
-		TextColor3 = bonus > 0 and Color3.fromHex("#9be07a") or K.C.dim, Text = bonus > 0 and ("+" .. bonus .. "% de bônus") or "Pacote inicial" }, card)
-	-- preço: botão verde grande
-	local gb = K.button(card, price(p), "green", function()
+	local pillRow = K.new("Frame", { Position = UDim2.fromOffset(0, 119), Size = UDim2.new(1, 0, 0, 20), BackgroundTransparency = 1, ZIndex = 6 }, card)
+	K.list(pillRow, 0, true, Enum.HorizontalAlignment.Center)
+	local pill = K.pill(pillRow, bonus > 0 and ("+" .. bonus .. "% de bônus") or "Pacote inicial", bonus > 0 and "#2f7a2a" or "#3a4a66", nil, { Size = UDim2.fromOffset(0, 19), ZIndex = 6 })
+	for _, d in pill:GetDescendants() do
+		if d:IsA("GuiObject") then
+			d.ZIndex = 7
+		end
+	end
+	-- preço: botão verde grande com aro dourado
+	local gb = K.priceButton(card, price(p), function()
 		Net.buy(p.key)
 		task.wait(0.3)
 		Panels.refresh()
-	end, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = UDim2.new(1, -16, 0, 40), AutomaticSize = Enum.AutomaticSize.None, TextSize = 18, ZIndex = 6 })
+	end, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = UDim2.new(1, -16, 0, 40), AutomaticSize = Enum.AutomaticSize.None, TextSize = 19, ZIndex = 6 })
 	K.tag("btn:gems-" .. i, gb)
 	-- brilho passando no cartão (cada um no seu ritmo)
 	K.shine(card, 3 + i * 0.45)
 	if first then
 		K.shine(gb, 2.4 + i * 0.3)
-		cornerTag(cell, "DOBRO", true, "#d0392f")
+		K.seal(card, "DOBRO", 52, "#d0392f", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -2, 0, 26), Rotation = 12, ZIndex = 9 })
 	end
 	if i == bestI then
 		cornerTag(cell, "★ MELHOR VALOR", false, "#2f8a3a")
 	elseif i == #Products.GEMS then
 		cornerTag(cell, "👑 MAIOR PACOTE", false, "#7a4ab0")
+	elseif i == 1 then
+		cornerTag(cell, "🌱 INICIANTE", false, "#2f6a9a")
 	end
 end
 
-local function productCard(c, s, p, extra: string?)
-	local card = K.card(c, Color3.fromHex("#3a3322"))
-	K.stroke(card, K.C.gold, 1.5, 0.35)
-	local head = K.frame(card, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 26) })
-	K.label(head, "<b>" .. p.name .. "</b>", 18, { Font = K.HEAD, TextColor3 = K.C.gold, Size = UDim2.new(1, -120, 1, 0), AutomaticSize = Enum.AutomaticSize.None, TextTruncate = Enum.TextTruncate.AtEnd, TextYAlignment = Enum.TextYAlignment.Center })
+-- cartão de oferta: moldura de ouro, faixa vinho com o nome, selo estrelado do valor,
+-- prêmios em medalhões e rodapé com pontos VIP e o botão de preço grande
+local function productCard(c, s, p, extra: string?, locked: boolean?)
+	local outer = K.frame(c, { Name = "Oferta", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = WHITE })
+	Fx.metal(outer, locked and 1 or 2, 135)
+	K.corner(outer, 14)
+	K.pad(outer, 3, 3)
+	K.list(outer, 0)
+	edge(outer, "#140a02", 1, 0.3)
+	local inner = K.frame(outer, { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = WHITE })
+	K.corner(inner, 12)
+	K.new("UIGradient", { Rotation = 90, Color = locked and seq("#3a3f4c", "#161a24") or seq("#5a3c1c", "#2a1a0c", "#1c1208") }, inner)
+	K.list(inner, 0)
+	local head = K.frame(inner, { Size = UDim2.new(1, 0, 0, 34), BackgroundTransparency = 1 })
+	local band = headBand(head, 34, locked and "#4a4f5e" or "#9a2a20", 12)
+	band.ZIndex = 1
+	K.new("TextLabel", { Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -96, 1, -2), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 19, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
+		TextColor3 = Color3.fromHex("#ffe08a"), Text = p.name, ZIndex = 6, TextStrokeColor3 = Color3.fromHex("#2a0806"), TextStrokeTransparency = 0.25 }, band)
 	local val = valuePct(p)
 	if val then
-		local badge = K.new("TextLabel", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0), Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, Rotation = -4,
-			BackgroundColor3 = K.C.red, Text = val .. "% de valor", Font = K.BOLD, TextSize = 13, TextColor3 = K.C.paper }, head)
-		K.corner(badge, 6)
-		K.pad(badge, 8, 0)
-		K.stroke(badge, Color3.fromHex("#ffd76a"), 1.5, 0.2)
+		K.seal(head, val .. "% de valor", 68, locked and "#6a6f7e" or "#d0392f", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, -12), ZIndex = 12 })
 	end
+	local body = K.frame(inner, { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1 })
+	K.pad(body, 12, 10)
+	K.list(body, 8)
 	if p.give then
-		K.rewardTiles(card, p.give, 62)
+		K.rewardTiles(body, p.give, 62)
 	end
 	if extra then
-		K.label(card, extra, 13, { TextColor3 = K.C.gold })
+		K.label(body, extra, 13, { TextColor3 = K.C.gold })
 	end
 	local bought = (s.bought[p.key] or 0) > 0 and p.kind ~= "gems"
 	local err = G.canBuy(s, p.key)
-	local row = K.frame(card, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 38) })
-	K.label(row, "+" .. U.fmt(Products.vipPoints(p.robux)) .. " pontos VIP", 12, { TextColor3 = K.C.gem, Size = UDim2.new(0.5, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.None, TextYAlignment = Enum.TextYAlignment.Center })
-	local b = K.button(row, bought and "Comprado ✔" or price(p), bought and "ghost" or "green", function()
+	local row = K.frame(body, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 46) })
+	K.pill(row, "+" .. U.fmt(Products.vipPoints(p.robux)) .. " pontos VIP", "#4a3a12", "👑", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.5, 0) })
+	local b = K.priceButton(row, bought and "Comprado ✔" or price(p), function()
 		Net.buy(p.key)
 		task.wait(0.3)
 		Panels.refresh()
-	end, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0), TextSize = 17 })
+	end, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0), Size = UDim2.fromOffset(200, 44), AutomaticSize = Enum.AutomaticSize.None, TextSize = 19 })
+	if err and not bought then
+		-- texto do bloqueio é comprido: o botão cresce para caber
+		b.AutomaticSize = Enum.AutomaticSize.X
+		b.TextSize = 16
+	end
 	if bought then
 		K.disable(b)
 	elseif err then
@@ -325,24 +371,63 @@ local function productCard(c, s, p, extra: string?)
 	else
 		K.glow(b)
 	end
-	return card
+	return outer
 end
 
 function S.shopPanel(c, s, st, tab: string?)
 	st.tab = st.tab or tab or "gems"
-	local tabs = K.row(c, 8)
-	for _, t in { { "gems", "💎 Diamantes" }, { "pass", "🎖️ Passe" }, { "hq", "Ofertas do QG" }, { "vip", "VIP" }, { "lawrence", "Lawrence" } } do
-		K.button(tabs, t[2], st.tab == t[1] and "gold" or "ghost", function()
+	-- abas num trilho escuro: a escolhida é dourada e maior; selo vermelho onde há algo para pegar
+	local strip = K.frame(c, { Name = "Abas", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = WHITE, BackgroundTransparency = 0.2 })
+	K.new("UIGradient", { Rotation = 90, Color = seq("#050a14", "#14223c") }, strip)
+	K.corner(strip, 12)
+	K.stroke(strip, Color3.fromHex("#e9b949"), 1.2, 0.55)
+	K.pad(strip, 6, 3)
+	local tl = K.list(strip, 7, true)
+	tl.Wraps = true
+	local ready = {
+		pass = G.passReady(s) > 0 or G.cardReady(s),
+		vip = G.vipLevel(s) >= 1 and s.vip.chestDay ~= G.dayNum(),
+		hq = #G.activeHqOffers(s) > 0,
+	}
+	for _, t in { { "gems", "💎 Diamantes" }, { "pass", "🎖️ Passe" }, { "hq", "🎁 Ofertas do QG" }, { "vip", "👑 VIP" }, { "lawrence", "🏜️ Lawrence" } } do
+		local on = st.tab == t[1]
+		local b = K.button(strip, t[2], on and "gold" or "ghost", function()
 			st.tab = t[1]
 			Panels.refresh()
-		end)
+		end, { Size = UDim2.fromOffset(0, on and 32 or 30), TextSize = on and 16 or 15 })
+		if on then
+			K.shine(b, 3)
+		end
+		if ready[t[1]] and not on then
+			K.alertDot(b, 15, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 16, 0, -6), Visible = true })
+		end
 	end
 	testBanner(c, s)
 	if st.tab == "gems" then
-		K.label(c, "Diamantes são a moeda premium do 7x Kingdom: acelerações, recrutamento e itens. A 1ª compra de cada pacote vale em DOBRO.", 14, { TextColor3 = K.C.khaki })
+		-- vitrine: medalhão de Diamantes com brilho, texto e selo da 1ª compra em dobro
+		local hero = K.frame(c, { Name = "Vitrine", Size = UDim2.new(1, 0, 0, 48), BackgroundColor3 = WHITE })
+		K.new("UIGradient", { Rotation = 0, Color = seq("#2a5c9a", "#16305a", "#0e1a30") }, hero)
+		K.corner(hero, 12)
+		K.stroke(hero, Color3.fromHex("#7fd6ff"), 1.2, 0.45)
+		local gl = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(34, 24), Size = UDim2.fromOffset(2, 2), BackgroundTransparency = 1 }, hero)
+		Fx.glow(gl, 84, Color3.fromHex("#9fe6ff"), 1, 0.75)
+		local _, gcore = K.medallion(hero, 42, "#2a78c0", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(34, 24), ZIndex = 2 })
+		K.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "💎", TextSize = 19, ZIndex = 3 }, gcore)
+		local anyFirst = false
+		for _, g in Products.GEMS do
+			if (s.bought[g.key] or 0) == 0 then
+				anyFirst = true
+			end
+		end
+		K.new("TextLabel", { Position = UDim2.fromOffset(64, 0), Size = UDim2.new(1, anyFirst and -150 or -76, 1, 0), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 13, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = K.C.khaki,
+			Text = "Diamantes são a moeda premium do 7x Kingdom: acelerações, recrutamento e itens. A 1ª compra de cada pacote vale em DOBRO.", TextStrokeColor3 = Color3.fromHex("#060a12"), TextStrokeTransparency = 0.5 }, hero)
+		if anyFirst then
+			local sl = K.seal(hero, "1ª COMPRA EM DOBRO", 66, "#d0392f", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Rotation = 8 })
+			K.beat(sl, 0.05)
+		end
 		local grid = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
-		K.pad(grid, 8, 10)
-		K.grid(grid, 182, 206, 12)
+		K.pad(grid, 8, 12)
+		K.grid(grid, 182, 190, 12)
 		-- melhor valor = mais Diamantes por Robux (calculado, não inventado)
 		local bestI, bestR = 1, 0
 		for i, g in Products.GEMS do
@@ -365,8 +450,7 @@ function S.shopPanel(c, s, st, tab: string?)
 		local nxt = Products.byKey["hq_" .. (G.castle(s) + 1)]
 		if nxt then
 			K.h(c, "Próxima oferta (QG " .. nxt.lvl .. ")", 16)
-			local card = productCard(c, s, nxt, "🔒 Aparece quando o Quartel-General chegar ao nível " .. nxt.lvl)
-			card.BackgroundTransparency = 0.35
+			productCard(c, s, nxt, "🔒 Aparece quando o Quartel-General chegar ao nível " .. nxt.lvl, true)
 		end
 	elseif st.tab == "vip" then
 		S.vipBlock(c, s)
@@ -395,8 +479,9 @@ function S.cardBlock(c, s)
 	local p = Products.byKey.card_month
 	local card = K.frame(c, { Size = UDim2.new(1, 0, 0, 112), BackgroundColor3 = Color3.new(1, 1, 1) })
 	K.corner(card, 12)
-	K.new("UIGradient", { Rotation = 0, Color = ColorSequence.new(Color3.fromHex("#2f5a80"), Color3.fromHex("#13203a")) }, card)
-	K.stroke(card, K.C.gem, 1.5, 0.4)
+	K.new("UIGradient", { Rotation = 0, Color = ColorSequence.new(Color3.fromHex("#356a96"), Color3.fromHex("#13203a")) }, card)
+	K.stroke(card, Color3.fromHex("#9fe6ff"), 2, 0.15)
+	Fx.sweep(card, 3, 3.6)
 	-- cartão desenhado
 	local art = K.new("Frame", { Position = UDim2.fromOffset(14, 16), Size = UDim2.fromOffset(120, 80), BackgroundColor3 = Color3.new(1, 1, 1), Rotation = -6 }, card)
 	K.corner(art, 10)
@@ -427,11 +512,11 @@ function S.cardBlock(c, s)
 		end
 	end
 	local err = G.canBuy(s, p.key)
-	local bb = K.button(col, left > 0 and ("Renovar · " .. price(p)) or price(p), "green", function()
+	local bb = K.priceButton(col, left > 0 and ("Renovar · " .. price(p)) or price(p), function()
 		Net.buy(p.key)
 		task.wait(0.3)
 		Panels.refresh()
-	end, { Size = UDim2.fromOffset(186, 40) })
+	end, { Size = UDim2.fromOffset(186, 42), AutomaticSize = Enum.AutomaticSize.None })
 	K.tag("btn:card-buy", bb)
 	if err then
 		K.disable(bb, "🔒 renova com " .. Data.CARD_RENEW_DAYS .. " dias ou menos")
@@ -446,8 +531,8 @@ function S.fundBlock(c, s)
 	local owned = G.fundOwned(s)
 	local card = K.frame(c, { Size = UDim2.new(1, 0, 0, 196), BackgroundColor3 = Color3.new(1, 1, 1) })
 	K.corner(card, 12)
-	K.new("UIGradient", { Rotation = 0, Color = ColorSequence.new(Color3.fromHex("#5a4420"), Color3.fromHex("#2a2418")) }, card)
-	K.stroke(card, K.C.gold, 1.5, 0.3)
+	K.new("UIGradient", { Rotation = 0, Color = ColorSequence.new(Color3.fromHex("#6a4c1e"), Color3.fromHex("#2a1c10")) }, card)
+	K.stroke(card, Color3.fromHex("#f2c14e"), 2, 0.1)
 	-- o título de guerra desenhado: papel com borda verde, selo e valor
 	local art = K.new("Frame", { Position = UDim2.fromOffset(14, 18), Size = UDim2.fromOffset(120, 78), BackgroundColor3 = Color3.fromHex("#efe6c8"), Rotation = 5 }, card)
 	K.corner(art, 4)
@@ -475,11 +560,11 @@ function S.fundBlock(c, s)
 			K.disable(cb)
 		end
 	else
-		local bb = K.button(col, price(p), "green", function()
+		local bb = K.priceButton(col, price(p), function()
 			Net.buy(p.key)
 			task.wait(0.3)
 			Panels.refresh()
-		end, { Size = UDim2.fromOffset(186, 40) })
+		end, { Size = UDim2.fromOffset(186, 42), AutomaticSize = Enum.AutomaticSize.None })
 		K.tag("btn:fund-buy", bb)
 		K.glow(bb)
 	end
@@ -704,38 +789,75 @@ end
 function S.vipBlock(c, s)
 	local v = G.vipLevel(s)
 	local nxt = G.vipNext(s)
-	local card = K.card(c, Color3.fromHex("#3b3320"))
-	K.label(card, "<b>VIP " .. v .. "</b>" .. (nxt and (" · " .. U.fmt(s.vip.pts) .. " / " .. U.fmt(nxt) .. " pontos para o VIP " .. (v + 1)) or " · nível máximo!"), 20, { Font = K.HEAD, TextColor3 = K.C.gold })
+	-- cartão VIP: moldura de ouro, faixa roxa com o escudo do nível e a barra de pontos
+	local outer = K.frame(c, { Name = "VipCartao", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = WHITE })
+	Fx.metal(outer, 2, 135)
+	K.corner(outer, 14)
+	K.pad(outer, 3, 3)
+	K.list(outer, 0)
+	edge(outer, "#140a02", 1, 0.3)
+	local inner = K.frame(outer, { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = WHITE })
+	K.corner(inner, 12)
+	K.new("UIGradient", { Rotation = 90, Color = seq("#3a2a5e", "#1a1430", "#100c1e") }, inner)
+	K.list(inner, 0)
+	local head = K.frame(inner, { Size = UDim2.new(1, 0, 0, 76), BackgroundTransparency = 1 })
+	local band = headBand(head, 76, "#5a3a8e", 12)
+	band.ZIndex = 1
+	-- escudo do nível: medalhão dourado com "VIP" e o número
+	local rays = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(46, 38), Size = UDim2.fromOffset(2, 2), BackgroundTransparency = 1, ZIndex = 5 }, band)
+	Fx.rays(rays, { n = 8, len = 120, width = 14, alpha = 0.55, period = 18, z = 5, color = Color3.fromHex("#ffe9a0") })
+	local _, vc = K.medallion(band, 62, "#8a5a12", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(46, 38), ZIndex = 6 })
+	K.new("TextLabel", { Position = UDim2.fromOffset(0, 3), Size = UDim2.new(1, 0, 0, 14), BackgroundTransparency = 1, Text = "VIP", Font = K.HEAD, TextSize = 13, TextColor3 = Color3.fromHex("#ffe9a6"), ZIndex = 8, TextStrokeColor3 = Color3.fromHex("#2a1404"), TextStrokeTransparency = 0.3 }, vc)
+	K.new("TextLabel", { Position = UDim2.fromOffset(0, 14), Size = UDim2.new(1, 0, 1, -16), BackgroundTransparency = 1, Text = tostring(v), Font = K.HEAD, TextSize = 26, TextColor3 = Color3.fromHex("#fff6dc"), ZIndex = 8, TextStrokeColor3 = Color3.fromHex("#2a1404"), TextStrokeTransparency = 0.1 }, vc)
+	local hInfo = K.new("Frame", { Position = UDim2.fromOffset(92, 8), Size = UDim2.new(1, -104, 1, -16), BackgroundTransparency = 1, ZIndex = 6 }, band)
+	K.list(hInfo, 6)
+	K.label(hInfo, "<b>VIP " .. v .. "</b>" .. (nxt and (" · " .. U.fmt(s.vip.pts) .. " / " .. U.fmt(nxt) .. " pontos para o VIP " .. (v + 1)) or " · nível máximo!"), 20, { Font = K.HEAD, TextColor3 = K.C.gold, ZIndex = 7, TextStrokeColor3 = Color3.fromHex("#1a0c04"), TextStrokeTransparency = 0.4 })
 	if nxt then
 		local base = Data.VIP_PTS[v + 1]
-		K.bar(card, (s.vip.pts - base) / (nxt - base), K.C.gold, 10)
+		local bg, fg = K.bar(hInfo, (s.vip.pts - base) / (nxt - base), K.C.gold, 14)
+		bg.ZIndex = 7
+		fg.ZIndex = 8
 	end
-	K.label(card, string.format("Login diário: dia %d seguido · hoje +%d pontos VIP (até %d por dia mantendo a sequência). Compras: +1,25 ponto por Robux.", s.login.streak, Data.vipDailyPts(s.login.streak), Data.vipDailyPts(99)), 13, { TextColor3 = K.C.khaki })
+	local body = K.frame(inner, { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1 })
+	K.pad(body, 12, 10)
+	K.list(body, 6)
+	K.label(body, string.format("Login diário: dia %d seguido · hoje +%d pontos VIP (até %d por dia mantendo a sequência). Compras: +1,25 ponto por Robux.", s.login.streak, Data.vipDailyPts(s.login.streak), Data.vipDailyPts(99)), 13, { TextColor3 = K.C.khaki })
 	local pk = Data.vipPerks(v)
-	K.label(card, string.format("Seus bônus: +%s%% construção · +%s%% pesquisa · +%s%% treino · +%s%% produção · +%s%% coleta · +%s%% liderança · +%d marchas · término grátis até %s · +%d ajudas",
+	K.label(body, string.format("Seus bônus: +%s%% construção · +%s%% pesquisa · +%s%% treino · +%s%% produção · +%s%% coleta · +%s%% liderança · +%d marchas · término grátis até %s · +%d ajudas",
 		pct(pk.build), pct(pk.research), pct(pk.train), pct(pk.prod), pct(pk.gather), pct(pk.leader), pk.marches, U.fmtTime(pk.freeSec), pk.helps), 13)
 	if v < Data.VIP_MAX then
 		local pn = Data.vipPerks(v + 1)
-		K.label(card, string.format("VIP %d: +%s%% construção · +%s%% produção · +%d marchas · término grátis até %s", v + 1, pct(pn.build), pct(pn.prod), pn.marches, U.fmtTime(pn.freeSec)), 12, { TextColor3 = K.C.dim })
+		K.label(body, string.format("VIP %d: +%s%% construção · +%s%% produção · +%d marchas · término grátis até %s", v + 1, pct(pn.build), pct(pn.prod), pn.marches, U.fmtTime(pn.freeSec)), 12, { TextColor3 = K.C.dim })
 	end
 	local chestOk = v >= 1 and s.vip.chestDay ~= G.dayNum()
-	local b = K.button(card, chestOk and "🎁 Abrir baú VIP diário" or (v < 1 and "Baú VIP: a partir do VIP 1" or "Baú VIP: volte amanhã"), chestOk and "green" or "ghost", function()
+	local b = K.button(body, chestOk and "🎁 Abrir baú VIP diário" or (v < 1 and "Baú VIP: a partir do VIP 1" or "Baú VIP: volte amanhã"), chestOk and "green" or "ghost", function()
 		Panels.act("claimVipChest")
-	end)
+	end, { Size = UDim2.fromOffset(0, 40), TextSize = 17 })
 	if not chestOk then
 		K.disable(b)
 	else
-		K.label(card, "Baú de hoje:", 12, { TextColor3 = K.C.khaki })
-		K.rewardTiles(card, Data.vipChest(v), 54)
+		K.glow(b)
+		K.label(body, "Baú de hoje:", 12, { TextColor3 = K.C.khaki })
+		K.rewardTiles(body, Data.vipChest(v), 54)
 	end
 end
 
 function S.lawrenceBlock(c, s)
 	local h = Data.heroById("lawrence")
-	local top = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 130) })
-	local pic = K.new("Frame", { Size = UDim2.fromOffset(120, 120), BackgroundTransparency = 1 }, top)
+	-- palco do comandante exclusivo: areia do deserto ao fundo, raios de sol girando atrás do retrato
+	local top = K.frame(c, { Name = "Palco", BackgroundColor3 = WHITE, Size = UDim2.new(1, 0, 0, 140), ClipsDescendants = true })
+	K.new("UIGradient", { Rotation = 0, Color = seq("#b8742e", "#5a3a1c", "#16223a") }, top)
+	K.corner(top, 12)
+	K.stroke(top, Color3.fromHex("#f2c14e"), 2, 0.1)
+	local sun = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(70, 70), Size = UDim2.fromOffset(2, 2), BackgroundTransparency = 1 }, top)
+	Fx.glow(sun, 200, Color3.fromHex("#ffe08a"), 1, 0.8)
+	Fx.rays(sun, { n = 10, len = 300, width = 26, alpha = 0.6, period = 24, z = 1, color = Color3.fromHex("#fff0c0") })
+	local pic = K.new("Frame", { Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(120, 120), BackgroundTransparency = 1, ZIndex = 3 }, top)
 	Portrait.make(pic, "lawrence")
-	local info = K.new("Frame", { Position = UDim2.fromOffset(132, 0), Size = UDim2.new(1, -132, 1, 0), BackgroundTransparency = 1 }, top)
+	cornerTag(pic, "LENDÁRIO", true, "#c8382e")
+	local info = K.new("Frame", { Position = UDim2.fromOffset(146, 8), Size = UDim2.new(1, -154, 1, -16), BackgroundColor3 = Color3.fromHex("#0a1222"), BackgroundTransparency = 0.3, ZIndex = 3 }, top)
+	K.corner(info, 10)
+	K.pad(info, 10, 6)
 	K.list(info, 2)
 	K.label(info, "<b>Campanha do Deserto · " .. h.name .. "</b>", 19, { Font = K.HEAD, TextColor3 = K.C.gold })
 	K.label(info, "Comandante Lendário EXCLUSIVO: só sai nestes pacotes. " .. h.bio, 13, { TextColor3 = K.C.khaki })

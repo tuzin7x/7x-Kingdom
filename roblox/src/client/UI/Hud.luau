@@ -18,6 +18,7 @@ local gui = player:WaitForChild("PlayerGui")
 
 local screen, root, scale
 local profileName, profilePower, vipBadge, avatarBox
+local levelLabel: TextLabel? = nil
 local resLabels = {}
 local queuesFrame, questBox, questTitle, questText, questPulse
 local offersBtn, offersTime, vipBtn, loginDot, repDot, navViewText, navViewIcon
@@ -94,22 +95,22 @@ local function countTo(key: string, l: TextLabel, v: number)
 	end
 end
 
--- cápsula de recurso: azul com aro dourado, ícone num medalhão de metal e número contornado
-local function chip(parent: Instance, icon: string, w: number)
-	local f = K.frame(parent, { Size = UDim2.fromOffset(w, 30), BackgroundColor3 = Color3.new(1, 1, 1) })
-	K.corner(f, 15)
-	K.stroke(f, Color3.fromHex("#e9b949"), 1.5, 0.15)
+-- cor do medalhão de cada recurso (o ícone fica num botão de metal em relevo)
+local RES_TINT = { food = "#5f9a2e", steel = "#5d7090", oil = "#34465e", gold = "#a8781c", gems = "#2a78c0" }
+-- cápsula de recurso: trilho escuro "afundado", medalhão de ouro saltando à esquerda e número contornado
+local function chip(parent: Instance, icon: string, w: number, tint: string?)
+	local f = K.frame(parent, { Size = UDim2.fromOffset(w, 26), BackgroundColor3 = Color3.new(1, 1, 1) })
+	K.corner(f, 13)
+	K.stroke(f, Color3.fromHex("#c8922e"), 1.2, 0.35)
+	-- escuro em cima, mais claro embaixo: parece cavado no painel
 	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromHex("#3a5a8c")), ColorSequenceKeypoint.new(0.5, Color3.fromHex("#1d3053")), ColorSequenceKeypoint.new(1, Color3.fromHex("#0d1628")),
+		ColorSequenceKeypoint.new(0, Color3.fromHex("#060b16")), ColorSequenceKeypoint.new(0.45, Color3.fromHex("#13213b")), ColorSequenceKeypoint.new(1, Color3.fromHex("#25395e")),
 	}) }, f)
-	local ib = K.new("Frame", { Position = UDim2.fromOffset(0, 0), Size = UDim2.fromOffset(30, 30) }, f)
-	K.gold(ib, 135)
-	K.round(ib)
-	local core = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(24, 24), BackgroundColor3 = Color3.fromHex("#0c1424") }, ib)
-	K.round(core)
-	K.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = icon, TextSize = 15 }, core)
-	local l = K.new("TextLabel", { Position = UDim2.fromOffset(35, 0), Size = UDim2.new(1, -39, 1, 0), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 16, TextColor3 = K.C.paper, TextXAlignment = Enum.TextXAlignment.Left, Text = "0" }, f)
-	K.outline(l, Color3.fromHex("#060a12"), 0.15)
+	local rim, core = K.medallion(f, 32, tint, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, -5, 0.5, 0), ZIndex = 2 })
+	rim.ZIndex = 2
+	K.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = icon, TextSize = 16, ZIndex = 3 }, core)
+	local l = K.new("TextLabel", { Position = UDim2.fromOffset(31, 0), Size = UDim2.new(1, -35, 1, 0), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 16, TextColor3 = K.C.paper, TextXAlignment = Enum.TextXAlignment.Left, Text = "0", ZIndex = 2 }, f)
+	K.outline(l, Color3.fromHex("#060a12"), 0.1)
 	return f, l
 end
 
@@ -121,30 +122,46 @@ local function gloss(parent: Instance, h: number, z: number?, t: number?)
 	return g
 end
 
-local function navButton(parent: Instance, icon: string, text: string, onClick: () -> ())
-	-- placa de metal: moldura dourada chanfrada, face azul de vidro com rebites, ícone grande e rótulo contornado
-	local b = K.new("TextButton", { Size = UDim2.fromOffset(62, 56), Text = "", AutoButtonColor = true, LayoutOrder = #parent:GetChildren() }, parent)
-	K.gold(b, 90)
-	K.corner(b, 10)
-	K.stroke(b, Color3.fromHex("#3a2406"), 1.2, 0.15)
-	local face = K.new("Frame", { Name = "Face", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -6, 1, -6), BackgroundColor3 = Color3.fromHex("#4a6a9c"), BorderSizePixel = 0, ZIndex = 1, Active = false }, b)
-	K.corner(face, 8)
-	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(205, 205, 205)), ColorSequenceKeypoint.new(1, Color3.fromRGB(120, 120, 120)),
-	}) }, face)
-	K.new("UIStroke", { Color = Color3.fromHex("#7a4c10"), Thickness = 1, Transparency = 0.25, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, face)
-	gloss(face, 0.4, 1, 0.72)
-	-- rebites dourados nos cantos da face
-	for _, p in { { 0, 0 }, { 1, 0 }, { 0, 1 }, { 1, 1 } } do
-		local r = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(p[1], p[1] == 0 and 5 or -5, p[2], p[2] == 0 and 5 or -5), Size = UDim2.fromOffset(4, 4), BorderSizePixel = 0, ZIndex = 2, Active = false }, face)
+-- plaquinha do rótulo (azul-escura com fio dourado e texto contornado que encolhe para caber)
+local function labelPlate(parent: Instance, text: string, y: number, w: number, h: number, z: number?): TextLabel
+	local zz = z or 3
+	local plate = K.new("Frame", { Name = "Placa", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, y), Size = UDim2.fromOffset(w, h), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = zz, Active = false }, parent)
+	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#2a4470"), Color3.fromHex("#08101e")) }, plate)
+	K.corner(plate, math.floor(h / 2))
+	K.new("UIStroke", { Color = Color3.fromHex("#e9b949"), Thickness = 1, Transparency = 0.25, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, plate)
+	local tl = K.new("TextLabel", { Position = UDim2.fromOffset(2, 0), Size = UDim2.new(1, -4, 1, 0), BackgroundTransparency = 1, Text = text, Font = K.BOLD, TextSize = 12, TextScaled = true, TextColor3 = K.C.paper,
+		TextStrokeColor3 = Color3.fromHex("#060a12"), TextStrokeTransparency = 0, ZIndex = zz + 1 }, plate)
+	K.new("UITextSizeConstraint", { MaxTextSize = 12, MinTextSize = 8 }, tl)
+	return tl
+end
+
+-- aba da barra de baixo: ladrilho ilustrado na cor do assunto, ícone grande saltando para fora e rótulo numa plaquinha
+local NAV_TAB, NAV_GAP, NAV_MAP = 64, 5, 84
+local function navButton(parent: Instance, x: number, icon: string, text: string, color: string, onClick: () -> ())
+	local b = K.new("TextButton", { Name = "Aba", Position = UDim2.fromOffset(x, 6), Size = UDim2.fromOffset(NAV_TAB, 70), BackgroundTransparency = 1, Text = "", AutoButtonColor = false }, parent)
+	local base = Color3.fromHex(color)
+	-- ladrilho: aro dourado fino, face colorida com luz no centro e rebites
+	local tile = K.new("Frame", { Name = "Ladrilho", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -2), Size = UDim2.fromOffset(NAV_TAB, 54), BorderSizePixel = 0, Active = false }, b)
+	K.gold(tile, 90)
+	K.corner(tile, 11)
+	K.new("UIStroke", { Color = Color3.fromHex("#2a1a04"), Thickness = 1.2, Transparency = 0.1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, tile)
+	local face = K.new("Frame", { Name = "Face", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -5, 1, -5), BorderSizePixel = 0, Active = false }, tile)
+	K.corner(face, 9)
+	K.shade(face, base, 0.3, 0.55)
+	K.new("UIStroke", { Color = Color3.fromHex("#5a3608"), Thickness = 1, Transparency = 0.3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, face)
+	-- luz redonda atrás do ícone (o "cenário" da aba)
+	local spot = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 16), Size = UDim2.fromOffset(44, 34), BackgroundColor3 = base:Lerp(Color3.new(1, 1, 1), 0.65), BackgroundTransparency = 0.55, BorderSizePixel = 0, Active = false }, face)
+	K.round(spot)
+	gloss(face, 0.36, 1, 0.7)
+	for _, p in { { 0, 0 }, { 1, 0 } } do
+		local r = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(p[1], p[1] == 0 and 5 or -5, 0, 5), Size = UDim2.fromOffset(4, 4), BorderSizePixel = 0, ZIndex = 2, Active = false }, face)
 		K.gold(r, 135)
 		K.round(r)
 	end
-	local ic = K.new("TextLabel", { Position = UDim2.fromOffset(0, 2), Size = UDim2.new(1, 0, 0, 31), BackgroundTransparency = 1, Text = icon, TextSize = 24, ZIndex = 3 }, b)
-	local tl = K.new("TextLabel", { Position = UDim2.fromOffset(0, 33), Size = UDim2.new(1, 0, 0, 20), BackgroundTransparency = 1, Text = text, Font = K.BOLD, TextSize = utf8.len(text) and utf8.len(text) > 7 and 11 or 12, TextColor3 = K.C.paper, TextStrokeColor3 = Color3.fromHex("#060a12"), TextStrokeTransparency = 0, ZIndex = 3 }, b)
-	local dot = K.new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -3, 0, 3), Size = UDim2.fromOffset(13, 13), BackgroundColor3 = K.C.red, Visible = false, ZIndex = 4 }, b)
-	K.round(dot)
-	K.stroke(dot, K.C.paper, 1.5, 0)
+	-- ícone grande, um pouco acima do ladrilho (salta para fora da barra)
+	local ic = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.fromOffset(NAV_TAB, 40), BackgroundTransparency = 1, Text = icon, TextSize = 32, ZIndex = 4 }, b)
+	local tl = labelPlate(b, text, 51, NAV_TAB - 4, 17, 4)
+	local dot = K.alertDot(b, 17, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 3, 0, 12) })
 	K.squish(b)
 	b.Activated:Connect(onClick)
 	return b, ic, tl, dot, face
@@ -155,41 +172,19 @@ local histBtn: GuiObject? = nil
 local histIcon: TextLabel? = nil
 local histDot: Frame? = nil
 local sideToggleDot: Frame? = nil
--- atalho lateral: ícone redondo com degradê e rótulo contornado embaixo (leve sobre a cidade)
+-- atalho lateral: medalhão redondo de metal (aro escuro, ouro chanfrado, miolo de vidro colorido),
+-- sombra no chão, rótulo numa plaquinha e selo vermelho de aviso
+local SIDE_W, SIDE_H, SIDE_GAP = 58, 64, 4
 local function sideButton(parent: Instance, icon: string, text: string, color: string?, onClick: () -> ())
-	local b = K.new("TextButton", { Size = UDim2.fromOffset(58, 62), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, LayoutOrder = #parent:GetChildren() }, parent)
-	-- sombra suave embaixo do medalhão
-	local sh = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 1, 0, 3), Size = UDim2.fromOffset(48, 48), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.6, BorderSizePixel = 0, Active = false }, b)
+	local b = K.new("TextButton", { Size = UDim2.fromOffset(SIDE_W, SIDE_H), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, LayoutOrder = #parent:GetChildren() }, parent)
+	-- sombra oval no chão
+	local sh = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 1, 0, 47), Size = UDim2.fromOffset(42, 10), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.55, BorderSizePixel = 0, Active = false }, b)
 	K.round(sh)
-	-- aro de ouro com chanfro (anel interno com o degradê invertido) e miolo colorido de vidro
-	local ring = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.fromOffset(48, 48) }, b)
-	K.gold(ring, 135)
-	K.round(ring)
-	K.stroke(ring, Color3.fromHex("#2a1a04"), 1.2, 0.15)
-	local bevel = K.new("Frame", { Name = "Chanfro", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(41, 41), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0 }, ring)
-	K.new("UIGradient", { Rotation = -45, Color = K.GOLD }, bevel)
-	K.round(bevel)
-	local circ = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(36, 36), BackgroundColor3 = Color3.new(1, 1, 1) }, ring)
-	K.round(circ)
-	K.new("UIStroke", { Color = Color3.fromHex("#3a2406"), Thickness = 1, Transparency = 0.35, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, circ)
-	local base = Color3.fromHex(color or "#33507e")
-	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, base:Lerp(Color3.new(1, 1, 1), 0.35)), ColorSequenceKeypoint.new(0.5, base), ColorSequenceKeypoint.new(1, base:Lerp(Color3.new(0, 0, 0), 0.45)),
-	}) }, circ)
-	gloss(circ, 0.45)
+	local ring, circ = K.medallion(b, 50, color or "#33507e", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 0) })
 	local ic = K.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = icon, TextSize = 22, ZIndex = 2 }, circ)
-	-- rótulo numa plaquinha escura translúcida, com contorno (lê bem sobre a cidade)
-	local plate = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 46), Size = UDim2.fromOffset(58, 15), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.2, BorderSizePixel = 0, ZIndex = 2, Active = false }, b)
-	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#22385e"), Color3.fromHex("#0a1222")) }, plate)
-	K.corner(plate, 7)
-	K.new("UIStroke", { Color = Color3.fromHex("#e9b949"), Thickness = 1, Transparency = 0.55, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, plate)
 	-- o texto encolhe para caber (o rótulo do evento muda: "Evento", "18h 40m"...)
-	local tl = K.new("TextLabel", { Position = UDim2.fromOffset(-2, 46), Size = UDim2.new(1, 4, 0, 15), BackgroundTransparency = 1, Text = text, Font = K.BOLD, TextSize = 12, TextScaled = true, TextColor3 = K.C.paper,
-		TextStrokeColor3 = Color3.fromHex("#060a12"), TextStrokeTransparency = 0, ZIndex = 3 }, b)
-	K.new("UITextSizeConstraint", { MaxTextSize = 12, MinTextSize = 8 }, tl)
-	local dot = K.new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(0.5, 25, 0, 0), Size = UDim2.fromOffset(14, 14), BackgroundColor3 = K.C.red, Visible = false, ZIndex = 4 }, b)
-	K.round(dot)
-	K.stroke(dot, K.C.paper, 1.5, 0)
+	local tl = labelPlate(b, text, 46, SIDE_W, 16, 3)
+	local dot = K.alertDot(b, 17, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(0.5, 27, 0, -2) })
 	K.squish(b)
 	b.Activated:Connect(onClick)
 	-- novidade: o medalhão "bate" enquanto o ponto vermelho estiver aceso
@@ -224,22 +219,49 @@ function H.init()
 	H.root = root
 	H.screen = screen
 
-	-- perfil
-	local prof = K.new("TextButton", { Position = UDim2.fromOffset(8, 6), Size = UDim2.fromOffset(222, 52), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.05, Text = "", AutoButtonColor = true }, root)
-	K.corner(prof, 12)
-	-- placa do comandante: azul profundo, moldura dourada e retrato num aro de metal
+	-- faixa escura no alto: o topo vira uma barra e os números leem bem sobre a cidade clara
+	local band = K.new("Frame", { Name = "FaixaTopo", Size = UDim2.new(1, 0, 0, 58), BackgroundColor3 = Color3.fromHex("#040811"), BorderSizePixel = 0, ZIndex = 0, Active = false }, root)
+	K.new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(0.55, 0.62), NumberSequenceKeypoint.new(1, 1) }) }, band)
+
+	-- perfil: retrato em moldura de ouro chanfrada, selo do nível (QG), placa azul com nome, VIP e poder
+	local prof = K.new("TextButton", { Name = "Perfil", Position = UDim2.fromOffset(6, 4), Size = UDim2.fromOffset(242, 64), BackgroundTransparency = 1, Text = "", AutoButtonColor = false }, root)
+	local plate = K.new("Frame", { Name = "Placa", Position = UDim2.fromOffset(36, 8), Size = UDim2.new(1, -36, 0, 48), BorderSizePixel = 0, Active = false }, prof)
+	K.corner(plate, 12)
 	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromHex("#36598e")), ColorSequenceKeypoint.new(0.5, Color3.fromHex("#1c3052")), ColorSequenceKeypoint.new(1, Color3.fromHex("#0d1628")),
-	}) }, prof)
-	K.stroke(prof, Color3.fromHex("#e9b949"), 2.5, 0)
-	local avRing = K.new("Frame", { Position = UDim2.fromOffset(1, 1), Size = UDim2.fromOffset(50, 50) }, prof)
-	K.gold(avRing, 135)
-	K.corner(avRing, 11)
-	avatarBox = K.new("Frame", { Position = UDim2.fromOffset(3, 3), Size = UDim2.fromOffset(46, 46), BackgroundTransparency = 1 }, prof)
-	profileName = K.new("TextLabel", { Position = UDim2.fromOffset(58, 4), Size = UDim2.new(1, -112, 0, 22), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 19, TextColor3 = K.C.paper, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextStrokeColor3 = Color3.fromHex("#060a12"), TextStrokeTransparency = 0.3 }, prof)
-	natFlag = K.new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 30), Size = UDim2.fromOffset(26, 17), BackgroundTransparency = 1, Visible = false }, prof)
-	profilePower = K.new("TextLabel", { Position = UDim2.fromOffset(58, 26), Size = UDim2.new(1, -62, 0, 20), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 14, TextColor3 = Color3.fromHex("#ffd978"), TextXAlignment = Enum.TextXAlignment.Left, TextStrokeColor3 = Color3.fromHex("#060a12"), TextStrokeTransparency = 0.35 }, prof)
-	vipBadge = K.new("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 6), Size = UDim2.fromOffset(52, 20), Font = K.HEAD, TextSize = 14, TextColor3 = Color3.fromHex("#3a2406"), Text = "VIP 0" }, prof)
+		ColorSequenceKeypoint.new(0, Color3.fromHex("#3d64a0")), ColorSequenceKeypoint.new(0.48, Color3.fromHex("#1d3256")), ColorSequenceKeypoint.new(1, Color3.fromHex("#0b1424")),
+	}) }, plate)
+	K.new("UIStroke", { Color = Color3.fromHex("#e9b949"), Thickness = 2.2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, plate)
+	local pf = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -6, 1, -6), BackgroundTransparency = 1, Active = false }, plate)
+	K.corner(pf, 9)
+	K.new("UIStroke", { Color = Color3.fromHex("#f6d27a"), Thickness = 1, Transparency = 0.7, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, pf)
+	-- moldura do retrato: aro escuro, ouro e chanfro invertido
+	local fo = K.new("Frame", { Name = "Moldura", Size = UDim2.fromOffset(64, 64), BackgroundColor3 = Color3.fromHex("#1a1004"), BorderSizePixel = 0, ZIndex = 2, Active = false }, prof)
+	K.corner(fo, 16)
+	local fg = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(60, 60), BorderSizePixel = 0, ZIndex = 2, Active = false }, fo)
+	K.gold(fg, 135)
+	K.corner(fg, 14)
+	local fb = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(53, 53), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = 2, Active = false }, fo)
+	K.new("UIGradient", { Rotation = -45, Color = K.GOLD }, fb)
+	K.corner(fb, 12)
+	avatarBox = K.new("Frame", { Name = "Retrato", Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(48, 48), BackgroundTransparency = 1, ZIndex = 3 }, prof)
+	-- selo do nível do jogador (nível do QG)
+	local lvRim, lvCore = K.medallion(prof, 26, "#b3261e", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(10, 55), ZIndex = 5 })
+	for _, d in lvRim:GetDescendants() do
+		if d:IsA("GuiObject") then
+			d.ZIndex = 5
+		end
+	end
+	lvRim.ZIndex = 5
+	levelLabel = K.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 14, TextColor3 = Color3.fromHex("#fff4d6"), Text = "1", ZIndex = 6, TextStrokeColor3 = Color3.fromHex("#2a0604"), TextStrokeTransparency = 0.2 }, lvCore)
+	profileName = K.new("TextLabel", { Position = UDim2.fromOffset(70, 10), Size = UDim2.new(1, -128, 0, 22), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 19, TextColor3 = K.C.paper, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextStrokeColor3 = Color3.fromHex("#060a12"), TextStrokeTransparency = 0.25 }, prof)
+	-- poder: cápsula escura com espadas
+	local powCap = K.new("Frame", { Name = "Poder", Position = UDim2.fromOffset(68, 33), Size = UDim2.new(1, -110, 0, 18), BackgroundColor3 = Color3.fromHex("#050a14"), BackgroundTransparency = 0.15, BorderSizePixel = 0, Active = false }, prof)
+	K.corner(powCap, 9)
+	K.new("UIStroke", { Color = Color3.fromHex("#e9b949"), Thickness = 1, Transparency = 0.6, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, powCap)
+	K.new("TextLabel", { Position = UDim2.fromOffset(3, 0), Size = UDim2.fromOffset(16, 18), BackgroundTransparency = 1, Text = "⚔️", TextSize = 12 }, powCap)
+	profilePower = K.new("TextLabel", { Position = UDim2.fromOffset(21, 0), Size = UDim2.new(1, -24, 1, 0), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 13, TextColor3 = Color3.fromHex("#ffd978"), TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextStrokeColor3 = Color3.fromHex("#060a12"), TextStrokeTransparency = 0.3 }, powCap)
+	natFlag = K.new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 33), Size = UDim2.fromOffset(26, 17), BackgroundTransparency = 1, Visible = false }, prof)
+	vipBadge = K.new("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -7, 0, 12), Size = UDim2.fromOffset(50, 19), Font = K.HEAD, TextSize = 14, TextColor3 = Color3.fromHex("#3a2406"), Text = "VIP 0" }, prof)
 	K.gold(vipBadge, 90)
 	K.corner(vipBadge, 6)
 	K.stroke(vipBadge, Color3.fromHex("#5a3608"), 1.2, 0)
@@ -248,140 +270,163 @@ function H.init()
 		fire("profile")
 	end)
 
-	-- recursos
-	local res = K.new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.fromOffset(0, 30), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1 }, root)
-	K.list(res, 4, true)
+	-- recursos: bandeja escura com fio de ouro; cada recurso num trilho com medalhão em relevo
+	local res = K.new("Frame", { Name = "Recursos", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 6), Size = UDim2.fromOffset(0, 34), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.15 }, root)
+	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#22385e"), Color3.fromHex("#070c18")) }, res)
+	K.corner(res, 17)
+	K.stroke(res, Color3.fromHex("#e9b949"), 1.5, 0.3)
+	K.new("UIPadding", { PaddingLeft = UDim.new(0, 9), PaddingRight = UDim.new(0, 4) }, res)
+	K.list(res, 9, true)
 	for _, r in Data.RES do
-		local c, l = chip(res, Data.RES_ICON[r], 88)
+		local c, l = chip(res, Data.RES_ICON[r], 86, RES_TINT[r])
 		resLabels[r] = l
 		chips[r] = c
 	end
-	local gemsChip, gl = chip(res, "💎", 116)
+	local gemsChip, gl = chip(res, "💎", 112, RES_TINT.gems)
 	resLabels.gems = gl
 	chips.gems = gemsChip
-	local plus = K.new("TextButton", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -2, 0.5, 0), Size = UDim2.fromOffset(24, 24), BackgroundColor3 = K.C.green, Text = "+", Font = K.BOLD, TextSize = 18, TextColor3 = K.C.paper }, gemsChip)
+	gl.TextColor3 = Color3.fromHex("#bfeeff")
+	local plus = K.new("TextButton", { Name = "Mais", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 1, 0.5, 0), Size = UDim2.fromOffset(26, 26), Text = "+", Font = K.BOLD, TextSize = 20, TextColor3 = K.C.paper, ZIndex = 3 }, gemsChip)
 	K.round(plus)
+	K.shade(plus, Color3.fromHex("#4fae3a"), 0.35, 0.4)
+	K.new("UIStroke", { Color = Color3.fromHex("#f6cf5c"), Thickness = 1.8, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, plus)
+	K.outline(plus, Color3.fromHex("#14400c"), 0.2)
 	K.squish(plus)
 	plus.Activated:Connect(function()
 		fire("shop", "gems")
 	end)
 
 	-- filas
-	queuesFrame = K.new("Frame", { Position = UDim2.fromOffset(8, 64), Size = UDim2.fromOffset(212, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1 }, root)
+	queuesFrame = K.new("Frame", { Name = "Filas", Position = UDim2.fromOffset(8, 72), Size = UDim2.fromOffset(222, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1 }, root)
 	K.list(queuesFrame, 4)
 
-	-- missão
-	-- missão: pergaminho com bordas de latão e um selo de cera à esquerda
-	questBox = K.new("TextButton", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 44), Size = UDim2.fromOffset(250, 56), BackgroundColor3 = Color3.new(1, 1, 1), Text = "", AutoButtonColor = true }, root)
+	-- missão: pergaminho com pontas enroladas, bordas de latão e selo de cera com fitas
+	questBox = K.new("TextButton", { Name = "Missao", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 46), Size = UDim2.fromOffset(248, 52), BackgroundColor3 = Color3.new(1, 1, 1), Text = "", AutoButtonColor = true }, root)
 	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromHex("#fbf1d6")), ColorSequenceKeypoint.new(0.6, Color3.fromHex("#ecd9a8")), ColorSequenceKeypoint.new(1, Color3.fromHex("#d2b77c")),
+		ColorSequenceKeypoint.new(0, Color3.fromHex("#fff6dc")), ColorSequenceKeypoint.new(0.55, Color3.fromHex("#efdcaa")), ColorSequenceKeypoint.new(1, Color3.fromHex("#cfb174")),
 	}) }, questBox)
-	K.corner(questBox, 8)
+	K.corner(questBox, 6)
 	K.stroke(questBox, Color3.fromHex("#8a5a1c"), 2, 0)
-	local seal = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 2, 0.5, 0), Size = UDim2.fromOffset(26, 26), BackgroundColor3 = Color3.fromHex("#b3261e"), ZIndex = 2 }, questBox)
+	-- rolinho do pergaminho à direita
+	local roll = K.new("Frame", { Name = "Rolo", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, 0, 0.5, 0), Size = UDim2.new(0, 10, 1, 8), BorderSizePixel = 0, ZIndex = 2, Active = false }, questBox)
+	K.corner(roll, 5)
+	K.new("UIGradient", { Rotation = 0, Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromHex("#8a5a1c")), ColorSequenceKeypoint.new(0.4, Color3.fromHex("#f6e2b0")), ColorSequenceKeypoint.new(1, Color3.fromHex("#9a6a2a")),
+	}) }, roll)
+	K.new("UIStroke", { Color = Color3.fromHex("#5a3608"), Thickness = 1.2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, roll)
+	-- fitas e selo de cera
+	for _, rx in { -6, 4 } do
+		local rib = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0, 2 + rx, 0.5, 4), Size = UDim2.fromOffset(7, 20), Rotation = rx * 2, BackgroundColor3 = Color3.fromHex("#9a1e16"), BorderSizePixel = 0, ZIndex = 2, Active = false }, questBox)
+		K.new("UIGradient", { Rotation = 0, Color = ColorSequence.new(Color3.fromHex("#ffffff"), Color3.fromHex("#9a9a9a")) }, rib)
+	end
+	local seal = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 2, 0.5, 0), Size = UDim2.fromOffset(30, 30), BorderSizePixel = 0, ZIndex = 3 }, questBox)
 	K.round(seal)
+	K.shade(seal, Color3.fromHex("#c0281f"), 0.3, 0.4)
 	K.stroke(seal, Color3.fromHex("#5e0f0a"), 1.5, 0)
-	K.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "★", Font = K.BOLD, TextSize = 15, TextColor3 = Color3.fromHex("#ffd978"), ZIndex = 2 }, seal)
-	questTitle = K.new("TextLabel", { Position = UDim2.fromOffset(20, 3), Size = UDim2.new(1, -26, 0, 18), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 15, TextColor3 = Color3.fromHex("#8a1f14"), TextXAlignment = Enum.TextXAlignment.Left }, questBox)
-	questText = K.new("TextLabel", { Position = UDim2.fromOffset(20, 21), Size = UDim2.new(1, -26, 0, 32), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 13, TextColor3 = Color3.fromHex("#3a2a14"), TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, questBox)
+	local sealIn = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(21, 21), BackgroundTransparency = 1, ZIndex = 3, Active = false }, seal)
+	K.round(sealIn)
+	K.new("UIStroke", { Color = Color3.fromHex("#7a140e"), Thickness = 1.2, Transparency = 0.2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, sealIn)
+	K.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "★", Font = K.BOLD, TextSize = 16, TextColor3 = Color3.fromHex("#ffd978"), ZIndex = 4 }, seal)
+	questTitle = K.new("TextLabel", { Position = UDim2.fromOffset(22, 3), Size = UDim2.new(1, -32, 0, 18), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 15, TextColor3 = Color3.fromHex("#8a1f14"), TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd }, questBox)
+	questText = K.new("TextLabel", { Position = UDim2.fromOffset(22, 20), Size = UDim2.new(1, -32, 0, 30), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 13, TextColor3 = Color3.fromHex("#3a2a14"), TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, questBox)
 	K.squish(questBox)
 	questBox.Activated:Connect(function()
 		fire("quests")
 	end)
 	K.tag("quest", questBox)
 
-	-- atalhos laterais
-	-- duas fileiras de 7, alinhadas à direita (cabe em celular deitado)
-	local side = K.new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 106), Size = UDim2.fromOffset(7 * 58 + 6 * 4, 2 * 62 + 4), BackgroundTransparency = 1 }, root)
-	local sg = K.grid(side, 58, 62, 4)
+	-- atalhos laterais: duas fileiras de 7 medalhões, alinhadas à direita (cabe em celular deitado)
+	local sideW = 7 * SIDE_W + 6 * SIDE_GAP
+	local SIDE_Y = 104
+	local side = K.new("Frame", { Name = "Atalhos", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, SIDE_Y), Size = UDim2.fromOffset(sideW, 2 * SIDE_H + SIDE_GAP), BackgroundTransparency = 1 }, root)
+	local sg = K.grid(side, SIDE_W, SIDE_H, SIDE_GAP)
 	sg.HorizontalAlignment = Enum.HorizontalAlignment.Right
-	local shopB, _, _, _, shopC = sideButton(side, "💎", "Loja", "#2f7fb0", function()
+	local shopB, _, _, _, shopC = sideButton(side, "💎", "Loja", "#2f8ac8", function()
 		fire("shop", "gems")
 	end)
 	K.tag("side:shop", shopB)
 	K.shine(shopC, 3.4)
-	local ob, _, otl, _, ocirc = sideButton(side, "🎁", "Oferta", "#b8442e", function()
+	local ob, _, otl, _, ocirc = sideButton(side, "🎁", "Oferta", "#c0402a", function()
 		fire("shop", "hq")
 	end)
 	K.shine(ocirc, 2.6)
 	offersBtn, offersTime = ob, otl
-	local _, _, vtl = sideButton(side, "👑", "VIP", "#7a6222", function()
+	local _, _, vtl = sideButton(side, "👑", "VIP", "#8a6a1e", function()
 		fire("shop", "vip")
 	end)
 	vipBtn = vtl
-	local pb, _, _, pd = sideButton(side, "🎖️", "Passe", "#8a6a22", function()
+	local pb, _, _, pd = sideButton(side, "🎖️", "Passe", "#9a5a1e", function()
 		fire("shop", "pass")
 	end)
 	passDot = pd
 	K.tag("side:pass", pb)
-	local cb = sideButton(side, "🗡️", "Campanha", "#6a3a2a", function()
+	local cb = sideButton(side, "🗡️", "Campanha", "#7a3424", function()
 		fire("campaign")
 	end)
 	K.tag("side:camp", cb)
-	local arB, _, _, ad = sideButton(side, "🏟️", "Arena", "#7a3b5a", function()
+	local arB, _, _, ad = sideButton(side, "🏟️", "Arena", "#8a3a64", function()
 		fire("arena")
 	end)
 	arenaDot = ad
 	K.tag("side:arena", arB)
-	local _, _, _, ld = sideButton(side, "📅", "Login", nil, function()
+	local _, _, _, ld = sideButton(side, "📅", "Login", "#2e6a8a", function()
 		fire("login")
 	end)
 	loginDot = ld
-	local mb, _, _, md = sideButton(side, "🎯", "Missões", nil, function()
+	local mb, _, _, md = sideButton(side, "🎯", "Missões", "#3a5a9a", function()
 		fire("missions")
 	end)
 	missionDot = md
 	K.tag("side:missions", mb)
-	local _, _, _, mld = sideButton(side, "✉️", "Correio", nil, function()
+	local _, _, _, mld = sideButton(side, "✉️", "Correio", "#4a6a8e", function()
 		fire("mail")
 	end)
 	mailDot = mld
-	sideButton(side, "🏆", "Ranking", nil, function()
+	sideButton(side, "🏆", "Ranking", "#9a7a1e", function()
 		fire("rank")
 	end)
-	local wb, _, _, wd = sideButton(side, "🎡", "Roleta", "#6b4a8a", function()
+	local wb, _, _, wd = sideButton(side, "🎡", "Roleta", "#6b4a9a", function()
 		fire("wheel")
 	end)
 	wheelDot = wd
 	K.tag("side:wheel", wb)
 	-- Central de Atividades: Trem, Ponte Aérea, Mascotes, Vilarejos, Desfile, Operações, Porto, Espaço, Museu e Decorações
-	local hb2, _, _, hd2 = sideButton(side, "🧭", "Atividades", "#5a4a2a", function()
+	local hb2, _, _, hd2 = sideButton(side, "🧭", "Atividades", "#6a5426", function()
 		fire("hub")
 	end)
 	hubDot = hd2
 	K.tag("side:hub", hb2)
-	local eb, eic, etl, ed = sideButton(side, "📈", "Evento", "#2e4a6a", function()
+	local eb, eic, etl, ed = sideButton(side, "📈", "Evento", "#2e5a7e", function()
 		fire("event")
 	end)
 	eventIcon, eventTime, eventDot = eic, etl, ed
 	K.tag("side:event", eb)
 	-- evento de fim de ano (só aparece de 15/12 a 6/1)
-	local xb, _, _, xd = sideButton(side, "🎄", "Natal", "#2f6a34", function()
+	local xb, _, _, xd = sideButton(side, "🎄", "Natal", "#2f7a3a", function()
 		fire("xmas")
 	end)
 	xmasBtn, xmasDot = xb, xd
 	xb.Visible = false
-	local hb, hic, _, hd = sideButton(side, "📅", "Data", "#7a5a22", function()
+	local hb, hic, _, hd = sideButton(side, "📅", "Data", "#8a6224", function()
 		fire("hist")
 	end)
 	histBtn, histIcon, histDot = hb, hic, hd
 	hb.Visible = false
-	-- aba para recolher os atalhos e ver a base inteira
-	local sideW = 7 * 58 + 6 * 4
+	-- aba de metal para recolher os atalhos e ver a base inteira
 	local open = true
-	local tog = K.new("TextButton", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6 - sideW - 4, 0, 112), Size = UDim2.fromOffset(24, 52), BackgroundColor3 = Color3.new(1, 1, 1), Text = "▶", Font = K.BOLD, TextSize = 16, TextColor3 = Color3.fromHex("#ffd978"), AutoButtonColor = false }, root)
-	K.navy(tog, "#34578c", "#111c31")
+	local TOG_Y = SIDE_Y + 6
+	local tog = K.new("TextButton", { Name = "Recolher", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6 - sideW - 4, 0, TOG_Y), Size = UDim2.fromOffset(22, 52), BackgroundColor3 = Color3.new(1, 1, 1), Text = "▶", Font = K.BOLD, TextSize = 15, TextColor3 = Color3.fromHex("#ffd978"), AutoButtonColor = false }, root)
+	K.navy(tog, "#3a63a0", "#0d1729")
 	K.corner(tog, 8)
-	K.stroke(tog, Color3.fromHex("#e9b949"), 1.5, 0.1)
-	local td = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 2, 0, 2), Size = UDim2.fromOffset(12, 12), BackgroundColor3 = K.C.red, Visible = false, ZIndex = 3 }, tog)
-	K.round(td)
-	K.stroke(td, K.C.paper, 1.5, 0)
+	K.stroke(tog, Color3.fromHex("#e9b949"), 1.8, 0)
+	K.outline(tog, Color3.fromHex("#2a1a04"), 0.2)
+	local td = K.alertDot(tog, 14, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 2, 0, 2) })
 	sideToggleDot = td
 	K.tag("btn:sideToggle", tog)
 	tog.Activated:Connect(function()
 		open = not open
-		K.tween(side, 0.25, { Position = open and UDim2.new(1, -6, 0, 106) or UDim2.new(1, sideW + 20, 0, 106) })
-		K.tween(tog, 0.25, { Position = open and UDim2.new(1, -6 - sideW - 4, 0, 112) or UDim2.new(1, -6, 0, 112) })
+		K.tween(side, 0.25, { Position = open and UDim2.new(1, -6, 0, SIDE_Y) or UDim2.new(1, sideW + 20, 0, SIDE_Y) })
+		K.tween(tog, 0.25, { Position = open and UDim2.new(1, -6 - sideW - 4, 0, TOG_Y) or UDim2.new(1, -6, 0, TOG_Y) })
 		tog.Text = open and "▶" or "◀"
 		td.Visible = not open and H.anySideDot()
 	end)
@@ -389,41 +434,57 @@ function H.init()
 		return open
 	end
 
-	-- menu inferior
-	-- menu inferior: barra azul-marinho com moldura dourada
-	local nav = K.new("Frame", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -4, 1, -4), Size = UDim2.fromOffset(0, 64), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.08 }, root)
-	K.navy(nav, "#2a4470", "#0c1526")
-	K.corner(nav, 14)
-	K.stroke(nav, Color3.fromHex("#e9b949"), 2, 0.05)
-	K.pad(nav, 4, 4)
-	K.list(nav, 5, true)
-	local vbtn, vic, vtxt = navButton(nav, "🗺️", "Mapa", function()
+	-- barra de baixo: base de metal azul com friso de ouro; à esquerda o grande medalhão Mapa/Base,
+	-- depois as abas ilustradas (cada uma na cor do assunto)
+	local TABS = 6
+	local navW = NAV_MAP + TABS * (NAV_TAB + NAV_GAP) + 4
+	local nav = K.new("Frame", { Name = "Menu", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -4, 1, -2), Size = UDim2.fromOffset(navW, 84), BackgroundTransparency = 1 }, root)
+	local base = K.new("Frame", { Name = "Base", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 0, 1, 0), Size = UDim2.new(1, -36, 0, 52), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.04, BorderSizePixel = 0, Active = false }, nav)
+	K.navy(base, "#2c4a7c", "#0a1222")
+	K.corner(base, 14)
+	K.stroke(base, Color3.fromHex("#e9b949"), 2, 0)
+	-- friso de ouro no alto da base
+	local frieze = K.new("Frame", { Name = "Friso", Position = UDim2.fromOffset(14, 3), Size = UDim2.new(1, -28, 0, 2), BorderSizePixel = 0, Active = false }, base)
+	K.gold(frieze, 0)
+	local vbtn = K.new("TextButton", { Name = "Mapa", Position = UDim2.fromOffset(0, 0), Size = UDim2.fromOffset(NAV_MAP, 84), BackgroundTransparency = 1, Text = "", AutoButtonColor = false }, nav)
+	local glowM = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 40), Size = UDim2.fromOffset(84, 84), BackgroundColor3 = Color3.fromHex("#ffd76a"), BackgroundTransparency = 0.82, BorderSizePixel = 0, Active = false }, vbtn)
+	K.round(glowM)
+	local _, mCore = K.medallion(vbtn, 74, "#c8382e", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 3) })
+	local vic = K.new("TextLabel", { Position = UDim2.fromOffset(0, -2), Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "🗺️", TextSize = 34, ZIndex = 3 }, mCore)
+	local vtxt = labelPlate(vbtn, "Mapa", 63, 68, 19, 4)
+	vtxt.Font = K.HEAD
+	local cst = vtxt:FindFirstChildOfClass("UITextSizeConstraint")
+	if cst then
+		cst.MaxTextSize = 15
+	end
+	K.shine(mCore, 4.2)
+	K.squish(vbtn)
+	vbtn.Activated:Connect(function()
 		fire("toggleView")
 	end)
-	local vface = vbtn:FindFirstChild("Face")
-	if vface then
-		(vface :: Frame).BackgroundColor3 = Color3.fromHex("#d8483a")
-	end
 	navViewText, navViewIcon = vtxt, vic
 	K.tag("nav:world", vbtn)
-	navButton(nav, "⭐", "Líderes", function()
+	local function tabX(i: number): number
+		return NAV_MAP + (i - 1) * (NAV_TAB + NAV_GAP)
+	end
+	navButton(nav, tabX(1), "⭐", "Líderes", "#c08a1e", function()
 		fire("heroes")
 	end)
-	navButton(nav, "⚔️", "Exército", function()
+	navButton(nav, tabX(2), "⚔️", "Exército", "#b0402e", function()
 		fire("army")
 	end)
-	navButton(nav, "🔬", "Pesquisa", function()
+	navButton(nav, tabX(3), "🔬", "Pesquisa", "#2a8a8a", function()
 		fire("research")
 	end)
-	local ab, _, _, adot = navButton(nav, "🚩", "Aliança", function()
+	local ab, _, _, adot = navButton(nav, tabX(4), "🚩", "Aliança", "#2f6ab8", function()
 		fire("alliance")
 	end)
 	allyDot = adot
 	K.tag("nav:alliance", ab)
-	navButton(nav, "🎒", "Itens", function()
+	navButton(nav, tabX(5), "🎒", "Itens", "#8a5a2e", function()
 		fire("items")
 	end)
-	local _, _, _, rd = navButton(nav, "📜", "Relatórios", function()
+	local _, _, _, rd = navButton(nav, tabX(6), "📜", "Relatórios", "#6a4a9a", function()
 		fire("reports")
 	end)
 	repDot = rd
@@ -431,8 +492,11 @@ function H.init()
 	-- mapa: coordenadas e voltar para a base
 	worldHud = K.new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -8), Size = UDim2.fromOffset(0, 40), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, Visible = false }, root)
 	K.list(worldHud, 6, true)
-	coordsLabel = K.label(worldHud, "", 14, { Size = UDim2.fromOffset(150, 36), AutomaticSize = Enum.AutomaticSize.None, BackgroundTransparency = 0.2, BackgroundColor3 = K.C.olive, TextXAlignment = Enum.TextXAlignment.Center })
-	K.corner(coordsLabel, 8)
+	coordsLabel = K.label(worldHud, "", 14, { Size = UDim2.fromOffset(134, 36), AutomaticSize = Enum.AutomaticSize.None, BackgroundTransparency = 0.1, TextXAlignment = Enum.TextXAlignment.Center, Font = K.BOLD })
+	K.navy(coordsLabel, "#2a4774", "#0a1222")
+	K.corner(coordsLabel, 10)
+	K.stroke(coordsLabel, Color3.fromHex("#e9b949"), 1.5, 0.2)
+	K.outline(coordsLabel, Color3.fromHex("#060a12"), 0.4)
 	K.button(worldHud, "📍 Minha base", "gold", function()
 		fire("focusHome")
 	end)
@@ -441,18 +505,18 @@ function H.init()
 	end)
 
 	-- faixa do Chat do Reino (canto de baixo, na base): última mensagem; toque abre o chat
-	local strip = K.new("TextButton", { Name = "ChatReino", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -8), Size = UDim2.fromOffset(372, 38), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.15, Text = "", AutoButtonColor = true }, root)
-	K.navy(strip, "#24406a", "#0c1526")
-	K.corner(strip, 10)
-	K.stroke(strip, Color3.fromHex("#e9b949"), 1.2, 0.35)
-	K.new("TextLabel", { Position = UDim2.fromOffset(6, 0), Size = UDim2.fromOffset(28, 38), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 18, Text = "💬", TextColor3 = K.C.paper }, strip)
+	local strip = K.new("TextButton", { Name = "ChatReino", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -8), Size = UDim2.fromOffset(356, 38), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.12, Text = "", AutoButtonColor = true }, root)
+	K.navy(strip, "#2a4774", "#0a1222")
+	K.corner(strip, 19)
+	K.stroke(strip, Color3.fromHex("#e9b949"), 1.5, 0.2)
+	local _, chatCore = K.medallion(strip, 34, "#2f7fb0", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 2, 0.5, 0) })
+	K.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 15, Text = "💬", TextColor3 = K.C.paper, ZIndex = 2 }, chatCore)
 	chatText = K.new("TextLabel", {
-		Position = UDim2.fromOffset(38, 0), Size = UDim2.new(1, -46, 1, 0), BackgroundTransparency = 1, Font = K.BODY, TextSize = 13,
+		Position = UDim2.fromOffset(42, 0), Size = UDim2.new(1, -54, 1, 0), BackgroundTransparency = 1, Font = K.BODY, TextSize = 13,
 		TextColor3 = K.C.paper, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, RichText = true,
 		Text = '<font color="#c9b98a">Chat do Reino: toque para conversar</font>',
 	}, strip)
-	local dot = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(30, 8), Size = UDim2.fromOffset(10, 10), BackgroundColor3 = Color3.fromHex("#e0473a"), Visible = false }, strip)
-	K.round(dot)
+	local dot = K.alertDot(strip, 14, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(32, 6) })
 	chatDot = dot
 	K.squish(strip)
 	K.tag("hud:chat", strip)
@@ -632,13 +696,17 @@ function H.toast(msg: string, kind: string?)
 	if not toastsFrame then
 		return
 	end
-	local col = (kind == "good" and Color3.fromHex("#33452a")) or (kind == "bad" and Color3.fromHex("#5a2420")) or K.C.olive2
+	local col = (kind == "good" and Color3.fromHex("#2f6a2a")) or (kind == "bad" and Color3.fromHex("#8a2a22")) or Color3.fromHex("#2a4572")
 	local t = K.new("TextLabel", {
 		Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = col, Text = msg, TextWrapped = true,
 		Font = K.BOLD, TextSize = 14, TextColor3 = K.C.paper, ZIndex = 51, LayoutOrder = math.floor(os.clock() * 100),
+		TextStrokeColor3 = Color3.fromHex("#060a12"), TextStrokeTransparency = 0.5,
 	}, toastsFrame)
-	K.corner(t, 8)
-	K.pad(t, 10, 6)
+	-- aviso em placa de vidro: cor do tipo em cima, escurecendo, com fio dourado
+	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(120, 120, 120)) }, t)
+	K.corner(t, 10)
+	K.stroke(t, Color3.fromHex("#e9b949"), 1.2, 0.35)
+	K.pad(t, 12, 7)
 	-- entra deslizando/saltando
 	t.BackgroundTransparency = 1
 	t.TextTransparency = 1
@@ -954,6 +1022,8 @@ end
 -- ---------- filas (estrutura) + timers ----------
 local qKey = ""
 local timers = {} :: { { label: TextLabel, fill: Frame, kind: string, i: any } }
+-- ícone e cor do medalhão de cada fila
+local Q_ICON = { build = { "🔨", "#a8701e" }, train = { "⚔️", "#a83a2a" }, research = { "🔬", "#2a7a8a" }, heal = { "🩹", "#3a8a4a" } }
 local function rebuildQueues(s)
 	for _, c in queuesFrame:GetChildren() do
 		if c:IsA("GuiObject") then
@@ -962,26 +1032,32 @@ local function rebuildQueues(s)
 	end
 	timers = {}
 	for n, q in G.queues(s) do
-		local b = K.new("TextButton", { Size = UDim2.new(1, 0, 0, q.q and 44 or 28), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.08, Text = "", AutoButtonColor = true, LayoutOrder = n }, queuesFrame)
-		K.corner(b, 8)
-		K.stroke(b, q.q and Color3.fromHex("#e9b949") or Color3.fromHex("#c8922e"), q.q and 1.5 or 1, q.q and 0.2 or 0.6)
-		K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#2f4c7a"), Color3.fromHex("#0f1a2e")) }, b)
-		if q.q then
-			local l = K.new("TextLabel", { Position = UDim2.fromOffset(8, 3), Size = UDim2.new(1, -16, 0, 18), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 13, TextColor3 = K.C.paper, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, RichText = true, TextStrokeColor3 = Color3.fromHex("#060a12"), TextStrokeTransparency = 0.4 }, b)
-			local bg = K.new("Frame", { Position = UDim2.fromOffset(8, 26), Size = UDim2.new(1, -16, 0, 9), BackgroundColor3 = Color3.fromHex("#1b2015") }, b)
-			K.corner(bg, 4)
-			K.stroke(bg, Color3.fromHex("#c8922e"), 1, 0.5)
-			local fill = K.new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = K.C.gold }, bg)
-			K.corner(fill, 4)
-			-- barra com brilho: dourado claro em cima, âmbar embaixo
-			K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#fff0b0"), Color3.fromHex("#c98a1c")) }, fill)
+		local busy = q.q ~= nil
+		local b = K.new("TextButton", { Size = UDim2.new(1, 0, 0, busy and 40 or 26), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = busy and 0.06 or 0.3, Text = "", AutoButtonColor = true, LayoutOrder = n }, queuesFrame)
+		K.corner(b, busy and 20 or 13)
+		K.stroke(b, Color3.fromHex(busy and "#e9b949" or "#c8922e"), busy and 1.5 or 1, busy and 0.15 or 0.55)
+		K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex(busy and "#34558a" or "#1d3050"), Color3.fromHex("#0a1222")) }, b)
+		if busy then
+			local qi = Q_ICON[q.kind] or Q_ICON.build
+			local _, core = K.medallion(b, 36, qi[2], { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 2, 0.5, 0) })
+			K.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = qi[1], TextSize = 15, ZIndex = 2 }, core)
+			local l = K.new("TextLabel", { Position = UDim2.fromOffset(42, 3), Size = UDim2.new(1, -52, 0, 17), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 13, TextColor3 = K.C.paper, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, RichText = true, TextStrokeColor3 = Color3.fromHex("#060a12"), TextStrokeTransparency = 0.3 }, b)
+			-- trilho cavado com enchimento dourado e reflexo
+			local bg = K.new("Frame", { Position = UDim2.fromOffset(42, 23), Size = UDim2.new(1, -54, 0, 10), BackgroundColor3 = Color3.fromHex("#050a14"), BorderSizePixel = 0 }, b)
+			K.corner(bg, 5)
+			K.stroke(bg, Color3.fromHex("#c8922e"), 1, 0.45)
+			local fill = K.new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = K.C.gold, BorderSizePixel = 0 }, bg)
+			K.corner(fill, 5)
+			K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromHex("#fff6c8")), ColorSequenceKeypoint.new(0.45, Color3.fromHex("#f2c14e")), ColorSequenceKeypoint.new(1, Color3.fromHex("#b07418")),
+			}) }, fill)
 			table.insert(timers, { label = l, fill = fill, kind = q.kind, i = q.i })
 			K.squish(b)
 			b.Activated:Connect(function()
 				fire("speed", q.kind, q.i)
 			end)
 		else
-			K.new("TextLabel", { Position = UDim2.fromOffset(8, 0), Size = UDim2.new(1, -16, 1, 0), BackgroundTransparency = 1, Font = K.BODY, TextSize = 13, TextColor3 = K.C.khaki, TextXAlignment = Enum.TextXAlignment.Left, Text = "🔨 " .. q.title .. ": livre", TextStrokeColor3 = Color3.fromHex("#060a12"), TextStrokeTransparency = 0.5 }, b)
+			K.new("TextLabel", { Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -16, 1, 0), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 13, TextColor3 = K.C.khaki, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Text = "🔨 " .. q.title .. ": livre", TextStrokeColor3 = Color3.fromHex("#060a12"), TextStrokeTransparency = 0.4 }, b)
 		end
 	end
 end
@@ -1030,6 +1106,9 @@ function H.update(s)
 			natFlag:ClearAllChildren()
 			Flag.icon(natFlag, na.id, 26, 17)
 		end
+	end
+	if levelLabel then
+		levelLabel.Text = tostring(G.castle(s))
 	end
 	local v = G.vipLevel(s)
 	vipBadge.Text = "VIP " .. v

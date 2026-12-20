@@ -5645,6 +5645,32 @@ do
 	end
 	ok(bad == 0, "traduções das telas dos prédios completas e sem repetição")
 end
+-- HUD e loja no visual novo: textos novos com tradução em inglês e espanhol
+do
+	local en, es = require("../src/client/Locale/EN25"), require("../src/client/Locale/ES25")
+	local bad = 0
+	for pt, tr in en do
+		local _, n1 = string.gsub(pt, "{}", "")
+		local _, n2 = string.gsub(tr, "{}", "")
+		local _, n3 = string.gsub(es[pt] or "", "{}", "")
+		if es[pt] == nil or n1 ~= n2 or n1 ~= n3 then
+			bad += 1
+			print("tradução do HUD/loja com problema: " .. pt)
+		end
+	end
+	for pt in es do
+		if en[pt] == nil then
+			bad += 1
+		end
+	end
+	for _, k in { "🎁 Ofertas do QG", "🌱 INICIANTE", "1ª COMPRA EM DOBRO", "LENDÁRIO" } do
+		if not en[k] then
+			bad += 1
+			print("texto novo da loja sem tradução: " .. k)
+		end
+	end
+	ok(bad == 0, "traduções do HUD e da loja novos completas")
+end
 print(string.format("%d ok, %d falhas", passes, fails))
 if fails > 0 then
 	error("testes falharam")
