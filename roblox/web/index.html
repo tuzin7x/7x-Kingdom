@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>7x Kingdom</title>
+<meta name="claude:search" content="7x Kingdom, jogo de estratégia militar em 3D (estilo construção de cidade e mapa-múndi) para jogar no navegador com a tela deitada. Você constrói a base, treina tropas, comanda líderes da Primeira Guerra, da Segunda Guerra e da Guerra Fria e manda exércitos pelo mapa. Versão de demonstração do jogo do Roblox, com o progresso salvo no próprio aparelho.">
+<style>
+html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #0d1620; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
+#app { position: fixed; inset: 0; overflow: hidden; }
+#c { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#bb, #gui { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; }
+#gui { z-index: 3; }
+#bb { z-index: 2; }
+.g { position: absolute; box-sizing: border-box; pointer-events: none; }
+.in { position: relative; width: 100%; height: 100%; box-sizing: border-box; }
+.t { display: flex; box-sizing: border-box; line-height: 1.15; overflow: hidden; position: absolute; inset: 0; pointer-events: none; }
+.t > span { display: block; max-width: 100%; }
+.nw > span { white-space: pre; }
+.wr > span { white-space: pre-wrap; overflow-wrap: anywhere; }
+.el > span { overflow: hidden; text-overflow: ellipsis; }
+.hit { pointer-events: auto; cursor: pointer; }
+.sc { pointer-events: auto; touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.sc::-webkit-scrollbar { display: none; }
+.tb { width: 100%; height: 100%; border: 0; outline: 0; background: transparent; font: inherit; color: inherit; padding: 0 4px; box-sizing: border-box; pointer-events: auto; -webkit-user-select: text; user-select: text; }
+#load { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  background: radial-gradient(circle at 50% 40%, #2a3b4c, #0d1620 70%); color: #f3e7c4; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+#load h1 { margin: 0; font-size: 34px; letter-spacing: 3px; color: #f2c14e; text-shadow: 0 3px 0 #6b3d12, 0 0 18px rgba(242,193,78,.35); }
+#load .bar { width: min(420px, 70vw); height: 12px; border-radius: 8px; background: rgba(255,255,255,.12); overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255,255,255,.15); }
+#load .bar > div { height: 100%; width: 0; background: linear-gradient(90deg, #f2c14e, #ff9a3d); transition: width .25s; }
+#load .msg { font-size: 14px; opacity: .85; min-height: 18px; text-align: center; padding: 0 20px; }
+#load .err { color: #ff8b7b; font-size: 12px; max-width: 80vw; white-space: pre-wrap; max-height: 40vh; overflow: auto; }
+#rot { position: fixed; inset: 0; z-index: 20; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 12px; background: #0d1620; color: #f3e7c4; font: 600 18px system-ui, sans-serif; text-align: center; padding: 20px; }
+#rot .ic { font-size: 56px; animation: spin 2.2s ease-in-out infinite; }
+@keyframes spin { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+@media (orientation: portrait) and (max-width: 900px) { #rot { display: flex; } }
+#menu { position: fixed; left: 0; top: 46%; z-index: 6; pointer-events: auto; }
+#menu button { background: rgba(0,0,0,.3); color: rgba(255,255,255,.75); border: 0; border-radius: 0 9px 9px 0; padding: 7px 5px 7px 3px; font: 13px system-ui, sans-serif; }
+#dlg { position: fixed; inset: 0; z-index: 30; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.55); }
+#dlg > div { background: #1e2c46; color: #f3e7c4; border: 2px solid #c9a24a; border-radius: 14px; padding: 18px 20px; max-width: 360px; font: 15px system-ui, sans-serif; text-align: center; }
+#dlg button { margin: 14px 6px 0; min-width: 110px; min-height: 40px; border-radius: 10px; border: 0; font: 600 15px system-ui, sans-serif; }
+#dlg .ok { background: #c0392b; color: #fff; } #dlg .no { background: #3b567e; color: #fff; }
+#toast { position: fixed; left: 50%; top: 8px; transform: translateX(-50%); z-index: 7; background: rgba(0,0,0,.7); color: #fff; padding: 6px 12px; border-radius: 8px; font: 13px system-ui, sans-serif; display: none; max-width: 80vw; text-align: center; }
+</style>
+</head>
+<body>
+<div id="app"><canvas id="c"></canvas><div id="bb"></div><div id="gui"></div></div>
+<div id="load"><h1>7x KINGDOM</h1><div class="bar"><div id="lbar"></div></div><div class="msg" id="lmsg">Carregando…</div><div class="err" id="lerr"></div></div>
+<div id="rot"><div class="ic">📱</div>Gire o celular: o jogo é na tela deitada</div>
+<div id="menu"><button id="mreset" title="Recomeçar: apagar o progresso salvo neste aparelho">↺</button></div>
+<div id="dlg"><div>Apagar o progresso salvo neste aparelho e começar do zero?<br><button class="no" id="dno">Cancelar</button><button class="ok" id="dok">Apagar</button></div></div>
+<div id="toast"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
