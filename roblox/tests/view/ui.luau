@@ -1623,6 +1623,67 @@ do
 				end
 			end
 		end },
+		{ "futebol", function()
+			G.now = function()
+				return 1797768000
+			end
+			s.b.hq.lvl = math.max(s.b.hq.lvl, 10)
+			local d = G.truceState(s)
+			d.n, d.goals, d.wins = 1, 11, 1
+			d.got["1"] = true
+			d.last = { you = 3, foe = 2, out = "win" }
+			push()
+			Hud.handlers.truce()
+		end },
+		{ "futebol_chute", function()
+			G.now = function()
+				return 1797768000
+			end
+			s.b.hq.lvl = math.max(s.b.hq.lvl, 10)
+			local d = G.truceState(s)
+			d.n = 1
+			d.m = { r = 3, ph = "shoot", you = 1, foe = 1, saves = 1, hist = { 1, 1, 0 }, tell = 1,
+				log = { { k = "s", d = 1, o = 2, g = true }, { k = "d", d = 3, o = 3, g = false }, { k = "s", d = 2, o = 2, g = false }, { k = "d", d = 1, o = 2, g = true } } }
+			push()
+			require(scripts["Client/UI/Truce"]).match()
+		end },
+		{ "futebol_defesa", function()
+			G.now = function()
+				return 1797768000
+			end
+			s.b.hq.lvl = math.max(s.b.hq.lvl, 10)
+			local d = G.truceState(s)
+			d.n = 1
+			d.m = { r = 2, ph = "save", you = 1, foe = 0, saves = 1, hist = { 1, 0, 0 }, tell = 3,
+				log = { { k = "s", d = 1, o = 2, g = true }, { k = "d", d = 3, o = 3, g = false }, { k = "s", d = 1, o = 3, g = true } } }
+			push()
+			require(scripts["Client/UI/Truce"]).match()
+		end },
+		{ "futebol_final", function()
+			G.now = function()
+				return 1797768000
+			end
+			s.b.hq.lvl = math.max(s.b.hq.lvl, 10)
+			local d = G.truceState(s)
+			d.n = 1
+			d.m = { r = 5, ph = "save", you = 4, foe = 2, saves = 3, hist = { 2, 1, 1 }, tell = 2, log = {} }
+			push()
+			local TU = require(scripts["Client/UI/Truce"])
+			TU.match()
+			-- último lance: o servidor do teste resolve e a tela mostra o placar final
+			math.randomseed(3)
+			local keepDelay = task.delay
+			task.delay = function(_, f, ...)
+				return task.spawn(f, ...)
+			end
+			for _, b in Hud.root:GetDescendants() do
+				if b:IsA("TextButton") and b.Name == "Canto2" then
+					b.MouseButton1Click:Fire()
+					break
+				end
+			end
+			task.delay = keepDelay
+		end },
 		{ "hud_pombo_reveillon", function()
 			local t = math.floor(1798718400 / G.Pigeon.EVERY) * G.Pigeon.EVERY + 30
 			G.now = function()

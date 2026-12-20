@@ -211,13 +211,13 @@ return function(G: any)
 				s.stats.truceWins = (s.stats.truceWins or 0) + 1
 			end
 			s.stats.truceGoals = (s.stats.truceGoals or 0) + m.you
-			d.last = { you = m.you, foe = m.foe, out = out }
+			d.last = { you = m.you, foe = m.foe, out = out, log = m.log }
 			d.m = nil
 			res.done = true
 			res.out = out
 			res.rew = rew
-			local word = out == "win" and "Vitória" or (out == "draw" and "Empate" or "Derrota")
-			emit(s, string.format("⚽ Futebol da Trégua: %s por %d × %d", word, m.you, m.foe), out == "loss" and "info" or "good")
+			local fmt = out == "win" and "⚽ Futebol da Trégua: vitória por %d × %d" or (out == "draw" and "⚽ Futebol da Trégua: empate em %d × %d" or "⚽ Futebol da Trégua: derrota por %d × %d")
+			emit(s, string.format(fmt, m.you, m.foe), out == "loss" and "info" or "good")
 		end
 		return nil, res
 	end

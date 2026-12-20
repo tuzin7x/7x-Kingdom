@@ -33,14 +33,32 @@ local function woodGoal(m: Model, x: number, z: number, dir: number)
 	B.cylH(m, 0.32, W + 0.3, CFrame.new(x, H, z) * CFrame.Angles(0, math.pi / 2, 0), "#e8dcc0", M.Wood)
 	-- neve no travessão
 	B.part(m, Vector3.new(0.42, 0.14, W + 0.2), CFrame.new(x, H + 0.2, z), "#f7fbff", M.Snow)
-	-- rede: fundo e teto inclinados, semitransparentes
-	local back = B.part(m, Vector3.new(0.06, H * 0.8, W), CFrame.new(x + dir * 1.6, H * 0.4, z), "#f2f2f2", M.Fabric)
-	back.Transparency = 0.55
-	local top = B.part(m, Vector3.new(1.9, 0.06, W), CFrame.new(x + dir * 0.8, H - 0.25, z) * CFrame.Angles(0, 0, dir * 0.32), "#f2f2f2", M.Fabric)
-	top.Transparency = 0.6
-	for _, s in { -1, 1 } do
-		local side = B.part(m, Vector3.new(1.6, H * 0.85, 0.06), CFrame.new(x + dir * 0.8, H * 0.42, z + s * W / 2), "#f2f2f2", M.Fabric)
-		side.Transparency = 0.6
+	-- rede: cordas finas no fundo, no teto e nos lados (grade, não chapa)
+	local D = 1.6 -- fundo da rede
+	local function rope(size: Vector3, cf: CFrame)
+		local r = B.part(m, size, cf, "#f4f1ea", M.Fabric)
+		r.CastShadow = false
+		r.Transparency = 0.15
+	end
+	for k = 0, 8 do
+		local zz = z - W / 2 + k * W / 8
+		rope(Vector3.new(0.05, H * 0.8, 0.05), CFrame.new(x + dir * D, H * 0.4, zz))
+		-- teto: da trave até o fundo
+		local a, b = Vector3.new(x, H, zz), Vector3.new(x + dir * D, H * 0.8, zz)
+		rope(Vector3.new(0.05, 0.05, (b - a).Magnitude), CFrame.lookAt((a + b) / 2, b))
+	end
+	for k = 0, 3 do
+		local y = k * H * 0.8 / 3
+		rope(Vector3.new(0.05, 0.05, W), CFrame.new(x + dir * D, math.max(0.05, y), z))
+	end
+	for _, sd in { -1, 1 } do
+		for k = 0, 3 do
+			local y = math.max(0.05, k * H * 0.8 / 3)
+			rope(Vector3.new(D, 0.05, 0.05), CFrame.new(x + dir * D / 2, y, z + sd * W / 2))
+		end
+		for k = 1, 2 do
+			rope(Vector3.new(0.05, H * 0.85, 0.05), CFrame.new(x + dir * D * k / 3, H * 0.42, z + sd * W / 2))
+		end
 	end
 end
 
@@ -120,17 +138,22 @@ local function build(parent: Instance): Model
 	-- trincheiras dos dois lados (sacos de areia) com a torcida
 	for side, sz in { -1, 1 } do
 		local tz = z + sz * (Wd / 2 + 3.2)
-		for k = -2, 2 do
-			B.sandbags(m, 6.4, x + k * 6.6, 0, tz + sz * 0.6, 0)
-			-- sacos arredondados por cima
-			for j = -1, 1 do
-				B.part(m, Vector3.new(1.9, 0.6, 1.0), CFrame.new(x + k * 6.6 + j * 2.0, 1.85, tz + sz * 0.6), "#c7b585", M.Fabric, Enum.PartType.Ball)
+		-- muro de sacos de areia com sacos arredondados e neve por cima
+		local len = L + 2
+		B.part(m, Vector3.new(len, 1.5, 1.6), CFrame.new(x, 0.75, tz), "#bba675", M.Fabric)
+		local n = math.floor(len / 1.5)
+		for k = 0, n do
+			local px = x - len / 2 + k * len / n
+			B.part(m, Vector3.new(1.4, 0.85, 1.4), CFrame.new(px, 1.6, tz), k % 2 == 0 and "#d4bd88" or "#bba675", M.Fabric, Enum.PartType.Ball)
+			if k % 3 == 1 then
+				local sn = B.part(m, Vector3.new(0.9, 0.9, 0.9), CFrame.new(px, 1.95, tz), "#f4f8fb", M.Snow, Enum.PartType.Ball)
+				sn.CastShadow = false
 			end
 		end
 		-- torcedores de pé atrás dos sacos, olhando para o campo
 		for k = 1, 11 do
 			local px = x - L / 2 + 2 + (k - 1) * ((L - 4) / 10) + rnd(-0.6, 0.6)
-			local pz = tz + sz * 2.0
+			local pz = tz + sz * 1.7
 			local cf = CFrame.lookAt(Vector3.new(px, 0.9, pz), Vector3.new(x, 0.9, z))
 			local fan = B.soldier(m, cf, rnd() < 0.5 and KHAKI or GREY)
 			if k % 3 == 0 then
@@ -152,6 +175,20 @@ local function build(parent: Instance): Model
 		end
 		-- fogueira em cada lado
 		B.campfire(m, x + sz * 12, tz + sz * 4.2)
+	end
+	-- montes de neve espalhados em volta
+	for k = 1, 14 do
+		local a = k / 14 * math.pi * 2 + rnd(-0.2, 0.2)
+		local rx, rz = L / 2 + 6 + rnd(0, 3), Wd / 2 + 7 + rnd(0, 3)
+		local d = rnd(1.6, 3.2)
+		local mound = B.part(m, Vector3.new(d, d, d), CFrame.new(x + math.cos(a) * rx, -d * 0.2, z + math.sin(a) * rz), "#f2f6fa", M.Snow, Enum.PartType.Ball)
+		mound.CastShadow = false
+	end
+	-- presentes trocados na linha do meio (como em 1914)
+	for i, g in { { -0.9, "#c8322b", "#f2c94c" }, { 0.8, "#2f6a34", "#f2efe6" } } do
+		local gx, gz = x + g[1], z + Wd / 2 - 0.9
+		B.box(m, 0.8, 0.8, 0.8, gx, 0.1, gz, g[2], M.SmoothPlastic, i * 0.5)
+		B.box(m, 0.84, 0.84, 0.16, gx, 0.08, gz, g[3], M.Fabric, i * 0.5)
 	end
 	-- arame farpado atrás dos gols
 	wireHorse(m, x - L / 2 - 4.5, z, 12)
@@ -200,7 +237,7 @@ local function build(parent: Instance): Model
 	-- placa de madeira com o nome do jogo
 	B.box(m, 0.3, 3.2, 0.3, x - 6, 0, z - Wd / 2 - 6.4, "#5a3a22", M.Wood)
 	B.box(m, 0.3, 3.2, 0.3, x + 6, 0, z - Wd / 2 - 6.4, "#5a3a22", M.Wood)
-	local plank = B.part(m, Vector3.new(12.6, 1.4, 0.25), CFrame.new(x, 3.4, z - Wd / 2 - 6.4) * CFrame.Angles(0, math.pi, 0), "#8a6238", M.Wood)
+	local plank = B.part(m, Vector3.new(12.6, 1.4, 0.25), CFrame.new(x, 3.4, z - Wd / 2 - 6.4), "#8a6238", M.Wood)
 	local sg = Instance.new("SurfaceGui")
 	sg.Face = Enum.NormalId.Back
 	sg.CanvasSize = Vector2.new(720, 80)

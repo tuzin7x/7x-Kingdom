@@ -4420,6 +4420,23 @@ do
 		end
 	end
 	ok(found, "Futebol da Trégua na Central de Atividades")
+	local en, es = require("../src/client/Locale/EN13"), require("../src/client/Locale/ES13")
+	local bad = 0
+	for pt, tr in en do
+		local _, a = string.gsub(pt, "{}", "")
+		local _, b = string.gsub(tr, "{}", "")
+		local _, c = string.gsub(es[pt] or "", "{}", "")
+		if a ~= b or a ~= c or es[pt] == nil then
+			bad += 1
+			print("tradução do futebol com problema: " .. pt)
+		end
+	end
+	for _, c in TR.CUPS do
+		if en[c.name] == nil then
+			bad += 1
+		end
+	end
+	ok(bad == 0, "Futebol da Trégua traduzido em inglês e espanhol")
 	T = keepT
 end
 
