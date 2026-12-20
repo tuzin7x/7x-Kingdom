@@ -55,6 +55,17 @@ return function(G: any)
 		return moved
 	end
 
+	-- quem convidou fica sabendo (evento do Reino, entregue online ou na próxima entrada)
+	local baseInbox = G.applyInbox
+	G.applyInbox = function(s, ev)
+		if type(ev) == "table" and ev.kind == "friendJoined" then
+			s.stats.friends = (s.stats.friends or 0) + 1
+			G.emit(s, "🤝 " .. tostring(ev.fromName or "Um amigo") .. " entrou no jogo pelo seu convite e ergueu o castelo ao lado do seu!", "good")
+			return
+		end
+		return baseInbox(s, ev)
+	end
+
 	-- convite do amigo ainda vale para esta sigla? (vale por 7 dias)
 	function G.friendInvite(s, tag: string?): boolean
 		local f = s.friend

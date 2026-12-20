@@ -138,6 +138,9 @@ local function joinViaFriend(player: Player, s)
 		return player:IsFriendsWithAsync(fuid)
 	end)
 	G.joinFriend(s, { uid = fuid, name = card.name, x = card.x, y = card.y, tag = (okf and friends) and card.tag or nil })
+	if s.friend then
+		task.spawn(Kingdom.send, fuid, { kind = "friendJoined", from = player.UserId, fromName = player.DisplayName }, Kingdom.deliverLocal)
+	end
 end
 
 local function onJoin(player: Player)

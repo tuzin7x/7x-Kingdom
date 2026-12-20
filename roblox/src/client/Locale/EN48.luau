@@ -9,5 +9,6 @@ local T: { [string]: string } = {
 	["Seu castelo foi erguido ao lado do castelo de {}!"] = "Your castle was built next to {}'s castle!",
 	["{} convidou você para a aliança [{}]. Abra a Aliança para entrar."] = "{} invited you to the alliance [{}]. Open the Alliance to join.",
 	["seu amigo"] = "your friend",
+	["🤝 {} entrou no jogo pelo seu convite e ergueu o castelo ao lado do seu!"] = "🤝 {} joined the game through your invite and built a castle next to yours!",
 }
 return T

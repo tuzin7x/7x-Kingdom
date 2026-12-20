@@ -5,6 +5,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local M = {}
 
+-- Giro (radianos em volta do Y) aplicado a todo modelo enviado. Os .fbx saem com a frente do Blender (-Y)
+-- em +Z do Roblox, e todo o código conta com isso. Se depois do envio os modelos aparecerem de costas,
+-- basta trocar para math.pi aqui (o servidor também pode mandar o atributo "Giro" na pasta Modelos3D).
+M.GIRO = 0
+
 -- cores das peças (Shared/ModelColors), lidas na primeira vez que um modelo é usado
 local cores: { [string]: { [string]: { any } } }? = nil
 local function coresDe(nome: string): { [string]: { any } }?
@@ -30,6 +35,12 @@ function M.get(nome: string, tamanho: number?): Model?
 		return nil
 	end
 	local m = orig:Clone()
+	local giro = pasta and pasta:GetAttribute("Giro")
+	giro = if type(giro) == "number" then giro else M.GIRO
+	if giro ~= 0 then
+		local centro = m:GetBoundingBox().Position
+		m:PivotTo(CFrame.new(centro) * CFrame.Angles(0, giro, 0) * CFrame.new(-centro) * m:GetPivot())
+	end
 	local pinta = coresDe(nome)
 	for _, d in m:GetDescendants() do
 		if d:IsA("BasePart") then

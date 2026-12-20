@@ -104,6 +104,9 @@ sozinhos, sem precisar abrir a interface:
 4. No jogo, o servidor carrega esses modelos em `ReplicatedStorage.Modelos3D` (`src/server/Models3D.luau`)
    e o cliente pega cópias com `Models3D.get(nome, tamanho)`. Se um modelo não foi enviado, o jogo continua
    com as peças por código.
+5. Confira um herói no Salão dos Heróis: ele deve ficar de frente para o tapete vermelho. Se todos os modelos
+   aparecerem de costas, troque `M.GIRO = 0` por `M.GIRO = math.pi` em `src/client/Models3D.luau` e todos
+   viram juntos.
 
 **Prédios da cidade.** Os modelos `predio_<tipo>` ficam em `tools/blender/predios/` (QG, fazenda, siderúrgica,
 quartel, hospital...). Assim que forem enviados, a cidade troca sozinha as peças por código pelo modelo do

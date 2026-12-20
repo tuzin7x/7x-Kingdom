@@ -8660,6 +8660,8 @@ do
 	G.now = realNow
 	ok(G.spotNear(me, "x", 3) == nil, "posição inválida é recusada")
 	ok(jsonSafe(me.friend, "friend"), "convite salvável")
+	G.applyInbox(host, { kind = "friendJoined", from = 6262, fromName = "Novato" })
+	ok(host.stats.friends == 1 and host._ev and string.find(host._ev[#host._ev].msg, "Novato", 1, true) ~= nil, "quem convidou recebe o aviso")
 end
 print(string.format("%d ok, %d falhas", passes, fails))
 if fails > 0 then
