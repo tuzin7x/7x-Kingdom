@@ -5534,6 +5534,144 @@ do
 end
 
 -- ======================================================================
+-- Bingo do Quartel
+-- ======================================================================
+do
+	local BG = G.Bingo
+	local keepT = T
+	T = 1797768000
+	local sb = G.newState("Locutor")
+	sb.b.hq.lvl = 3
+	ok(G.act(sb, "bingoDraw") ~= nil and G.act(sb, "bingoBuy") ~= nil, "QG 3: bingo fechado")
+	sb.b.hq.lvl = 4
+	-- cartela válida: números distintos na faixa da coluna, centro livre
+	local okC = true
+	for _ = 1, 30 do
+		local cd = BG.makeCard()
+		local seen = {}
+		for i, v in cd do
+			local col = (i - 1) % 5 + 1
+			if i == BG.FREE_CELL then
+				if v ~= 0 then
+					okC = false
+				end
+			elseif seen[v] or BG.colOf(v) ~= col then
+				okC = false
+			end
+			seen[v] = true
+		end
+	end
+	ok(okC and #BG.LINES == 12 and BG.label(1) == "B-1" and BG.label(75) == "O-75" and BG.label(31) == "N-31", "cartela, linhas e rótulos")
+	ok(G.bingoBalls(sb) == BG.FREE_DAY and G.bingoReady(sb) >= BG.FREE_DAY, "10 bolas grátis")
+	local onCard, left = G.bingoOdds(sb)
+	ok(onCard == 24 and left == 75, "chance inicial: 24 em 75")
+	local e1, r1 = G.act(sb, "bingoDraw")
+	local d = G.bingoState(sb)
+	ok(e1 == nil and type(r1.ball) == "number" and d.drawn[tostring(r1.ball)] and #d.order == 1 and G.bingoFree(sb) == BG.FREE_DAY - 1, "sorteia uma bola")
+	-- sorteio controlado: todas as bolas já saíram menos a 61 (canto de cima à direita da cartela)
+	d.card = { 1, 16, 31, 46, 61, 2, 17, 32, 47, 62, 3, 18, 0, 48, 63, 4, 19, 33, 49, 64, 5, 20, 34, 50, 65 }
+	d.drawn, d.order, d.lines, d.corners = {}, {}, {}, false
+	for n = 1, 75 do
+		if n ~= 61 then
+			d.drawn[tostring(n)] = true
+			table.insert(d.order, n)
+		end
+	end
+	ok(BG.lineDone(d.card, d.drawn, 6) and not BG.lineDone(d.card, d.drawn, 1) and select(1, G.bingoOdds(sb)) == 1, "linha pronta só depois da bola certa")
+	local g0 = sb.res.gold
+	local e2, r2 = G.act(sb, "bingoDraw")
+	ok(e2 == nil and r2.ball == 61 and r2.hit == 5 and #r2.lines >= 1 and sb.res.gold > g0 and sb.stats.bingoLines >= 1, "completa linha e paga na hora")
+	local d2 = G.bingoState(sb)
+	ok(r2.full and d2.cards == 1 and #d2.order == 0 and sb.stats.bingoCards == 1 and r2.corners, "cartela cheia: prêmio grande, quatro cantos e cartela nova")
+	-- gasta as bolas grátis e compra
+	while G.bingoFree(sb) > 0 do
+		G.act(sb, "bingoDraw")
+	end
+	ok(G.act(sb, "bingoDraw") ~= nil, "sem bolas")
+	sb.gems = 0
+	ok(G.act(sb, "bingoBuy") ~= nil, "pacote sem diamantes")
+	sb.gems = 100
+	ok(G.act(sb, "bingoBuy") == nil and G.bingoBalls(sb) == BG.PACK and sb.gems == 100 - BG.PACK_GEMS, "compra pacote de bolas")
+	G.act(sb, "bingoBuy")
+	G.act(sb, "bingoBuy")
+	ok(G.act(sb, "bingoBuy") ~= nil and G.bingoBalls(sb) == BG.PACK * BG.MAX_PACKS, "limite de pacotes")
+	local n0 = #G.bingoState(sb).order
+	ok(G.act(sb, "bingoDraw") == nil and G.bingoBalls(sb) == BG.PACK * BG.MAX_PACKS - 1 and #G.bingoState(sb).order == n0 + 1, "bola extra")
+	-- nunca repete bola na mesma cartela
+	local d3 = G.bingoState(sb)
+	d3.extra = 200
+	local rep = false
+	local seenB = {}
+	for _, n in d3.order do
+		seenB[n] = true
+	end
+	for _ = 1, 60 do
+		local e, r = G.act(sb, "bingoDraw")
+		if e == nil then
+			if seenB[r.ball] and not r.full then
+				rep = true
+			end
+			seenB[r.ball] = true
+			if r.full then
+				seenB = {}
+			end
+		end
+	end
+	ok(not rep, "bola não repete na cartela")
+	-- troféus
+	ok(G.bingoTrophies(sb) >= 1 and G.act(sb, "bingoTrophy", { i = 1 }) == nil and G.act(sb, "bingoTrophy", { i = 1 }) ~= nil and G.act(sb, "bingoTrophy", { i = 9 }) ~= nil, "troféu")
+	T += 86400
+	ok(G.bingoFree(sb) == BG.FREE_DAY and G.bingoState(sb).packs == 0, "dia novo, bolas novas")
+	local found, unl = false, 0
+	for _, a in G.activities(sb) do
+		if a.id == "bingo" then
+			found = true
+		end
+	end
+	for _, u in G.Data.UNLOCKS do
+		if u.go == "bingo" then
+			unl += 1
+		end
+	end
+	ok(found and unl == 1 and G.Data.ACH_BY_ID.bingo ~= nil, "Bingo na Central, no aviso de novos recursos e conquista")
+	local all2 = {}
+	for kk = 1, 30 do
+		local okReq, dd = pcall(require, "../src/client/Locale/EN" .. kk)
+		if okReq and type(dd) == "table" then
+			for key in dd do
+				all2[key] = true
+			end
+		end
+	end
+	local en, es = require("../src/client/Locale/EN26"), require("../src/client/Locale/ES26")
+	local bad = 0
+	for pt, tr in en do
+		local _, n1 = string.gsub(pt, "{}", "")
+		local _, n2 = string.gsub(tr, "{}", "")
+		local _, n3 = string.gsub(es[pt] or "", "{}", "")
+		if n1 ~= n2 or n1 ~= n3 or es[pt] == nil then
+			bad += 1
+			print("tradução do bingo com problema: " .. pt)
+		end
+	end
+	local need = { "Bingo do Quartel" }
+	for _, x in BG.CALLS do
+		table.insert(need, x)
+	end
+	for _, tr in BG.TROPHIES do
+		table.insert(need, tr.name)
+	end
+	for _, x in need do
+		if not all2[x] then
+			bad += 1
+			print("bingo sem tradução: " .. x)
+		end
+	end
+	ok(bad == 0, "Bingo traduzido em inglês e espanhol")
+	T = keepT
+end
+
+-- ======================================================================
 -- todos os produtos válidos
 for _, p in P.list do
 	ok(p.robux > 0 and p.name ~= nil, "produto " .. p.key)

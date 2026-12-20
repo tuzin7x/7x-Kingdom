@@ -2167,6 +2167,31 @@ do
 			push()
 			Hud.handlers.merge()
 		end },
+		{ "bingo", function()
+			s.b.hq.lvl = math.max(s.b.hq.lvl, 8)
+			local d = G.bingoState(s)
+			d.card = { 3, 22, 41, 50, 66, 7, 18, 35, 58, 71, 12, 27, 0, 49, 62, 1, 16, 33, 55, 75, 9, 30, 44, 52, 68 }
+			d.drawn, d.order, d.lines = {}, {}, {}
+			for _, n in { 3, 7, 12, 1, 9, 27, 41, 58, 66, 16, 72, 5, 49 } do
+				d.drawn[tostring(n)] = true
+				table.insert(d.order, n)
+			end
+			d.lines["6"] = true
+			d.used = 4
+			push()
+			Hud.handlers.bingo()
+		end },
+		{ "bingo_baixo", function()
+			local d = G.bingoState(s)
+			d.cards = 1
+			push()
+			Hud.handlers.bingo()
+			for _, o in Hud.root:GetDescendants() do
+				if rawget(o, "_c") == "ScrollingFrame" and o.Parent and o.Parent.Name == "Sheet" then
+					o.CanvasPosition = Vector2.new(0, 300)
+				end
+			end
+		end },
 		{ "hud_pombo_reveillon", function()
 			local t = math.floor(1798718400 / G.Pigeon.EVERY) * G.Pigeon.EVERY + 30
 			G.now = function()
