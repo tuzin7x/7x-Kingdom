@@ -25,6 +25,9 @@ local P = {
 	steel = "#5d6670", dark = "#262a30",
 }
 
+local function shade(c: string, f: number): Color3
+	return Color3.fromHex(c):Lerp(Color3.new(0, 0, 0), f)
+end
 -- base de pedra do lote: rodapé escuro, bloco de pedra e calçamento por cima (topo em y = 1.1)
 local function pad(m, x, z, w, d, col: string?)
 	B.box(m, w * 0.98, 0.5, d * 0.98, x, 0, z, P.stoneD, M.Slate)
@@ -48,6 +51,9 @@ local function windowRow(m, x, z, face: number, span: number, y: number, n: numb
 	local base = CFrame.new(x, 0, z) * CFrame.Angles(0, rot, 0)
 	local band = B.part(m, Vector3.new(span, hh + 0.5, 0.14), base * CFrame.new(0, y, face - 0.02), frame or P.white, M.SmoothPlastic)
 	band.CastShadow = false
+	-- peitoril saliente embaixo da fileira (dá relevo à fachada)
+	local sill = B.part(m, Vector3.new(span + 0.3, 0.16, 0.4), base * CFrame.new(0, y - hh / 2 - 0.3, face + 0.1), shade(frame or P.white, 0.18), M.SmoothPlastic)
+	sill.CastShadow = false
 	for i = 1, n do
 		local ox = -span / 2 + (i - 0.5) * span / n
 		local g = B.part(m, Vector3.new(ww, hh, 0.2), base * CFrame.new(ox, y, face + 0.04), "#2b3a4c", M.Glass)
@@ -125,6 +131,16 @@ local function hqWall(m, x0: number, z0: number, x1: number, z1: number, y: numb
 		f.CastShadow = false
 		local face = CFrame.new(cxm + out.X * t / 2, y + 0.8 + (h - 1.3) / 2, czm + out.Z * t / 2) * CFrame.Angles(0, alongX and 0 or math.pi / 2, 0)
 		K.blocks(m, face, len - 1, h - 1.4, math.max(1, math.floor(len / 4)), seed)
+		-- contrafortes de pedra mais escura ao longo da face de fora, com capitel claro
+		local np = math.max(1, math.floor(len / 3.6))
+		for i = 1, np do
+			local fp = i / (np + 1)
+			local px, pz = x0 + (x1 - x0) * fp + out.X * (t / 2 + 0.16), z0 + (z1 - z0) * fp + out.Z * (t / 2 + 0.16)
+			local pl = B.box(m, alongX and 0.7 or 0.34, h - 1.0, alongX and 0.34 or 0.7, px, y + 0.6, pz, K.STONE_DK, M.Limestone)
+			pl.CastShadow = false
+			local cap = B.box(m, alongX and 0.9 or 0.5, 0.25, alongX and 0.5 or 0.9, px, y + h - 0.45, pz, K.STONE_LT, M.Limestone)
+			cap.CastShadow = false
+		end
 	end
 	local n = math.max(2, math.floor(len / 2.6))
 	for i = 0, n - 1 do
@@ -162,18 +178,36 @@ end
 local function hqGatehouse(m, x: number, z: number, y: number, gw: number, h: number, turrets: boolean, grand: boolean?)
 	local bw, bd = gw + 2.4, 2.8
 	local top = K.body(m, bw, h, bd, x, y, z, 21, 2)
-	K.gate(m, CFrame.new(x, y + 0.1, z + bd / 2 + 0.05), gw * 0.62, h * (grand and 0.36 or 0.42), false, 5)
+	-- arco aberto com a grade levadiça meio erguida
+	local gcf = CFrame.new(x, y + 0.1, z + bd / 2 + 0.05)
+	local gwid, gh = gw * 0.62, h * (grand and 0.36 or 0.42)
+	K.gate(m, gcf, gwid, gh, true, 5)
+	K.portcullis(m, gcf, gwid, gh)
 	K.crenel(m, bw, bd, x, top, z, 1.6)
 	if grand then
 		B.banner(m, CFrame.new(x, top - 0.7, z + bd / 2 + 0.08), 1.9, 1.7, HQ_BANNER, K.GOLD, true)
+	elseif turrets then
+		-- balcão de mata-cães sobre o arco: laje saliente em mísulas com escudo dourado
+		local gy = top - 1.4
+		B.box(m, bw * 0.62, 0.7, 0.9, x, gy, z + bd / 2 + 0.4, K.STONE_LT, M.Limestone).CastShadow = false
+		for i = 0, 3 do
+			local cx = x - bw * 0.27 + i * bw * 0.18
+			B.box(m, 0.36, 0.5, 0.5, cx, gy - 0.5, z + bd / 2 + 0.3, K.STONE_DK, M.Limestone).CastShadow = false
+		end
+		B.part(m, Vector3.new(0.2, 1.0, 1.0), CFrame.new(x, gy + 0.35, z + bd / 2 + 0.88) * CFrame.Angles(0, math.pi / 2, 0), K.GOLD, M.Foil, Enum.PartType.Cylinder).CastShadow = false
 	end
 	if turrets then
 		for _, s in { -1, 1 } do
-			K.tower(m, x + s * (bw / 2 + 0.6), z + 0.5, y, 2.5, h + 1.8, { roof = HQ_ROOF, cone = grand and 3.6 or 3.0, n = 6, lite = true })
+			K.tower(m, x + s * (bw / 2 + 0.6), z + 0.5, y, 2.5, h + 1.8, { roof = HQ_ROOF, cone = grand and 3.6 or 3.0, n = 6, lite = true, rich = true })
 		end
-	end
-	for _, s in { -1, 1 } do
-		K.torch(m, x + s * (gw * 0.31 + 1.1), y, z + bd / 2 + 0.9, 1.5)
+		-- braseiros ao pé da escadaria
+		for _, s in { -1, 1 } do
+			K.brazier(m, x + s * (gw / 2 + 2.0), 1.1, z + bd / 2 + 2.6, 0.9)
+		end
+	else
+		for _, s in { -1, 1 } do
+			K.torch(m, x + s * (gw * 0.31 + 1.1), y, z + bd / 2 + 0.9, 1.5)
+		end
 	end
 	return top
 end
@@ -232,6 +266,14 @@ local function hqGarden(m, x: number, z: number, y: number, fountain: boolean, w
 	end
 end
 
+-- cipreste podado (tronco, copa alongada e ponta), para enfileirar dentro das muralhas
+local function hqCypress(m, x: number, y: number, z: number, h: number)
+	B.cyl(m, 0.9, 0.5, x, y, z, K.STONE_LT, M.Limestone).CastShadow = false
+	B.cyl(m, 0.25, 0.8, x, y + 0.5, z, "#6b4a2a", M.Wood).CastShadow = false
+	B.part(m, Vector3.new(1.1, h, 1.1), CFrame.new(x, y + 0.9 + h / 2, z), "#3f7a3a", M.Grass, Enum.PartType.Ball)
+	B.ball(m, 0.6, x + 0.15, y + 0.9 + h * 0.82, z + 0.15, "#5a9a4a", M.Grass).CastShadow = false
+end
+
 -- pátio: tapete vermelho de borda dourada do portão até a entrada e gramados dos lados (cor vista de cima)
 local function hqYard(m, x: number, y: number, z0: number, z1: number, X: number, gw: number)
 	local len = z1 - z0
@@ -243,12 +285,40 @@ local function hqYard(m, x: number, y: number, z0: number, z1: number, X: number
 	gb.CastShadow = false
 	local cp = B.box(m, 2.1, 0.12, len, x, y + 0.09, zc, "#b02a2a", M.Fabric)
 	cp.CastShadow = false
+	-- lampiões dos dois lados do tapete (perto do portão e perto da entrada)
+	for _, zz in { z0 + 0.6, z1 - 0.6 } do
+		for _, s in { -1, 1 } do
+			K.lantern(m, x + s * 2.0, y, zz, 2.2)
+		end
+	end
 	local lw = X - gw / 2 - 2.4
 	if lw > 1 then
 		for _, s in { -1, 1 } do
 			local g = B.box(m, lw, 0.14, len - 0.6, x + s * (gw / 2 + 1.2 + lw / 2), y + 0.06, zc, "#74a84a", M.Grass)
 			g.CastShadow = false
 		end
+	end
+end
+
+-- telhado de ardósia azul do castelo: B.roof com cumeeira dourada, duas fileiras de telhas mais escuras
+-- por água e pomos dourados nas pontas da cumeeira (mesmos parâmetros do B.roof)
+local function hqRoof(m, sx: number, sz: number, x: number, y: number, z: number, h: number, rotY: number)
+	B.roof(m, sx, sz, x, y, z, h, K.STONE, HQ_ROOF, rotY, M.Slate, K.GOLD)
+	local base = CFrame.new(x, y, z) * CFrame.Angles(0, rotY, 0)
+	local half = sz / 2
+	local a = math.atan2(h, half)
+	local ov = math.min(0.9, sz * 0.09)
+	local row = K.shade(HQ_ROOF, 0.25)
+	for _, sgn in { -1, 1 } do
+		for _, f in { 0.4, 0.76 } do
+			local cf = base * CFrame.new(0, h * (1 - f), sgn * half * f) * CFrame.Angles(sgn * a, 0, 0) * CFrame.new(0, 0.48, 0)
+			local p = B.part(m, Vector3.new(sx + ov * 1.4, 0.16, 0.38), cf, row, M.Slate)
+			p.CastShadow = false
+		end
+	end
+	for _, e in { -1, 1 } do
+		local tip = base * CFrame.new(e * (sx / 2 + ov * 0.6), h + 0.55, 0)
+		B.part(m, Vector3.new(0.6, 0.6, 0.6), tip, K.GOLD, M.Foil, Enum.PartType.Ball).CastShadow = false
 	end
 end
 
@@ -268,7 +338,7 @@ end
 local function hqDormer(m, x: number, y: number, z: number)
 	B.box(m, 1.5, 1.5, 1.6, x, y, z, K.STONE_LT, M.Limestone).CastShadow = false
 	K.window(m, CFrame.new(x, y + 0.7, z + 0.82), 0.7, 0.8)
-	B.gable(m, 1.9, 1.6, x, y + 1.5, z, HQ_ROOF, M.Slate, math.pi / 2)
+	B.roof(m, 1.6, 1.5, x, y + 1.5, z, 0.9, K.STONE_LT, HQ_ROOF, math.pi / 2, M.Slate, K.GOLD)
 end
 
 -- chaminé de pedra com fumaça
@@ -303,7 +373,7 @@ local function hqSearchlight(m, x: number, y: number, z: number, phase: number)
 	B.cyl(m, 1.1, 0.4, x, y, z, "#3a3a36", M.Metal).CastShadow = false
 	B.cyl(m, 0.35, 0.9, x, y + 0.4, z, "#4a5058", M.Metal).CastShadow = false
 	local piv = CFrame.new(x, y + 1.5, z) * CFrame.Angles(0, phase, 0)
-	local body = B.part(m, Vector3.new(0.9, 0.9, 1.2), piv * CFrame.Angles(math.rad(35), 0, 0), "#4a5058", M.Metal)
+	local body = B.part(m, Vector3.new(0.9, 0.9, 1.2), piv * CFrame.Angles(math.rad(35), 0, 0), "#8a7448", M.Metal)
 	body.CastShadow = false
 	local lamp = B.part(m, Vector3.new(0.8, 0.8, 0.12), piv * CFrame.Angles(math.rad(35), 0, 0) * CFrame.new(0, 0, -0.66), "#fff2c2", M.Neon)
 	lamp.CastShadow = false
@@ -415,11 +485,10 @@ local function hqDonjon(m, x: number, z: number, y: number, s: number, h: number
 	g.CastShadow = false
 	K.crenel(m, s + 0.9, s + 0.9, x, top + 0.8, z, 1.5)
 	for _, c in { { -1, 1 }, { 1, 1 }, { 1, -1 } } do
-		K.tower(m, x + c[1] * (s / 2 + 0.35), z + c[2] * (s / 2 + 0.35), top - 1.6, 1.5, 2.6, { roof = HQ_ROOF, cone = 2.2, n = 6, lite = true })
+		K.tower(m, x + c[1] * (s / 2 + 0.35), z + c[2] * (s / 2 + 0.35), top - 1.6, 1.5, 2.6, { roof = HQ_ROOF, cone = 2.2, n = 6, lite = true, rich = true })
 	end
-	local rt = K.cone(m, s / math.sqrt(2) + 0.35, roofH, x, top + 0.8, z, HQ_ROOF, 4, nil, math.pi / 4)
-	K.finial(m, x, rt - 0.2, z, 1.2)
-	B.natFlag(m, x, rt + 0.7, z, flagH, "#8b3a2b")
+	local rt = K.richCone(m, s / math.sqrt(2), roofH, x, top + 0.8, z, HQ_ROOF, 4, false, "")
+	B.natFlag(m, x, rt - 0.3, z, flagH, "#8b3a2b")
 	return rt
 end
 
@@ -470,8 +539,8 @@ local function hqFort(m, x: number, z: number, y: number, lvl: number)
 		B.box(m, 3.2, 0.3, 3.2, tx, y + 5.4, tz, K.WOOD, M.WoodPlanks)
 		B.box(m, 3.2, 0.8, 0.2, tx, y + 5.7, tz + 1.5, TORA, M.WoodPlanks).CastShadow = false
 		B.box(m, 0.2, 0.8, 3.2, tx + 1.5, y + 5.7, tz, TORA, M.WoodPlanks).CastShadow = false
-		local ct = K.cone(m, 2.5, 2.0, tx, y + 6.8, tz, FORT_ROOF, 4, nil, math.pi / 4)
-		B.flag(m, tx, ct - 0.2, tz, 2.4, HQ_BANNER)
+		local ct = K.richCone(m, 2.15, 2.0, tx, y + 6.8, tz, FORT_ROOF, 4, true)
+		B.flag(m, tx, ct - 0.5, tz, 2.4, HQ_BANNER)
 		K.torch(m, tx - 0.9 * sx, y + 5.7, tz + 0.9, 0.8)
 	end
 	-- casa-forte: térreo de pedra em blocos, sobrado de madeira com varanda, mirante e a bandeira
@@ -484,16 +553,16 @@ local function hqFort(m, x: number, z: number, y: number, lvl: number)
 	B.box(m, 9.4, 0.3, 0.3, kx, top + 1.5, kz + 3.9, K.WOOD, M.Wood).CastShadow = false
 	hqWindowsZ(m, kx, kz + 3.8, top + 1.5, 7.0, 3, 0.8, 0.9)
 	hqWindowsX(m, kx + 4.5, kz, top + 1.5, 5.0, 2, 0.8, 0.9)
-	K.cone(m, 6.6, 3.0, kx, top + 3.0, kz, FORT_ROOF, 4, nil, math.pi / 4)
+	K.richCone(m, 6.25, 3.0, kx, top + 3.0, kz, FORT_ROOF, 4, true)
 	-- mirante de toras em cima do telhado
 	local my = top + 4.4
 	for _, c in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
 		B.box(m, 0.3, 2.6, 0.3, kx + c[1] * 0.9, my, kz + c[2] * 0.9, TORA2, M.Wood).CastShadow = false
 	end
 	B.box(m, 2.4, 0.6, 2.4, kx, my + 0.4, kz, TORA, M.WoodPlanks).CastShadow = false
-	local mt = K.cone(m, 2.0, 1.7, kx, my + 2.6, kz, FORT_ROOF, 4, nil, math.pi / 4)
-	K.finial(m, kx, mt - 0.2, kz)
-	B.natFlag(m, kx, mt + 0.6, kz, 4, "#8b3a2b")
+	local mt = K.richCone(m, 1.65, 1.7, kx, my + 2.6, kz, FORT_ROOF, 4, true)
+	K.finial(m, kx, mt - 0.5, kz)
+	B.natFlag(m, kx, mt + 0.3, kz, 4, "#8b3a2b")
 	K.gate(m, CFrame.new(kx, y + 0.1, kz + 3.45), 1.8, 1.8)
 	B.banner(m, CFrame.new(kx - 2.6, y + 3.8, kz + 3.45), 1.2, 2.0, HQ_BANNER, K.GOLD, true)
 	B.banner(m, CFrame.new(kx + 2.6, y + 3.8, kz + 3.45), 1.2, 2.0, HQ_BANNER, K.GOLD, true)
@@ -552,7 +621,7 @@ BUILD.hq = function(m, x, z, w, d, lvl)
 		if t >= 5 then
 			-- baluartes com ameias, bandeirão e holofote
 			local bx, bz = x + s * X, z + VF
-			local tt = K.tower(m, bx, bz, y, tdF, wh + 3.0, { wins = 2 })
+			local tt = K.tower(m, bx, bz, y, tdF, wh + 3.0, { wins = 2, rich = true })
 			-- ameias miúdas em volta do terraço do baluarte
 			for i = 0, 11 do
 				local a = (i + 0.5) / 12 * math.pi * 2
@@ -562,18 +631,31 @@ BUILD.hq = function(m, x, z, w, d, lvl)
 			hqBigFlag(m, bx - s * 0.9, tt, bz - 0.9, 8.5, HQ_BANNER)
 			hqSearchlight(m, bx + s * 0.8, tt, bz + 0.9, s > 0 and 0 or math.pi)
 		else
-			K.tower(m, x + s * X, z + VF, y, tdF, wh + 3.0 + t * 0.6, { roof = HQ_ROOF, cone = tdF * 1.25, n = 8, wins = 2, flag = 3.2, flagCol = HQ_BANNER })
+			K.tower(m, x + s * X, z + VF, y, tdF, wh + 3.0 + t * 0.6, { roof = HQ_ROOF, cone = tdF * 1.5, n = 8, wins = 2, flag = 3.2, flagCol = HQ_BANNER, rich = true })
 		end
 		local hb = wh + 4.0 + t * 1.1
-		K.tower(m, x + s * X, z + VB, y, tdB, hb, { roof = HQ_ROOF, cone = tdB * (t >= 4 and 1.6 or 1.35), n = t >= 4 and 8 or 6, lite = t < 4, wins = 0, flag = t >= 4 and 2.6 or nil, flagCol = HQ_BANNER })
+		K.tower(m, x + s * X, z + VB, y, tdB, hb, { roof = HQ_ROOF, cone = tdB * (t >= 4 and 1.6 or 1.4), n = t >= 4 and 8 or 6, lite = t < 4, wins = 0, flag = t >= 4 and 2.6 or nil, flagCol = HQ_BANNER, rich = true })
 	end
 	-- torres do meio das muralhas laterais (estágio 4+)
 	if t >= 4 then
 		for _, s in { -1, 1 } do
-			K.tower(m, x + s * X, z + (VF + VB) / 2, y, 2.8, wh + 2.4, { roof = HQ_ROOF, cone = 3.4, n = 6, lite = true })
+			K.tower(m, x + s * X, z + (VF + VB) / 2, y, 2.8, wh + 2.4, { roof = HQ_ROOF, cone = 3.4, n = 6, lite = true, rich = true })
 		end
 	end
 	hqGatehouse(m, x, z + VF, y, gw, wh + (t >= 5 and 3.0 or 1.8), t >= 3, t >= 5)
+	if t >= 3 then
+		for _, s in { -1, 1 } do
+			local mx = x + s * ((gw + 2.4) / 2 + 1.85 + X - tdF / 2) / 2
+			B.banner(m, CFrame.new(mx, y + wh - 0.55, z + VF + 0.62), 1.1, wh * 0.55, HQ_BANNER, K.GOLD, true)
+		end
+	end
+	K.birds(m, x - 1, ({ 0, 17, 25, 27, 35 })[t], z - 3, 6 + t * 0.5, t >= 4 and 5 or 3, lvl)
+	-- ciprestes enfileirados por dentro das muralhas laterais
+	for _, s in { -1, 1 } do
+		for _, zz in { VF - 2.6, VF - 5.0 } do
+			hqCypress(m, x + s * (X - 2.1), y, z + zz, 2.4 + t * 0.15)
+		end
+	end
 	-- guardas na ronda da muralha
 	local gy = y + wh
 	K.patrol(m, Vector3.new(x - X + 2.4, 0, z + VF - 0.15), Vector3.new(x - gw / 2 - 2.6, 0, z + VF - 0.15), gy, "#3f5a8a", lvl)
@@ -596,7 +678,7 @@ BUILD.hq = function(m, x, z, w, d, lvl)
 		B.banner(m, CFrame.new(kx + 2.2, top - 1.3, kz + 3.35), 1.2, 2.3, HQ_BANNER, K.GOLD, true)
 		K.crenel(m, 9.6, 6.6, kx, top, kz)
 		for _, s in { -1, 1 } do
-			K.tower(m, kx + s * 4.9, kz + 3.4, top - 2.2, 1.7, 2.2, { roof = HQ_ROOF, cone = 2.4, n = 6, lite = true })
+			K.tower(m, kx + s * 4.9, kz + 3.4, top - 2.2, 1.7, 2.2, { roof = HQ_ROOF, cone = 2.4, n = 6, lite = true, rich = true })
 		end
 		-- torre quadrada no fundo da menagem
 		local tx, tz = kx - 1.6, kz - 0.9
@@ -605,9 +687,8 @@ BUILD.hq = function(m, x, z, w, d, lvl)
 		K.window(m, CFrame.new(tx, top + 2.8, tz + ts / 2 + 0.07), 0.9, 1.4)
 		K.window(m, CFrame.new(tx + ts / 2 + 0.07, top + 2.8, tz) * CFrame.Angles(0, math.pi / 2, 0), 0.9, 1.4)
 		K.crenel(m, ts, ts, tx, t2, tz, 1.5)
-		local rt = K.cone(m, ts / math.sqrt(2) + 0.35, 4.8, tx, t2 + 0.2, tz, HQ_ROOF, 4, nil, math.pi / 4)
-		K.finial(m, tx, rt - 0.2, tz)
-		B.natFlag(m, tx, rt + 0.6, tz, 4, "#8b3a2b")
+		local rt = K.richCone(m, ts / math.sqrt(2), 4.8, tx, t2 + 0.2, tz, HQ_ROOF, 4, false, "")
+		B.natFlag(m, tx, rt - 0.3, tz, 4, "#8b3a2b")
 		hqVane(m, kx + 4.9, top + 3.3, kz + 3.4)
 		hqChimney(m, kx + 3.0, top, kz - 1.8, 2.4)
 		hqYard(m, x, y, kz + 3.6, z + VF - 1.4, X, gw)
@@ -624,12 +705,13 @@ BUILD.hq = function(m, x, z, w, d, lvl)
 		for _, s in { -1, 1 } do
 			B.banner(m, CFrame.new(kx + s * 3.4, top - 0.9, kz + 2.75), 1.1, 2.2, HQ_BANNER, K.GOLD, true)
 		end
-		B.roof(m, 12, 5.4, kx, top - 0.1, kz, 2.6, K.STONE, HQ_ROOF, 0, M.Slate, K.GOLD)
+		hqRoof(m, 12, 5.4, kx, top - 0.1, kz, 2.6, 0)
 		for _, u in { -3.4, 3.4 } do
 			hqDormer(m, kx + u, top - 0.2, kz + 2.0)
 		end
 		hqVane(m, kx - 4.6, top + 2.6, kz)
 		hqDonjon(m, x - 0.6, z - 5.6, y, 6.0, 14.5, 6.2, 52, 4.8)
+		K.clock(m, CFrame.new(x - 0.6, y + 11.4, z - 5.6 + 3.2), 2.2)
 		hqChimney(m, kx + 4.2, top, kz - 1.0, 3.4)
 		hqYard(m, x, y, kz + 2.9, z + VF - 1.4, X, gw)
 		hqGarden(m, x, z + 4.6, y, false)
@@ -654,18 +736,20 @@ BUILD.hq = function(m, x, z, w, d, lvl)
 		local ah = ph - 1.6
 		local at = K.body(m, 4.4, ah, 5.6, ax, yp, kz + 0.5, 62 + s, 1)
 		hqWindowsZ(m, ax, kz + 0.5 + 2.8, yp + ah * 0.62, 2.6, 2, 0.75, 1.2)
-		B.roof(m, 5.8, 4.8, ax, at, kz + 0.5, 2.6, K.STONE, HQ_ROOF, math.pi / 2, M.Slate, K.GOLD)
+		hqRoof(m, 5.8, 4.8, ax, at, kz + 0.5, 2.6, math.pi / 2)
 		B.banner(m, CFrame.new(ax, at - 1.0, kz + 3.35), 1.3, 2.4, HQ_BANNER, K.GOLD, true)
-		K.tower(m, ax + s * 2.4, kz + 3.3, yp, 2.0, ah + 1.4, { roof = HQ_ROOF, cone = 2.8, n = 6, lite = true })
+		K.tower(m, ax + s * 2.4, kz + 3.3, yp, 2.0, ah + 1.4, { roof = HQ_ROOF, cone = 2.8, n = 6, lite = true, rich = true })
 	end
 	if t == 4 then
 		-- cúpula dourada sobre o corpo central e duas torres redondas altas atrás
 		local at = K.body(m, 6.0, 2.2, 6.0, kx, top - 0.35, kz - 0.4, 64, 0)
+		K.clock(m, CFrame.new(kx, top + 0.75, kz - 0.4 + 3.12), 1.6)
 		local dt = hqDome(m, kx, at, kz - 0.4, 5.4, 8, false)
 		K.finial(m, kx, dt - 0.2, kz - 0.4, 1.2)
 		B.natFlag(m, kx, dt + 0.9, kz - 0.4, 4.5, "#8b3a2b")
 		for _, s in { -1, 1 } do
-			K.tower(m, kx + s * 4.4, kz - 3.6, yp, 3.0, ph + 5.8, { roof = HQ_ROOF, cone = 4.8, n = 8, wins = 0, flag = 2.6, flagCol = HQ_BANNER })
+			K.tower(m, kx + s * 4.4, kz - 3.6, yp, 3.0, ph + 5.8, { roof = HQ_ROOF, cone = 4.8, n = 8, wins = 0, flag = 2.6, flagCol = HQ_BANNER, rich = true })
+			K.statue(m, x + s * 2.6, y, z + 2.6, 0.62, 0)
 		end
 		hqChimney(m, kx - 2.6, top, kz - 2.6, 2.2)
 		hqYard(m, x, y, kz + pd / 2 + 2.2, z + VF - 1.4, X, gw)
@@ -684,21 +768,29 @@ BUILD.hq = function(m, x, z, w, d, lvl)
 	-- colunas, cúpula dourada, lanterna acesa e coroa girando) e quatro agulhas, as de trás ligadas por pontes
 	local cz = kz - 0.6
 	local ts = 6.6
-	local t1 = K.body(m, ts, 9.2, ts, kx, top - 0.35, cz, 71, 2)
+	local t1 = K.body(m, ts, 10.4, ts, kx, top - 0.35, cz, 71, 2)
 	B.banner(m, CFrame.new(kx, t1 - 0.8, cz + ts / 2 + 0.06), 2.8, 5.4, HQ_BANNER, K.GOLD, true)
 	B.banner(m, CFrame.new(kx + ts / 2 + 0.06, t1 - 0.8, cz) * CFrame.Angles(0, math.pi / 2, 0), 2.8, 5.4, HQ_BANNER, K.GOLD, true)
 	for _, c in { { -1, 1 }, { 1, 1 }, { 1, -1 } } do
-		K.tower(m, kx + c[1] * (ts / 2 + 0.2), cz + c[2] * (ts / 2 + 0.2), t1 - 2.4, 1.6, 2.8, { roof = HQ_ROOF, cone = 2.8, n = 6, lite = true })
+		K.tower(m, kx + c[1] * (ts / 2 + 0.2), cz + c[2] * (ts / 2 + 0.2), t1 - 2.4, 1.6, 2.8, { roof = HQ_ROOF, cone = 2.8, n = 6, lite = true, rich = true })
 	end
 	local dt = hqDome(m, kx, t1, cz, 6.2, 10, true)
 	B.cyl(m, 0.5, 0.6, kx, dt - 0.1, cz, K.GOLD, M.Metal).CastShadow = false
 	hqCrown(m, kx, dt + 0.4, cz, 1.0)
+	-- auréola: orbes dourados girando devagar em volta da coroa
+	for i = 0, 5 do
+		local a = i / 6 * math.pi * 2
+		local orb = B.ball(m, 0.42, kx + math.cos(a) * 2.2, dt + 1.0 + (i % 2) * 0.4, cz + math.sin(a) * 2.2, "#ffe08a", M.Neon)
+		orb.CastShadow = false
+		Anim.orbit(orb, CFrame.new(kx, 0, cz), -0.4)
+	end
 	K.finial(m, kx, dt + 1.0, cz, 1.4)
 	B.natFlag(m, kx, dt + 2.4, cz, 5, "#8b3a2b")
 	-- agulhas de trás (altas, com pontes até a torre central) e da frente (nas pontas das alas)
 	for _, s in { -1, 1 } do
 		local sx, sz = kx + s * 7.0, kz - 3.6
-		K.tower(m, sx, sz, yp, 2.8, 11.0, { roof = K.GOLD, cone = 5.4, n = 8, wins = 1, faceYaw = math.rad(s > 0 and 60 or 20), flag = 2.4, flagCol = HQ_BANNER })
+		K.tower(m, sx, sz, yp, 2.8, 11.0, { roof = K.GOLD, cone = 5.4, n = 8, wins = 1, faceYaw = math.rad(s > 0 and 60 or 20), flag = 2.4, flagCol = HQ_BANNER, rich = true })
+		K.statue(m, x + s * 3.3, y, z + 2.3, 0.7, 0)
 		hqBridge(m, sx - s * 1.3, sz + 0.6, kx + s * (ts / 2), cz - 1.2, yp + 9.4)
 	end
 	hqChimney(m, kx - 3.0, top, kz - 2.8, 2.0)
@@ -783,9 +875,6 @@ local STY = {
 	{ wall = "#e7d9b8", wallM = M.Limestone, trim = "#fbf4e2", trimM = M.SmoothPlastic, stone = "#b3ab98", top = "#d2c7ad", topM = M.Pavement, roofM = M.Slate },
 	{ wall = "#f3ead4", wallM = M.Marble, trim = "#fffaf0", trimM = M.Marble, stone = "#bdb4a0", top = "#ddd3bb", topM = M.Pavement, roofM = M.Slate },
 }
-local function shade(c: string, f: number): Color3
-	return Color3.fromHex(c):Lerp(Color3.new(0, 0, 0), f)
-end
 -- platô do lote (topo em y = 1.1): pedra bruta e terra (1), calçamento (2), cantaria clara (3),
 -- quinas com capitéis (4) e bolas douradas nas quinas (5). top = cor do chão por cima (opcional)
 local function plinth(m, x, z, w, d, t: number, top: string?, topM: Enum.Material?)
@@ -834,6 +923,13 @@ local function walls(m, sx, sy, sz, x, y, z, t: number, col: string?, mat: Enum.
 		local b2 = B.box(m, 0.15, 0.3, sz + 0.05, x + sx / 2 + 0.02, y + sy * 0.55, z, S.trim, M.Wood)
 		b2.CastShadow = false
 	end
+	if t >= 3 and sy >= 3 then
+		-- cinta de cantaria entre os andares (só nas faces da câmera)
+		local c1 = B.box(m, sx + 0.12, 0.26, 0.12, x, y + sy * 0.5, z + sz / 2 + 0.03, S.trim, S.trimM)
+		c1.CastShadow = false
+		local c2 = B.box(m, 0.12, 0.26, sz + 0.12, x + sx / 2 + 0.03, y + sy * 0.5, z, S.trim, S.trimM)
+		c2.CastShadow = false
+	end
 	B.box(m, sx + 0.7, 0.5, sz + 0.7, x, y + sy, z, t == 1 and "#7a5232" or S.trim, t == 1 and M.Wood or S.trimM)
 	if t >= 5 then
 		local g = B.box(m, sx + 0.75, 0.14, sz + 0.75, x, y + sy + 0.12, z, P.gold, M.Foil)
@@ -859,10 +955,30 @@ local function tiles(m, sx, sz, x, y, z, h, wall: string, roofCol: string, rotY:
 			p.CastShadow = false
 		end
 	end
-	if t >= 4 then
-		for _, e in { -1, 1 } do
-			local tip = base * CFrame.new(e * (sx / 2 + ov * 0.6), h + 0.55, 0)
+	-- tábuas de beiral (madeira, creme ou ouro) nas bordas dos oitões e óculo aceso no meio de cada oitão
+	local slope = math.sqrt(half * half + h * h)
+	local bc = t >= 5 and P.gold or (t <= 2 and S.trim or (t >= 4 and P.gold or S.trim))
+	for _, e in { -1, 1 } do
+		for _, sgn in { -1, 1 } do
+			local cf = base * CFrame.new(e * (sx / 2 + ov * 0.7 + 0.06), h / 2, sgn * half / 2) * CFrame.Angles(sgn * a, 0, 0) * CFrame.new(0, 0.42, sgn * (ov / 2 - 0.1))
+			local bb = B.part(m, Vector3.new(0.18, 0.34, slope + ov + 0.3), cf, bc, t >= 4 and M.Foil or S.trimM)
+			bb.CastShadow = false
+		end
+		if t >= 2 and h >= 1.4 then
+			local od = math.min(h * 0.42, sz * 0.2, 1.4)
+			local ring = B.part(m, Vector3.new(0.14, od + 0.3, od + 0.3), base * CFrame.new(e * (sx / 2 + 0.05), h * 0.36, 0), t >= 4 and P.gold or S.trim, M.SmoothPlastic, Enum.PartType.Cylinder)
+			ring.CastShadow = false
+			local g = B.part(m, Vector3.new(0.16, od, od), base * CFrame.new(e * (sx / 2 + 0.08), h * 0.36, 0), "#2b3a4c", M.Glass, Enum.PartType.Cylinder)
+			g.CastShadow = false
+			B.lit(g)
+		end
+	end
+	for _, e in { -1, 1 } do
+		local tip = base * CFrame.new(e * (sx / 2 + ov * 0.6), h + 0.55, 0)
+		if t >= 4 then
 			B.part(m, Vector3.new(0.6, 0.6, 0.6), tip, P.gold, M.Foil, Enum.PartType.Ball).CastShadow = false
+		elseif t >= 2 then
+			B.part(m, Vector3.new(0.45, 0.45, 0.45), tip, S.trim, M.SmoothPlastic, Enum.PartType.Ball).CastShadow = false
 		end
 	end
 end
@@ -913,6 +1029,135 @@ local function bush(m, x, y, z, s: number, flower: string?)
 	end
 end
 
+-- ===================== vida e máquinas dos prédios (peças animadas reaproveitadas) =====================
+-- galinhas ciscando: corpo, cabeça que bica o chão e crista vermelha
+local function chickens(m, x, y, z, n: number, gap: number)
+	for i = 1, n do
+		local cx = x + (i - 1) * gap
+		local cz = z + ((i * 37) % 5 - 2) * 0.18
+		local a = (i * 1.9) % 6.28
+		local base = CFrame.new(cx, y, cz) * CFrame.Angles(0, a, 0)
+		B.part(m, Vector3.new(0.55, 0.5, 0.75), base * CFrame.new(0, 0.42, 0), i % 3 == 0 and "#c98a4a" or "#f4f0e6", M.SmoothPlastic, Enum.PartType.Ball).CastShadow = false
+		local head = B.part(m, Vector3.new(0.32, 0.32, 0.32), base * CFrame.new(0, 0.78, -0.32), "#f4f0e6", M.SmoothPlastic, Enum.PartType.Ball)
+		head.CastShadow = false
+		local comb = B.part(m, Vector3.new(0.08, 0.16, 0.18), base * CFrame.new(0, 0.97, -0.32), "#d23a2a", M.SmoothPlastic)
+		comb.CastShadow = false
+		local piv = base * CFrame.new(0, 0.6, -0.15) + Vector3.new(0, B.lift, 0)
+		for _, p in { head, comb } do
+			local off = piv:ToObjectSpace(p.CFrame)
+			local ph = i * 1.3
+			Anim.add(p, function(t: number)
+				-- bica de vez em quando (pulso curto)
+				local k = math.max(0, math.sin(t * 2.2 + ph)) ^ 6
+				return piv * CFrame.Angles(-k * 0.9, 0, 0) * off
+			end)
+		end
+	end
+end
+
+-- espantalho: estaca, braços, camisa xadrez, cabeça de palha e chapéu
+local function scarecrow(m, x, y, z)
+	B.box(m, 0.22, 2.6, 0.22, x, y, z, "#6b4a2a", M.Wood).CastShadow = false
+	B.box(m, 2.0, 0.18, 0.18, x, y + 1.9, z, "#6b4a2a", M.Wood).CastShadow = false
+	B.box(m, 0.8, 0.9, 0.4, x, y + 1.3, z, "#b8392b", M.Fabric).CastShadow = false
+	B.ball(m, 0.6, x, y + 2.55, z, "#e8c55a", M.Fabric).CastShadow = false
+	B.cyl(m, 1.0, 0.12, x, y + 2.75, z, "#7a5532", M.Fabric).CastShadow = false
+	B.cyl(m, 0.5, 0.4, x, y + 2.8, z, "#7a5532", M.Fabric).CastShadow = false
+end
+
+-- esteira ao longo do X (de x0 a x1) com cargas andando em fila; glow = cargas em brasa
+local function conveyor(m, x0, x1, z, y, n: number, col: string, glow: boolean?)
+	local len = x1 - x0
+	B.box(m, len, 0.35, 1.1, (x0 + x1) / 2, y + 0.75, z, "#2e3034", M.Metal)
+	for _, sx in { x0 + 0.4, x1 - 0.4 } do
+		B.box(m, 0.3, 0.75, 0.9, sx, y, z, "#4a4e54", M.Metal).CastShadow = false
+	end
+	local rl = B.box(m, len + 0.1, 0.12, 0.14, (x0 + x1) / 2, y + 1.08, z + 0.55, P.gold, M.Metal)
+	rl.CastShadow = false
+	local ly = B.lift
+	for i = 1, n do
+		local item = B.box(m, 0.9, 0.35, 0.6, x0, y + 1.1, z, col, glow and M.Neon or M.Metal)
+		item.CastShadow = false
+		Anim.add(item, function(t: number)
+			local f = (t * 0.9 / len + i / n) % 1
+			return CFrame.new(x0 + 0.5 + f * (len - 1), y + 1.28 + ly, z)
+		end)
+	end
+end
+
+-- radar: mastro, base e grade girando
+local function radar(m, x, y, z, h: number, s: number?)
+	local k = s or 1
+	B.cyl(m, 0.3, h, x, y, z, "#8a8f96", M.Metal).CastShadow = false
+	B.cyl(m, 0.7 * k, 0.35, x, y + h, z, "#4a4e54", M.Metal).CastShadow = false
+	local grid = B.part(m, Vector3.new(2.6 * k, 1.0 * k, 0.18), CFrame.new(x, y + h + 0.9 * k, z + 0.2) * CFrame.Angles(math.rad(-15), 0, 0), "#d8dde2", M.DiamondPlate)
+	grid.CastShadow = false
+	local arm = B.part(m, Vector3.new(0.18, 0.18, 0.7), CFrame.new(x, y + h + 0.6 * k, z + 0.05), "#4a4e54", M.Metal)
+	arm.CastShadow = false
+	for _, p in { grid, arm } do
+		Anim.orbit(p, CFrame.new(x, 0, z), 1.1)
+	end
+end
+
+-- helicóptero pousado com o rotor girando devagar (frente para -Z)
+local function helicopter(m, x, y, z, rotY: number, col: string)
+	local base = CFrame.new(x, y, z) * CFrame.Angles(0, rotY, 0)
+	for _, sx in { -0.75, 0.75 } do
+		B.part(m, Vector3.new(0.14, 0.14, 3.0), base * CFrame.new(sx, 0.1, 0), "#3a3a3e", M.Metal).CastShadow = false
+	end
+	B.part(m, Vector3.new(1.7, 1.5, 2.6), base * CFrame.new(0, 1.0, 0), col, M.Metal, Enum.PartType.Ball)
+	B.part(m, Vector3.new(1.3, 0.8, 0.9), base * CFrame.new(0, 1.2, -0.9), "#2b3a4c", M.Glass).CastShadow = false
+	B.part(m, Vector3.new(0.4, 0.4, 2.8), base * CFrame.new(0, 1.3, 2.3), col, M.Metal).CastShadow = false
+	B.part(m, Vector3.new(0.12, 1.0, 0.6), base * CFrame.new(0, 1.75, 3.55), "#2f9a4c", M.SmoothPlastic).CastShadow = false
+	B.part(m, Vector3.new(1.75, 0.28, 0.9), base * CFrame.new(0, 1.0, 0.2), "#2f9a4c", M.SmoothPlastic).CastShadow = false
+	B.cyl(m, 0.3, 0.35, x, y + 1.75, z, "#3a3a3e", M.Metal).CastShadow = false
+	for i = 0, 1 do
+		local bl = B.part(m, Vector3.new(5.2, 0.06, 0.32), CFrame.new(x, y + 2.15, z) * CFrame.Angles(0, i * math.pi / 2, 0), "#2a2a2e", M.Metal)
+		bl.CastShadow = false
+		Anim.spin(bl, 2.5)
+	end
+end
+
+-- bobina de Tesla: base, coluna com anéis, esfera e faíscas de néon piscando em volta
+local function tesla(m, x, y, z, h: number)
+	B.cyl(m, 1.5, 0.5, x, y, z, "#3a3e44", M.Metal)
+	B.cyl(m, 0.6, h, x, y + 0.5, z, "#b87333", M.Metal)
+	for _, f in { 0.35, 0.65 } do
+		B.cyl(m, 1.1, 0.18, x, y + 0.5 + h * f, z, "#c9ced4", M.Metal).CastShadow = false
+	end
+	B.cyl(m, 1.8, 0.4, x, y + 0.5 + h, z, "#c9ced4", M.Metal).CastShadow = false
+	B.ball(m, 1.0, x, y + 1.1 + h, z, "#e8ecf0", M.Metal).CastShadow = false
+	local ly = B.lift
+	for i = 1, 2 do
+		local arc = B.part(m, Vector3.new(0.08, 0.08, 1.6), CFrame.new(x, y + 1.1 + h, z), "#9fd8ff", M.Neon)
+		arc.CastShadow = false
+		Anim.add(arc, function(t: number)
+			-- salta de posição em posição (como um raio)
+			local k = math.floor(t * 7 + i * 3)
+			local a = (k * 2.39) % 6.283
+			local tilt = ((k * 1.7) % 1.2) - 0.6
+			return CFrame.new(x, y + 1.1 + h + ly, z) * CFrame.Angles(0, a, 0) * CFrame.Angles(tilt, 0, 0) * CFrame.new(0, 0, -1.2)
+		end)
+	end
+end
+
+-- globo terrestre girando num pedestal de mármore (continentes giram junto)
+local function globe(m, x, y, z, s: number)
+	B.box(m, 1.3 * s, 1.0 * s, 1.3 * s, x, y, z, P.white, M.Marble)
+	B.box(m, 1.45 * s, 0.16 * s, 1.45 * s, x, y + 0.92 * s, z, P.gold, M.Foil).CastShadow = false
+	B.cyl(m, 0.2 * s, 0.6 * s, x, y + 1.0 * s, z, P.gold, M.Metal).CastShadow = false
+	local gy = y + 1.0 * s + 0.6 * s + 0.85 * s
+	B.ball(m, 1.7 * s, x, gy, z, "#3a7bd5", M.SmoothPlastic)
+	local ring = B.cyl(m, 2.1 * s, 0.1, x, gy - 0.05, z, P.gold, M.Foil)
+	ring.CastShadow = false
+	for i, c in { { 0.55, 0.3, 0.2 }, { -0.4, -0.15, 0.45 }, { 0.1, 0.4, -0.55 } } do
+		local o = Vector3.new(c[1], c[2], c[3]).Unit * 0.68 * s
+		local land = B.part(m, Vector3.new(0.7, 0.55, 0.7) * s, CFrame.new(x + o.X, gy + o.Y, z + o.Z), i == 2 and "#e2c25a" or "#5fae4a", M.SmoothPlastic, Enum.PartType.Ball)
+		land.CastShadow = false
+		Anim.orbit(land, CFrame.new(x, 0, z), 0.5)
+	end
+end
+
 -- ===================== Fazenda =====================
 -- celeiro vermelho (madeira crua no estágio 1), silos de cúpula, canteiros, cerca, fardos de feno,
 -- casinha com fumaça (1–2), trator (3+), moinho girando (4+), bandeirinhas da colheita (5)
@@ -952,6 +1197,18 @@ BUILD.farm = function(m, x, z, w, d, lvl)
 	end
 	win(m, CFrame.new(bx, top + 1, fz2 + 0.05), 1.2, 1.1, S.trim)
 	B.cylH(m, 1.7, 1.5, CFrame.new(bx + bw / 2 + 0.6, y0 + 0.85, bz + 1) * CFrame.Angles(0, math.pi / 2, 0), "#e8c55a", M.Grass)
+	-- cúpula de ventilação no alto do celeiro com cata-vento girando (estágio 2+)
+	if t >= 2 then
+		local cy = top + 2.7
+		B.box(m, 1.3, 1.1, 1.3, bx, cy, bz - 0.6, P.white, M.WoodPlanks)
+		B.box(m, 0.9, 0.6, 0.08, bx, cy + 0.25, bz + 0.07, "#3a2a1e", M.SmoothPlastic).CastShadow = false
+		B.roof(m, 1.5, 1.5, bx, cy + 1.1, bz - 0.6, 0.7, P.white, t == 1 and "#8a5a36" or "#4a5468", math.pi / 2, M.Slate, t >= 4 and P.gold or nil)
+		hqVane(m, bx, cy + 1.75, bz - 0.6)
+	end
+	chickens(m, x + w * 0.1, y0, z + d * 0.42, t >= 3 and 4 or 3, w * 0.07)
+	if t <= 3 then
+		scarecrow(m, x - w * 0.22, y0, z - d * 0.06)
+	end
 	-- casinha da família com fumaça (estágios 1–2) ou silo de cúpula (2+)
 	local sx, sz = x + w * 0.31, z - d * 0.3
 	if t <= 2 then
@@ -1086,6 +1343,13 @@ BUILD.steelmill = function(m, x, z, w, d, lvl)
 		B.cyl(m, 2.6, 2.6, ax, y0 + 8 * k, az, "#3a3e42", M.Metal)
 		B.cylH(m, 0.8, 5, CFrame.new(x + w * 0.1, 6.5 * k, az), "#5b5f63", M.Metal)
 	end
+	-- esteira levando lingotes em brasa para o forno (estágio 2+)
+	if t >= 2 then
+		conveyor(m, x - w * 0.24, x + w * 0.1, z + d * 0.42, y0, 3, "#ff8a2a", true)
+	end
+	if t >= 3 then
+		gear(m, CFrame.new(hx + hw / 2 + 0.12, y0 + hh * 0.72, hz) * CFrame.Angles(0, math.pi / 2, 0), 2.0)
+	end
 	-- monte de carvão
 	for i = 0, 2 do
 		B.ball(m, 2.2 - i * 0.4, x + w * 0.37 + i * 0.6, y0 + 0.1, z + d * 0.42 - i * 0.5, "#1e1e20", M.Slate)
@@ -1177,8 +1441,29 @@ BUILD.oilwell = function(m, x, z, w, d, lvl)
 		f.Heat = 4
 		f.Parent = fl
 	end
-	-- dutos amarelos (dourados no 5) e tambores
+	-- tocha de gás queimando no lugar do terceiro tanque (estágios 2–3)
+	if t == 2 or t == 3 then
+		local fx, fz = x + w * 0.3, z - d * 0.3
+		B.cyl(m, 1.6, 0.4, fx, y0, fz, "#4a4a4a", M.Metal)
+		B.cyl(m, 0.7, 7 * k, fx, y0 + 0.4, fz, "#e6e2d6", M.Metal)
+		for _, f in { 0.3, 0.6 } do
+			B.cyl(m, 0.85, 0.5, fx, y0 + 0.4 + 7 * k * f, fz, P.red, M.SmoothPlastic).CastShadow = false
+		end
+		local fl = B.ball(m, 0.7, fx, y0 + 0.6 + 7 * k, fz, "#ff9a3a", M.Neon)
+		fl.CastShadow = false
+		local fi = Instance.new("Fire")
+		fi.Size = 2
+		fi.Heat = 5
+		fi.Parent = fl
+	end
+	-- dutos amarelos (dourados no 5) e tambores, com volantes de válvula girando
 	B.cylH(m, 0.6, w * 0.5, CFrame.new(x + w * 0.05, y0 + 0.3, z - d * 0.43), P.gold, t >= 5 and M.Foil or M.Metal)
+	if t >= 2 then
+		for _, vx in { -0.12, 0.18 } do
+			B.box(m, 0.25, 0.7, 0.25, x + w * vx, y0 + 0.3, z - d * 0.43 + 0.35, "#4a4a4a", M.Metal).CastShadow = false
+			gear(m, CFrame.new(x + w * vx, y0 + 1.15, z - d * 0.43 + 0.5), 0.8, t >= 4 and P.gold or P.red)
+		end
+	end
 	B.barrels(m, x + w * 0.05, z + d * 0.42, t >= 3 and 3 or 2, "#2f4f7a")
 	if t >= 5 then
 		bunting(m, x - w * 0.46, z + d * 0.47, x + w * 0.2, z + d * 0.47, y0 + 3, 6, P.red, P.gold)
@@ -1200,7 +1485,8 @@ BUILD.mint = function(m, x, z, w, d, lvl)
 		windowRow(m, hx, hz, d * 0.21 + 0.08, w * 0.45, y0 + 2.1, 2, 0, 1, 1.2, S.trim)
 		door(m, CFrame.new(hx, y0, hz + d * 0.21 + 0.1), 1.6, 2.4, "#4a3420", "#3a3a36")
 		-- placa com moeda de ouro e toldo
-		B.part(m, Vector3.new(0.3, 1.6, 1.6), CFrame.new(hx, y0 + 3.2, hz + d * 0.21 + 0.25) * CFrame.Angles(0, math.pi / 2, 0), P.gold, M.Foil, Enum.PartType.Cylinder)
+		local coin = B.part(m, Vector3.new(0.3, 1.6, 1.6), CFrame.new(hx, y0 + 3.2, hz + d * 0.21 + 0.45) * CFrame.Angles(0, math.pi / 2, 0), P.gold, M.Foil, Enum.PartType.Cylinder)
+		Anim.spin(coin, 1.6)
 		if t == 2 then
 			B.awning(m, CFrame.new(hx + w * 0.18, y0 + 2.6, hz + d * 0.21 + 0.1), 2.6, 1.2, 4, "#2f6a5a", P.white)
 		end
@@ -1241,7 +1527,10 @@ BUILD.mint = function(m, x, z, w, d, lvl)
 	B.box(m, cw + 0.9, 0.2, 0.2, x, top - 0.1, colZ + 0.75, P.gold, M.Metal)
 	tiles(m, cd + 3.4, cw + 1, x, top + 0.2, cz + 1.1, 2.6, "#f3eddd", t == 3 and "#2f6a5a" or "#2a5f8a", math.pi / 2, t)
 	-- moeda de ouro no frontão
-	B.part(m, Vector3.new(0.35, 1.9, 1.9), CFrame.new(x, top + 1.1, colZ + 0.75) * CFrame.Angles(0, math.pi / 2, 0), P.gold, M.Foil, Enum.PartType.Cylinder)
+	local coin = B.part(m, Vector3.new(0.35, 1.9, 1.9), CFrame.new(x, top + 1.1, colZ + 1.0) * CFrame.Angles(0, math.pi / 2, 0), P.gold, M.Foil, Enum.PartType.Cylinder)
+	Anim.spin(coin, 1.2)
+	-- volante dourado do cofre na porta
+	gear(m, CFrame.new(x, py + 1.7, cz + cd / 2 + 0.3), 1.1)
 	-- barras de ouro empilhadas
 	for i = 0, (t >= 4 and 3 or 2) do
 		local gb = B.box(m, 1.4, 0.5, 0.7, x + w * 0.38, py + i * 0.5, fz - 0.6 - (i % 2) * 0.3, P.gold, M.Foil, i * 0.3)
@@ -1306,6 +1595,17 @@ BUILD.barracks = function(m, x, z, w, d, lvl)
 					Anim.bob(p, 0.15, 6, (r + c) % 2 * math.pi)
 				end
 			end
+		end
+	end
+	-- alvo de treino de tiro no canto do pátio (estágio 2+)
+	if t >= 2 then
+		local ax, az = x + w * 0.45, z + d * 0.4
+		for _, sz in { -0.5, 0.5 } do
+			B.box(m, 0.18, 2.4, 0.18, ax, y0 - 0.2, az + sz, "#6b4a2a", M.Wood).CastShadow = false
+		end
+		for i, c in { { 1.7, "#f2efe6" }, { 1.15, "#c8322b" }, { 0.55, P.gold } } do
+			local disc = B.part(m, Vector3.new(0.12 + i * 0.03, c[1], c[1]), CFrame.new(ax - 0.1 - i * 0.03, y0 + 1.9, az), c[2], M.SmoothPlastic, Enum.PartType.Cylinder)
+			disc.CastShadow = false
 		end
 	end
 	-- torre de vigia: madeira (2–3) ou pedra com telhado cônico de telhas (4+)
@@ -1389,6 +1689,7 @@ BUILD.artillery = function(m, x, z, w, d, lvl)
 		B.box(m, 4, 2.4, 3, ux, y0 - 0.2, uz, t >= 4 and S.wall or "#7a776a", t >= 4 and S.wallM or M.Concrete)
 		B.box(m, 4.6, 0.35, 3.6, ux, y0 + 2.2, uz, "#5d6b3e", M.Fabric)
 		B.box(m, 2.4, 0.4, 0.1, ux, y0 + 1.3, uz + 1.52, "#16181a", M.SmoothPlastic)
+		radar(m, ux + 1.0, y0 + 2.55, uz - 0.4, 1.8, 0.9)
 	end
 	-- segundo canhão e bandeira (estágio 4+)
 	if t >= 4 then
@@ -1436,8 +1737,18 @@ BUILD.tankfactory = function(m, x, z, w, d, lvl)
 	local otop = walls(m, 4, 3.4, 5, ox, y0, oz, t)
 	tiles(m, 5.4, 4.4, ox, otop, oz, 1.6, S.wall, P.terra, math.pi / 2, t)
 	windowRow(m, ox, oz, 2.05, 4, y0 + 1.7, 2, math.pi / 2, 1, 1.2, S.trim)
-	-- tanques prontos na frente
-	B.tank(m, CFrame.new(x + w * 0.2, y0, z + d * 0.34) * CFrame.Angles(0, math.rad(-70), 0), t >= 3 and "#5c6b4a" or "#6b6a4a", 0.85)
+	-- tanques prontos na frente; do estágio 3 em diante o da direita roda para lá e para cá no teste
+	if t >= 3 then
+		local tm = Instance.new("Model")
+		tm.Name = "TanqueTeste"
+		B.root(tm)
+		B.tank(tm, CFrame.Angles(0, math.pi / 2, 0), "#5c6b4a", 0.8)
+		tm.Parent = m
+		local zt = z + d * 0.35
+		Anim.path(tm, { Vector3.new(x - w * 0.04, 0, zt), Vector3.new(x + w * 0.34, 0, zt) }, 2.4, y0 + B.lift, lvl)
+	else
+		B.tank(m, CFrame.new(x + w * 0.2, y0, z + d * 0.34) * CFrame.Angles(0, math.rad(-70), 0), "#6b6a4a", 0.85)
+	end
 	if t >= 2 then
 		B.tank(m, CFrame.new(x - w * 0.28, y0, z + d * 0.36) * CFrame.Angles(0, math.rad(-100), 0), "#56603e", 0.75)
 	end
@@ -1501,6 +1812,9 @@ BUILD.hospital = function(m, x, z, w, d, lvl)
 		for _, sz in { Vector3.new(5, 0.3, 1.5), Vector3.new(1.5, 0.3, 5) } do
 			local p = B.part(m, sz, CFrame.new(x, top + 0.2, bz), "#2f9a4c", M.SmoothPlastic)
 			p.CastShadow = false
+		end
+		if t >= 4 then
+			helicopter(m, x + bw * 0.08, top + 0.3, bz, math.rad(-60), "#f4f2ec")
 		end
 	end
 	-- pavilhão de entrada com oitão de telhas e cruz verde
@@ -1622,7 +1936,12 @@ BUILD.lab = function(m, x, z, w, d, lvl)
 		B.cyl(m, 3.4, 2.6, ox, y0, oz, S.wall, S.wallM)
 		B.cyl(m, 3.7, 0.3, ox, y0 + 2.5, oz, t >= 4 and P.gold or S.trim, t >= 4 and M.Foil or M.SmoothPlastic)
 		B.part(m, Vector3.new(3.4, 3.4, 3.4), CFrame.new(ox, y0 + 2.6, oz), t >= 5 and P.gold or "#f4f6f8", t >= 5 and M.Foil or M.Metal, Enum.PartType.Ball)
-		B.box(m, 0.7, 1.8, 0.2, ox + 0.6, y0 + 2.5, oz + 1.55, "#20262e", M.SmoothPlastic, 0.4)
+		local slit = B.box(m, 0.7, 1.8, 0.2, ox + 0.6, y0 + 2.5, oz + 1.55, "#20262e", M.SmoothPlastic, 0.4)
+		slit.CastShadow = false
+		Anim.orbit(slit, CFrame.new(ox, 0, oz), 0.25)
+	end
+	if t >= 2 then
+		tesla(m, x - w * 0.04, y0, z + d * 0.38, 3.2 + t * 0.3)
 	end
 	-- claraboias no telhado (estágio 4+)
 	if t >= 4 then
@@ -1678,6 +1997,7 @@ BUILD.command = function(m, x, z, w, d, lvl)
 	local st = B.part(m, Vector3.new(0.9, 0.9, 0.1), CFrame.new(x, top + 0.2, bz + bd / 2 + 0.7) * CFrame.Angles(0, 0, math.pi / 4), P.gold, M.Metal)
 	st.CastShadow = false
 	B.banner(m, CFrame.new(x + bw * 0.36, top - 0.9, fz), 1.2, h2 * 0.6, "#b8322b", P.gold, true)
+	radar(m, x + bw * 0.34, top + 0.6, bz - bd * 0.1, 2.2, 1)
 	-- antenas de rádio
 	B.cyl(m, 0.3, 9, x - w * 0.22, top, bz - bd * 0.2, "#c0c0c0", M.Metal)
 	B.cyl(m, 0.3, 6 + t, x - w * 0.12, top, bz - bd * 0.3, "#c0c0c0", M.Metal)
@@ -1732,7 +2052,14 @@ BUILD.depot = function(m, x, z, w, d, lvl)
 	if t >= 3 then
 		-- empilhadeira
 		B.box(m, 1.4, 1.2, 2, x + w * 0.4, y0, z + d * 0.34, P.gold, M.Metal)
-		B.box(m, 1.2, 0.15, 1.2, x + w * 0.4, y0 + 1.8, z + d * 0.34 + 0.2, "#3a3a36", M.Metal)
+		local fork = B.box(m, 1.2, 0.15, 1.2, x + w * 0.4, y0 + 0.5, z + d * 0.34 - 1.6, "#3a3a36", M.Metal)
+		local crate = B.box(m, 1.1, 1.0, 1.1, x + w * 0.4, y0 + 0.65, z + d * 0.34 - 1.6, "#8a6a3a", M.WoodPlanks)
+		for _, p in { fork, crate } do
+			local c0 = p.CFrame
+			Anim.add(p, function(tt: number)
+				return c0 + Vector3.new(0, (0.5 - 0.5 * math.cos(tt * 0.8)) * 1.6, 0)
+			end)
+		end
 		B.box(m, 0.2, 2.6, 0.2, x + w * 0.4 - 0.5, y0, z + d * 0.34 - 1.1, "#3a3a36", M.Metal)
 		B.box(m, 0.2, 2.6, 0.2, x + w * 0.4 + 0.5, y0, z + d * 0.34 - 1.1, "#3a3a36", M.Metal)
 	end
@@ -1806,6 +2133,9 @@ BUILD.embassy = function(m, x, z, w, d, lvl)
 	local n = math.min(5, 2 + t)
 	for i = 1, n do
 		B.flag(m, x - w * 0.4 + (i - 1) * w * 0.2, y0, z + d * 0.42, 7.5, cols[i])
+	end
+	if t >= 2 then
+		globe(m, x, y0, z + d * 0.3, 0.8 + t * 0.06)
 	end
 	-- jardim com sebes floridas (estágio 3+), canteiro simples antes
 	if t >= 3 then
