@@ -6,6 +6,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local U = require(Shared:WaitForChild("Util"))
 local B = require(script.Parent:WaitForChild("Build3D"))
 local Anim = require(script.Parent:WaitForChild("Anim"))
+local Ground = require(script.Parent:WaitForChild("WorldGround"))
 
 local M = Enum.Material
 local LEAF = { "#4f7d3a", "#5a8a40", "#3f6d34", "#6a8f3a", "#567a36" }
@@ -25,6 +26,8 @@ export type Ctx = {
 	size: number,
 	busy: { [number]: boolean },
 	trees: { [number]: { BasePart } }?,
+	terrain: any?, -- fila do terreno (manchas do chão e estradinhas)
+	roads: { { Vector3 } }?, -- trechos das estradas grandes
 }
 
 local function tree(m: Instance, x: number, z: number, h: number, pine: boolean, k: number, dry: boolean?): { BasePart }
@@ -253,6 +256,8 @@ return function(m: Instance, c: Ctx)
 	local function at(x: number, y: number, fx: number, fy: number): (number, number)
 		return O.X + (x + fx) * WT, O.Z + (y + fy) * WT
 	end
+	-- estradinhas dos vilarejos primeiro: as matas e as roças abrem passagem para elas
+	local net = Ground.plan(c)
 
 	-- ---------- matas fechadas: 1 a 3 árvores por quadrado de mata, cores e alturas variadas ----------
 	-- (são muitas, mas o mapa só deixa montados os pedaços perto da câmera)
@@ -322,6 +327,18 @@ return function(m: Instance, c: Ctx)
 				bale.CastShadow = false
 			end
 		end
+		-- espantalho em algumas roças verdes e de terra arada
+		if col ~= "#d4b04a" and col ~= "#c9a23e" and (x * 3 + y * 5 + k) % 3 == 0 then
+			local list = Ground.scarecrow(m, px + 1.2, pz - 0.8, (x + y) * 0.7, x + k)
+			local reg = c.trees
+			if reg then
+				local cur = reg[y * N + x] or {}
+				reg[y * N + x] = cur
+				for _, q in list do
+					table.insert(cur, q)
+				end
+			end
+		end
 		-- cerca viva baixa num dos lados (o "bocage" da Normandia)
 		if (x + y + k) % 2 == 0 then
 			local hedge = B.box(m, WT, 0.9, 0.8, px, 0, pz + WT / 2 - 0.4, "#4a6f34", M.Grass)
@@ -373,6 +390,9 @@ return function(m: Instance, c: Ctx)
 			B.gable(m, 4, 3.2, hx, 2.6, hz, farms % 2 == 0 and "#8a3b2a" or "#6b4a3a", M.Slate, rot)
 			B.box(m, 3.4, 3, 4.4, hx + 3.6, 0, hz + 0.6, "#7a2e22", M.WoodPlanks, rot)
 			B.gable(m, 3.4, 4.4, hx + 3.6, 3, hz + 0.6, "#3e3a34", M.Slate, rot)
+			if farms % 2 == 1 then
+				Ground.cart(m, hx - 1.2, hz + 3.4, rot + 0.6, farms)
+			end
 			c.busy[y * N + x] = true
 			field(x + 1, y, farms)
 			field(x, y + 1, farms + 1)
@@ -526,5 +546,7 @@ return function(m: Instance, c: Ctx)
 	-- faróis nas pontas da costa mais perto da Capital
 	lighthouse(m, x0 + 34, z1 - 34)
 	lighthouse(m, x1 - 34, z0 + 34)
-	return { trees = trees, fields = fields, farms = farms, wrecks = wrecks, ruins = ruins, rocks = rocks, bushes = bushes, boats = boats }
+	-- chão vivo das planícies: manchas, prados, flores, estradinhas, rebanhos e margens dos lagos
+	local g = Ground.build(m, c, net)
+	return { trees = trees, fields = fields, ground = g, farms = farms, wrecks = wrecks, ruins = ruins, rocks = rocks, bushes = bushes, boats = boats }
 end

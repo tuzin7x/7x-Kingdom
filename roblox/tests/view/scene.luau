@@ -756,6 +756,66 @@ do
 		dump("veleiro")
 	end
 end
+-- chão vivo das planícies (WorldGround): pasto com rebanho, saída de vilarejo com estradinha,
+-- placa e carroça, e a margem de um lago com juncos
+do
+	-- só enfeites à vista (os que estão numa clareira de ponto de coleta ficam escondidos)
+	local function visible(f: Instance): boolean
+		for _, q in f:GetDescendants() do
+			if q:IsA("BasePart") and q.Transparency > 0.5 then
+				return false
+			end
+		end
+		return not (f:IsA("BasePart") and f.Transparency > 0.5)
+	end
+	local function look(name: string, off: Vector3, view: string, up: number?)
+		local d = World.findDecor(name, visible)
+		if d then
+			local p = if d:IsA("Model") then (d :: Model):GetPivot().Position else (d :: BasePart).Position
+			p = Vector3.new(p.X, up or 0, p.Z)
+			workspace.CurrentCamera.CFrame = CFrame.lookAt(p + off, p)
+			dump(view)
+		end
+	end
+	look("Rebanho", Vector3.new(10, 14, 22), "mapa_pasto")
+	look("Rebanho", Vector3.new(0, 95, 85), "mapa_planicie")
+	-- vilarejo mais perto da Capital e um trecho de planície (câmeras fixas: servem para comparar antes e depois)
+	local vs = G.villages(s.world.seed)
+	local half = Data.MAP / 2
+	local best = vs[1]
+	for _, v in vs do
+		if (v.x - half) ^ 2 + (v.y - half) ^ 2 < (best.x - half) ^ 2 + (best.y - half) ^ 2 then
+			best = v
+		end
+	end
+	local vp = World.tilePos(best.x, best.y)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(vp + Vector3.new(0, 120, 105), vp)
+	dump("mapa_estradinha_alto")
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(vp + Vector3.new(30, 34, 52), vp + Vector3.new(0, 0, 10))
+	dump("mapa_estradinha")
+	-- a planície mais aberta perto do centro (janela de 13x13 quadrados com mais campo limpo)
+	local g = G.terrain(s.world.seed)
+	local bx, by, bn = half, half, -1
+	for y = half - 40, half + 40, 4 do
+		for x = half - 40, half + 40, 4 do
+			local n = 0
+			for dy = -6, 6 do
+				for dx = -6, 6 do
+					if g[y + dy][x + dx].t == 0 then
+						n += 1
+					end
+				end
+			end
+			if n > bn and math.abs(x - half) + math.abs(y - half) > 14 then
+				bx, by, bn = x, y, n
+			end
+		end
+	end
+	local pp = World.tilePos(bx, by)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(pp + Vector3.new(0, 95, 85), pp)
+	dump("mapa_campo")
+	look("Junco", Vector3.new(-14, 30, 22), "mapa_lago")
+end
 -- patrulha costeira e farol, na borda do continente
 do
 	local W0 = World.O

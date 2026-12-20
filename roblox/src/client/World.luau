@@ -320,7 +320,9 @@ local function buildTerrain(seed: number, objs: { any }?, home: any?)
 		return t == 0 or t == 1 or t == 2
 	end
 	-- estradas de terra: Capital → Fortes → borda do mapa, com postes de telégrafo
+	local roadSegs: { { Vector3 } } = {} -- (o cenário liga as estradinhas dos vilarejos nelas)
 	local function road(a: Vector3, b: Vector3, poles: boolean)
+		table.insert(roadSegs, { a, b })
 		local d = b - a
 		local len = d.Magnitude
 		local steps = math.max(1, math.floor(len / 12))
@@ -451,7 +453,7 @@ local function buildTerrain(seed: number, objs: { any }?, home: any?)
 	end
 	table.clear(treeAt)
 	table.clear(cleared)
-	WorldDecor(m, { grid = grid, N = N, O = O, WT = WT, seed = seed, villages = G.villages(seed), forts = fl, cap = cap, size = size, busy = busy, trees = treeAt })
+	WorldDecor(m, { grid = grid, N = N, O = O, WT = WT, seed = seed, villages = G.villages(seed), forts = fl, cap = cap, size = size, busy = busy, trees = treeAt, terrain = terrain, roads = roadSegs })
 	-- nuvens fofas de desenho passando (com sombra andando pelo chão); não bloqueiam toques
 	local W = size + 160
 	for _ = 1, math.floor(9 * Data.MAP_K) do
@@ -517,11 +519,20 @@ local function buildTerrain(seed: number, objs: { any }?, home: any?)
 	builtSeed = seed
 end
 -- acha um enfeite do cenário pelo nome, mesmo num pedaço escondido (fotos de teste e atalhos)
-function World.findDecor(name: string): Instance?
+-- (com "ok", o primeiro que passar no teste)
+function World.findDecor(name: string, ok: ((Instance) -> boolean)?): Instance?
 	for _, c in decorChunks do
-		local f = c.model:FindFirstChild(name)
-		if f then
-			return f
+		if ok then
+			for _, f in c.model:GetChildren() do
+				if f.Name == name and ok(f) then
+					return f
+				end
+			end
+		else
+			local f = c.model:FindFirstChild(name)
+			if f then
+				return f
+			end
 		end
 	end
 	return nil
