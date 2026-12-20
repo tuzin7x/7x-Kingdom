@@ -319,6 +319,16 @@ function B.truck(parent: Instance, color: Color3 | string, cargo: string?): Mode
 		for _, z in { -1.2, 3.2 } do
 			B.part(m, Vector3.new(0.2, 2.4, 2.4), CFrame.new(0, 2.15, z) * CFrame.Angles(0, math.pi / 2, 0), "#8a3b2a", MT, CY).CastShadow = false
 		end
+	elseif cargo == "armored" then
+		-- carro-forte: baú de aço com faixa dourada, rebites e porta traseira
+		B.box(m, 2.7, 2.4, 4.6, 0, 0.8, 1.1, col, MT)
+		B.box(m, 2.76, 0.22, 4.66, 0, 1.9, 1.1, "#d8a93a", MT).CastShadow = false
+		B.box(m, 2.5, 0.12, 4.4, 0, 3.2, 1.1, dark, MT)
+		B.box(m, 1.6, 1.8, 0.1, 0, 1.0, 3.42, dark, MT).CastShadow = false
+		B.part(m, Vector3.new(0.3, 0.3, 0.3), CFrame.new(0, 1.9, 3.5), "#d8a93a", MT, Enum.PartType.Ball).CastShadow = false
+		for _, x in { -1.37, 1.37 } do
+			B.box(m, 0.06, 0.45, 0.9, x, 2.35, -0.3, "#1d2a36", Enum.Material.Glass).CastShadow = false
+		end
 	else
 		B.box(m, 2.8, 0.9, 4.8, 0, 0.8, 1.0, dark, Enum.Material.WoodPlanks)
 		B.part(m, Vector3.new(4.8, 2.6, 2.6), CFrame.new(0, 1.9, 1.0) * CFrame.Angles(0, math.pi / 2, 0), "#6f7a4c", Enum.Material.Fabric, CY)

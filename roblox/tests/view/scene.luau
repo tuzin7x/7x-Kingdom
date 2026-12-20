@@ -366,6 +366,28 @@ do
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(-1, 5, -17), p + Vector3.new(-2, 2.5, -6))
 	dump("bingo_3d_perto")
 end
+-- Banco do Reino (Cofre do General), ao sul dos trilhos
+do
+	local VB = require(scripts["Client/VaultBank"])
+	VB.update(workspace, 10)
+	frames(3)
+	local p = VB.POS
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(14, 17, -30), p + Vector3.new(0, 3, 0))
+	dump("cofre_3d")
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(12, 6, -14), p + Vector3.new(8, 3.5, 0))
+	dump("cofre_3d_perto")
+end
+-- Campo de Aeromodelos, a oeste da muralha
+do
+	local GF = require(scripts["Client/GlideField"])
+	GF.update(workspace, 10)
+	frames(40)
+	local p = GF.POS
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(34, 24, 30), p + Vector3.new(0, 3, 2))
+	dump("aeromodelos_3d")
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(14, 9, 28), p + Vector3.new(-2, 4, 12))
+	dump("aeromodelos_3d_perto")
+end
 -- visão de cima da cidade inteira (para achar lugar livre)
 workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(88, 420, 100), Vector3.new(88, 0, 99))
 dump("cidade_topo")
