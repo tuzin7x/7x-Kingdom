@@ -1556,6 +1556,25 @@ do
 			Lang.set("es")
 			Hud.handlers.zep()
 		end },
+		{ "pombo_painel", function()
+			local _, _, ps = G.pigeonWin(keepNow() + G.Pigeon.EVERY)
+			G.now = function()
+				return ps + 30
+			end
+			s.b.hq.lvl = math.max(s.b.hq.lvl, 10)
+			push()
+			Hud.handlers.pigeon()
+		end },
+		{ "pombo_carta", function()
+			local _, _, ps = G.pigeonWin(keepNow() + G.Pigeon.EVERY)
+			G.now = function()
+				return ps + 30
+			end
+			s.b.hq.lvl = math.max(s.b.hq.lvl, 10)
+			G.act(s, "pigeonCatch", {})
+			push()
+			Hud.handlers.pigeon()
+		end },
 		{ "festival_grande_final", function()
 			evTime()
 			local last = E.FEST_ROCKETS[#E.FEST_ROCKETS]
