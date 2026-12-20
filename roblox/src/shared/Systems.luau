@@ -109,6 +109,9 @@ return function(G: any)
 	-- Torres do Depósito: torre de Hanói com caixas de munição, cada movimento conferido no servidor
 	local Crates = if script then require(script.Parent.Crates) else require("./Crates")
 	Crates(G)
+	-- Luzes da Árvore (Natal): acender a árvore de lâmpadas, mínimo de toques calculado no servidor
+	local Lights = if script then require(script.Parent.Lights) else require("./Lights")
+	Lights(G)
 	G.EvData = if script then require(script.Parent.EvData) else require("./EvData")
 	local Dev = if script then require(script.Parent.Dev) else require("./Dev")
 	Dev(G)

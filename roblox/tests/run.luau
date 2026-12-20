@@ -7177,6 +7177,175 @@ do
 	T = keepT
 end
 
+-- Luzes da Árvore (Natal)
+do
+	local LT = G.Lights
+	local keepT = T
+	T = 1797768000 -- 20/12
+	local sl = G.newState("Eletricista")
+	sl.b.hq.lvl = 1
+	ok(G.act(sl, "lightsNew", { lvl = 1 }) ~= nil, "QG 1: luzes fechadas")
+	sl.b.hq.lvl = LT.HQ
+	ok(LT.N == 24 and #LT.hits(LT.at[33]) == 5 and #LT.hits(1) == 2 and #LT.hits(LT.at[60]) == 2, "árvore de 24 lâmpadas e vizinhas")
+	local b0 = table.create(LT.N, true)
+	ok(LT.minTaps(b0) == 0 and LT.allOn(b0), "árvore acesa: zero toques")
+	LT.tap(b0, 5)
+	ok(LT.minTaps(b0) == 1 and not LT.allOn(b0), "um toque desfaz um toque")
+	LT.tap(b0, 5)
+	ok(LT.allOn(b0), "tocar duas vezes volta ao começo")
+	-- mínimo confere com força bruta (até 3 toques)
+	local bruteOk = true
+	for _ = 1, 25 do
+		local b = table.create(LT.N, true)
+		for _ = 1, 3 do
+			LT.tap(b, math.random(1, LT.N))
+		end
+		local mn = LT.minTaps(b)
+		local best = 99
+		if LT.allOn(b) then
+			best = 0
+		end
+		for i = 1, LT.N do
+			local c1 = table.clone(b)
+			LT.tap(c1, i)
+			if LT.allOn(c1) then
+				best = math.min(best, 1)
+			end
+			for j = i + 1, LT.N do
+				local c2 = table.clone(c1)
+				LT.tap(c2, j)
+				if LT.allOn(c2) then
+					best = math.min(best, 2)
+				end
+				for k = j + 1, LT.N do
+					local c3 = table.clone(c2)
+					LT.tap(c3, k)
+					if LT.allOn(c3) then
+						best = math.min(best, 3)
+					end
+				end
+			end
+		end
+		bruteOk = bruteOk and best == mn
+	end
+	ok(bruteOk, "mínimo de toques confere com força bruta")
+	local scrOk = true
+	for _, L in LT.LEVELS do
+		for _ = 1, 10 do
+			local b, mn = LT.scramble(L.taps, math.random)
+			scrOk = scrOk and not LT.allOn(b) and mn >= 1 and mn <= L.taps and LT.minTaps(b) == mn
+		end
+	end
+	ok(scrOk, "árvore embaralhada tem solução e mínimo certo")
+	ok(LT.stars(3, 3) == 3 and LT.stars(7, 3) == 2 and LT.stars(8, 3) == 1 and LT.reward(1, 3, 2).gold == 600 and LT.reward(3, 3, 1).gems == 15 and LT.reward(3, 2, 1).gems == nil, "estrelas e prêmios")
+	ok(LT.season(1797768000) == 2026 and LT.season(1799000000) == 2026, "temporada de Natal atravessa o ano")
+	local d = G.lightsState(sl)
+	ok(G.act(sl, "lightsTap", { i = 1 }) ~= nil and G.act(sl, "lightsNew") ~= nil and G.act(sl, "lightsNew", { lvl = 7 }) ~= nil, "sem árvore não toca; nível inválido")
+	ok(G.act(sl, "lightsNew", { lvl = 1 }) == nil and d.game and G.lightsFree(sl) == LT.FREE_DAY - 1 and G.act(sl, "lightsNew", { lvl = 1 }) ~= nil, "começa árvore (uma por vez)")
+	ok(G.act(sl, "lightsTap", { i = 0 }) ~= nil and G.act(sl, "lightsTap", { i = 25 }) ~= nil and G.act(sl, "lightsTap", { i = 2.5 }) ~= nil, "toque inválido")
+	-- árvore conhecida: dois toques para resolver
+	local b = table.create(LT.N, true)
+	LT.tap(b, 1)
+	LT.tap(b, 20)
+	d.game.b, d.game.min, d.game.taps = b, LT.minTaps(b), 0
+	local g0 = sl.res.gold
+	G.act(sl, "lightsTap", { i = 1 })
+	local _, last = G.act(sl, "lightsTap", { i = 20 })
+	ok(last.done and last.win and last.stars == 3 and last.hung == 1 and d.game == nil and d.solved == 1 and sl.stats.lightsSolved == 1, "árvore acesa no mínimo, enfeite pendurado")
+	ok(sl.res.gold - g0 == LT.reward(1, 3, G.castle(sl)).gold, "prêmio de 3 estrelas")
+	-- limite de toques
+	G.act(sl, "lightsNew", { lvl = 2 })
+	local res
+	for _ = 1, LT.MAX_TAPS do
+		_, res = G.act(sl, "lightsTap", { i = 3 })
+		if res.done then
+			break
+		end
+	end
+	ok(res.done and d.game == nil, "acaba no limite de toques")
+	sl.gems = 100
+	ok(G.act(sl, "lightsNew", { lvl = 1 }) == nil and d.paid == 0, "último grátis")
+	ok(G.act(sl, "lightsQuit") == nil and d.game == nil and G.act(sl, "lightsQuit") ~= nil, "desistir")
+	ok(G.act(sl, "lightsNew", { lvl = 1 }) ~= nil, "sem grátis precisa pagar")
+	ok(G.act(sl, "lightsNew", { lvl = 3, paid = true }) == nil and sl.gems == 100 - LT.EXTRA_GEMS and d.paid == 1, "árvore extra paga")
+	G.act(sl, "lightsQuit")
+	G.act(sl, "lightsNew", { lvl = 1, paid = true })
+	G.act(sl, "lightsQuit")
+	G.act(sl, "lightsNew", { lvl = 1, paid = true })
+	G.act(sl, "lightsQuit")
+	ok(G.act(sl, "lightsNew", { lvl = 1, paid = true }) ~= nil, "limite de árvores extras")
+	-- estrela do topo
+	ok(G.act(sl, "lightsStar") ~= nil, "estrela só com 24 enfeites")
+	d.hung = LT.GOAL
+	local gem0 = sl.gems
+	ok(G.lightsTrophies(sl) == 1 and G.act(sl, "lightsStar") == nil and sl.gems == gem0 + LT.STAR_REW.gems and G.act(sl, "lightsStar") ~= nil, "estrela do topo uma vez por temporada")
+	d.solved = 15
+	ok(G.lightsTrophies(sl) == 2 and G.act(sl, "lightsTrophy", { i = 2 }) == nil and G.act(sl, "lightsTrophy", { i = 2 }) ~= nil and G.act(sl, "lightsTrophy", { i = 3 }) ~= nil and G.act(sl, "lightsTrophy", { i = 9 }) ~= nil, "troféus")
+	T += 86400
+	ok(G.lightsFree(sl) == LT.FREE_DAY and G.lightsState(sl).paid == 0, "dia novo")
+	local found, unl = false, 0
+	for _, a in G.activities(sl) do
+		if a.id == "lights" then
+			found = true
+		end
+	end
+	for _, u in G.Data.UNLOCKS do
+		if u.go == "lights" then
+			unl += 1
+		end
+	end
+	ok(found and unl == 1 and G.Data.ACH_BY_ID.lights ~= nil, "Luzes na Central, no aviso de novos recursos e conquista")
+	-- fora do Natal: some da Central e não começa; temporada nova zera os enfeites
+	T = 1797768000 + 86400 * 60 -- fevereiro
+	local found2 = false
+	for _, a in G.activities(sl) do
+		if a.id == "lights" then
+			found2 = true
+		end
+	end
+	ok(not found2 and G.act(sl, "lightsNew", { lvl = 1 }) ~= nil and G.lightsReady(sl) == 0, "fora do Natal fica fechado")
+	T = 1797768000 + 86400 * 365
+	ok(G.lightsState(sl).hung == 0 and not G.lightsState(sl).star and G.lightsState(sl).solved == 15, "Natal novo: árvore da cidade recomeça")
+	local all2 = {}
+	for kk = 1, 40 do
+		local okReq, dd = pcall(require, "../src/client/Locale/EN" .. kk)
+		if okReq and type(dd) == "table" then
+			for key in dd do
+				all2[key] = true
+			end
+		end
+	end
+	local en, es = require("../src/client/Locale/EN38"), require("../src/client/Locale/ES38")
+	local badT = 0
+	for pt, tr in en do
+		local _, a1 = string.gsub(pt, "{}", "")
+		local _, a2 = string.gsub(tr, "{}", "")
+		local _, a3 = string.gsub(es[pt] or "", "{}", "")
+		if a1 ~= a2 or a1 ~= a3 or es[pt] == nil then
+			badT += 1
+			print("tradução das luzes com problema: " .. pt)
+		end
+	end
+	local need = { "Luzes da Árvore" }
+	for _, x in LT.LEVELS do
+		table.insert(need, x.name)
+	end
+	for _, x in LT.TROPHIES do
+		table.insert(need, x.name)
+	end
+	for _, x in LT.TIPS do
+		table.insert(need, x)
+	end
+	for _, x in need do
+		if not all2[x] then
+			badT += 1
+			print("luzes sem tradução: " .. x)
+		end
+	end
+	ok(badT == 0, "Luzes da Árvore traduzido em inglês e espanhol")
+	T = keepT
+end
+
 -- ======================================================================
 -- todos os produtos válidos
 for _, p in P.list do

@@ -2609,6 +2609,30 @@ do
 			Hud.handlers.crates()
 			KT["btn:crates-p1"].Activated:Fire()
 		end },
+		{ "luzes_inicio", function()
+			s.b.hq.lvl = math.max(s.b.hq.lvl, 10)
+			local d = G.lightsState(s)
+			d.game = nil
+			d.solved, d.hung, d.used = 6, 16, 1
+			push()
+			Hud.handlers.lights()
+		end },
+		{ "luzes_partida", function()
+			local KT = require(scripts["Client/UI/Kit"]).tags
+			local LT = G.Lights
+			local d = G.lightsState(s)
+			d.game = nil
+			d.used = 0
+			G.act(s, "lightsNew", { lvl = 2 })
+			local b = table.create(LT.N, true)
+			for _, i in { 4, 9, 15, 21 } do
+				LT.tap(b, i)
+			end
+			d.game.b, d.game.min, d.game.taps = b, LT.minTaps(b), 3
+			push()
+			Hud.handlers.lights()
+			KT["btn:lights-9"].Activated:Fire()
+		end },
 		{ "atividades_minijogos", function()
 			Hud.handlers.hub()
 			local KT = require(scripts["Client/UI/Kit"]).tags

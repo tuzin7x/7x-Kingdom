@@ -666,7 +666,8 @@ local function countryside(m)
 		local onHerald = math.abs(x + 64) < 14 and math.abs(z - 216) < 13 -- Salão dos Brasões
 		local onPipe = math.abs(x + 31) < 18 and math.abs(z - 216) < 13 -- Refinaria do Oleoduto
 		local onCrates = math.abs(x + 68) < 11 and math.abs(z - 154) < 21 -- Pátio do Depósito
-		if not onGarden and not onMemo and not onLab and not onMerge and not onBingo and not onVault and not onGlide and not onDerby and not onWar and not onNavy and not onHill and not onHerald and not onPipe and not onCrates and not onRoad and not inLake and not onRail and not onArena and not onMuseum and not onSpace and not onHarbor and not onStation and not onMaze and not onTruce and not onRally then
+		local onTree = math.abs(x - 73) < 11 and math.abs(z - 216) < 12 -- Árvore de Natal
+		if not onGarden and not onMemo and not onLab and not onMerge and not onBingo and not onVault and not onGlide and not onDerby and not onWar and not onNavy and not onHill and not onHerald and not onPipe and not onCrates and not onTree and not onRoad and not inLake and not onRail and not onArena and not onMuseum and not onSpace and not onHarbor and not onStation and not onMaze and not onTruce and not onRally then
 			B.tree(m, x, z, 6 + r() * 7, r() < 0.45)
 		end
 	end

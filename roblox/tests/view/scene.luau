@@ -463,6 +463,21 @@ do
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(18, 6, 8), p + Vector3.new(0, 4, -2))
 	dump("deposito_3d_perto")
 end
+do
+	local XT = require(scripts["Client/XmasTree"])
+	local keep = G.now
+	G.now = function()
+		return 1797768000
+	end
+	XT.update(workspace, 10, 16, true)
+	G.now = keep
+	frames(20)
+	local p = XT.POS
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(26, 20, 30), p + Vector3.new(0, 7, 0))
+	dump("arvore_3d")
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(10, 6, 16), p + Vector3.new(0, 7, 0))
+	dump("arvore_3d_perto")
+end
 -- visão de cima da cidade inteira (para achar lugar livre)
 workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(88, 420, 100), Vector3.new(88, 0, 99))
 dump("cidade_topo")
