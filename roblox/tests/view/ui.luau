@@ -1708,6 +1708,71 @@ do
 			require(scripts["Client/UI/Fishing"]).catchReveal({ id = "polvo", kg = 7.35, rew = { gems = 15 }, new = true })
 			task.delay = keepDelay
 		end },
+		{ "rali", function()
+			s.b.hq.lvl = math.max(s.b.hq.lvl, 7)
+			local d = G.rallyState(s)
+			d.st, d.t, d.used = 3, 131.4, 1
+			d.log = { { p = 2, h = 24, inc = 0 }, { p = 1, h = 75.2, inc = 2 }, { p = 3, h = 24, inc = 0 } }
+			d.car = { eng = 2, tire = 1, body = 0 }
+			d.runs, d.best, d.bestMedal = 1, 372.5, 2
+			d.got["1"] = true
+			push()
+			Hud.handlers.rally()
+		end },
+		{ "rali_etapa", function()
+			s.b.hq.lvl = math.max(s.b.hq.lvl, 7)
+			push()
+			local keepDelay = task.delay
+			task.delay = function(t, f, ...)
+				if t < 3 then
+					return task.spawn(f, ...)
+				end
+				return nil
+			end
+			require(scripts["Client/UI/Rally"]).stageReveal({ i = 2, pace = 3, hrs = 78.5, inc = 2, risk = 0.85, rew = { gold = 840, food = 1400 }, total = 102.5 })
+			task.delay = keepDelay
+		end },
+		{ "rali_baixo", function()
+			local ov = Hud.root:FindFirstChild("Rali")
+			if ov then
+				ov:Destroy()
+			end
+			Hud.handlers.rally()
+			for _, d in Hud.root:GetDescendants() do
+				if rawget(d, "_c") == "ScrollingFrame" and d.Parent and d.Parent.Name == "Sheet" then
+					d.CanvasPosition = Vector2.new(0, 330)
+				end
+			end
+		end },
+		{ "rali_garagem", function()
+			local ov = Hud.root:FindFirstChild("Rali")
+			if ov then
+				ov:Destroy()
+			end
+			Hud.handlers.rally()
+			for _, d in Hud.root:GetDescendants() do
+				if rawget(d, "_c") == "ScrollingFrame" and d.Parent and d.Parent.Name == "Sheet" then
+					d.CanvasPosition = Vector2.new(0, 700)
+				end
+			end
+		end },
+		{ "rali_paris", function()
+			local ov = Hud.root:FindFirstChild("Rali")
+			if ov then
+				ov:Destroy()
+			end
+			s.b.hq.lvl = math.max(s.b.hq.lvl, 7)
+			local d = G.rallyState(s)
+			d.st, d.t = 10, 318.6
+			d.log = {}
+			for i = 1, 10 do
+				d.log[i] = { p = 3, h = 30, inc = (i == 2 or i == 5) and 1 or 0 }
+			end
+			d.runs, d.best, d.bestMedal = 2, 318.6, 3
+			d.got = { ["1"] = true }
+			push()
+			Hud.handlers.rally()
+		end },
 		{ "hud_pombo_reveillon", function()
 			local t = math.floor(1798718400 / G.Pigeon.EVERY) * G.Pigeon.EVERY + 30
 			G.now = function()

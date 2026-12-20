@@ -4532,6 +4532,128 @@ do
 	T = keepT
 end
 
+-- ======================================================================
+-- Rali Pequim–Paris
+-- ======================================================================
+do
+	local RA = G.Rally
+	local keepT = T
+	T = 1797768000
+	local sr = G.newState("Piloto")
+	sr.b.hq.lvl = 3
+	ok(G.act(sr, "rallyStage", { pace = 2 }) ~= nil, "QG 3: rali fechado")
+	sr.b.hq.lvl = 4
+	ok(G.act(sr, "rallyStage", { pace = 9 }) ~= nil and G.act(sr, "rallyStage", {}) ~= nil, "ritmo inválido")
+	ok(G.rallyFuel(sr) == RA.FREE_DAY and G.rallyReady(sr) == RA.FREE_DAY, "começa com a gasolina do dia")
+	local f0 = sr.res.food
+	local err, res = G.act(sr, "rallyStage", { pace = 1 })
+	ok(err == nil and res.i == 1 and res.hrs > 0 and res.inc >= 0 and res.inc <= #RA.INC, "etapa corrida no servidor")
+	ok(sr.res.food > f0 and G.rallyState(sr).st == 1 and G.rallyFuel(sr) == RA.FREE_DAY - 1, "etapa dá prêmio e gasta gasolina")
+	-- risco e horas
+	local sg = RA.STAGES[2]
+	ok(RA.risk(sg, RA.PACES[3], 0) > RA.risk(sg, RA.PACES[2], 0) and RA.risk(sg, RA.PACES[2], 0) > RA.risk(sg, RA.PACES[1], 0), "acelerar arrisca mais")
+	ok(RA.hours(sg, RA.PACES[3], 0) < RA.hours(sg, RA.PACES[1], 0) and RA.hours(sg, RA.PACES[2], 5) < RA.hours(sg, RA.PACES[2], 0), "acelerar e o motor encurtam o tempo")
+	ok(RA.risk(sg, RA.PACES[3], 5) < RA.risk(sg, RA.PACES[3], 0) and RA.penalty(sg, RA.INC[3], 5) < RA.penalty(sg, RA.INC[3], 0), "pneus e chassi ajudam")
+	local inc = 0
+	for _, o in G.rallyIncOdds() do
+		inc += o
+	end
+	ok(math.abs(inc - 1) < 1e-9 and #G.rallyPreview(sr) == #RA.PACES, "chances dos imprevistos somam 100%")
+	-- sem gasolina, galão pago
+	G.act(sr, "rallyStage", { pace = 1 })
+	G.act(sr, "rallyStage", { pace = 1 })
+	ok(G.act(sr, "rallyStage", { pace = 1 }) ~= nil and G.rallyState(sr).st == 3, "sem gasolina não corre")
+	sr.gems = RA.FUEL_GEMS * (RA.PAID_DAY + 2)
+	local g0 = sr.gems
+	ok(G.act(sr, "rallyStage", { pace = 2, paid = true }) == nil and sr.gems == g0 - RA.FUEL_GEMS, "galão extra custa diamantes")
+	for _ = 2, RA.PAID_DAY do
+		G.act(sr, "rallyStage", { pace = 2, paid = true })
+	end
+	ok(G.act(sr, "rallyStage", { pace = 2, paid = true }) ~= nil, "limite de galões extras por dia")
+	-- dia seguinte: termina a corrida e ganha medalha
+	T += 86400
+	ok(G.rallyFuel(sr) == RA.FREE_DAY, "gasolina volta no outro dia")
+	ok(G.act(sr, "rallyNew") ~= nil, "não recomeça no meio da corrida")
+	local last
+	while G.rallyState(sr).st < #RA.STAGES do
+		local e2, r2 = G.act(sr, "rallyStage", { pace = 2 })
+		if e2 then
+			T += 86400
+		else
+			last = r2
+		end
+	end
+	local d = G.rallyState(sr)
+	ok(last ~= nil and last.medal ~= nil and last.medal == RA.medal(d.t) and d.runs == 1 and d.best == d.t, "chegada em Paris dá medalha pelo tempo")
+	ok(sr.stats.rallyDone == 1 and d.bestMedal == 4 - last.medal, "conta a corrida e a melhor medalha")
+	ok(G.act(sr, "rallyStage", { pace = 2 }) ~= nil, "depois de Paris precisa recomeçar")
+	ok(G.act(sr, "rallyNew") == nil and G.rallyState(sr).st == 0 and G.rallyState(sr).t == 0, "nova corrida zera a rota")
+	ok(RA.medal(300) == 1 and RA.medal(360) == 2 and RA.medal(999) == 3, "faixas das medalhas")
+	-- troféus
+	d.bestMedal = 1
+	d.got = {}
+	ok(G.rallyTrophies(sr) == 1 and G.act(sr, "rallyTrophy", { i = 2 }) ~= nil, "bronze só libera o primeiro troféu")
+	ok(G.act(sr, "rallyTrophy", { i = 1 }) == nil and G.act(sr, "rallyTrophy", { i = 1 }) ~= nil, "troféu uma vez só")
+	d.bestMedal = 3
+	ok(G.rallyTrophies(sr) == 2, "ouro libera os outros dois")
+	-- melhorias do carro
+	sr.res.steel, sr.res.oil, sr.res.gold = 0, 0, 0
+	ok(G.act(sr, "rallyUp", { part = 1 }) ~= nil and G.act(sr, "rallyUp", { part = 7 }) ~= nil, "sem recursos ou peça inválida")
+	sr.res.steel, sr.res.oil, sr.res.gold = 1e7, 1e7, 1e7
+	ok(G.act(sr, "rallyUp", { part = 1 }) == nil and G.act(sr, "rallyUp", { part = 1 }) == nil, "motor sobe com recursos")
+	ok(G.act(sr, "rallyUp", { part = 1 }) ~= nil and d.car.eng == 2, "nível da peça limitado pelo QG")
+	ok(sr.res.steel == 1e7 - RA.cost(1).steel - RA.cost(2).steel, "cobra o custo de cada nível")
+	sr.b.hq.lvl = 25
+	for _ = 1, 10 do
+		G.act(sr, "rallyUp", { part = 2 })
+	end
+	ok(d.car.tire == RA.MAX_LVL, "peça para no nível máximo")
+	-- soma das etapas no ritmo normal bate com as faixas
+	local base = 0
+	for _, stg in RA.STAGES do
+		base += stg.h
+	end
+	ok(base == 360 and RA.MEDALS[1].max < base and RA.MEDALS[2].max > base, "ritmo normal sem imprevisto fica na prata")
+	local found = false
+	for _, a in G.activities(sr) do
+		if a.id == "rally" then
+			found = true
+		end
+	end
+	ok(found and G.Data.ACH_BY_ID.rally ~= nil, "Rali na Central de Atividades e conquista registrada")
+	local en, es = require("../src/client/Locale/EN15"), require("../src/client/Locale/ES15")
+	local bad = 0
+	for pt, tr in en do
+		local _, a = string.gsub(pt, "{}", "")
+		local _, b = string.gsub(tr, "{}", "")
+		local _, c = string.gsub(es[pt] or "", "{}", "")
+		if a ~= b or a ~= c or es[pt] == nil then
+			bad += 1
+			print("tradução do rali com problema: " .. pt)
+		end
+	end
+	-- nomes curtos (Moscou, Berlim…) podem já estar em outro dicionário
+	local all = {}
+	for n = 1, 30 do
+		local okReq, d2 = pcall(require, "../src/client/Locale/EN" .. n)
+		if okReq and type(d2) == "table" then
+			for k in d2 do
+				all[k] = true
+			end
+		end
+	end
+	for _, list in { RA.STAGES, RA.PACES, RA.INC, RA.PARTS, RA.TROPHIES, RA.MEDALS } do
+		for _, x in list do
+			if not all[x.name] or (x.fact and not all[x.fact]) or (x.text and not all[x.text]) then
+				bad += 1
+				print("rali sem tradução: " .. x.name)
+			end
+		end
+	end
+	ok(bad == 0, "Rali traduzido em inglês e espanhol")
+	T = keepT
+end
+
 -- todos os produtos válidos
 for _, p in P.list do
 	ok(p.robux > 0 and p.name ~= nil, "produto " .. p.key)

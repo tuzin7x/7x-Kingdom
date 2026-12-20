@@ -249,6 +249,16 @@ do
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(-2, 4, -2), p + Vector3.new(-8, 1, -12))
 	dump("pescaria_perto")
 end
+-- Autódromo do Rali a leste do estádio: pista oval, pórtico de chegada, arquibancada e carros de 1907
+do
+	local RT = require(scripts["Client/RallyTrack"])
+	RT.update(workspace)
+	local p = RT.POS
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(-58, 52, 70), p + Vector3.new(4, 0, -4))
+	dump("rali")
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(10, 6, 14), p + Vector3.new(24, 2, -2))
+	dump("rali_perto")
+end
 -- decoração de Natal da base: luzinhas nas muralhas, guirlandas nas torres e bonecos de neve
 do
 	local XD = require(scripts["Client/XmasDecor"])

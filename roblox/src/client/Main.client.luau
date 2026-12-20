@@ -109,6 +109,8 @@ local TrucePitch = require(script.Parent:WaitForChild("TrucePitch"))
 local XmasDecor = require(script.Parent:WaitForChild("XmasDecor"))
 local FishingUI = require(UI:WaitForChild("Fishing"))
 local FishPier = require(script.Parent:WaitForChild("FishPier"))
+local RallyUI = require(UI:WaitForChild("Rally"))
+local RallyTrack = require(script.Parent:WaitForChild("RallyTrack"))
 local NewYearSky = require(script.Parent:WaitForChild("NewYearSky"))
 CityFest.init(City.root)
 
@@ -508,6 +510,14 @@ end
 FishingUI.soundHook = function(n)
 	Sfx.play(n)
 end
+Hud.handlers.rally = RallyUI.open
+RallyTrack.onTap = RallyUI.open
+RallyUI.rootFn = function()
+	return Hud.root
+end
+RallyUI.soundHook = function(n)
+	Sfx.play(n)
+end
 TruceUI.soundHook = function(n)
 	Sfx.play(n)
 end
@@ -800,6 +810,7 @@ Net.on(function(s, events)
 	TrucePitch.update(City.root)
 	XmasDecor.update(City.root)
 	FishPier.update(if visiting then nil else City.root)
+	RallyTrack.update(if visiting then nil else City.root)
 	for _, e in events or {} do
 		if e.fx and e.fx.t == "pigeon" then
 			Sfx.play("fanfare")

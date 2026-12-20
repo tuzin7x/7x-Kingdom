@@ -566,7 +566,9 @@ local function countryside(m)
 		local s = 50 + r() * 70
 		local hz = 88 + math.sin(a) * d
 		-- colinas não cobrem a ferrovia
-		if math.abs(hz - (Scene.RAIL_Z[1] + Scene.RAIL_Z[2]) / 2) > s * 0.45 + 8 then
+		local hx = 88 + math.cos(a) * d
+		local nearRally = (Vector3.new(hx, 0, hz) - Vector3.new(352, 0, 126)).Magnitude < s * 0.5 + 62
+		if math.abs(hz - (Scene.RAIL_Z[1] + Scene.RAIL_Z[2]) / 2) > s * 0.45 + 8 and not nearRally then
 			B.part(m, Vector3.new(s, s * 0.32, s * 0.9), CFrame.new(88 + math.cos(a) * d, -s * 0.06, hz), "#6a8a3c", M.Grass, Enum.PartType.Ball)
 		end
 	end
@@ -584,7 +586,8 @@ local function countryside(m)
 		local onStation = x > 84 and x < 136 and z > 184 and z < 224
 		local onMaze = math.abs(x - 8) < 30 and math.abs(z + 40) < 26
 		local onTruce = math.abs(x - 160) < 32 and math.abs(z + 46) < 24 -- Campo da Trégua (Natal)
-		if not onRoad and not inLake and not onRail and not onArena and not onMuseum and not onSpace and not onHarbor and not onStation and not onMaze and not onTruce then
+		local onRally = math.abs(x - 352) < 38 and z > 66 and z < 186 -- Autódromo do Rali
+		if not onRoad and not inLake and not onRail and not onArena and not onMuseum and not onSpace and not onHarbor and not onStation and not onMaze and not onTruce and not onRally then
 			B.tree(m, x, z, 6 + r() * 7, r() < 0.45)
 		end
 	end
