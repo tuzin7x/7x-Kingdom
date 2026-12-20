@@ -1039,6 +1039,113 @@ do
 	dump("caca_destroier")
 	workspace.CurrentCamera.FieldOfView = 40
 end
+-- Eventos especiais: caixas da Chuva de Suprimentos (caindo, no chão e com o jipe), o Dirigível Colosso e o
+-- Festival da Vitória sobre a base
+do
+	local E = G.EvData
+	local World = require(scripts["Client/World"])
+	local City = require(scripts["Client/City"])
+	local Fireworks = require(scripts["Client/Fireworks"])
+	local keepNow = G.now
+	local realNow = G.now()
+	s.b.hq.lvl = math.max(s.b.hq.lvl, 10)
+	local h = s.world.home
+	-- acha casas livres em volta da base para as caixas
+	local spots = {}
+	for _, off in { { 4, 3 }, { -4, 4 }, { 5, -3 }, { -3, -4 }, { 1, 6 }, { 6, 1 }, { -6, 0 }, { 0, -6 }, { 7, 4 }, { -5, 7 }, { 4, -7 }, { -7, -3 } } do
+		local x, y = h.x + off[1], h.y + off[2]
+		local nearVil = false
+		for _, v in G.villages(s.world.seed) do
+			if math.abs(v.x - x) <= 2 and math.abs(v.y - y) <= 2 then
+				nearVil = true
+			end
+		end
+		if G.walkable(s.world.seed, x, y) and G.terrain(s.world.seed)[y][x].t ~= 1 and not nearVil then
+			table.insert(spots, { x, y })
+		end
+	end
+	local _, _, rs = E.rainWin(realNow + E.RAIN_EVERY)
+	local tnow = rs + 120
+	G.now = function()
+		return tnow
+	end
+	local d = G.rainState(s)
+	d.w = E.rainWin(tnow)
+	d.list = {}
+	local kinds = { { 3, -60 }, { 1, -3 }, { 2, -60, true }, { 1, -1.5 }, { 2, -4.5 }, { 1, -60 } }
+	for i, k in kinds do
+		local sp = spots[i]
+		if sp then
+			table.insert(d.list, { id = 900 + i, x = sp[1], y = sp[2], tier = k[1], at = tnow + k[2], go = k[3] and { start = tnow - 6, arrive = tnow + 8 } or nil })
+		end
+	end
+	push()
+	frames(3)
+	local hp = World.tilePos(h.x, h.y)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(hp + Vector3.new(-14, 62, 96), hp + Vector3.new(0, 10, 0))
+	dump("chuva_suprimentos")
+	if spots[1] then
+		local cp = World.tilePos(spots[1][1], spots[1][2])
+		workspace.CurrentCamera.CFrame = CFrame.lookAt(cp + Vector3.new(12, 14, 16), cp + Vector3.new(0, 2.5, 0))
+		dump("chuva_caixa_ouro")
+	end
+	if spots[2] then
+		local cp = World.tilePos(spots[2][1], spots[2][2])
+		workspace.CurrentCamera.CFrame = CFrame.lookAt(cp + Vector3.new(20, 20, 30), cp + Vector3.new(0, 18, 0))
+		dump("chuva_paraquedas")
+	end
+	d.list = {}
+	-- Dirigível Colosso no céu, rodeando entre a base e a Capital
+	local _, _, zs = E.zepWin(realNow + E.ZEP_EVERY)
+	tnow = zs + 30
+	local z = G.zepState(s)
+	z.dmg, z.shots = 6200, 3
+	G.setZep(s, { w = z.w, total = 30000, hp = 66000, down = false, top = {}, me = 1, pl = 6 })
+	push()
+	frames(3)
+	local zm = World.events and World.events.zepModel()
+	if zm then
+		local zp = zm:GetPivot()
+		workspace.CurrentCamera.CFrame = CFrame.lookAt(zp.Position + zp.RightVector * 60 + Vector3.new(0, 12, 0) + zp.LookVector * 22, zp.Position)
+		dump("dirigivel")
+		workspace.CurrentCamera.CFrame = CFrame.lookAt(zp.Position + zp.RightVector * 120 + Vector3.new(0, 30, 0) - zp.LookVector * 40, zp.Position - Vector3.new(0, 40, 0))
+		dump("dirigivel_mapa")
+	end
+	-- Festival da Vitória: sábado ao meio-dia, balões sobre o QG e fogos estourando
+	local _, _, fs = E.festWin(realNow + 7 * 86400)
+	tnow = fs + 86400 + 43200
+	Hud.handlers.toggleView() -- volta para a cidade
+	push()
+	frames(6)
+	local hqc = City.slotPos("hq") or Vector3.new(88, 0, 92)
+	local fold = City.root:FindFirstChild("Festival")
+	if fold then
+		local c = hqc
+		local cols = { "#ffd84a", "#d9343a", "#3d8ad9", "#c94cd9", "#5ad96a" }
+		for i = 1, 5 do
+			local a = i / 5 * math.pi * 2
+			Fireworks.burst(fold, c + Vector3.new(math.cos(a) * 46, 52 + (i % 3) * 9, math.sin(a) * 46), cols[i], 15, 18)
+		end
+		-- o Tween falso já terminou: devolve as faíscas ao meio do estouro para a foto
+		for _, x in fold:GetDescendants() do
+			if x:IsA("BasePart") and x.Material.Name == "Neon" and x.Size.X < 1 then
+				x.Transparency = 0
+				x.Size = Vector3.new(1.6, 1.6, 1.6)
+			end
+		end
+	end
+	local yaw, pitch, dist = math.rad(45), math.rad(22), 140
+	local focus = hqc + Vector3.new(0, 30, 0)
+	local dir = Vector3.new(math.sin(yaw) * math.cos(pitch), math.sin(pitch), math.cos(yaw) * math.cos(pitch))
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(focus + dir * dist, focus)
+	dump("festival")
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(hqc + Vector3.new(34, 22, 46), hqc + Vector3.new(0, 8, 0))
+	dump("festival_baloes")
+	G.now = keepNow
+	Hud.handlers.toggleView() -- de volta ao mapa para as vistas seguintes
+	push()
+	frames(4)
+end
 -- estátuas de todos os comandantes (galeria longe do mapa)
 local Figure = require(scripts["Client/Figure"])
 local gal = Instance.new("Folder")

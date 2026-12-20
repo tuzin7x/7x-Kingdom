@@ -155,6 +155,10 @@ local AntiairUI = require(UI:WaitForChild("Antiair"))
 local WorkshopUI = require(UI:WaitForChild("Workshop"))
 local SeaUI = require(UI:WaitForChild("SeaHunt"))
 local Sea = require(script.Parent:WaitForChild("Sea"))
+-- eventos especiais: Chuva de Suprimentos, Festival da Vitória e Dirigível Colosso
+local Specials = require(UI:WaitForChild("Specials"))
+local CityFest = require(script.Parent:WaitForChild("CityFest"))
+CityFest.init(City.root)
 
 -- ---------- tela de carregamento ----------
 
@@ -507,6 +511,15 @@ end
 Hud.handlers.fund = function()
 	openShop("pass")
 end
+Specials.wire({ Hud = Hud, Panels = Panels, World = World, City = City, CityFest = CityFest, Cam = Cam, Sfx = Sfx,
+	rain = require(UI:WaitForChild("SupplyRain")), fest = require(UI:WaitForChild("Fest")), zep = require(UI:WaitForChild("Airship")),
+	setView = function(v: string)
+		setView(v)
+	end, view = function(): string
+		return view
+	end, state = function()
+		return Net.s
+	end })
 Panels.hooks.focusTile = function(x: number, y: number)
 	Panels.close()
 	if view ~= "world" then
@@ -709,6 +722,8 @@ Cam.onTap = function(part, pos)
 		Hud.handlers.ws()
 	elseif t == "home" then
 		setView("city")
+	elseif Hud.handlers[t] then
+		Hud.handlers[t]()
 	end
 end
 City.onSlot = openSlot
@@ -796,6 +811,7 @@ Net.on(function(s, events)
 	World.update(s)
 	Hud.minimap(s)
 	Hud.update(s)
+	Specials.onState(s, events)
 	if Panels.isOpen() then
 		Panels.refresh()
 	end

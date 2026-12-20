@@ -386,6 +386,49 @@ MO.refresh()
 MO.apply(c.s)
 ok(MO.view().n == 500 and c.s._monu.n == 500 and G.monuStage(c.s._monu.n) == 1, "relê o que os outros servidores somaram")
 
+-- Dirigível Colosso: o servidor soma o dano dos jogadores, guarda quem saiu e paga o ranking no fim
+do
+	local ZP = require(scripts["Server/Zeppelin"])
+	local E = G.EvData
+	local keepNow = G.now
+	local _, _, zs = E.zepWin(os.time() + E.ZEP_EVERY)
+	local t = zs + 10
+	G.now = function()
+		return t
+	end
+	local zs1 = { [1] = a, [2] = b }
+	for _, se in zs1 do
+		se.s.b.hq.lvl = math.max(se.s.b.hq.lvl, 10)
+		G.tick(se.s)
+	end
+	ZP.step(zs1)
+	ok(a.s._zep and a.s._zep.hp == G.zepHpFor(2) and a.s._zep.total == 0, "placar: blindagem pelos 2 jogadores presentes")
+	ok(G.act(a.s, "zepFire") == nil, "Ana atira")
+	t += E.ZEP_GAP
+	ok(G.act(b.s, "zepFire") == nil, "Rui atira")
+	ZP.step(zs1)
+	local da, db = G.zepState(a.s).dmg, G.zepState(b.s).dmg
+	ok(a.s._zep.total == da + db and b.s._zep.total == da + db, "dano somado no servidor")
+	ok(#a.s._zep.top == 2 and a.s._zep.me >= 1, "ranking do servidor")
+	-- Rui sai: o dano dele continua no total
+	zs1[2] = nil
+	ZP.step(zs1)
+	ok(a.s._zep.total == da + db and a.s._zep.hp == G.zepHpFor(2), "quem saiu continua no placar e a blindagem não cai")
+	-- o servidor derruba o dirigível
+	G.zepState(a.s).dmg = a.s._zep.hp
+	ZP.step(zs1)
+	ok(a.s._zep.down and G.zepDown(a.s), "dirigível abatido")
+	ok(G.act(a.s, "zepBox") == nil, "Ana abre o Baú do Colosso")
+	-- o dirigível vai embora: ranking pelo correio
+	local mails = #a.s.mail
+	t = zs + E.ZEP_DUR + 5
+	ZP.step(zs1)
+	ok(#a.s.mail == mails + 1 and string.find(a.s.mail[1].title, "Dirigível") ~= nil, "1º lugar recebe o prêmio pelo correio")
+	ZP.step(zs1)
+	ok(#a.s.mail == mails + 1, "ranking pago uma vez só")
+	G.now = keepNow
+end
+
 -- modelos 3D do Blender: sem IDs enviados, não carrega nada (o jogo segue com as peças por código)
 local M3 = require(scripts["Server/Models3D"])
 local okLoad = pcall(M3.load)

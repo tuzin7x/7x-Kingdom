@@ -13,6 +13,7 @@ mods['Server/Titles'] = 'server/Titles.luau'
 mods['Server/Flags'] = 'server/Flags.luau'
 mods['Server/NationWar'] = 'server/NationWar.luau'
 mods['Server/Monument'] = 'server/Monument.luau'
+mods['Server/Zeppelin'] = 'server/Zeppelin.luau'
 mods['Server/Models3D'] = 'server/Models3D.luau'
 out = [open(os.path.join(here, 'mock.luau')).read()]
 out.append('''

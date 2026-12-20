@@ -103,6 +103,8 @@ local function chestTrack(c, st, key: string, tiers, pts: number, isGot: (number
 	end
 end
 
+M.chestTrack = chestTrack
+
 -- cartão compacto de tarefa (grade de 2 colunas); state: 1 pronta, 2 em andamento, 3 concluída
 local function taskGrid(c)
 	local grid = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
