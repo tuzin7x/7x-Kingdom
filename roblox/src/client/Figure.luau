@@ -31,6 +31,17 @@ end
 local function cylC(m: Instance, d: number, h: number, x: number, y: number, z: number, color: Color3 | string, mat: Enum.Material?): Part
 	return B.part(m, V(h, d, d), CFrame.new(x, y, z) * CFrame.Angles(0, 0, math.pi / 2), color, mat, Enum.PartType.Cylinder)
 end
+-- caixa de cantos arredondados (vista de cima): dois blocos cruzados e um cilindro em cada canto
+local function rbox(m: Instance, w: number, h: number, d: number, x: number, y: number, z: number, color: Color3 | string, mat: Enum.Material?, r: number): Part
+	local core = at(m, w - 2 * r, h, d, x, y, z, color, mat)
+	at(m, w, h, d - 2 * r, x, y, z, color, mat)
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
+			cylC(m, 2 * r, h, x + sx * (w / 2 - r), y, z + sz * (d / 2 - r), color, mat)
+		end
+	end
+	return core
+end
 -- disco virado para a frente (+Z): medalhas, lentes
 local function disc(m: Instance, d: number, t: number, x: number, y: number, z: number, color: Color3 | string, mat: Enum.Material?): Part
 	return B.part(m, V(t, d, d), CFrame.new(x, y, z) * CFrame.Angles(0, math.pi / 2, 0), color, mat, Enum.PartType.Cylinder)
@@ -163,10 +174,10 @@ local function torso(m: Instance, h: any, L: any, arab: boolean)
 	local ww = suit and 1.14 or 1.12 -- largura da cintura
 	-- aba da túnica / paletó, cintura, peito
 	if not arab then
-		at(m, suit and 1.2 or 1.24, 0.55, suit and 0.82 or 0.88, 0, suit and 2.67 or 2.575, 0, uni, M.Fabric)
+		rbox(m, suit and 1.2 or 1.24, 0.55, suit and 0.82 or 0.88, 0, suit and 2.67 or 2.575, 0, uni, M.Fabric, 0.24)
 	end
-	at(m, ww, 0.45, 0.76, 0, 3.175, 0, uni, M.Fabric)
-	local chest = at(m, cw, 0.9, 0.9, 0, 3.8, 0, uni, M.Fabric)
+	rbox(m, ww, 0.45, 0.76, 0, 3.175, 0, uni, M.Fabric, 0.22)
+	local chest = rbox(m, cw, 0.9, 0.9, 0, 3.8, 0, uni, M.Fabric, 0.26)
 	chest.CastShadow = true
 	-- afinando do peito para a cintura (lados, frente e costas) e caimento dos ombros
 	for _, sx in { -1, 1 } do
@@ -214,7 +225,7 @@ local function torso(m: Instance, h: any, L: any, arab: boolean)
 		return
 	end
 	-- cinto com fivela, talabarte, botões e bolsos
-	at(m, 1.22, 0.2, 0.86, 0, 2.85, 0, DARK, M.Leather)
+	rbox(m, 1.24, 0.2, 0.9, 0, 2.85, 0, DARK, M.Leather, 0.25)
 	at(m, 0.26, 0.18, 0.06, 0, 2.85, 0.45, GOLD, M.Metal)
 	at(m, 0.12, 0.08, 0.06, 0, 2.85, 0.47, DARK)
 	bar(m, V(-0.55, 4.2, 0.465), V(0.46, 2.95, 0.42), 0.09, 0.04, DARK, M.Leather)
