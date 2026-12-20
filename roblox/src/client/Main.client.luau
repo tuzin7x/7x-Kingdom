@@ -121,6 +121,7 @@ local LabHouse = require(script.Parent:WaitForChild("LabHouse"))
 local SpyUI = require(UI:WaitForChild("Spy"))
 local LiftUI = require(UI:WaitForChild("Lift"))
 local LabUI = require(UI:WaitForChild("Lab"))
+local MergeUI = require(UI:WaitForChild("Merge"))
 local NewYearSky = require(script.Parent:WaitForChild("NewYearSky"))
 CityFest.init(City.root)
 
@@ -548,6 +549,13 @@ SpyUI.soundHook = function(n)
 end
 Hud.handlers.lift = LiftUI.open
 Hud.handlers.lab = LabUI.open
+Hud.handlers.merge = MergeUI.open
+MergeUI.rootFn = function()
+	return Hud.root
+end
+MergeUI.soundHook = function(n)
+	Sfx.play(n)
+end
 LabHouse.onTap = LabUI.open
 LabUI.rootFn = function()
 	return Hud.root

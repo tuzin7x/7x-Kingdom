@@ -2052,6 +2052,29 @@ do
 				end
 			end
 		end },
+		{ "montagem", function()
+			s.b.hq.lvl = math.max(s.b.hq.lvl, 8)
+			local d = G.mergeState(s)
+			d.play, d.score, d.moves, d.new = true, 1840, 96, 3
+			d.grid = { 7, 5, 1, 0, 6, 4, 2, 1, 3, 3, 1, 0, 1, 2, 0, 0 }
+			d.top, d.hi = 7, 2410
+			for k = 1, 7 do
+				d.seen[tostring(k)] = true
+			end
+			push()
+			Hud.handlers.merge()
+		end },
+		{ "montagem_fim", function()
+			local d = G.mergeState(s)
+			d.play = false
+			d.top = 10
+			d.last = { best = 9, score = 3120, stars = 2, rew = G.mergeReward(s, 9), why = "stop" }
+			for k = 1, 10 do
+				d.seen[tostring(k)] = true
+			end
+			push()
+			Hud.handlers.merge()
+		end },
 		{ "hud_pombo_reveillon", function()
 			local t = math.floor(1798718400 / G.Pigeon.EVERY) * G.Pigeon.EVERY + 30
 			G.now = function()

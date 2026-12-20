@@ -5369,6 +5369,171 @@ do
 end
 
 -- ======================================================================
+-- Linha de Montagem
+-- ======================================================================
+do
+	local MG = G.Merge
+	local keepT = T
+	T = 1797768000
+	local sb = G.newState("Mecanico")
+	sb.b.hq.lvl = 2
+	ok(G.act(sb, "mergeNew") ~= nil, "QG 2: linha de montagem fechada")
+	sb.b.hq.lvl = 3
+	-- regras do deslizar
+	local l1, p1, t1 = MG.slideLine({ 1, 1, 1, 1 })
+	ok(l1[1] == 2 and l1[2] == 2 and l1[3] == 0 and l1[4] == 0 and p1 == 8 and t1 == 2, "quatro iguais viram dois")
+	local l2 = MG.slideLine({ 2, 0, 2, 3 })
+	ok(l2[1] == 3 and l2[2] == 3 and l2[3] == 0, "junta pulando o vazio, só uma vez por peça")
+	local l3 = MG.slideLine({ 0, 0, 0, 5 })
+	ok(l3[1] == 5 and l3[4] == 0, "desliza até a ponta")
+	local l4 = MG.slideLine({ 12, 12, 0, 0 })
+	ok(l4[1] == 12 and l4[2] == 12, "satélite é o último: não junta mais")
+	local g0 = { 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2 }
+	local gl, ml = MG.move(g0, "left")
+	ok(ml and gl[1] == 2 and gl[2] == 0 and gl[13] == 2 and g0[1] == 1, "mover para a esquerda junta a fileira (sem mexer no original)")
+	local gr = MG.move(g0, "right")
+	ok(gr[4] == 2 and gr[16] == 2, "mover para a direita")
+	local gu = MG.move(g0, "up")
+	ok(gu[1] == 1 and gu[4] == 1 and gu[8] == 2, "mover para cima")
+	local gd = MG.move(g0, "down")
+	ok(gd[13] == 1 and gd[16] == 2 and gd[12] == 1, "mover para baixo")
+	local _, mx = MG.move({ 1, 2, 3, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, "up")
+	ok(not mx, "nada para mexer")
+	local full = {}
+	for i = 1, 16 do
+		full[i] = ((i + math.floor((i - 1) / 4)) % 2) + 1
+	end
+	ok(not MG.canMove(full) and MG.canMove(g0), "quadro travado é fim de jogo")
+	local gs = table.clone(full)
+	gs[5] = 0
+	local seq = { 0.0, 0.05 }
+	local k = 0
+	local si = MG.spawn(gs, function()
+		k += 1
+		return seq[k]
+	end)
+	ok(si == 5 and gs[5] == 2 and MG.spawn(full) == nil, "peça nova só na casa vazia (10% moto)")
+	ok(MG.stars(5) == 0 and MG.stars(6) == 1 and MG.stars(9) == 2 and MG.stars(12) == 3, "estrelas pelo melhor veículo")
+	-- partida
+	ok(G.act(sb, "mergeMove", { dir = "left" }) ~= nil and G.act(sb, "mergeStop") ~= nil, "sem partida não mexe nem entrega")
+	ok(G.mergeFree(sb) == MG.FREE_DAY and G.mergeReady(sb) >= MG.FREE_DAY, "3 partidas grátis")
+	local e1 = G.act(sb, "mergeNew")
+	local d = G.mergeState(sb)
+	local cnt = 0
+	for _, v in d.grid do
+		if v > 0 then
+			cnt += 1
+		end
+	end
+	ok(e1 == nil and d.play and cnt == 2 and #d.grid == 16 and G.mergeFree(sb) == MG.FREE_DAY - 1, "partida nova com 2 peças")
+	ok(G.act(sb, "mergeNew") ~= nil, "uma partida por vez")
+	ok(G.act(sb, "mergeMove", { dir = "diag" }) ~= nil and G.act(sb, "mergeMove", {}) ~= nil, "direção inválida")
+	d.grid = { 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }
+	local e2, r2 = G.act(sb, "mergeMove", { dir = "left" })
+	cnt = 0
+	for _, v in d.grid do
+		if v > 0 then
+			cnt += 1
+		end
+	end
+	ok(e2 == nil and r2.moved and r2.pts == 4 and d.grid[1] == 2 and cnt == 2 and d.score == 4 and d.moves == 1, "junta, pontua e chega peça nova")
+	d.grid = { 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }
+	local _, r3 = G.act(sb, "mergeMove", { dir = "left" })
+	ok(r3.moved == false and d.moves == 1, "movimento que não mexe não conta")
+	d.grid = { 3, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }
+	local _, r4 = G.act(sb, "mergeMove", { dir = "left" })
+	ok(r4.fresh == 4 and d.top == 4 and sb.stats.mergeBest == 4, "veículo novo na linha (jipe)")
+	-- entregar paga pelo melhor
+	d.grid = { 8, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }
+	local gold0, gem0 = sb.res.gold, sb.gems
+	local e5, r5 = G.act(sb, "mergeStop")
+	ok(e5 == nil and r5.done and r5.best == 8 and r5.stars == 2 and sb.res.gold - gold0 == MG.GOLD * 8 * 3 and sb.gems == gem0 and not d.play and d.last.best == 8, "entregar paga pelo melhor veículo")
+	-- fim de jogo automático quando trava
+	G.act(sb, "mergeNew")
+	local lock = {}
+	for i = 1, 16 do
+		lock[i] = ((i + math.floor((i - 1) / 4)) % 2) + 3
+	end
+	lock[16] = 0
+	lock[15] = 11
+	lock[14] = 11
+	d.grid = lock
+	local e6, r6 = G.act(sb, "mergeMove", { dir = "right" })
+	ok(e6 == nil and r6.moved and d.grid[16] == 12 and d.top == 12, "monta o satélite")
+	if d.play then
+		local e7, r7 = G.act(sb, "mergeStop")
+		ok(e7 == nil and r7.best == 12 and r7.rew.gems == MG.GEMS[12], "satélite dá diamantes")
+	else
+		ok(r6.done and r6.best == 12 and r6.rew.gems == MG.GEMS[12], "quadro travou: fim automático com diamantes")
+	end
+	-- partidas pagas
+	G.mergeState(sb).used = MG.FREE_DAY
+	ok(G.mergeFree(sb) == 0 and G.act(sb, "mergeNew") ~= nil, "sem partida grátis precisa pagar")
+	sb.gems = 0
+	ok(G.act(sb, "mergeNew", { paid = true }) ~= nil, "extra sem diamantes")
+	sb.gems = 100
+	ok(G.act(sb, "mergeNew", { paid = true }) == nil and sb.gems == 100 - MG.EXTRA_GEMS, "partida extra paga")
+	G.act(sb, "mergeStop")
+	sb.gems = 1000
+	G.act(sb, "mergeNew", { paid = true })
+	G.act(sb, "mergeStop")
+	G.act(sb, "mergeNew", { paid = true })
+	G.act(sb, "mergeStop")
+	ok(G.act(sb, "mergeNew", { paid = true }) ~= nil, "limite de partidas extras")
+	-- troféus
+	ok(G.mergeTrophies(sb) == 3 and G.act(sb, "mergeTrophy", { i = 1 }) == nil and G.act(sb, "mergeTrophy", { i = 1 }) ~= nil and G.act(sb, "mergeTrophy", { i = 9 }) ~= nil and G.mergeTrophies(sb) == 2, "troféus")
+	T += 86400
+	ok(G.mergeFree(sb) == MG.FREE_DAY, "dia novo, partidas novas")
+	local found, unl = false, 0
+	for _, a in G.activities(sb) do
+		if a.id == "merge" then
+			found = true
+		end
+	end
+	for _, u in G.Data.UNLOCKS do
+		if u.go == "merge" then
+			unl += 1
+		end
+	end
+	ok(found and unl == 1 and G.Data.ACH_BY_ID.merge ~= nil, "Linha de Montagem na Central, no aviso de novos recursos e conquista")
+	local all2 = {}
+	for kk = 1, 30 do
+		local okReq, d2 = pcall(require, "../src/client/Locale/EN" .. kk)
+		if okReq and type(d2) == "table" then
+			for key in d2 do
+				all2[key] = true
+			end
+		end
+	end
+	local en, es = require("../src/client/Locale/EN24"), require("../src/client/Locale/ES24")
+	local bad = 0
+	for pt, tr in en do
+		local _, n1 = string.gsub(pt, "{}", "")
+		local _, n2 = string.gsub(tr, "{}", "")
+		local _, n3 = string.gsub(es[pt] or "", "{}", "")
+		if n1 ~= n2 or n1 ~= n3 or es[pt] == nil then
+			bad += 1
+			print("tradução da linha de montagem com problema: " .. pt)
+		end
+	end
+	local need = {}
+	for _, v in MG.LINE do
+		table.insert(need, v.name)
+	end
+	for _, tr in MG.TROPHIES do
+		table.insert(need, tr.name)
+	end
+	for _, x in need do
+		if not all2[x] then
+			bad += 1
+			print("linha de montagem sem tradução: " .. x)
+		end
+	end
+	ok(bad == 0, "Linha de Montagem traduzida em inglês e espanhol")
+	T = keepT
+end
+
+-- ======================================================================
 -- todos os produtos válidos
 for _, p in P.list do
 	ok(p.robux > 0 and p.name ~= nil, "produto " .. p.key)
