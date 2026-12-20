@@ -75,6 +75,49 @@ frames(5)
 tapAll(World.root)
 Hud.handlers.focusHome()
 
+-- chão vivo do mapa (WorldGround): rebanhos, placas e flores montados; e a estradinha de um vilarejo
+-- num mapa de teste contorna o lago e a serra até chegar na estrada
+do
+	for _, nome in { "Rebanho", "Placa", "Flores", "Carroca" } do
+		if not World.findDecor(nome) then
+			report("mapa sem " .. nome)
+		end
+	end
+	local WG = require(scripts["Client/WorldGround"])
+	local N, WT, O = 30, 10, Vector3.new(0, 0, 0)
+	local grid = {}
+	for y = 0, N - 1 do
+		grid[y] = {}
+		for x = 0, N - 1 do
+			-- parede de lago em x = 15 (com uma passagem só em y = 25) e serra em y = 8..10
+			local t = 0
+			if x == 15 and y ~= 25 then
+				t = 3
+			elseif y >= 8 and y <= 10 and x < 12 then
+				t = 4
+			end
+			grid[y][x] = { t = t, v = 0.5, h = 0.4 }
+		end
+	end
+	local busy = {}
+	local c = { N = N, O = O, WT = WT, grid = grid, busy = busy, cap = Vector3.new(255, 0, 55),
+		roads = { { Vector3.new(255, 0, 15), Vector3.new(255, 0, 285) } }, villages = { { x = 5, y = 4, id = 1 } } }
+	local net = WG.plan(c)
+	if #net.lines ~= 1 then
+		report("estradinha de teste não achou a estrada")
+	else
+		for k in net.path do
+			local t = grid[k // N][k % N].t
+			if t == 3 or t == 4 then
+				report("estradinha passou por água ou serra")
+			end
+		end
+		if not net.path[25 * N + 15] then
+			report("estradinha não usou a passagem do lago")
+		end
+	end
+end
+
 -- avança o jogo: constrói, treina, marcha, ataque da IA
 local G = require(scripts["Shared/Game"])
 local Data = require(scripts["Shared/Data"])
