@@ -245,9 +245,20 @@ function B.soldier(m: Instance, cf: CFrame, uniform: Color3 | string): Model
 	local s = Instance.new("Model")
 	s.Name = "Soldier"
 	B.root(s, cf)
-	B.part(s, Vector3.new(0.9, 1.6, 0.6), cf * CFrame.new(0, 0.8, 0), uniform, Enum.Material.Fabric)
-	B.part(s, Vector3.new(0.7, 0.7, 0.7), cf * CFrame.new(0, 2, 0), "#e3b58e", Enum.Material.SmoothPlastic, Enum.PartType.Ball)
-	B.part(s, Vector3.new(0.9, 0.35, 0.9), cf * CFrame.new(0, 2.35, 0), "#4f5a3a", Enum.Material.Metal)
+	-- boneco estilizado (frente para -Z): botas, calça, túnica com cinto, braços, cabeça grande e quepe com pala
+	local col = if typeof(uniform) == "string" then Color3.fromHex(uniform) else uniform
+	local dark = col:Lerp(Color3.new(0, 0, 0), 0.3)
+	local F, P = Enum.Material.Fabric, Enum.Material.SmoothPlastic
+	B.part(s, Vector3.new(0.72, 0.3, 0.6), cf * CFrame.new(0, 0.15, -0.04), "#3b2a1e", P)
+	B.part(s, Vector3.new(0.62, 0.5, 0.46), cf * CFrame.new(0, 0.55, 0), dark, F)
+	B.part(s, Vector3.new(0.84, 0.86, 0.56), cf * CFrame.new(0, 1.22, 0), col, F)
+	B.part(s, Vector3.new(0.88, 0.12, 0.6), cf * CFrame.new(0, 0.88, 0), "#4a3322", P)
+	for _, sx in { -1, 1 } do
+		B.part(s, Vector3.new(0.22, 0.74, 0.3), cf * CFrame.new(sx * 0.53, 1.2, 0) * CFrame.Angles(0, 0, sx * 0.08), col, F)
+	end
+	B.part(s, Vector3.new(0.8, 0.8, 0.8), cf * CFrame.new(0, 2.0, 0), "#f0c29c", P, Enum.PartType.Ball)
+	B.part(s, Vector3.new(0.28, 0.76, 0.76), cf * CFrame.new(0, 2.34, 0.02) * CFrame.Angles(0, 0, math.pi / 2), dark, F, Enum.PartType.Cylinder)
+	B.part(s, Vector3.new(0.6, 0.06, 0.3), cf * CFrame.new(0, 2.22, -0.42) * CFrame.Angles(0.25, 0, 0), "#1f1d1a", P)
 	s.Parent = m
 	return s
 end
