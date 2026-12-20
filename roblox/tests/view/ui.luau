@@ -1575,6 +1575,21 @@ do
 			push()
 			Hud.handlers.pigeon()
 		end },
+		{ "labirinto", function()
+			s.b.hq.lvl = math.max(s.b.hq.lvl, 10)
+			local d = G.mazeState(s)
+			d.f, d.sta, d.doors = 7, 62, { "fight", "chest", "shrine" }
+			d.buf = { atk = 0.12, def = 0.06, hp = 0 }
+			push()
+			Hud.handlers.maze()
+		end },
+		{ "labirinto_chefe", function()
+			s.b.hq.lvl = math.max(s.b.hq.lvl, 10)
+			local d = G.mazeState(s)
+			d.f, d.sta, d.doors = 10, 28, { "boss" }
+			push()
+			Hud.handlers.maze()
+		end },
 		{ "festival_grande_final", function()
 			evTime()
 			local last = E.FEST_ROCKETS[#E.FEST_ROCKETS]

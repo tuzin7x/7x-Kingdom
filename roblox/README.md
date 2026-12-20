@@ -237,6 +237,7 @@ Chromium do Playwright.
 | Festival da Vitória | De sexta a domingo (a partir do QG 2): atividades do jogo (coletar, construir, treinar, pesquisar, marchar, vencer…) dão Confetes, até 2.400 por dia. A cada 200 Confetes você ganha um Rojão (e 1 grátis por dia); cada rojão estoura sobre a base com fogos na cor do prêmio, sorteado no servidor com as chances mostradas (1% de Grande Final com 200 💎). Trilha de 5 baús; baús esquecidos chegam pelo correio quando o festival acaba. Balões coloridos e fogos no céu da base durante a festa |
 | Dirigível Colosso | A cada 4 horas, por 45 min (a partir do QG 3), um zepelim 3D (casco em gota com faixas e emblema dourado, gôndola iluminada, luzes de navegação e hélices girando) contorna o mapa entre a sua base e a Capital. Cada jogador tem 6 disparos de canhão (um a cada 15 s); o dano é calculado no servidor e somado por todos do servidor, e a blindagem cresce com quem está jogando (até 8). Metas pessoais com baús, ranking de dano do servidor com prêmios por faixa pelo correio e, se o servidor derrubar o dirigível, o Baú do Colosso (chances no painel) para quem acertou |
 | Pombo-Correio | A cada 20 min (a partir do QG 2) um pombo 3D com envelope dourado rodeia o seu QG por 6 min. Toque nele para pegar a carta: prêmio aleatório calculado no servidor (chances no painel) e uma curiosidade histórica. Até 12 cartas por dia |
+| Labirinto das Trincheiras | Expedição semanal (QG 6) por 30 andares. Em cada andar o servidor sorteia 3 portas: Combate (ouro), Elite (diamantes), Baú (chances no painel), Enfermaria (+35 de fôlego) ou Estandarte (+6% de ataque, defesa ou vida até o fim). A cada 5 andares um chefe. As lutas rodam no servidor contra um inimigo que cresce com o seu exército; derrotas cansam a tropa e, sem fôlego, dá para recomeçar uma vez por semana |
 | Corrida Espacial | Centro Espacial 3D ao norte da muralha: plataforma de concreto, torre de serviço treliçada, tanques esféricos e bunker de controle. Sete marcos reais de 1957 a 1975 (Sputnik 1, Explorer 1, Vostok 1, Friendship 7, Voskhod 2, Apollo 11, Apollo–Soyuz), cada um com o foguete da época modelado (família R-7, Jupiter-C, Atlas, Saturn V, Soyuz). O lançamento mostra a decolagem com chama, fumaça e inclinação, e dá um bônus permanente e diamantes |
 | Datas Históricas | Oito datas marcantes por ano (Monte Castelo 21/2, Gagarin 12/4, Vitória na Europa 8/5, Dia D 6/6, Pouso na Lua 20/7, Fim da Guerra no Pacífico 15/8, Queda do Muro 9/11, Armistício 11/11): no dia aparece um botão no HUD com o cartaz e a história, um bônus de 24 h para todos e um presente grátis. Calendário do ano no painel |
 | Trégua de Natal | Evento de fim de ano (15/12 a 6/1): árvore de Natal 3D com bolas, luzinhas, estrela e presentes na praça do Museu, guirlanda no portão, muito mais neve no clima e botão 🎄 no HUD. Caixa de Natal diária com as chances mostradas, a história real da Trégua de Natal de 1914 e, de 24 a 26/12, trégua de verdade: as nações rivais não atacam a base. Nas noites de 31/12 e 1/1, fogos de artifício coloridos estouram sobre a base |
@@ -311,6 +312,7 @@ src/shared/Rain.luau          Chuva de Suprimentos: caixas sorteadas no servidor
 src/shared/Festival.luau      Festival da Vitória: Confetes por atividade, teto diário, rojões e baús
 src/shared/Zeppelin.luau      Dirigível Colosso: disparos com dano calculado no servidor, metas e Baú do Colosso
 src/shared/Pigeon.luau        Pombo-Correio: janela de 20 min, limite diário e prêmio da carta no servidor
+src/shared/Maze.luau          Labirinto das Trincheiras: portas sorteadas, lutas, fôlego e bônus no servidor
 src/shared/Systems.luau       carregador dos sistemas mais novos (fora do Game.luau pelo limite do verificador)
 src/shared/AllyGift.luau      Presentes da Aliança (compra de um membro → caixa para todos)
 src/shared/Herald.luau        avisos do Estado-Maior para o Chat do Reino (lendário, QG 10/15/20/25, Corrida Espacial, Forte tomado)
@@ -354,6 +356,7 @@ src/client/Sea.luau           Caça aos Submarinos em 3D (mar, destróier, tiros
 src/client/WorldEvents.luau   eventos no mapa em 3D: caixas de paraquedas com jipe da patrulha e o Dirigível Colosso
 src/client/Pigeon.luau        pombo 3D voando em volta do QG (asas batendo, envelope girando)
 src/client/UI/PigeonMail.luau  painel do Pombo-Correio (pegar a carta, última curiosidade, chances)
+src/client/UI/Maze.luau       painel do Labirinto (portas grandes, fôlego, trilha dos 30 andares, chances)
 src/client/CityFest.luau      Festival da Vitória na base: balões e fogos no céu
 src/client/Fireworks.luau     fogos de artifício leves (rastro, estouro em anel e clarão)
 src/client/Sfx.luau           sons e música

@@ -101,6 +101,7 @@ local Specials = require(UI:WaitForChild("Specials"))
 local CityFest = require(script.Parent:WaitForChild("CityFest"))
 local Pigeon = require(script.Parent:WaitForChild("Pigeon"))
 local PigeonMail = require(UI:WaitForChild("PigeonMail"))
+local MazeUI = require(UI:WaitForChild("Maze"))
 CityFest.init(City.root)
 
 -- ---------- tela de carregamento ----------
@@ -480,6 +481,11 @@ Hud.handlers.titles = function()
 end
 -- atalhos do painel "Bem-vindo de volta"
 Hud.handlers.pigeon = PigeonMail.open
+Hud.handlers.maze = MazeUI.open
+MazeUI.revealHook = function(head, ic, label, col)
+	Sfx.play("fanfare")
+	Specials.reveal(Hud.root, head, ic, label, col)
+end
 Panels.hooks.go = function(go: string, tab: string?)
 	Panels.close()
 	task.defer(function()

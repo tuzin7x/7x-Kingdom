@@ -40,6 +40,9 @@ return function(G: any)
 	-- Pombo-Correio: carta a cada 20 min rodeando o QG
 	local Pigeon = if script then require(script.Parent.Pigeon) else require("./Pigeon")
 	Pigeon(G)
+	-- Labirinto das Trincheiras: 30 andares por semana, portas sorteadas no servidor
+	local Maze = if script then require(script.Parent.Maze) else require("./Maze")
+	Maze(G)
 	G.EvData = if script then require(script.Parent.EvData) else require("./EvData")
 	local Dev = if script then require(script.Parent.Dev) else require("./Dev")
 	Dev(G)

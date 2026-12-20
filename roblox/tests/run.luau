@@ -4116,6 +4116,105 @@ do
 	T = keepT
 end
 
+-- ======================================================================
+-- Labirinto das Trincheiras
+-- ======================================================================
+do
+	local Z = G.Maze
+	local sm = G.newState("Trincheiras")
+	sm.b.hq.lvl = 3
+	ok(G.act(sm, "mazeDoor", { i = 1 }) ~= nil and not G.mazeReady(sm), "QG baixo: labirinto fechado")
+	sm.b.hq.lvl = Z.HQ
+	local d = G.mazeState(sm)
+	ok(d.f == 1 and d.sta == Z.STAMINA and #d.doors == 3 and G.mazeReady(sm), "expedição começa no andar 1 com 3 portas")
+	ok(G.act(sm, "mazeDoor", { i = 4 }) ~= nil and G.act(sm, "mazeDoor", { i = 1.5 }) ~= nil, "porta inválida recusada")
+	-- força portas conhecidas para testar cada tipo
+	d.doors = { "rest", "chest", "shrine" }
+	d.sta = 50
+	local err, res = G.act(sm, "mazeDoor", { i = 1 })
+	ok(err == nil and res.heal == Z.REST and d.sta == 50 + Z.REST and d.f == 2, "enfermaria recupera fôlego e sobe o andar")
+	d.doors = { "shrine", "chest", "fight" }
+	err, res = G.act(sm, "mazeDoor", { i = 1 })
+	ok(err == nil and d.buf[res.buff] == Z.BUFF and d.f == 3, "estandarte dá bônus")
+	d.doors = { "chest", "fight", "fight" }
+	err, res = G.act(sm, "mazeDoor", { i = 1 })
+	ok(err == nil and type(res.label) == "string" and next(res.rewards) ~= nil and d.f == 4, "baú dá prêmio")
+	d.doors = { "fight", "fight", "fight" }
+	ok(G.act(sm, "mazeDoor", { i = 1 }) ~= nil, "luta sem comandante recusada")
+	local hero = sm.heroes[1] and sm.heroes[1].id
+	if hero == nil then
+		for id in sm.heroes do
+			hero = id
+			break
+		end
+	end
+	local sta0 = d.sta
+	err, res = G.act(sm, "mazeDoor", { i = 2, hero = hero })
+	ok(err == nil and type(res.win) == "boolean" and res.tl ~= nil and d.sta < sta0, "luta no servidor cansa a tropa")
+	-- o andar 5 é sempre do chefe
+	d.f, d.doors = 4, { "rest", "rest", "rest" }
+	G.act(sm, "mazeDoor", { i = 1 })
+	ok(d.f == 5 and #d.doors == 1 and d.doors[1] == "boss", "andar 5: só a porta do chefe")
+	-- sem fôlego: não escolhe porta; recomeça uma vez por semana
+	d.sta = 0
+	ok(G.act(sm, "mazeDoor", { i = 1, hero = hero }) ~= nil and not G.mazeReady(sm), "sem fôlego não avança")
+	ok(G.act(sm, "mazeRestart") == nil and d.f == 1 and d.sta == Z.STAMINA and d.buf.atk == 0, "nova expedição do andar 1")
+	d.f = 3
+	ok(G.act(sm, "mazeRestart") ~= nil, "limite de expedições por semana")
+	-- portas sorteadas: só uma de cada tipo que não é luta
+	local okRoll = true
+	for _ = 1, 200 do
+		d.f, d.sta, d.doors = 1, 100, { "rest", "rest", "rest" }
+		G.act(sm, "mazeDoor", { i = 1 })
+		local seen = {}
+		for _, k in d.doors do
+			if k ~= "fight" and seen[k] then
+				okRoll = false
+			end
+			seen[k] = true
+		end
+	end
+	ok(okRoll, "portas do andar sem repetir baú, enfermaria, estandarte ou elite")
+	-- inimigo cresce com o andar e fica mais forte na elite e no chefe
+	local hd = G.heroData(sm, hero)
+	local function total(t)
+		local n = 0
+		for _, v in t do
+			n += v
+		end
+		return n
+	end
+	ok(total(G.mazeEnemy(sm, hd, 1, "fight")) < total(G.mazeEnemy(sm, hd, 20, "fight")) and total(G.mazeEnemy(sm, hd, 10, "fight")) < total(G.mazeEnemy(sm, hd, 10, "boss")), "inimigo do labirinto escala com andar e tipo")
+	local sum = 0
+	for _, o in G.mazeOdds() do
+		sum += o
+	end
+	ok(math.abs(sum - 1) < 1e-9, "chances do baú somam 100%")
+	ok(jsonSafe(sm.maze, "maze"), "estado do labirinto pode ser salvo")
+	-- semana nova zera tudo
+	d.wk = d.wk - 1
+	G.mazeState(sm)
+	ok(d.f == 1 and d.runs == 1, "labirinto reinicia na semana nova")
+	local en, es = require("../src/client/Locale/EN10"), require("../src/client/Locale/ES10")
+	local miss = 0
+	for _, k in { "Labirinto das Trincheiras", "Enfermaria", "Estandarte", "Chances do baú" } do
+		if en[k] == nil or es[k] == nil then
+			miss += 1
+			print("labirinto sem tradução: " .. k)
+		end
+	end
+	for pt, tr in en do
+		local _, a = string.gsub(pt, "{}", "")
+		local _, b = string.gsub(tr, "{}", "")
+		local _, c = string.gsub(es[pt] or "", "{}", "")
+		if a ~= b or a ~= c or es[pt] == nil then
+			miss += 1
+			print("tradução do labirinto com problema: " .. pt)
+		end
+	end
+	ok(miss == 0, "Labirinto traduzido em inglês e espanhol")
+end
+
 -- todos os produtos válidos
 for _, p in P.list do
 	ok(p.robux > 0 and p.name ~= nil, "produto " .. p.key)
