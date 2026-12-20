@@ -5,14 +5,17 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from base import juntar  # noqa: E402
+from base import juntar, mat  # noqa: E402
 from _boneco import Boneco  # noqa: E402
 from _dados import herois  # noqa: E402
+from _heroico import heroico  # noqa: E402
 
 
 def _fazer(h):
     def f():
-        Boneco(h).montar()
+        b = Boneco(h)
+        b.montar()
+        heroico((mat("capa", "#8e1d24", 0.55), b.m_ouro) if h["rarity"] >= 2 and not b.terno and not b.arabe else None)
         return juntar("heroi_" + h["id"])
     return f
 

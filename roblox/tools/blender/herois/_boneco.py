@@ -55,16 +55,16 @@ class Boneco:
         # cabeça (anéis: dz a partir do queixo, rx, ry, cx, cy)
         red = 1.1 if L.get("round") else 1.0
         self.cabeca = [
-            (0.00, 0.20 * red, 0.15, 0, -0.10),
-            (0.10, 0.35 * red, 0.30, 0, -0.06),
-            (0.25, 0.47 * red, 0.45, 0, -0.02),
-            (0.45, 0.535 * (1 + (red - 1) * 0.6), 0.53, 0, 0),
-            (0.65, 0.555, 0.565, 0, 0),
-            (0.85, 0.55, 0.565, 0, 0.01),
-            (1.02, 0.50, 0.53, 0, 0.02),
-            (1.16, 0.40, 0.43, 0, 0.03),
-            (1.26, 0.25, 0.28, 0, 0.03),
-            (1.31, 0.08, 0.09, 0, 0.03),
+            (-0.04, 0.17 * red, 0.12, 0, -0.16),
+            (0.04, 0.30 * red, 0.24, 0, -0.12),
+            (0.16, 0.42 * red, 0.38, 0, -0.06),
+            (0.34, 0.50 * (1 + (red - 1) * 0.6), 0.49, 0, -0.02),
+            (0.55, 0.53, 0.55, 0, 0),
+            (0.78, 0.545, 0.565, 0, 0.01),
+            (0.98, 0.52, 0.54, 0, 0.02),
+            (1.13, 0.43, 0.45, 0, 0.03),
+            (1.24, 0.28, 0.30, 0, 0.03),
+            (1.30, 0.09, 0.10, 0, 0.03),
         ]
         # tronco (z absoluto, rx, ry, cx, cy)
         if self.terno:
@@ -306,22 +306,27 @@ class Boneco:
         for sx in (-1, 1):
             elipsoide("orelha", (sx * 0.545, 0.06, z + 0.6), (0.07, 0.12, 0.16), mp, 12, 8)
         elipsoide("nariz", (0, self.sup_cab(0, 0.47, -0.05), z + 0.47), (0.1, 0.1, 0.13), mp, 14, 10)
-        # olhos com brilho e sobrancelhas grossas (cara de herói decidido)
+        # olhos de adulto: branco, íris escura com brilho e pálpebra de cima (olhar decidido); arcada e maçãs do rosto
         for sx in (-1, 1):
             x = sx * 0.2
-            y = self.sup_cab(x, 0.63, -0.025)
-            elipsoide("olho", (x, y, z + 0.63), (0.075, 0.05, 0.1), me, 12, 8)
-            elipsoide("olho_brilho", (x - sx * 0.02 - 0.01, y - 0.045, z + 0.665), (0.024, 0.015, 0.026), mm, 8, 6)
+            y = self.sup_cab(x, 0.63, -0.03)
+            elipsoide("olho", (x, y, z + 0.63), (0.1, 0.045, 0.062), mm, 14, 8)
+            elipsoide("olho", (x + sx * 0.005, y - 0.035, z + 0.628), (0.045, 0.02, 0.05), me, 12, 8)
+            elipsoide("olho_brilho", (x - 0.015, y - 0.052, z + 0.645), (0.014, 0.008, 0.014), mm, 8, 6)
+            elipsoide("olho", (x, y - 0.012, z + 0.672), (0.112, 0.05, 0.04), mp, 14, 8)
+            elipsoide("olho", (x, self.sup_cab(x, 0.735, 0.012), z + 0.735), (0.15, 0.035, 0.04), mp, 14, 8)
             pts = []
-            for k, (xx, dz) in enumerate(((0.07, 0.775), (0.2, 0.815), (0.32, 0.8))):
-                pts.append(((sx * xx, self.sup_cab(sx * xx, dz, 0.01), z + dz), 0.045))
-            tubo("sobrancelha", pts, mc, 8, achatar=0.6)
-        # boca (sorriso discreto)
-        bz = 0.23
-        tubo("boca", [((-0.13, self.sup_cab(-0.13, bz + 0.05, 0.0), z + bz + 0.05), 0.02),
-                      ((-0.06, self.sup_cab(-0.06, bz + 0.01, 0.004), z + bz + 0.01), 0.023),
-                      ((0.06, self.sup_cab(0.06, bz + 0.01, 0.004), z + bz + 0.01), 0.023),
-                      ((0.13, self.sup_cab(0.13, bz + 0.05, 0.0), z + bz + 0.05), 0.02)], me, 8)
+            for k, (xx, dz) in enumerate(((0.07, 0.765), (0.2, 0.795), (0.33, 0.775))):
+                pts.append(((sx * xx, self.sup_cab(sx * xx, dz, 0.02), z + dz), 0.04))
+            tubo("sobrancelha", pts, mc, 8, achatar=0.55)
+        # ponte do nariz e queixo
+        tubo("nariz", [((0, self.sup_cab(0, 0.66, 0.0), z + 0.66), 0.05), ((0, self.sup_cab(0, 0.48, -0.08), z + 0.48), 0.065)], mp, 10)
+        elipsoide("nariz", (0, self.sup_cab(0, 0.06, -0.01), z + 0.06), (0.13, 0.08, 0.09), mp, 12, 8)
+        # boca firme
+        bz = 0.24
+        tubo("boca", [((-0.12, self.sup_cab(-0.12, bz + 0.015, 0.0), z + bz + 0.015), 0.018),
+                      ((0.0, self.sup_cab(0.0, bz, 0.004), z + bz), 0.02),
+                      ((0.12, self.sup_cab(0.12, bz + 0.015, 0.0), z + bz + 0.015), 0.018)], me, 8)
         # bigode
         must = L.get("must")
         if must:
