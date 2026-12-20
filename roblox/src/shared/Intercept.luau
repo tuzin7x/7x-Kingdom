@@ -93,6 +93,16 @@ return function(G: any)
 		return inc, nil
 	end
 
+	-- marcha sua que já vai interceptar esta ofensiva (para o alerta da tela)
+	function G.interceptFor(s, incId)
+		for _, m in s.marches or {} do
+			if m.type == "icpt" and m.phase == "out" and m.icpt == incId then
+				return m
+			end
+		end
+		return nil
+	end
+
 	-- prévia para a interface: dá para alcançar? em quantos segundos?
 	function G.interceptInfo(s, incId, troops, heroId)
 		local inc, e = incCheck(s, incId)
@@ -199,7 +209,7 @@ return function(G: any)
 		local lines = {
 			"Comandante: " .. (Data.heroById(m.hero) and Data.heroById(m.hero).name or m.hero),
 			"Interceptação no campo aberto, antes da ofensiva chegar à base",
-			"Suas perdas: " .. G.fmtTroops(dead) .. " mortos, " .. G.fmtTroops(wounded) .. " feridos",
+			"Suas perdas: " .. G.lossT(dead) .. " mortos, " .. G.lossT(wounded) .. " feridos",
 			"Perdas do inimigo: " .. G.fmtTroops(r.def.lost),
 			"Rodadas: " .. r.rounds,
 		}

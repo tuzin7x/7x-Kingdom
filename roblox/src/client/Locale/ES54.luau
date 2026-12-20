@@ -31,5 +31,18 @@ local T: { [string]: string } = {
 	["A ofensiva segue para a base com {}"] = "La ofensiva sigue hacia la base con {}",
 	["Vitória · Interceptação de {}"] = "Victoria · Intercepción de {}",
 	["Derrota · Interceptação de {}"] = "Derrota · Intercepción de {}",
+	[" · interceptação a caminho"] = " · intercepción en camino",
+	["{} ataca em {} · interceptação a caminho"] = "{} ataca en {} · intercepción en camino",
+	["{}× {}"] = "{}× {}",
+	["Bônus: {} · Habilidade: {} (×{})"] = "Bono: {} · Habilidad: {} (×{})",
+	["+{} insígnias de {} · {}/{} compras"] = "+{} insignias de {} · {}/{} compras",
+	["Voltando"] = "Volviendo",
+	["Acampado"] = "Acampado",
+	["Coletando"] = "Recolectando",
+	["Interceptação de {}"] = "Intercepción de {}",
+	["📖 {}"] = "📖 {}",
+	["Talentos · {} ponto(s) livre(s)"] = "Talentos · {} punto(s) libre(s)",
+	["🔒 O terreno libera no QG {}."] = "🔒 El terreno se libera en el CG {}.",
+	["🏗️ Construir {}"] = "🏗️ Construir {}",
 }
 return T

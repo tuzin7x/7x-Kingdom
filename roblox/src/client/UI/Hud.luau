@@ -627,7 +627,7 @@ function H.init()
 	miniScroll = scroll
 
 	-- alerta de ataque
-	alertFrame = K.new("TextButton", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 44), Size = UDim2.fromOffset(400, 34), BackgroundColor3 = K.C.red, Visible = false, Text = "", AutoButtonColor = true }, root)
+	alertFrame = K.new("TextButton", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, -24, 0, 44), Size = UDim2.fromOffset(340, 34), BackgroundColor3 = K.C.red, Visible = false, Text = "", AutoButtonColor = true }, root)
 	K.corner(alertFrame, 10)
 	alertText = K.new("TextLabel", { Size = UDim2.new(1, -12, 1, -4), Position = UDim2.fromOffset(6, 2), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 14, TextScaled = true, TextColor3 = K.C.paper }, alertFrame)
 	K.new("UITextSizeConstraint", { MaxTextSize = 14, MinTextSize = 9 }, alertText)
@@ -1169,7 +1169,7 @@ function H.tickTimers()
 		local inc = s.incoming[1]
 		local who = inc.pl and ("🚨 " .. inc.name .. ((inc.tag and inc.tag ~= "") and (" [" .. inc.tag .. "]") or "")) or ("⚠ " .. inc.name)
 		local more = #s.incoming > 1 and (" (+" .. (#s.incoming - 1) .. ")") or ""
-		alertText.Text = who .. " ataca em " .. U.fmtTime(math.max(0, inc.arrive - now)) .. more .. (inc.pl and " · toque para Cessar-Fogo" or " · toque para interceptar")
+		alertText.Text = who .. " ataca em " .. U.fmtTime(math.max(0, inc.arrive - now)) .. more .. (inc.pl and " · toque para Cessar-Fogo" or (G.interceptFor(s, inc.id) and " · interceptação a caminho" or " · toque para interceptar"))
 	end
 end
 

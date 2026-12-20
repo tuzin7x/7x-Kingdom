@@ -31,5 +31,18 @@ local T: { [string]: string } = {
 	["A ofensiva segue para a base com {}"] = "The offensive heads for the base with {}",
 	["Vitória · Interceptação de {}"] = "Victory · Interception of {}",
 	["Derrota · Interceptação de {}"] = "Defeat · Interception of {}",
+	[" · interceptação a caminho"] = " · interception en route",
+	["{} ataca em {} · interceptação a caminho"] = "{} attacks in {} · interception en route",
+	["{}× {}"] = "{}× {}",
+	["Bônus: {} · Habilidade: {} (×{})"] = "Bonus: {} · Skill: {} (×{})",
+	["+{} insígnias de {} · {}/{} compras"] = "+{} {} insignia · {}/{} purchases",
+	["Voltando"] = "Returning",
+	["Acampado"] = "Camped",
+	["Coletando"] = "Gathering",
+	["Interceptação de {}"] = "Interception of {}",
+	["📖 {}"] = "📖 {}",
+	["Talentos · {} ponto(s) livre(s)"] = "Talents · {} free point(s)",
+	["🔒 O terreno libera no QG {}."] = "🔒 The plot unlocks at HQ {}.",
+	["🏗️ Construir {}"] = "🏗️ Build {}",
 }
 return T

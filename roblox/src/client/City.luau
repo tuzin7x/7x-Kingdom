@@ -1840,7 +1840,7 @@ local function floatSign(name: string, pos: Vector3, text: string, color: string
 	return btn
 end
 do
-	local btn = floatSign("ParadeSign", Scene.TRIBUNE + Vector3.new(0, 19, 0), "🎺 Desfile", "#8a1f1f", function()
+	local btn = floatSign("ParadeSign", Scene.TRIBUNE + Vector3.new(-18, 19, 0), "🎺 Desfile", "#8a1f1f", function()
 		if City.onParade then
 			City.onParade()
 		end

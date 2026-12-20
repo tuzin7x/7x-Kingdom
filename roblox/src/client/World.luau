@@ -785,7 +785,8 @@ local function label(adornee: BasePart, text: string, color: string, offY: numbe
 	allLabels[b] = true
 	b.Enabled = mapVisible
 	b.Adornee = adornee
-	b.Size = UDim2.fromOffset(w or 130, 24)
+	-- largura pelo tamanho do nome (nomes longos não são cortados; traduções podem ser maiores)
+	b.Size = UDim2.fromOffset(math.max(w or 0, math.clamp(math.floor((utf8.len(text) or #text) * 7.6 + 30), 100, 260)), 24)
 	b.StudsOffsetWorldSpace = Vector3.new(0, offY, 0)
 	b.LightInfluence = 0
 	b.MaxDistance = 500
@@ -818,6 +819,12 @@ end
 
 -- bandeirinha azul com o nível, colada à esquerda do nome (como nos jogos de estratégia)
 local function levelFlag(l: TextLabel, lvl: number)
+	-- abre espaço à esquerda para a bandeirinha não cobrir a primeira letra
+	if not l:FindFirstChildOfClass("UIPadding") then
+		local pd = Instance.new("UIPadding")
+		pd.PaddingLeft = UDim.new(0, 10)
+		pd.Parent = l
+	end
 	local f = Instance.new("TextLabel")
 	f.Name = "Nivel"
 	f.AnchorPoint = Vector2.new(1, 0.5)

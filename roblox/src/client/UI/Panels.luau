@@ -1007,7 +1007,25 @@ function P.trainPanel(c, s, st, ty: string)
 		queueBlock(c, s, "train", ty, q)
 	end
 	if G.lvl(s, Data.TRAIN_BUILDING[ty]) < 1 then
-		K.label(c, "Construa o " .. Data.BUILDINGS[Data.TRAIN_BUILDING[ty]].name .. " primeiro.", 15)
+		local bt = Data.TRAIN_BUILDING[ty]
+		local bname = Data.BUILDINGS[bt].name
+		local box = K.card(c, K.C.olive3)
+		K.label(box, "Construa o " .. bname .. " primeiro.", 15)
+		-- atalho para o terreno do prédio (ou o nível do QG que libera)
+		local slot
+		for _, sl in Data.SLOTS do
+			if sl.type == bt then
+				slot = sl
+				break
+			end
+		end
+		if slot and (slot.unlock or 0) > G.castle(s) then
+			K.label(box, "🔒 O terreno libera no QG " .. slot.unlock .. ".", 14, { TextColor3 = K.C.khaki })
+		elseif slot then
+			K.button(box, "🏗️ Construir " .. bname, "gold", function()
+				P.open("slot", bname, P.slotPanel, slot.id)
+			end)
+		end
 		return
 	end
 	st.tier = st.tier or 1
@@ -1680,10 +1698,12 @@ local function heroSideList(parent: Instance, s, st, id: string, H: number)
 			local lock = K.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromHex("#03060c"), BackgroundTransparency = 0.5, Text = "🔒", TextSize = 13, TextXAlignment = Enum.TextXAlignment.Right, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 9 }, pic)
 			K.corner(lock, 6)
 		end
-		K.new("TextLabel", {
-			Position = UDim2.fromOffset(51, 2), Size = UDim2.new(1, -53, 1, -4), BackgroundTransparency = 1, Text = h.name, Font = K.BOLD, TextSize = 10, TextWrapped = true,
-			TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = hd and K.C.paper or K.C.dim, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 4,
+		local nameL = K.new("TextLabel", {
+			Position = UDim2.fromOffset(51, 2), Size = UDim2.new(1, -53, 1, -4), BackgroundTransparency = 1, Text = h.name, Font = K.BOLD, TextSize = 10, TextWrapped = true, TextScaled = true,
+			TextColor3 = hd and K.C.paper or K.C.dim, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 4,
 		}, b)
+		-- nome inteiro: diminui a letra em vez de quebrar no meio da palavra
+		K.new("UITextSizeConstraint", { MaxTextSize = 10, MinTextSize = 6 }, nameL)
 		if not me then
 			K.squish(b)
 			b.Activated:Connect(function()
@@ -3677,7 +3697,8 @@ function P.itemsPanel(c, s, st)
 			K.corner(card, 10)
 			K.stroke(card, Color3.fromHex("#4a5238"), 1, 0)
 			local icon = K.icon(card, K.itemIcon(it), 60, K.itemTheme(it), { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 5) }, { shape = "tile", z = 2 })
-			local cap = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 4), Size = UDim2.new(1, 8, 0, 16), BackgroundColor3 = Color3.fromHex("#0b111d"), BackgroundTransparency = 0.1, Font = K.BOLD, TextSize = 11, TextColor3 = K.C.gold, Text = K.shortItem(it), ZIndex = 8 }, icon)
+			local cap = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 4), Size = UDim2.new(1, 8, 0, 16), BackgroundColor3 = Color3.fromHex("#0b111d"), BackgroundTransparency = 0.1, Font = K.BOLD, TextSize = 11, TextScaled = true, TextColor3 = K.C.gold, Text = K.shortItem(it), ZIndex = 8 }, icon)
+			K.new("UITextSizeConstraint", { MaxTextSize = 11, MinTextSize = 7 }, cap)
 			K.corner(cap, 8)
 			K.stroke(cap, K.C.gold, 1, 0.45)
 			if st.tab == "inv" then
@@ -3846,9 +3867,13 @@ end
 local RAGE_MAX = 1000
 -- soma os números de uma lista de tropas ("60 Fuzileiro, 30 Obuseiro" ou "nenhuma")
 local function sumTroopText(txt: string): number
+	-- só o número no começo de cada item (o "1" de "T1" não conta; "1.234" vale mil duzentos e trinta e quatro)
 	local n = 0
-	for d in string.gmatch(txt, "(%d+)") do
-		n += tonumber(d) or 0
+	for item in string.gmatch(txt, "[^,]+") do
+		local d = string.match(item, "^%s*([%d%.]+)")
+		if d then
+			n += tonumber((string.gsub(d, "%.", ""))) or 0
+		end
 	end
 	return n
 end
@@ -5869,13 +5894,10 @@ function P.profilePanel(c, s)
 	K.stroke(head, K.C.gold, 1.5, 0.4)
 	local pic = K.new("Frame", { Position = UDim2.fromOffset(12, 10), Size = UDim2.fromOffset(112, 136), BackgroundTransparency = 1 }, head)
 	if best then
-		local vp = heroPreview(pic, best.id)
-		if vp then
-			vp.Size = UDim2.fromScale(1, 1)
-			vp.AnchorPoint, vp.Position, vp.BackgroundTransparency = Vector2.zero, UDim2.new(), 0 -- a tela do comandante deixa a mesma janela transparente
-		else
-			Portrait.make(pic, best.id)
-		end
+		-- retrato 2D do melhor comandante (o mesmo da tela de comandantes), com moldura da raridade
+		Portrait.make(pic, best.id, Data.equippedSkins[best.id])
+		K.corner(pic, 10)
+		K.stroke(pic, K.hex(Data.RARITY[Data.heroById(best.id).rarity].color), 2, 0.2)
 	end
 	local info = K.frame(head, { BackgroundTransparency = 1, Position = UDim2.fromOffset(140, 12), Size = UDim2.new(1, -152, 1, -24) })
 	K.list(info, 6)

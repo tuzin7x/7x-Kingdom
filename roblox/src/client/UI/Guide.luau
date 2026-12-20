@@ -254,7 +254,9 @@ function Guide.init()
 			local o = t.gui :: GuiObject
 			local p, sz = o.AbsolutePosition, o.AbsoluteSize
 			x, y = p.X + sz.X / 2, p.Y
-			if y < 90 then
+			-- com espaço embaixo, a faixa fica abaixo do botão (não cobre o texto da janela acima dele)
+			local vpY = workspace.CurrentCamera.ViewportSize.Y
+			if y < 90 or p.Y + sz.Y + 74 < vpY then
 				up, y = true, p.Y + sz.Y
 			end
 		elseif t.world and Guide.toScreen then

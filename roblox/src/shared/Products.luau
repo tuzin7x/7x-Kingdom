@@ -42,9 +42,9 @@ P.GEMS = {
 	{ key = "gems_100", robux = 80, gems = 100, name = "Saquinho de Diamantes" },
 	{ key = "gems_550", robux = 400, gems = 550, name = "Estojo de Diamantes" },
 	{ key = "gems_1150", robux = 800, gems = 1150, name = "Porta-Joias" },
-	{ key = "gems_2400", robux = 1700, gems = 2400, name = "Cofre de Diamantes" },
-	{ key = "gems_6250", robux = 4500, gems = 6250, name = "Tesouro Imperial" },
-	{ key = "gems_13000", robux = 10000, gems = 13000, name = "Joias da Coroa" },
+	{ key = "gems_2400", robux = 1700, gems = 2550, name = "Cofre de Diamantes" },
+	{ key = "gems_6250", robux = 4500, gems = 7200, name = "Tesouro Imperial" },
+	{ key = "gems_13000", robux = 10000, gems = 17000, name = "Joias da Coroa" },
 }
 for _, g in P.GEMS do
 	add({ key = g.key, kind = "gems", robux = g.robux, name = g.name, gems = g.gems })

@@ -1692,6 +1692,12 @@ local function fmtT(t): string
 	return #parts > 0 and table.concat(parts, ", ") or "nenhuma"
 end
 G.fmtTroops = fmtT
+-- perdas no relatório: "0" no lugar de "nenhuma" (fica "0 mortos")
+local function lossT(t): string
+	local x = fmtT(t)
+	return x == "nenhuma" and "0" or x
+end
+G.lossT = lossT
 local function battleMods(s)
 	return { atk = G.rbonus(s, "ballistics") + G.terr(s, "atk"), def = G.rbonus(s, "armor") + G.terr(s, "def"), hp = G.terr(s, "hp") }
 end
@@ -1757,7 +1763,7 @@ local function arrive(s, m)
 		b.dmg += dmg
 		b.hits += 1
 		s.stats.bossDmg += dmg
-		local lines = { "Comandante: " .. heroName, "Dano no trem: " .. U.fmt(dmg) .. " (hoje: " .. U.fmt(b.dmg) .. ")", "Suas perdas: " .. fmtT(dead) .. " mortos, " .. fmtT(wounded) .. " feridos", "Ataques restantes hoje: " .. (Data.BOSS_HITS - b.hits) }
+		local lines = { "Comandante: " .. heroName, "Dano no trem: " .. U.fmt(dmg) .. " (hoje: " .. U.fmt(b.dmg) .. ")", "Suas perdas: " .. lossT(dead) .. " mortos, " .. lossT(wounded) .. " feridos", "Ataques restantes hoje: " .. (Data.BOSS_HITS - b.hits) }
 		for _, l in r.log do
 			table.insert(lines, l)
 		end
@@ -1779,7 +1785,7 @@ local function arrive(s, m)
 		local r = G.battle({ troops = m.troops, hero = hd, hero2 = hd2, mods = mods }, { troops = G.monFoe(s, o, lvl), hero = nil, mods = { atk = lvl * 0.03, def = lvl * 0.03, hp = kind.kind == "colossus" and 0.5 or 0 } })
 		local dead, wounded = G.fieldLoss(s, r.att.lost)
 		m.troops, m.wounded = r.att.left, wounded
-		local lines = { "Comandante: " .. heroName, "Suas perdas: " .. fmtT(dead) .. " mortos, " .. fmtT(wounded) .. " feridos", "Rodadas: " .. r.rounds }
+		local lines = { "Comandante: " .. heroName, "Suas perdas: " .. lossT(dead) .. " mortos, " .. lossT(wounded) .. " feridos", "Rodadas: " .. r.rounds }
 		for _, l in r.log do
 			table.insert(lines, l)
 		end
@@ -1827,7 +1833,7 @@ local function arrive(s, m)
 		local dead, wounded = splitCasualties(r.att.lost, 0.4)
 		m.troops, m.wounded = r.att.left, wounded
 		o.troops = r.def.left
-		local lines = { "Comandante: " .. heroName, "Suas perdas: " .. fmtT(dead) .. " mortos, " .. fmtT(wounded) .. " feridos", "Perdas de " .. o.name .. ": " .. fmtT(r.def.lost), "Rodadas: " .. r.rounds }
+		local lines = { "Comandante: " .. heroName, "Suas perdas: " .. lossT(dead) .. " mortos, " .. lossT(wounded) .. " feridos", "Perdas de " .. o.name .. ": " .. fmtT(r.def.lost), "Rodadas: " .. r.rounds }
 		for _, l in r.log do
 			table.insert(lines, l)
 		end
@@ -1871,7 +1877,7 @@ local function arrive(s, m)
 		local dead, wounded = splitCasualties(r.att.lost, 0.4)
 		m.troops, m.wounded = r.att.left, wounded
 		o.troops = r.def.left
-		local lines = { "Comandante: " .. heroName, "Suas perdas: " .. fmtT(dead) .. " mortos, " .. fmtT(wounded) .. " feridos", "Perdas inimigas: " .. fmtT(r.def.lost), "Rodadas: " .. r.rounds }
+		local lines = { "Comandante: " .. heroName, "Suas perdas: " .. lossT(dead) .. " mortos, " .. lossT(wounded) .. " feridos", "Perdas inimigas: " .. fmtT(r.def.lost), "Rodadas: " .. r.rounds }
 		for _, l in r.log do
 			table.insert(lines, l)
 		end

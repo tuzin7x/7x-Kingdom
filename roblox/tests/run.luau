@@ -9396,7 +9396,7 @@ do
 		w += v
 	end
 	local deadLine = rep.lines[2] or ""
-	ok(string.find(deadLine, "nenhuma mortos", 1, true) ~= nil or w == 0, "campo aberto: perdas viram feridos (" .. deadLine .. ")")
+	ok(string.find(deadLine, "Suas perdas: 0 mortos", 1, true) ~= nil or w == 0, "campo aberto: perdas viram feridos (" .. deadLine .. ")")
 	ok(G.marchStatus(sm, nil) == nil, "status sem marcha")
 	local good, path = jsonSafe(G.saveCopy(sm), "sm")
 	ok(good, "estado com fúria e cerco pode ser salvo " .. tostring(path))
