@@ -132,6 +132,7 @@ local SafeUI = require(UI:WaitForChild("Safe"))
 local GlideUI = require(UI:WaitForChild("Glide"))
 local DerbyUI = require(UI:WaitForChild("Derby"))
 local DuelUI = require(UI:WaitForChild("Duel"))
+local PuzzleUI = require(UI:WaitForChild("Puzzle"))
 local NewYearSky = require(script.Parent:WaitForChild("NewYearSky"))
 CityFest.init(City.root)
 
@@ -570,6 +571,13 @@ GlideField.onTap = GlideUI.open
 Hud.handlers.derby = DerbyUI.open
 DerbyTrack.onTap = DerbyUI.open
 Hud.handlers.duel = DuelUI.open
+Hud.handlers.puzzle = PuzzleUI.open
+PuzzleUI.rootFn = function()
+	return Hud.root
+end
+PuzzleUI.soundHook = function(n)
+	Sfx.play(n)
+end
 DuelUI.rootFn = function()
 	return Hud.root
 end

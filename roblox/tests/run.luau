@@ -6212,6 +6212,123 @@ do
 end
 
 -- ======================================================================
+-- Quebra-Cabeça do Cartógrafo
+-- ======================================================================
+do
+	local PZ = G.Puzzle
+	local keepT = T
+	T = 1797768000
+	local sb = G.newState("Cartografo")
+	sb.b.hq.lvl = 1
+	ok(G.act(sb, "puzzleNew") ~= nil, "QG 1: quebra-cabeça fechado")
+	sb.b.hq.lvl = PZ.HQ
+	ok(#PZ.neighbors(5) == 4 and #PZ.neighbors(1) == 2 and #PZ.neighbors(2) == 3 and table.find(PZ.neighbors(9), 6) and table.find(PZ.neighbors(9), 8), "vizinhos das casas")
+	ok(PZ.isSolved(PZ.solved()) and PZ.inPlace(PZ.solved()) == 8, "figura pronta")
+	local allOk = true
+	for _ = 1, 200 do
+		local b = PZ.scramble(math.random)
+		local seen = {}
+		for _, v in b do
+			seen[v] = true
+		end
+		for v = 0, 8 do
+			allOk = allOk and seen[v] == true
+		end
+		allOk = allOk and not PZ.isSolved(b) and #b == 9
+	end
+	ok(allOk, "embaralhado tem todas as peças e nunca vem pronto")
+	ok(PZ.tier(20) == 1 and PZ.tier(30) == 1 and PZ.tier(31) == 2 and PZ.tier(51) == 3, "estrelas por movimentos")
+	local d = G.puzzleState(sb)
+	ok(G.act(sb, "puzzleMove", { i = 1 }) ~= nil, "sem mapa não mexe")
+	ok(G.act(sb, "puzzleNew") == nil and d.board and G.puzzleFree(sb) == PZ.FREE_DAY - 1 and G.act(sb, "puzzleNew") ~= nil, "começa mapa (um por vez)")
+	-- monta um tabuleiro a um passo da solução
+	d.board = { 1, 2, 3, 4, 5, 6, 7, 0, 8 }
+	d.moves = 0
+	ok(G.act(sb, "puzzleMove", { i = 1 }) ~= nil and G.act(sb, "puzzleMove", { i = 8 }) ~= nil and G.act(sb, "puzzleMove", { i = 0 }) ~= nil and G.act(sb, "puzzleMove", { i = 2.5 }) ~= nil and d.moves == 0, "movimento inválido não conta")
+	local g0 = sb.res.gold
+	local e1, r1 = G.act(sb, "puzzleMove", { i = 9 })
+	ok(e1 == nil and r1.done and r1.win and r1.stars == 3 and d.board == nil and d.solved == 1 and sb.stats.puzzleSolved == 1 and d.best == 1, "mapa montado")
+	ok(sb.res.gold - g0 == PZ.TIERS[1].gold * G.castle(sb) and r1.rew.gems == PZ.TIERS[1].gems, "prêmio de 3 estrelas")
+	-- movimento comum troca a peça com a casa vazia
+	G.act(sb, "puzzleNew", { paid = true }) -- ainda tinha um grátis
+	ok(d.paid == 0 and G.puzzleFree(sb) == 0, "grátis antes do pago")
+	d.board = nil
+	sb.gems = 100
+	ok(G.act(sb, "puzzleNew", { paid = true }) == nil and sb.gems == 100 - PZ.EXTRA_GEMS and d.paid == 1, "mapa extra pago")
+	d.board = { 1, 2, 3, 4, 0, 5, 7, 8, 6 }
+	d.moves = 10
+	local _, r2 = G.act(sb, "puzzleMove", { i = 6 })
+	ok(r2.moves == 11 and d.board[5] == 5 and d.board[6] == 0 and not r2.done, "peça desliza para a casa vazia")
+	local _, r3 = G.act(sb, "puzzleMove", { i = 9 })
+	ok(r3.done and r3.win and r3.stars == 3, "montado em 12")
+	-- desistir
+	G.act(sb, "puzzleNew", { paid = true })
+	ok(G.act(sb, "puzzleQuit") == nil and d.board == nil and d.last.win == false and G.act(sb, "puzzleQuit") ~= nil, "desistir")
+	-- limite de movimentos
+	G.act(sb, "puzzleNew", { paid = true })
+	d.moves = PZ.MAX_MOVES - 1
+	d.board = { 2, 1, 3, 4, 5, 6, 7, 0, 8 }
+	local _, r4 = G.act(sb, "puzzleMove", { i = 7 })
+	ok(r4.done and not r4.win and d.board == nil, "passou do limite de movimentos")
+	ok(G.act(sb, "puzzleNew", { paid = true }) ~= nil, "limite de mapas extras")
+	-- troféus
+	d.solved = 15
+	ok(G.puzzleTrophies(sb) == 2 and G.act(sb, "puzzleTrophy", { i = 2 }) == nil and G.act(sb, "puzzleTrophy", { i = 2 }) ~= nil and G.act(sb, "puzzleTrophy", { i = 3 }) ~= nil and G.act(sb, "puzzleTrophy", { i = 9 }) ~= nil, "troféus")
+	T += 86400
+	ok(G.puzzleFree(sb) == PZ.FREE_DAY and G.puzzleState(sb).paid == 0 and G.puzzleState(sb).solved == 15, "dia novo")
+	local found, unl = false, 0
+	for _, a in G.activities(sb) do
+		if a.id == "puzzle" then
+			found = true
+		end
+	end
+	for _, u in G.Data.UNLOCKS do
+		if u.go == "puzzle" then
+			unl += 1
+		end
+	end
+	ok(found and unl == 1 and G.Data.ACH_BY_ID.puzzle ~= nil, "Quebra-Cabeça na Central, no aviso de novos recursos e conquista")
+	local all2 = {}
+	for kk = 1, 34 do
+		local okReq, dd = pcall(require, "../src/client/Locale/EN" .. kk)
+		if okReq and type(dd) == "table" then
+			for key in dd do
+				all2[key] = true
+			end
+		end
+	end
+	local en, es = require("../src/client/Locale/EN32"), require("../src/client/Locale/ES32")
+	local badT = 0
+	for pt, tr in en do
+		local _, a1 = string.gsub(pt, "{}", "")
+		local _, a2 = string.gsub(tr, "{}", "")
+		local _, a3 = string.gsub(es[pt] or "", "{}", "")
+		if a1 ~= a2 or a1 ~= a3 or es[pt] == nil then
+			badT += 1
+			print("tradução do quebra-cabeça com problema: " .. pt)
+		end
+	end
+	local need = { "Quebra-Cabeça do Cartógrafo" }
+	for _, x in PZ.PICS do
+		table.insert(need, x.name)
+	end
+	for _, x in PZ.TIERS do
+		table.insert(need, x.name)
+	end
+	for _, t in PZ.TROPHIES do
+		table.insert(need, t.name)
+	end
+	for _, x in need do
+		if not all2[x] then
+			badT += 1
+			print("quebra-cabeça sem tradução: " .. x)
+		end
+	end
+	ok(badT == 0, "Quebra-Cabeça traduzido em inglês e espanhol")
+	T = keepT
+end
+
+-- ======================================================================
 -- todos os produtos válidos
 for _, p in P.list do
 	ok(p.robux > 0 and p.name ~= nil, "produto " .. p.key)

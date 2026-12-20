@@ -2273,6 +2273,21 @@ do
 			push()
 			Hud.handlers.duel()
 		end },
+		{ "quebra_cabeca", function()
+			s.b.hq.lvl = math.max(s.b.hq.lvl, 8)
+			local d = G.puzzleState(s)
+			d.board = { 1, 2, 3, 7, 4, 6, 0, 5, 8 }
+			d.moves, d.pic, d.solved, d.best, d.used = 14, 3, 4, 19, 1
+			push()
+			Hud.handlers.puzzle()
+		end },
+		{ "quebra_cabeca_fim", function()
+			local d = G.puzzleState(s)
+			d.board = nil
+			d.last = { pic = 1, moves = 22, stars = 3, win = true }
+			push()
+			Hud.handlers.puzzle()
+		end },
 		{ "hud_pombo_reveillon", function()
 			local t = math.floor(1798718400 / G.Pigeon.EVERY) * G.Pigeon.EVERY + 30
 			G.now = function()
