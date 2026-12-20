@@ -77,12 +77,6 @@ local function door(m, cf: CFrame, w: number, h: number, col: string?, frame: st
 	local p = B.part(m, Vector3.new(w, h, 0.25), cf * CFrame.new(0, h / 2, 0.02), col or "#3a2a1e", M.Wood)
 	p.CastShadow = false
 end
--- cantoneiras (pilastras) nas quinas visíveis de um bloco centrado em (x, z)
-local function pilasters(m, sx, sz, sy, x, y, z, col)
-	for _, c in { { -1, 1 }, { 1, 1 }, { 1, -1 } } do
-		B.box(m, 0.7, sy, 0.7, x + c[1] * sx / 2, y, z + c[2] * sz / 2, col, M.SmoothPlastic)
-	end
-end
 local function smoke(p: BasePart, size: number, dark: boolean?)
 	local s = Instance.new("Smoke")
 	s.Color = dark and Color3.fromRGB(70, 70, 72) or Color3.fromRGB(200, 200, 200)
