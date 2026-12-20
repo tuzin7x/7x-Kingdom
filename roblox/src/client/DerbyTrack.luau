@@ -86,12 +86,18 @@ local function horse(m: Instance, c: Vector3, i: number)
 			return CFrame.new(0, 0.55, 0) * CFrame.Angles(a, 0, 0) * CFrame.new(0, -0.55, 0)
 		end)
 	end
-	-- jóquei abaixado, camisa e boné com as cores da raia
-	add(Vector3.new(0.7, 0.8, 0.6), CFrame.new(0, 2.55, -0.3) * CFrame.Angles(-0.5, 0, 0), silk, M.Fabric)
-	add(Vector3.new(0.45, 0.45, 0.45), CFrame.new(0, 3.05, -0.65), "#f1c9a5", M.SmoothPlastic, nil, Enum.PartType.Ball)
-	add(Vector3.new(0.5, 0.2, 0.55), CFrame.new(0, 3.28, -0.66), silk, M.Fabric)
-	add(Vector3.new(0.25, 0.55, 0.25), CFrame.new(-0.42, 2.25, -0.2), "#f4f2ea", M.Fabric)
-	add(Vector3.new(0.25, 0.55, 0.25), CFrame.new(0.42, 2.25, -0.2), "#f4f2ea", M.Fabric)
+	-- jóquei abaixado em proporção de adulto: camisa, cabeça com rosto e boné com as cores da raia
+	add(Vector3.new(0.6, 0.8, 0.5), CFrame.new(0, 2.55, -0.3) * CFrame.Angles(-0.5, 0, 0), silk, M.Fabric)
+	local hc = CFrame.new(0, 3.05, -0.62)
+	add(Vector3.new(0.32, 0.32, 0.32), hc, "#f1c9a5", M.SmoothPlastic, nil, Enum.PartType.Ball)
+	for _, sx in { -1, 1 } do
+		add(Vector3.new(0.045, 0.045, 0.045), hc * CFrame.new(sx * 0.06, 0.01, -0.145), "#231f1c", M.SmoothPlastic, nil, Enum.PartType.Ball)
+	end
+	add(Vector3.new(0.05, 0.075, 0.06), hc * CFrame.new(0, -0.04, -0.16), "#f1c9a5")
+	add(Vector3.new(0.34, 0.12, 0.36), hc * CFrame.new(0, 0.1, 0.01), silk, M.Fabric)
+	add(Vector3.new(0.24, 0.03, 0.12), hc * CFrame.new(0, 0.06, -0.2), silk, M.Fabric)
+	add(Vector3.new(0.2, 0.55, 0.22), CFrame.new(-0.36, 2.25, -0.2), "#f4f2ea", M.Fabric)
+	add(Vector3.new(0.2, 0.55, 0.22), CFrame.new(0.36, 2.25, -0.2), "#f4f2ea", M.Fabric)
 	add(Vector3.new(0.04, 0.5, 0.5), CFrame.new(0.52, 1.75, 0), "#f4f2ea", M.Fabric) -- número na manta
 end
 
@@ -189,6 +195,7 @@ local function build(parent: Instance): Model
 		local flag = noShadow(B.part(m, Vector3.new(1.2, 0.7, 0.06), CFrame.new(fpx + 0.6, 8.5, sz0 + 2.0), CROWD[k + 1], M.Fabric))
 		Anim.sway(flag, CFrame.new(fpx, 8.5, sz0 + 2.0), 0.4, 2.0, k)
 	end
+	local HAIR = { "#2a1e16", "#5a3a22", "#c9a25a", "#1a1a1a", "#7a4a2a" }
 	local n = 0
 	for row = 0, 3 do
 		for k = 0, 11 do
@@ -198,11 +205,21 @@ local function build(parent: Instance): Model
 				local y = 0.9 + row * 0.7 + 0.3
 				local z = sz0 + row * 1.4
 				local col = CROWD[(n * 3) % #CROWD + 1]
-				local body = noShadow(B.box(m, 0.7, 0.9, 0.5, x, y, z, col, M.Fabric))
-				local head = noShadow(B.ball(m, 0.5, x, y + 1.15, z, if n % 3 == 0 then "#8a5a3a" else "#f1c9a5", M.SmoothPlastic))
+				-- torcedor em proporção de adulto: tronco, cabeça com olhos, nariz e cabelo
+				local skin = if n % 3 == 0 then "#8a5a3a" else "#f1c9a5"
+				local ps: { BasePart } = {
+					noShadow(B.box(m, 0.6, 0.95, 0.42, x, y, z, col, M.Fabric)),
+					noShadow(B.ball(m, 0.34, x, y + 1.15, z, skin, M.SmoothPlastic)),
+					noShadow(B.part(m, Vector3.new(0.37, 0.18, 0.37), CFrame.new(x, y + 1.25, z + 0.02), HAIR[n % #HAIR + 1], M.SmoothPlastic, Enum.PartType.Ball)),
+					noShadow(B.part(m, Vector3.new(0.055, 0.075, 0.06), CFrame.new(x, y + 1.11, z - 0.17), skin, M.SmoothPlastic)),
+				}
+				for _, ex in { -0.06, 0.06 } do
+					table.insert(ps, noShadow(B.ball(m, 0.045, x + ex, y + 1.165, z - 0.153, "#231f1c", M.SmoothPlastic)))
+				end
 				local amp, fq = 0.2 + (n % 3) * 0.06, 5 + (n % 4)
-				Anim.bob(body, amp, fq, n)
-				Anim.bob(head, amp, fq, n)
+				for _, pt in ps do
+					Anim.bob(pt, amp, fq, n)
+				end
 			end
 		end
 	end

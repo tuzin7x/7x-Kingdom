@@ -21,27 +21,35 @@ local function scientist(parent: Instance): Model
 	local m = Instance.new("Model")
 	m.Name = "Cientista"
 	B.root(m)
-	for _, x in { -0.3, 0.3 } do
-		B.box(m, 0.45, 1.3, 0.45, x, 0, 0, "#3a3a52", M.Fabric)
+	for _, x in { -0.26, 0.26 } do
+		B.box(m, 0.4, 1.3, 0.42, x, 0, 0, "#3a3a52", M.Fabric)
 	end
-	B.box(m, 1.4, 1.9, 0.9, 0, 1.2, 0, "#f6f6f2", M.Fabric) -- jaleco
-	B.box(m, 0.5, 0.9, 0.06, 0, 2.0, -0.47, "#6a8ad8", M.Fabric) -- camisa
-	for _, x in { -0.8, 0.8 } do
-		B.box(m, 0.36, 1.4, 0.36, x, 1.5, 0, "#f6f6f2", M.Fabric)
+	B.box(m, 1.15, 1.9, 0.72, 0, 1.2, 0, "#f6f6f2", M.Fabric) -- jaleco
+	B.box(m, 0.42, 0.9, 0.06, 0, 2.0, -0.38, "#6a8ad8", M.Fabric) -- camisa
+	for _, x in { -0.69, 0.69 } do
+		B.box(m, 0.3, 1.4, 0.32, x, 1.5, 0, "#f6f6f2", M.Fabric)
 	end
-	B.ball(m, 1.05, 0, 3.55, 0, "#e8c0a0", M.SmoothPlastic)
+	-- cabeça em proporção de adulto: pescoço, rosto (nariz e queixo atrás dos óculos)
+	local skin = "#e8c0a0"
+	B.box(m, 0.22, 0.14, 0.22, 0, 3.08, 0, skin, M.SmoothPlastic)
+	B.ball(m, 0.62, 0, 3.52, 0, skin, M.SmoothPlastic)
+	B.part(m, Vector3.new(0.1, 0.14, 0.11), CFrame.new(0, 3.45, -0.31), skin, M.SmoothPlastic) -- nariz
+	B.part(m, Vector3.new(0.4, 0.25, 0.36), CFrame.new(0, 3.33, -0.1), skin, M.SmoothPlastic) -- queixo
 	-- cabelo armado em tufos
-	for _, d in { { -0.45, 3.95, 0.1 }, { 0.45, 3.95, 0.1 }, { 0, 4.15, 0.25 }, { -0.25, 4.1, -0.15 }, { 0.25, 4.1, -0.15 } } do
-		local h = B.ball(m, 0.55, d[1], d[2], d[3], "#e8e4dc", M.SmoothPlastic)
+	for _, d in { { -0.27, 3.76, 0.06 }, { 0.27, 3.76, 0.06 }, { 0, 3.88, 0.15 }, { -0.15, 3.85, -0.09 }, { 0.15, 3.85, -0.09 } } do
+		local h = B.ball(m, 0.33, d[1], d[2], d[3], "#e8e4dc", M.SmoothPlastic)
 		h.CastShadow = false
 	end
-	-- óculos redondos
-	for _, x in { -0.22, 0.22 } do
-		local g = B.part(m, Vector3.new(0.06, 0.3, 0.3), CFrame.new(x, 3.6, -0.52) * CFrame.Angles(0, math.pi / 2, 0), "#2a2a2a", M.Metal, Enum.PartType.Cylinder)
+	-- óculos redondos com os olhos atrás das lentes
+	for _, x in { -0.12, 0.12 } do
+		local g = B.part(m, Vector3.new(0.04, 0.17, 0.17), CFrame.new(x, 3.55, -0.3) * CFrame.Angles(0, math.pi / 2, 0), "#2a2a2a", M.Metal, Enum.PartType.Cylinder)
 		g.CastShadow = false
+		local lens = B.part(m, Vector3.new(0.045, 0.13, 0.13), g.CFrame, "#f4f8ff", M.SmoothPlastic, Enum.PartType.Cylinder)
+		lens.CastShadow = false
+		B.ball(m, 0.06, x, 3.55, -0.33, "#231f1c", M.SmoothPlastic).CastShadow = false
 	end
 	-- frasco verde na mão
-	local fl = B.ball(m, 0.45, 0.8, 1.0, -0.4, "#6ae08a", M.Glass)
+	local fl = B.ball(m, 0.45, 0.69, 1.0, -0.4, "#6ae08a", M.Glass)
 	fl.Transparency = 0.2
 	fl.CastShadow = false
 	m.Parent = parent

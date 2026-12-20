@@ -22,7 +22,8 @@ local function noShadow(p: BasePart): BasePart
 	return p
 end
 
--- criança (frente para -Z): pernas, camiseta, cabeça e boné; devolve o braço direito para animar
+-- criança (frente para -Z): pernas, camiseta, cabeça com rosto (proporção de criança, não de boneco) e boné;
+-- devolve o braço direito para animar
 local function kid(m: Instance, cf: CFrame, i: number): (BasePart, CFrame)
 	local shirt, skin = SHIRTS[(i - 1) % #SHIRTS + 1], SKIN[(i - 1) % #SKIN + 1]
 	local function bx(sx: number, sy: number, sz: number, x: number, y: number, z: number, col: string, mat: Enum.Material?)
@@ -31,13 +32,20 @@ local function kid(m: Instance, cf: CFrame, i: number): (BasePart, CFrame)
 	for _, x in { -0.22, 0.22 } do
 		bx(0.32, 0.8, 0.34, x, 0, 0, "#3a4a6a", M.Fabric)
 	end
-	bx(0.95, 1.0, 0.55, 0, 0.8, 0, shirt, M.Fabric)
-	bx(0.3, 0.85, 0.3, -0.62, 0.95, 0, shirt, M.Fabric)
-	local arm = bx(0.3, 0.85, 0.3, 0.62, 0.95, 0, shirt, M.Fabric)
-	B.part(m, Vector3.new(0.75, 0.75, 0.75), cf * CFrame.new(0, 2.2, 0), skin, M.SmoothPlastic, Enum.PartType.Ball)
-	bx(0.8, 0.22, 0.8, 0, 2.45, 0, shirt, M.Fabric)
-	bx(0.5, 0.08, 0.4, 0, 2.47, -0.5, shirt, M.Fabric)
-	return arm, cf * CFrame.new(0.62, 1.75, 0)
+	bx(0.78, 1.0, 0.45, 0, 0.8, 0, shirt, M.Fabric)
+	bx(0.24, 0.85, 0.26, -0.52, 0.95, 0, shirt, M.Fabric)
+	local arm = bx(0.24, 0.85, 0.26, 0.52, 0.95, 0, shirt, M.Fabric)
+	bx(0.18, 0.1, 0.18, 0, 1.8, 0, skin) -- pescoço
+	local hc = cf * CFrame.new(0, 2.1, 0)
+	B.part(m, Vector3.new(0.52, 0.52, 0.52), hc, skin, M.SmoothPlastic, Enum.PartType.Ball)
+	for _, sx in { -1, 1 } do
+		noShadow(B.part(m, Vector3.new(0.075, 0.075, 0.075), hc * CFrame.new(sx * 0.1, 0.0, -0.23), "#231f1c", M.SmoothPlastic, Enum.PartType.Ball))
+	end
+	noShadow(B.part(m, Vector3.new(0.08, 0.1, 0.09), hc * CFrame.new(0, -0.07, -0.25), skin, M.SmoothPlastic)) -- nariz
+	B.part(m, Vector3.new(0.32, 0.2, 0.3), hc * CFrame.new(0, -0.15, -0.08), skin, M.SmoothPlastic) -- queixo
+	B.part(m, Vector3.new(0.56, 0.3, 0.56), hc * CFrame.new(0, 0.13, 0.02), shirt, M.Fabric, Enum.PartType.Ball) -- boné
+	bx(0.34, 0.05, 0.26, 0, 2.2, -0.32, shirt, M.Fabric) -- pala
+	return arm, cf * CFrame.new(0.52, 1.75, 0)
 end
 
 -- monta um modelo voador (frente para -Z) e anima todas as peças por uma trajetória fn(t) -> CFrame

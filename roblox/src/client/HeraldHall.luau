@@ -138,10 +138,22 @@ local function build(parent: Instance): Model
 	end
 	-- arauto com corneta e dois visitantes olhando o quadro
 	local hcf = CFrame.new(c.X + 4.5, 1.1, c.Z + 1) * CFrame.Angles(0, math.pi - 0.35, 0)
-	B.soldier(m, hcf, PURPLE)
-	local horn = noShadow(B.part(m, Vector3.new(0.35, 0.35, 1.6), hcf * CFrame.new(0.35, 2.3, -0.9), GOLD, M.Metal))
-	local bell = noShadow(B.part(m, Vector3.new(0.3, 0.8, 0.8), hcf * CFrame.new(0.35, 2.3, -1.75) * CFrame.Angles(0, math.pi / 2, 0), GOLD, M.Metal, Enum.PartType.Cylinder))
-	local hp = hcf * CFrame.new(0.35, 2.3, -0.2)
+	local herald = B.soldier(m, hcf, PURPLE)
+	-- corneta na boca (cabeça em proporção de adulto) segurada pelo braço direito dobrado
+	for _, p in herald:GetChildren() do
+		if p:IsA("BasePart") then
+			local o = hcf:PointToObjectSpace(p.Position)
+			if o.X > 0.3 and o.Y > 0.8 and o.Y < 1.8 then
+				p:Destroy()
+			end
+		end
+	end
+	local sh, hd = hcf * Vector3.new(0.4, 1.74, 0), hcf * Vector3.new(0.1, 1.98, -0.55)
+	B.part(m, Vector3.new(0.17, 0.17, (hd - sh).Magnitude + 0.08), CFrame.lookAt((sh + hd) / 2, hd), PURPLE, M.Fabric)
+	noShadow(B.part(m, Vector3.new(0.15, 0.15, 0.15), CFrame.new(hd), "#f0c29c", M.SmoothPlastic, Enum.PartType.Ball))
+	local horn = noShadow(B.part(m, Vector3.new(0.12, 0.12, 1.1), hcf * CFrame.new(0, 2.02, -0.77), GOLD, M.Metal))
+	local bell = noShadow(B.part(m, Vector3.new(0.18, 0.42, 0.42), hcf * CFrame.new(0, 2.02, -1.35) * CFrame.Angles(0, math.pi / 2, 0), GOLD, M.Metal, Enum.PartType.Cylinder))
+	local hp = hcf * CFrame.new(0, 2.02, -0.22)
 	Anim.rock(horn, hp, 0.12, 2.2, 0)
 	Anim.rock(bell, hp, 0.12, 2.2, 0)
 	for i, x in { -2.5, -0.6 } do

@@ -140,9 +140,10 @@ local function tower(m: Model, tx: number, tz: number)
 			Anim.sway(d, pivot, 0.9, 0.35, 0)
 		end
 	end
-	local scope = noShadow(B.cylH(m, 0.3, 1.8, CFrame.new(tx + 0.2, top + 2.1, tz - 1.3) * CFrame.Angles(0, math.pi / 2, 0) * CFrame.Angles(0, 0, 0.15), "#2a2a28", M.Metal))
+	-- luneta na altura do olho do vigia (cabeça em proporção de adulto)
+	local scope = noShadow(B.cylH(m, 0.22, 1.5, CFrame.new(tx + 0.08, top + 2.6, tz - 1.4) * CFrame.Angles(0, math.pi / 2, 0) * CFrame.Angles(0, 0, 0.15), "#2a2a28", M.Metal))
 	Anim.sway(scope, pivot, 0.9, 0.35, 0)
-	local lens = noShadow(B.cylH(m, 0.36, 0.1, CFrame.new(tx + 0.2, top + 2.24, tz - 2.2) * CFrame.Angles(0, math.pi / 2, 0), "#9ad8ff", M.Glass))
+	local lens = noShadow(B.cylH(m, 0.27, 0.08, CFrame.new(tx + 0.08, top + 2.71, tz - 2.15) * CFrame.Angles(0, math.pi / 2, 0), "#9ad8ff", M.Glass))
 	Anim.sway(lens, pivot, 0.9, 0.35, 0)
 	-- farol piscando na ponta do telhado
 	local bulb = noShadow(B.ball(m, 0.6, tx, top + 4.9, tz, "#ffd75a", M.Neon))
