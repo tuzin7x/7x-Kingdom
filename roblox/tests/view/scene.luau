@@ -410,6 +410,17 @@ do
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(5, 3.2, 19), p + Vector3.new(0, 1.8, 9))
 	dump("estrategia_3d_perto")
 end
+-- Tanque do Almirantado (Batalha Naval)
+do
+	local NP = require(scripts["Client/NavyPond"])
+	NP.update(workspace, 10)
+	frames(20)
+	local p = NP.POS
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(26, 26, 34), p + Vector3.new(0, 2, -3))
+	dump("naval_3d")
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(8, 7, 20), p + Vector3.new(-2, 1, 0))
+	dump("naval_3d_perto")
+end
 -- visão de cima da cidade inteira (para achar lugar livre)
 workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(88, 420, 100), Vector3.new(88, 0, 99))
 dump("cidade_topo")

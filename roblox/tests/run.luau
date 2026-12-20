@@ -6350,6 +6350,230 @@ do
 	T = keepT
 end
 
+-- Batalha Naval do Almirantado
+do
+	local NV = G.Navy
+	local keepT = T
+	T = 1797768000
+	local sb = G.newState("Almirante")
+	sb.b.hq.lvl = 1
+	ok(G.act(sb, "navyStart") ~= nil, "QG 1: batalha naval fechada")
+	sb.b.hq.lvl = NV.HQ
+	ok(#NV.cross(1) == 2 and #NV.cross(8) == 4 and #NV.area(1) == 4 and #NV.area(8) == 9 and #NV.cross(36) == 2, "vizinhos no mar 6×6")
+	-- frota: 8 casas, navios inteiros em linha e sem encostar
+	local placeOk = true
+	for _ = 1, 300 do
+		local g = NV.place(math.random)
+		local cnt = 0
+		for _, v in g do
+			if v ~= 0 then
+				cnt += 1
+			end
+		end
+		placeOk = placeOk and cnt == 8 and #g == 36
+		for k, sh in NV.FLEET do
+			local cells = NV.cellsOf(g, k)
+			placeOk = placeOk and #cells == sh.len
+			if #cells > 1 then
+				local r1, c1 = NV.rc(cells[1])
+				local r2, c2 = NV.rc(cells[#cells])
+				placeOk = placeOk and ((r1 == r2 and c2 - c1 == sh.len - 1) or (c1 == c2 and r2 - r1 == sh.len - 1))
+			end
+			for _, i in cells do
+				for _, a in NV.area(i) do
+					placeOk = placeOk and (g[a] == 0 or g[a] == k)
+				end
+			end
+		end
+	end
+	ok(placeOk, "frota posicionada certinho e sem navios encostados")
+	-- radar e afundamento
+	local g = table.create(36, 0)
+	g[1], g[2], g[3] = 1, 1, 1
+	local hits = table.create(36, 0)
+	ok(NV.scan(g, hits, 8) == 3 and NV.scan(g, hits, 36) == 0, "radar conta partes de navio")
+	hits[1], hits[2] = 2, 2
+	ok(not NV.isSunk(g, hits, 1) and NV.scan(g, hits, 8) == 1, "navio ainda não afundou")
+	hits[3] = 2
+	ok(NV.isSunk(g, hits, 1), "navio afundado")
+	-- pontaria do rival: 100% caça em volta do acerto, seguindo a linha
+	local hm = table.create(36, 0)
+	hm[15] = 2
+	local huntOk = true
+	for _ = 1, 100 do
+		local j = NV.aiPick(hm, 100, math.random)
+		huntOk = huntOk and table.find(NV.cross(15), j) ~= nil
+	end
+	hm[16] = 2
+	for _ = 1, 100 do
+		local j = NV.aiPick(hm, 100, math.random)
+		huntOk = huntOk and (j == 14 or j == 17)
+	end
+	ok(huntOk, "rival esperto caça o navio na linha certa")
+	local hm2 = table.create(36, 0)
+	hm2[1] = 3
+	local banOk = true
+	for _ = 1, 200 do
+		local j = NV.aiPick(hm2, 100, math.random)
+		banOk = banOk and j ~= 2 and j ~= 7 and j ~= 8 and j ~= 1
+	end
+	ok(banOk, "rival esperto não atira em volta de navio afundado")
+	-- partida
+	local d = G.navyState(sb)
+	ok(G.act(sb, "navyFire", { i = 1 }) ~= nil, "sem batalha não atira")
+	ok(G.act(sb, "navyStart") == nil and d.game and sb._navy and sb._navy.foe and G.navyFree(sb) == NV.FREE_DAY - 1 and G.act(sb, "navyStart") ~= nil, "começa batalha (uma por vez)")
+	ok(G.act(sb, "navyShuffle") == nil, "reposiciona antes do primeiro tiro")
+	-- mar inimigo conhecido para o teste
+	local foe = table.create(36, 0)
+	foe[1], foe[2], foe[3] = 1, 1, 1
+	foe[13], foe[19] = 2, 2
+	foe[6], foe[12] = 3, 3
+	foe[36] = 4
+	sb._navy.foe = foe
+	-- sua frota longe dos primeiros tiros possíveis não importa: o rival só atira quando você erra
+	local e1, r1 = G.act(sb, "navyFire", { i = 1 })
+	ok(e1 == nil and r1.hit and not r1.foeShots and d.game.shots[1] == 2, "acertou e atira de novo")
+	ok(G.act(sb, "navyFire", { i = 1 }) ~= nil and G.act(sb, "navyFire", { i = 0 }) ~= nil and G.act(sb, "navyFire", { i = 2.5 }) ~= nil and G.act(sb, "navyFire", { i = 37 }) ~= nil, "tiro inválido")
+	ok(G.act(sb, "navyShuffle") ~= nil, "frota fixa depois do primeiro tiro")
+	G.act(sb, "navyFire", { i = 2 })
+	local _, r3 = G.act(sb, "navyFire", { i = 3 })
+	ok(r3.sunk == 1 and d.game.shots[1] == 3 and d.game.shots[3] == 3, "afundou o encouraçado")
+	local _, r4 = G.act(sb, "navyFire", { i = 20 })
+	local missOk = r4 and not r4.hit and d.game and d.game.shots[20] == 1 and type(r4.foeShots) == "table" and #r4.foeShots >= 1
+	ok(missOk, "errou e o rival atira")
+	local any = 0
+	for _, v in d.game.hitMe do
+		if v ~= 0 then
+			any += 1
+		end
+	end
+	ok(any == #r4.foeShots, "tiros do rival marcados no seu mar")
+	ok(G.act(sb, "navyScan", { i = 33 }) == nil and d.game.scan.n == 0 and G.act(sb, "navyScan", { i = 8 }) ~= nil, "radar uma vez por batalha")
+	-- impede derrota para o teste: frota sua sem tiros recebidos
+	for i = 1, 36 do
+		d.game.hitMe[i] = 0
+	end
+	for _, i in { 13, 19, 6, 12 } do
+		G.act(sb, "navyFire", { i = i })
+	end
+	local g0, gm0 = sb.res.gold, sb.gems
+	local e5, r5 = G.act(sb, "navyFire", { i = 36 })
+	ok(e5 == nil and r5.done and r5.win and r5.perfect and d.game == nil and sb._navy == nil and d.wins == 1 and d.step == 2 and sb.stats.navyWins == 1, "venceu a batalha")
+	ok(sb.res.gold - g0 == NV.WIN_BASE * G.castle(sb) and sb.gems - gm0 == NV.WIN_GEMS + NV.PERFECT_GEMS, "prêmio da vitória perfeita")
+	-- derrota: deixa a frota inimiga longe e a sua quase toda afundada
+	G.act(sb, "navyStart")
+	local gm = d.game
+	for i = 1, 36 do
+		gm.mine[i] = 0
+		gm.hitMe[i] = 1
+	end
+	gm.mine[36] = 4
+	gm.hitMe[36] = 0
+	for k = 1, 3 do
+		gm.mine[k] = k
+		gm.hitMe[k] = 3
+	end
+	sb._navy.foe = foe
+	local f0 = sb.res.food
+	local _, r6 = G.act(sb, "navyFire", { i = 30 })
+	ok(r6.done and not r6.win and r6.foe and r6.foe[1] == 1 and d.game == nil and d.step == 2 and sb.res.food - f0 == NV.LOSE_FOOD * G.castle(sb), "perdeu e vê a frota inimiga")
+	-- campeão
+	sb.gems = 100
+	d.used = NV.FREE_DAY
+	ok(G.act(sb, "navyStart", { paid = true }) == nil and sb.gems == 100 - NV.EXTRA_GEMS and d.paid == 1, "batalha extra paga")
+	d.step = #NV.RIVALS
+	d.game.rival = #NV.RIVALS
+	local foe2 = table.create(36, 0)
+	foe2[36] = 1
+	sb._navy.foe = foe2
+	local _, r7 = G.act(sb, "navyFire", { i = 36 })
+	ok(r7.win and r7.champ and d.step == 1 and d.champs == 1 and r7.rew.items and r7.rew.items.token == 1, "campeão dos mares")
+	G.act(sb, "navyStart", { paid = true })
+	ok(G.act(sb, "navyQuit") == nil and d.game == nil and sb._navy == nil and G.act(sb, "navyQuit") ~= nil, "desistir")
+	G.act(sb, "navyStart", { paid = true })
+	G.act(sb, "navyQuit")
+	ok(G.act(sb, "navyStart", { paid = true }) ~= nil, "limite de batalhas extras")
+	d.wins = 15
+	ok(G.navyTrophies(sb) == 2 and G.act(sb, "navyTrophy", { i = 2 }) == nil and G.act(sb, "navyTrophy", { i = 2 }) ~= nil and G.act(sb, "navyTrophy", { i = 3 }) ~= nil and G.act(sb, "navyTrophy", { i = 9 }) ~= nil, "troféus")
+	T += 86400
+	ok(G.navyFree(sb) == NV.FREE_DAY and G.navyState(sb).paid == 0 and G.navyState(sb).wins == 15, "dia novo")
+	-- partida inteira com tiros a esmo sempre termina
+	local endOk = true
+	for _ = 1, 20 do
+		local sx = G.newState("Mar")
+		sx.b.hq.lvl = NV.HQ
+		G.act(sx, "navyStart")
+		local dx = G.navyState(sx)
+		local n = 0
+		while dx.game and n < 80 do
+			local free = {}
+			for i, v in dx.game.shots do
+				if v == 0 then
+					table.insert(free, i)
+				end
+			end
+			G.act(sx, "navyFire", { i = free[math.random(1, #free)] })
+			n += 1
+		end
+		endOk = endOk and dx.game == nil and dx.games == 1
+	end
+	ok(endOk, "partidas inteiras terminam")
+	local found, unl = false, 0
+	for _, a in G.activities(sb) do
+		if a.id == "navy" then
+			found = true
+		end
+	end
+	for _, u in G.Data.UNLOCKS do
+		if u.go == "navy" then
+			unl += 1
+		end
+	end
+	ok(found and unl == 1 and G.Data.ACH_BY_ID.navy ~= nil, "Batalha Naval na Central, no aviso de novos recursos e conquista")
+	local all2 = {}
+	for kk = 1, 40 do
+		local okReq, dd = pcall(require, "../src/client/Locale/EN" .. kk)
+		if okReq and type(dd) == "table" then
+			for key in dd do
+				all2[key] = true
+			end
+		end
+	end
+	local en, es = require("../src/client/Locale/EN33"), require("../src/client/Locale/ES33")
+	local badT = 0
+	for pt, tr in en do
+		local _, a1 = string.gsub(pt, "{}", "")
+		local _, a2 = string.gsub(tr, "{}", "")
+		local _, a3 = string.gsub(es[pt] or "", "{}", "")
+		if a1 ~= a2 or a1 ~= a3 or es[pt] == nil then
+			badT += 1
+			print("tradução da batalha naval com problema: " .. pt)
+		end
+	end
+	local need = { "Batalha Naval do Almirantado" }
+	for _, x in NV.FLEET do
+		table.insert(need, x.name)
+	end
+	for _, x in NV.RIVALS do
+		table.insert(need, x.name)
+		table.insert(need, x.text)
+	end
+	for _, x in NV.TROPHIES do
+		table.insert(need, x.name)
+	end
+	for _, x in NV.TIPS do
+		table.insert(need, x)
+	end
+	for _, x in need do
+		if not all2[x] then
+			badT += 1
+			print("batalha naval sem tradução: " .. x)
+		end
+	end
+	ok(badT == 0, "Batalha Naval traduzida em inglês e espanhol")
+	T = keepT
+end
+
 -- ======================================================================
 -- todos os produtos válidos
 for _, p in P.list do

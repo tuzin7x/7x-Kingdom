@@ -94,6 +94,9 @@ return function(G: any)
 	-- Quebra-Cabeça do Cartógrafo: embaralhamento e movimentos conferidos no servidor
 	local Puzzle = if script then require(script.Parent.Puzzle) else require("./Puzzle")
 	Puzzle(G)
+	-- Batalha Naval do Almirantado: frota inimiga escondida no servidor, tiros do rival sorteados aqui
+	local Navy = if script then require(script.Parent.Navy) else require("./Navy")
+	Navy(G)
 	G.EvData = if script then require(script.Parent.EvData) else require("./EvData")
 	local Dev = if script then require(script.Parent.Dev) else require("./Dev")
 	Dev(G)

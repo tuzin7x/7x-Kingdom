@@ -2792,7 +2792,7 @@ end
 -- categorias das abas (o que não estiver na lista fica em "Base e coleções")
 local HUB_CAT: { [string]: string } = {
 	boss = "war", airdrop = "war", villages = "war", ops = "war", atw = "war", convoy = "war", air = "war", reinf = "war", flags = "war", treasure = "war", nwar = "war", flak = "war", sea = "war", ws = "war",
-	maze = "games", truce = "games", fishing = "games", rally = "games", memo = "games", spy = "games", lab = "games", merge = "games", bingo = "games", safe = "games", glide = "games", derby = "games", duel = "games", puzzle = "games", space = "games",
+	maze = "games", truce = "games", fishing = "games", rally = "games", memo = "games", spy = "games", lab = "games", merge = "games", bingo = "games", safe = "games", glide = "games", derby = "games", duel = "games", puzzle = "games", navy = "games", space = "games",
 	srain = "events", fest = "events", zep = "events", pigeon = "events", lift = "events", chron = "events", parade = "events",
 }
 local HUB_TABS = {

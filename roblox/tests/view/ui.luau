@@ -2417,6 +2417,68 @@ do
 			push()
 			Hud.handlers.puzzle()
 		end },
+		{ "naval_inicio", function()
+			s.b.hq.lvl = math.max(s.b.hq.lvl, 9)
+			local d = G.navyState(s)
+			d.game = nil
+			d.step, d.wins, d.champs, d.used = 2, 4, 0, 1
+			d.last = { win = true, rival = 1 }
+			push()
+			Hud.handlers.navy()
+		end },
+		{ "naval_batalha", function()
+			s.b.hq.lvl = math.max(s.b.hq.lvl, 9)
+			local d = G.navyState(s)
+			d.game = nil
+			d.used = 0
+			G.act(s, "navyStart")
+			local gm = d.game
+			local foe = s._navy.foe
+			-- alguns tiros: acerta e afunda o que estiver nas primeiras casas de navio, erra outros
+			local n = 0
+			for i = 1, 36 do
+				if foe[i] == 4 or foe[i] == 2 then
+					gm.shots[i] = 2
+				elseif n < 7 and i % 5 == 0 then
+					gm.shots[i] = 1
+					n += 1
+				end
+			end
+			for _, k in { 4, 2 } do
+				if G.Navy.isSunk(foe, gm.shots, k) then
+					for _, i in G.Navy.cellsOf(foe, k) do
+						gm.shots[i] = 3
+					end
+					table.insert(gm.sunk, k)
+				end
+			end
+			for i = 1, 36 do
+				if gm.mine[i] == 1 and gm.hitMe[i] == 0 and n < 9 then
+					gm.hitMe[i] = 2
+					n += 1
+					break
+				end
+			end
+			gm.hitMe[8], gm.hitMe[30], gm.hitMe[33] = (if gm.mine[8] ~= 0 then 2 else 1), (if gm.mine[30] ~= 0 then 2 else 1), (if gm.mine[33] ~= 0 then 2 else 1)
+			gm.fired = 9
+			gm.scan = { i = 29, n = G.Navy.scan(foe, gm.shots, 29) }
+			push()
+			Hud.handlers.navy()
+		end },
+		{ "naval_tiro", function()
+			local KT = require(scripts["Client/UI/Kit"]).tags
+			Hud.handlers.navy()
+			local d = G.navyState(s)
+			local foe = s._navy and s._navy.foe
+			if d.game and foe then
+				for i = 1, 36 do
+					if d.game.shots[i] == 0 and foe[i] == 0 and KT["btn:navy-" .. i] then
+						KT["btn:navy-" .. i].Activated:Fire()
+						break
+					end
+				end
+			end
+		end },
 		{ "atividades_minijogos", function()
 			Hud.handlers.hub()
 			local KT = require(scripts["Client/UI/Kit"]).tags
