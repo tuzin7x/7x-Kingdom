@@ -5928,6 +5928,143 @@ do
 end
 
 -- ======================================================================
+-- Grande Prêmio da Cavalaria
+-- ======================================================================
+do
+	local DB = G.Derby
+	local keepT = T
+	T = 1797768000
+	local sb = G.newState("Joquei")
+	sb.b.hq.lvl = 1
+	ok(G.act(sb, "derbyBet", { i = 1 }) ~= nil, "QG 1: hipódromo fechado")
+	sb.b.hq.lvl = DB.HQ
+	local hq = G.castle(sb)
+	local sum = 0
+	for _, c in DB.CHANCES do
+		sum += c
+	end
+	ok(sum == 100 and #DB.CHANCES == DB.LANES, "chances somam 100%")
+	local d = G.derbyState(sb)
+	local sumR, seen = 0, {}
+	for k = 1, DB.LANES do
+		sumR += d.race.ch[k]
+		seen[d.race.h[k]] = true
+	end
+	local nSeen = 0
+	for _ in seen do
+		nSeen += 1
+	end
+	ok(sumR == 100 and nSeen == DB.LANES and G.derbyFree(sb) == DB.FREE_DAY, "páreo com 5 cavalos diferentes e chances somando 100")
+	-- prêmio proporcional a 100 ÷ chance (média igual em qualquer cavalo)
+	local w32, w10 = DB.winReward(32, 2), DB.winReward(10, 2)
+	ok(w32.gold == math.floor(300 * 100 / 32) * 2 and w10.gold == 3000 * 2 and w10.gems == 20 and DB.winReward(14, 1).gems == 10 and DB.winReward(20, 1).gems == nil, "prêmio pela chance")
+	-- sorteio com pesos
+	ok(DB.pick({ 32, 24, 20, 14, 10 }, {}, 0) == 1 and DB.pick({ 32, 24, 20, 14, 10 }, {}, 0.999) == 5 and DB.pick({ 32, 24, 20, 14, 10 }, { [1] = true }, 0) == 2 and DB.pick({ 50, 50 }, {}, 0.5) == 2, "sorteio com pesos")
+	ok(G.act(sb, "derbyBet", { i = 0 }) ~= nil and G.act(sb, "derbyBet", { i = 6 }) ~= nil and G.act(sb, "derbyBet", { i = 1.5 }) ~= nil and G.act(sb, "derbyBet", {}) ~= nil and G.derbyFree(sb) == DB.FREE_DAY, "cavalo inválido não gasta")
+	-- aposta: ordem de chegada com todos os cavalos e prêmio certo
+	local oldRace = d.race
+	local g0, f0 = sb.res.gold, sb.res.food
+	local e1, r1 = G.act(sb, "derbyBet", { i = 2 })
+	local okOrder = r1 and #r1.order == DB.LANES
+	local inOrder = {}
+	for _, x in r1.order do
+		inOrder[x] = true
+	end
+	for k = 1, DB.LANES do
+		okOrder = okOrder and inOrder[k] == true
+	end
+	ok(e1 == nil and okOrder and r1.place == table.find(r1.order, 2) and G.derbyFree(sb) == DB.FREE_DAY - 1, "ordem de chegada completa")
+	ok(d.race ~= oldRace and d.last.pick == 2 and d.last.ch == oldRace.ch and d.total == 1, "páreo novo depois da corrida")
+	if r1.place == 1 then
+		local w = DB.winReward(oldRace.ch[2], hq)
+		ok(sb.res.gold - g0 == w.gold and d.wins == 1 and sb.stats.derbyWins == 1, "vitória paga")
+	elseif r1.place == 2 then
+		ok(sb.res.food - f0 == DB.PLACE_FOOD * hq and sb.res.gold == g0 and r1.rew ~= nil, "2º lugar paga consolo")
+	else
+		ok(sb.res.gold == g0 and sb.res.food == f0 and r1.rew == nil, "fora do pódio não paga")
+	end
+	-- frequência: o favorito vence perto de 32% e a zebra perto de 10%
+	local wins = {}
+	for _ = 1, 4000 do
+		local o = DB.order({ 32, 24, 20, 14, 10 }, math.random)
+		wins[o[1]] = (wins[o[1]] or 0) + 1
+	end
+	ok(math.abs(wins[1] / 4000 - 0.32) < 0.04 and math.abs(wins[5] / 4000 - 0.10) < 0.03, "vitórias batem com as chances")
+	-- páreos pagos
+	while G.derbyFree(sb) > 0 do
+		G.act(sb, "derbyBet", { i = 1 })
+	end
+	ok(G.act(sb, "derbyBet", { i = 1 }) ~= nil, "sem páreo grátis pede pagamento")
+	sb.gems = 0
+	ok(G.act(sb, "derbyBet", { i = 1, paid = true }) ~= nil, "páreo pago sem diamantes")
+	sb.gems = 1000
+	local gemsBefore = sb.gems
+	local spent = 0
+	for _ = 1, DB.MAX_EXTRA do
+		local g1 = sb.gems
+		local e, r = G.act(sb, "derbyBet", { i = 1, paid = true })
+		ok(e == nil, "páreo pago")
+		spent += g1 - sb.gems + ((r and r.rew and r.rew.gems) or 0)
+	end
+	ok(spent == DB.EXTRA_GEMS * DB.MAX_EXTRA and G.act(sb, "derbyBet", { i = 1, paid = true }) ~= nil and gemsBefore > 0, "limite de páreos pagos")
+	-- troféus
+	d.wins = 5
+	ok(G.derbyTrophies(sb) >= 1 and G.act(sb, "derbyTrophy", { i = 2 }) == nil and G.act(sb, "derbyTrophy", { i = 2 }) ~= nil and G.act(sb, "derbyTrophy", { i = 3 }) ~= nil and G.act(sb, "derbyTrophy", { i = 9 }) ~= nil, "troféus")
+	T += 86400
+	ok(G.derbyFree(sb) == DB.FREE_DAY and G.derbyState(sb).paid == 0 and G.derbyState(sb).wins == 5, "dia novo: páreos voltam, vitórias ficam")
+	local found, unl = false, 0
+	for _, a in G.activities(sb) do
+		if a.id == "derby" then
+			found = true
+		end
+	end
+	for _, u in G.Data.UNLOCKS do
+		if u.go == "derby" then
+			unl += 1
+		end
+	end
+	ok(found and unl == 1 and G.Data.ACH_BY_ID.derby ~= nil, "Grande Prêmio na Central, no aviso de novos recursos e conquista")
+	local all2 = {}
+	for kk = 1, 32 do
+		local okReq, dd = pcall(require, "../src/client/Locale/EN" .. kk)
+		if okReq and type(dd) == "table" then
+			for key in dd do
+				all2[key] = true
+			end
+		end
+	end
+	local en, es = require("../src/client/Locale/EN30"), require("../src/client/Locale/ES30")
+	local badT = 0
+	for pt, tr in en do
+		local _, a1 = string.gsub(pt, "{}", "")
+		local _, a2 = string.gsub(tr, "{}", "")
+		local _, a3 = string.gsub(es[pt] or "", "{}", "")
+		if a1 ~= a2 or a1 ~= a3 or es[pt] == nil then
+			badT += 1
+			print("tradução do hipódromo com problema: " .. pt)
+		end
+	end
+	local need = { "Grande Prêmio da Cavalaria" }
+	for _, x in DB.HORSES do
+		table.insert(need, x.name)
+	end
+	for _, t in DB.TROPHIES do
+		table.insert(need, t.name)
+	end
+	for _, x in DB.CALLS do
+		table.insert(need, x)
+	end
+	for _, x in need do
+		if not all2[x] then
+			badT += 1
+			print("hipódromo sem tradução: " .. x)
+		end
+	end
+	ok(badT == 0, "Grande Prêmio traduzido em inglês e espanhol")
+	T = keepT
+end
+
+-- ======================================================================
 -- todos os produtos válidos
 for _, p in P.list do
 	ok(p.robux > 0 and p.name ~= nil, "produto " .. p.key)

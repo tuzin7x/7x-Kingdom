@@ -85,6 +85,9 @@ return function(G: any)
 	-- Concurso de Aeromodelos: vento e sopro sorteados no servidor, metas do dia e recordes
 	local Glide = if script then require(script.Parent.Glide) else require("./Glide")
 	Glide(G)
+	-- Grande Prêmio da Cavalaria: vencedor e ordem de chegada sorteados no servidor, com as chances à mostra
+	local Derby = if script then require(script.Parent.Derby) else require("./Derby")
+	Derby(G)
 	G.EvData = if script then require(script.Parent.EvData) else require("./EvData")
 	local Dev = if script then require(script.Parent.Dev) else require("./Dev")
 	Dev(G)

@@ -2239,6 +2239,24 @@ do
 				end
 			end
 		end },
+		{ "hipodromo", function()
+			s.b.hq.lvl = math.max(s.b.hq.lvl, 8)
+			local d = G.derbyState(s)
+			d.wins, d.total, d.long, d.used = 3, 7, 14, 1
+			d.last = { h = { 1, 4, 7, 2, 10 }, ch = { 24, 32, 10, 20, 14 }, pick = 3, order = { 3, 2, 1, 5, 4 }, place = 1, call = G.Derby.CALLS[3] }
+			push()
+			Hud.handlers.derby()
+			local KT = require(scripts["Client/UI/Kit"]).tags
+			KT["btn:derby-lane-4"].Activated:Fire()
+		end },
+		{ "hipodromo_baixo", function()
+			Hud.handlers.derby()
+			for _, o in Hud.root:GetDescendants() do
+				if rawget(o, "_c") == "ScrollingFrame" and o.Parent and o.Parent.Name == "Sheet" then
+					o.CanvasPosition = Vector2.new(0, 300)
+				end
+			end
+		end },
 		{ "hud_pombo_reveillon", function()
 			local t = math.floor(1798718400 / G.Pigeon.EVERY) * G.Pigeon.EVERY + 30
 			G.now = function()
