@@ -9,6 +9,10 @@ LUAU=${LUAU:-luau}
 cp scene.luau ../smoke/_scene.luau
 python3 ../smoke/bundle.py "$OUT/scene.luau" _scene.luau
 rm ../smoke/_scene.luau
+if [ -n "$VIEWS" ]; then
+  # só as vistas pedidas entram no JSON (variável global lida pelo dump do scene.luau)
+  { echo "SCENE_VIEWS = \"$VIEWS\""; cat "$OUT/scene.luau"; } > "$OUT/scene.tmp" && mv "$OUT/scene.tmp" "$OUT/scene.luau"
+fi
 "$LUAU" "$OUT/scene.luau" > "$OUT/out.txt" 2>&1 || true
 grep "@@JSON@@" "$OUT/out.txt" | sed 's/^@@JSON@@//' > "$OUT/scene.json"
 # com VIEWS=a,b guarda só essas cenas no JSON (todas juntas passam do limite de texto do navegador)
