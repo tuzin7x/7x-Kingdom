@@ -4,6 +4,8 @@
 local U = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Util"))
 local B = require(script.Parent:WaitForChild("Build3D"))
 local Anim = require(script.Parent:WaitForChild("Anim"))
+local Castle = require(script.Parent:WaitForChild("Castle"))
+local Models3D = require(script.Parent:WaitForChild("Models3D"))
 
 local Scene = {}
 local M = Enum.Material
@@ -87,70 +89,150 @@ local function roads(m)
 	B.part(m, Vector3.new(4, 0.48, 6), CFrame.new(99, 0.44, 84), "#bfb8a6", M.Pavement)
 end
 
--- muralha de pedra clara (arenito) com ameias, base de pedra, estandartes e torres redondas
-local STONE, STONE_DK, STONE_BASE = "#d9b382", "#c39a66", "#a8946f"
+-- muralha de castelo: pedra clara em blocos com talude, friso dourado, caminho de ronda com ameias por fora,
+-- estandartes nas faces que a câmera vê, torres redondas com telhado cônico (as do meio) ou terraço de
+-- artilharia com torrinha (as dos cantos), portão em arco entre duas torres quadradas e guardas na ronda.
+-- Medidas mantidas (Siege, Siren e a Guarnição usam): muralha de 4,2 × 7 com o caminho em 7,55; torres do
+-- portão com topo em 12,8 e a viga do portão com topo em 11,7.
+local STONE, STONE_DK, STONE_BASE, STONE_LT = Castle.STONE, "#c4ad86", Castle.STONE_DK, Castle.STONE_LT
 local BANNER, TRIM = "#2e5b9e", "#e9b949"
-local function wallSeg(m, a: Vector3, b: Vector3)
+-- modelo do Blender (se enviado) para um pedaço; devolve true se colocou
+local function model3d(m, nome: string, cf: CFrame, largura: number): boolean
+	local mdl = Models3D.place(nome, cf, largura)
+	if mdl then
+		mdl.Parent = m
+		return true
+	end
+	return false
+end
+-- lance de muralha de a até b; out = sentido de fora (só ±X ou ±Z)
+local function wallSeg(m, a: Vector3, b: Vector3, out: Vector3)
 	local mid = (a + b) / 2
 	local len = (b - a).Magnitude
 	local cf = CFrame.lookAt(mid, b) -- comprimento ao longo de -Z
-	-- base de pedra rústica, corpo de arenito e o caminho de ronda por cima
-	B.part(m, Vector3.new(5.2, 1.6, len), cf + Vector3.new(0, 0.8, 0), STONE_BASE, M.Cobblestone)
-	B.part(m, Vector3.new(4.2, 7, len), cf + Vector3.new(0, 3.5, 0), STONE, M.Sandstone)
-	B.part(m, Vector3.new(4.8, 0.7, len), cf + Vector3.new(0, 7.2, 0), STONE_DK, M.Sandstone)
-	-- ameias dos dois lados
-	local n = math.floor(len / 4)
-	for i = 0, n - 1 do
-		for _, side in { -1.9, 1.9 } do
-			local p = B.part(m, Vector3.new(1, 1.4, 2.2), cf * CFrame.new(side, 8.2, -len / 2 + 2 + i * 4), STONE, M.Sandstone)
-			p.CastShadow = false
+	-- modelo do Blender: pedaços iguais de 16 studs, um encostado no outro (o último sobrepõe um pouco)
+	if Models3D.has("muralha_reta") then
+		local n = math.max(1, math.ceil(len / 16))
+		local yaw = CFrame.Angles(0, math.atan2(out.X, out.Z), 0) -- frente (+Z) para fora
+		for i = 0, n - 1 do
+			local f = n == 1 and 0.5 or (8 + i * (len - 16) / (n - 1)) / len
+			local p = a:Lerp(b, f)
+			model3d(m, "muralha_reta", CFrame.new(p.X, 0, p.Z) * yaw, 16)
 		end
+		return
 	end
-	-- estandartes azuis com borda dourada, pendurados dos dois lados
+	-- sinal do lado de fora no X local do lance (+1 ou -1)
+	local so = (cf.RightVector:Dot(out) > 0) and 1 or -1
+	local seen = out.X > 0 or out.Z > 0 -- a câmera vê a face de fora; senão vê a de dentro
+	-- talude de pedra rústica, corpo, fiada escura, friso dourado e o caminho de ronda por cima
+	B.part(m, Vector3.new(5.6, 1.6, len), cf * CFrame.new(so * 0.2, 0.8, 0), STONE_BASE, M.Cobblestone)
+	B.part(m, Vector3.new(4.2, 7, len), cf + Vector3.new(0, 3.5, 0), STONE, M.Limestone)
+	local fi = B.part(m, Vector3.new(4.36, 0.35, len), cf + Vector3.new(0, 4.2, 0), STONE_DK, M.Limestone)
+	fi.CastShadow = false
+	local fr = B.part(m, Vector3.new(4.5, 0.25, len), cf + Vector3.new(0, 6.55, 0), TRIM, M.Metal)
+	fr.CastShadow = false
+	B.part(m, Vector3.new(4.9, 0.7, len), cf + Vector3.new(0, 7.2, 0), STONE_LT, M.Limestone)
+	-- ameias por fora e parapeito baixo por dentro
+	local n = math.floor(len / 3.6)
+	for i = 0, n - 1 do
+		local p = B.part(m, Vector3.new(1, 1.4, 2), cf * CFrame.new(so * 1.95, 8.2, -len / 2 + 1.8 + i * len / n), STONE, M.Limestone)
+		p.CastShadow = false
+	end
+	local par = B.part(m, Vector3.new(0.7, 0.8, len), cf * CFrame.new(-so * 2.05, 7.9, 0), STONE, M.Limestone)
+	par.CastShadow = false
+	-- blocos salientes (variação de tom) e estandartes na face que aparece
+	local fs = seen and so or -so
+	Castle.blocks(m, cf * CFrame.new(fs * 2.1, 3.0, 0) * CFrame.Angles(0, fs * math.pi / 2, 0), len - 4, 4, math.floor(len / 9), math.floor(a.X + a.Z * 3))
 	local nb = math.max(1, math.floor(len / 26))
 	for i = 1, nb do
 		local zz = -len / 2 + i * len / (nb + 1)
-		for _, side in { -1, 1 } do
-			local ban = B.part(m, Vector3.new(0.15, 4.2, 2.4), cf * CFrame.new(side * 2.2, 4.6, zz), BANNER, M.Fabric)
-			ban.CastShadow = false
-			local tr = B.part(m, Vector3.new(0.17, 0.35, 2.6), cf * CFrame.new(side * 2.22, 6.6, zz), TRIM, M.Metal)
-			tr.CastShadow = false
-			local em = B.part(m, Vector3.new(0.18, 1, 1), cf * CFrame.new(side * 2.24, 4.9, zz) * CFrame.Angles(math.rad(45), 0, 0), TRIM, M.SmoothPlastic)
-			em.CastShadow = false
-		end
+		B.banner(m, cf * CFrame.new(fs * 2.12, 6.3, zz) * CFrame.Angles(0, fs * math.pi / 2, 0), 2.2, 3.4, BANNER, TRIM)
 	end
 end
+-- torre redonda: big = canto (terraço de artilharia com torrinha cônica do lado de fora), senão telhado cônico
 local function tower(m, x, z, big: boolean?)
 	local d = big and 15 or 11
 	local h = big and 13 or 11
-	B.cyl(m, d + 1.6, 1.8, x, 0, z, STONE_BASE, M.Cobblestone)
-	B.cyl(m, d, h, x, 0, z, STONE, M.Sandstone)
-	B.cyl(m, d + 1.4, 1.2, x, h, z, STONE_DK, M.Sandstone)
+	if Models3D.has("muralha_torre") then
+		local yaw = math.atan2(x - 88, z - 88) -- frente para fora, a partir do centro da base
+		if model3d(m, "muralha_torre", CFrame.new(x, 0, z) * CFrame.Angles(0, yaw, 0), d + 2.4) then
+			B.natFlag(m, x, (big and 13 or 10) + 1.2, z, 7, "#8b3a2b")
+			return
+		end
+	end
+	B.cyl(m, d + 2.4, 1.2, x, 0, z, STONE_BASE, M.Cobblestone)
+	B.cyl(m, d + 1.2, 2.2, x, 0, z, STONE_BASE, M.Cobblestone)
+	B.cyl(m, d, h, x, 0, z, STONE, M.Limestone)
+	for _, fy in { h * 0.36, h * 0.68 } do
+		local f = B.cyl(m, d + 0.2, 0.4, x, fy, z, STONE_DK, M.Limestone)
+		f.CastShadow = false
+	end
+	-- mata-cães, friso dourado e ameias
+	B.cyl(m, d + 1.4, 1.2, x, h, z, STONE_LT, M.Limestone)
+	local g = B.cyl(m, d + 1.46, 0.3, x, h + 0.15, z, TRIM, M.Metal)
+	g.CastShadow = false
 	local nc = big and 10 or 8
 	for i = 0, nc - 1 do
 		local a = i / nc * math.pi * 2
-		B.box(m, 1.8, 1.6, 1.8, x + math.cos(a) * (d / 2), h + 1.2, z + math.sin(a) * (d / 2), STONE, M.Sandstone, -a)
+		local p = B.box(m, 1.8, 1.6, 1.8, x + math.cos(a) * (d / 2), h + 1.2, z + math.sin(a) * (d / 2), STONE, M.Limestone, -a)
+		p.CastShadow = false
 	end
-	-- seteiras e faixa azul
-	for i = 0, 3 do
-		local a = i / 4 * math.pi * 2 + math.pi / 4
-		B.box(m, 0.4, 1.2, 1.4, x + math.cos(a) * (d / 2 + 0.05), h * 0.55, z + math.sin(a) * (d / 2 + 0.05), "#2a241c", M.SmoothPlastic, -a)
+	-- janelas acesas viradas para o centro da base e para fora
+	local yaw = math.atan2(88 - x, 88 - z)
+	for k, a in { yaw, yaw + math.pi } do
+		local cfw = CFrame.new(x + math.sin(a) * (d / 2 - 0.02), h * (k == 1 and 0.55 or 0.5), z + math.cos(a) * (d / 2 - 0.02)) * CFrame.Angles(0, a, 0)
+		Castle.window(m, cfw, 1.1, 1.8)
 	end
-	local band = B.cyl(m, d + 0.15, 0.8, x, h - 2.2, z, BANNER, M.Fabric)
-	band.CastShadow = false
-	B.natFlag(m, x, h + 1.2, z, 7, "#8b3a2b")
+	if big then
+		-- torrinha de vigia no lado de fora do terraço (as sirenes do alerta ficam no lado de dentro)
+		local ox, oz = x + (x < 88 and 2 or -2) * -1, z + (z < 88 and 2 or -2) * -1
+		local top = Castle.tower(m, ox, oz, h + 1.2, 4.2, 3.4, { roof = Castle.ROOF, cone = 5.2, n = 6, wins = 1 })
+		B.natFlag(m, ox, top - 0.6, oz, 5, "#8b3a2b")
+	else
+		local top = Castle.roofCone(m, d / 2 + 0.7, 8.5, x, h + 1.2, z, Castle.ROOF, 8)
+		B.natFlag(m, x, top - 0.6, z, 6, "#8b3a2b")
+	end
+end
+-- torre quadrada do portão (topo em 12,8; a Guarnição e o cerco usam essas medidas)
+local function gateTower(m, z: number, side: number)
+	B.box(m, 8.4, 1.6, 6.4, HI, 0, z, STONE_BASE, M.Cobblestone)
+	B.box(m, 7, 12, 5, HI, 0, z, STONE, M.Limestone)
+	local fi = B.box(m, 7.2, 0.35, 5.2, HI, 4.2, z, STONE_DK, M.Limestone)
+	fi.CastShadow = false
+	local g = B.box(m, 7.3, 0.25, 5.3, HI, 11.1, z, TRIM, M.Metal)
+	g.CastShadow = false
+	B.box(m, 7.8, 0.8, 5.8, HI, 12, z, STONE_LT, M.Limestone)
+	Castle.blocks(m, CFrame.new(HI + 3.52, 7, z) * CFrame.Angles(0, math.pi / 2, 0), 4, 8, 3, math.floor(z))
+	Castle.blocks(m, CFrame.new(HI - 3.52, 7, z) * CFrame.Angles(0, -math.pi / 2, 0), 4, 8, 2, math.floor(z) + 5)
+	-- ameias por fora e torrinhas cônicas nos cantos de fora
+	for i = -1, 1 do
+		local p = B.box(m, 0.8, 1.2, 1.2, HI + 3.5, 12.8, z + i * 1.8, STONE, M.Limestone)
+		p.CastShadow = false
+	end
+	local cz = z + side * 2.3
+	B.cyl(m, 0.6, 1.4, HI + 3.6, 10.2, cz, STONE_DK, M.Limestone).CastShadow = false
+	B.cyl(m, 1.8, 2.4, HI + 3.6, 11.6, cz, STONE, M.Limestone).CastShadow = false
+	Castle.roofCone(m, 1.05, 2.4, HI + 3.6, 14, cz, Castle.ROOF, 6)
+	-- janelas acesas (fora e dentro), estandarte e bandeira
+	Castle.window(m, CFrame.new(HI + 3.57, 8.8, z - side * 0.9) * CFrame.Angles(0, math.pi / 2, 0), 0.9, 1.5)
+	Castle.window(m, CFrame.new(HI - 3.57, 8.8, z) * CFrame.Angles(0, -math.pi / 2, 0), 0.9, 1.5)
+	B.banner(m, CFrame.new(HI + 3.58, 7.2, z + side * 0.5) * CFrame.Angles(0, math.pi / 2, 0), 2.6, 4.6, BANNER, TRIM)
+	B.natFlag(m, HI - 1.5, 12.8, z, 6, "#56603e")
+	-- tochas dos dois lados do vão, por fora e por dentro
+	Castle.torch(m, HI + 4.6, 0, z - side * 3.2, 2.6)
+	Castle.torch(m, HI - 4.6, 0, z - side * 3.2, 2.2)
 end
 local function walls(m)
 	local g0, g1 = GATE_Z - 8, GATE_Z + 8
 	local runs = {
-		{ Vector3.new(LO, 0, LO), Vector3.new(HI, 0, LO) },
-		{ Vector3.new(LO, 0, HI), Vector3.new(HI, 0, HI) },
-		{ Vector3.new(LO, 0, LO), Vector3.new(LO, 0, HI) },
-		{ Vector3.new(HI, 0, LO), Vector3.new(HI, 0, g0) },
-		{ Vector3.new(HI, 0, g1), Vector3.new(HI, 0, HI) },
+		{ Vector3.new(LO, 0, LO), Vector3.new(HI, 0, LO), Vector3.new(0, 0, -1) },
+		{ Vector3.new(LO, 0, HI), Vector3.new(HI, 0, HI), Vector3.new(0, 0, 1) },
+		{ Vector3.new(LO, 0, LO), Vector3.new(LO, 0, HI), Vector3.new(-1, 0, 0) },
+		{ Vector3.new(HI, 0, LO), Vector3.new(HI, 0, g0), Vector3.new(1, 0, 0) },
+		{ Vector3.new(HI, 0, g1), Vector3.new(HI, 0, HI), Vector3.new(1, 0, 0) },
 	}
 	for _, r in runs do
-		wallSeg(m, r[1], r[2])
+		wallSeg(m, r[1], r[2], r[3])
 	end
 	for _, c in { { LO, LO }, { HI, LO }, { LO, HI }, { HI, HI } } do
 		tower(m, c[1], c[2], true)
@@ -160,17 +242,42 @@ local function walls(m)
 	for _, c in { { midP, LO }, { midP, HI }, { LO, midP }, { HI, (g1 + HI) / 2 + 6 } } do
 		tower(m, c[1], c[2], false)
 	end
-	-- portão: duas torres quadradas, viga com o brasão e cancela listrada
-	for _, z in { g0 - 1.5, g1 + 1.5 } do
-		B.box(m, 8.4, 1.6, 6.4, HI, 0, z, STONE_BASE, M.Cobblestone)
-		B.box(m, 7, 12, 5, HI, 0, z, STONE, M.Sandstone)
-		B.box(m, 7.8, 0.8, 5.8, HI, 12, z, STONE_DK, M.Sandstone)
-		local ban = B.part(m, Vector3.new(0.15, 5, 3), CFrame.new(HI + 3.58, 7, z), BANNER, M.Fabric)
-		ban.CastShadow = false
-		B.natFlag(m, HI, 12.8, z, 6, "#56603e")
+	-- guardas fazendo a ronda no caminho das muralhas norte e oeste (as que a câmera vê de frente)
+	local wy = 7.55
+	Castle.patrol(m, Vector3.new(14, 0, LO), Vector3.new(74, 0, LO), wy, "#3f5a8a", 0)
+	Castle.patrol(m, Vector3.new(104, 0, LO), Vector3.new(164, 0, LO), wy, "#3f5a8a", 30)
+	Castle.patrol(m, Vector3.new(LO, 0, 104), Vector3.new(LO, 0, 164), wy, "#3f5a8a", 15)
+	-- portão: modelo do Blender ou duas torres quadradas, viga com o brasão e arco de pedra
+	local gm = Models3D.has("muralha_portao") and model3d(m, "muralha_portao", CFrame.new(HI, 0, GATE_Z) * CFrame.Angles(0, math.pi / 2, 0), 26.1)
+	if not gm then
+		gateTower(m, g0 - 1.5, -1)
+		gateTower(m, g1 + 1.5, 1)
+		B.box(m, 4, 2.2, g1 - g0 + 6, HI, 9.5, GATE_Z, STONE_DK, M.Limestone)
+		local gs = B.box(m, 4.2, 0.25, g1 - g0 + 6, HI, 9.5, GATE_Z, TRIM, M.Metal)
+		gs.CastShadow = false
+		for i = 0, 6 do
+			local p = B.box(m, 0.5, 0.7, 1.1, HI + 1.85, 11.7, GATE_Z - 8.4 + i * 2.8, STONE, M.Limestone)
+			p.CastShadow = false
+		end
+		-- brasão dourado na viga (fora) e arco de pedra com aduelas dos dois lados
+		B.part(m, Vector3.new(0.3, 1.6, 1.6), CFrame.new(HI + 2.05, 10.6, GATE_Z), TRIM, M.Metal, Enum.PartType.Cylinder)
+		local R = 12.2
+		local cy = 9.5 - R
+		local amax = math.asin(8 / R)
+		for _, fx in { HI + 1.9, HI - 1.9 } do
+			for i = 0, 6 do
+				local a = -amax + (i + 0.5) / 7 * amax * 2
+				local zz, yy = GATE_Z + math.sin(a) * (R + 0.4), cy + math.cos(a) * (R + 0.4)
+				local col = i == 3 and TRIM or (i % 2 == 0 and STONE_LT or STONE_DK)
+				local p = B.part(m, Vector3.new(0.6, 0.9, 2.2), CFrame.new(fx, yy, zz) * CFrame.Angles(a, 0, 0), col, i == 3 and M.Metal or M.Limestone)
+				p.CastShadow = false
+			end
+		end
+		-- tímpanos: cunhas preenchendo entre o arco e a viga
+		for _, s in { -1, 1 } do
+			B.wedge(m, Vector3.new(4, 2.6, 6.2), CFrame.new(HI, 8.2, GATE_Z + s * 4.9) * CFrame.Angles(0, s > 0 and 0 or math.pi, 0) * CFrame.Angles(0, 0, math.pi), STONE, M.Limestone)
+		end
 	end
-	B.box(m, 4, 2.2, g1 - g0 + 6, HI, 9.5, GATE_Z, STONE_DK, M.Sandstone)
-	B.box(m, 0.3, 1.6, 4, HI + 2.05, 9.8, GATE_Z, "#e9b949", M.Metal)
 	local bar = { parts = {}, base = {}, pivot = CFrame.new(HI - 4, 2.65, GATE_Z - 6.4) }
 	for i = 0, 5 do
 		local p = B.box(m, 0.5, 0.5, 2, HI - 4, 2.4, GATE_Z - 5 + i * 2, i % 2 == 0 and "#c8322b" or "#f2efe6", M.SmoothPlastic)
@@ -180,9 +287,10 @@ local function walls(m)
 	end
 	Scene.gateBar = bar
 	B.box(m, 0.8, 3, 0.8, HI - 4, 0, GATE_Z - 6.4, "#3a3a36", M.Metal)
-	-- guarita
-	B.box(m, 4, 4.2, 4, HI - 7, 0, GATE_Z + 9, "#d8d0bb", M.Concrete)
-	B.gable(m, 4.4, 4.4, HI - 7, 4.2, GATE_Z + 9, "#5a4a3a")
+	-- guarita de pedra com telhado azul
+	B.box(m, 4, 4.2, 4, HI - 7, 0, GATE_Z + 9, STONE, M.Limestone)
+	B.box(m, 4.4, 0.7, 4.4, HI - 7, 0, GATE_Z + 9, STONE_BASE, M.Cobblestone)
+	B.gable(m, 4.4, 4.4, HI - 7, 4.2, GATE_Z + 9, Castle.ROOF)
 	B.box(m, 2.6, 1.2, 0.2, HI - 7, 2.2, GATE_Z + 6.95, "#20262e", M.Glass)
 end
 

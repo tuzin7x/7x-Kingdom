@@ -116,6 +116,30 @@ do
 	dump("portao")
 	workspace.CurrentCamera.CFrame = camKeep
 end
+-- castelo do QG em cada estágio (1, 3 e 5), canto da muralha com torre e o portão visto de fora
+do
+	local City = require(scripts["Client/City"])
+	local camKeep = workspace.CurrentCamera.CFrame
+	local keepLvl = s.b.hq.lvl
+	local hq = Vector3.new(84, 4, 84)
+	for _, v in { { "qg_n1", 2 }, { "qg_n2", 6 }, { "qg_n3", 12 }, { "qg_n4", 16 }, { "qg_n5", 22 } } do
+		s.b.hq.lvl = v[2]
+		push()
+		City.update(s)
+		frames(3)
+		workspace.CurrentCamera.CFrame = CFrame.lookAt(hq + Vector3.new(30, 26, 36), hq + Vector3.new(0, 7, 0))
+		dump(v[1])
+	end
+	s.b.hq.lvl = keepLvl
+	push()
+	City.update(s)
+	frames(3)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(214, 30, 214), Vector3.new(176, 6, 170))
+	dump("muralha_canto")
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(232, 30, 90), Vector3.new(180, 8, 64))
+	dump("portao_fora")
+	workspace.CurrentCamera.CFrame = camKeep
+end
 -- Posto de Intendência: remessa saindo e remessa chegando pelo portão
 do
 	local City = require(scripts["Client/City"])

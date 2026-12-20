@@ -1155,7 +1155,7 @@ KIND.fort = function(m, p, o)
 	local size = o.capital and WT * 7 or WT * 4.4
 	local col = o.owner == "you" and "#e9b949" or "#c0392b"
 	-- modelo do Blender: forte ou capital, com bandeirolas na cor do dono nas torres
-	if blender(m, o.capital and "mapa_capital" or "mapa_fort", p, size, 0, "ardosia", col) then
+	if blender(m, o.capital and "mapa_capital" or "mapa_fort", p, size, 0, "telhado", col) then
 		ownerMarks(m, p, size, col, o.capital and 8 or 6)
 		if o.capital then
 			capitalRegalia(m, p, size)
@@ -1167,21 +1167,9 @@ KIND.fort = function(m, p, o)
 	-- muralha alta com ameias, torres de telhado pontudo e portaria (portão para +Z)
 	Art.fortWalls(m, p, size, o.capital and 6 or 5, col, o.capital == true)
 	if o.capital then
-		-- palácio com colunata e cúpula dourada
-		B.box(m, 30, 1.2, 24, p.X, 0, p.Z, "#cfc8b4", M.Marble)
-		B.box(m, 22, 12, 16, p.X, 1.2, p.Z - 1, "#e6dfcc", M.Marble)
-		B.box(m, 23, 1, 17, p.X, 13.2, p.Z - 1, "#cfc8b4", M.Marble)
-		for i = 0, 7 do
-			B.cyl(m, 1.6, 11, p.X - 10.5 + i * 3, 1.2, p.Z + 8.5, "#f8f4ea", M.Marble)
-		end
-		B.box(m, 25, 1.2, 3, p.X, 12.2, p.Z + 8.5, "#e6dfcc", M.Marble)
-		B.cyl(m, 12, 5, p.X, 14.2, p.Z - 1, "#e6dfcc", M.Marble)
-		B.part(m, Vector3.new(12, 12, 12), CFrame.new(p.X, 19.2, p.Z - 1), "#e9b949", M.Foil, Enum.PartType.Ball)
-		B.flag(m, p.X, 25, p.Z - 1, 10, col)
-		for _, sx in { -1, 1 } do
-			B.cyl(m, 5, 20, p.X + sx * 13, 1.2, p.Z - 7, "#e6dfcc", M.Marble)
-			B.part(m, Vector3.new(5.6, 5.6, 5.6), CFrame.new(p.X + sx * 13, 21.2, p.Z - 7), "#5f8f7a", M.Metal, Enum.PartType.Ball)
-		end
+		-- palácio-castelo com pórtico, alas, torres e a grande cúpula dourada
+		local ftop = Art.capitalPalace(m, p, col)
+		B.flag(m, p.X, ftop - 0.4, p.Z - 1, 8, col)
 		capitalRegalia(m, p, size)
 		capitalFame(m, p, size)
 		capitalMonument(m, p, size)

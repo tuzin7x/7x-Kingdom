@@ -15,6 +15,8 @@ for _f in sorted(_glob.glob(os.path.join(src, 'client', 'Locale', '*.luau'))):
     mods['Client/Locale/' + _n] = 'client/Locale/' + _n + '.luau'
 # modelos caprichados do mapa-múndi
 mods['Client/WorldArt'] = 'client/WorldArt.luau'
+# peças de castelo (QG, muralha, Fortes e Capital)
+mods['Client/Castle'] = 'client/Castle.luau'
 out = [open(os.path.join(here, 'mock.luau')).read()]
 out.append('''
 local RS = game:GetService("ReplicatedStorage")
