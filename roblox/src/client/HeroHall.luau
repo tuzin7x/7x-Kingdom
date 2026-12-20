@@ -205,7 +205,7 @@ local function build(parent: Instance, top: { any }): Model
 			ring.CanQuery = false
 			local ok, fig = pcall(Figure.build, m, e.hd.id, Data.equippedSkins[e.hd.id])
 			if ok and fig then
-				fig:PivotTo(CFrame.new(x, topP, z) * CFrame.Angles(0, math.pi, 0))
+				fig:PivotTo(CFrame.new(x, topP, z)) -- de frente para a entrada (+Z), como a placa
 			end
 			plate(m, Vector3.new(x, FL + 0.3 + hgt * 0.5, z + 2.6), e.h.name, e.hd.stars or 0, col)
 			if i == 1 then
