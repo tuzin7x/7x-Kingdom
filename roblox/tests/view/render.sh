@@ -6,7 +6,8 @@ cd "$(dirname "$0")"
 OUT=${1:-/tmp/7x-view}
 mkdir -p "$OUT"
 LUAU=${LUAU:-luau}
-cp scene.luau ../smoke/_scene.luau
+# com VIEWS=a,b a cena só exporta essas vistas (a cena inteira passa do limite de memória do luau)
+{ if [ -n "$VIEWS" ]; then echo "VIEWS_WANT = \"$VIEWS\""; fi; cat scene.luau; } > ../smoke/_scene.luau
 python3 ../smoke/bundle.py "$OUT/scene.luau" _scene.luau
 rm ../smoke/_scene.luau
 "$LUAU" "$OUT/scene.luau" > "$OUT/out.txt" 2>&1 || true

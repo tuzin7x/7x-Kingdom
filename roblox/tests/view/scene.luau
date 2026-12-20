@@ -44,7 +44,19 @@ local function emit(str)
 	table.insert(out, str)
 end
 local WORLD_CULL: (() -> ())? = nil
+-- VIEWS_WANT (posto pelo render.sh): só exporta as vistas pedidas
+local WANT: { [string]: boolean }? = nil
+if type(VIEWS_WANT) == "string" then
+	local w = {}
+	for v in string.gmatch(VIEWS_WANT, "[^,]+") do
+		w[v] = true
+	end
+	WANT = w
+end
 local function dump(view)
+	if WANT and not WANT[view] then
+		return
+	end
 	if WORLD_CULL then
 		WORLD_CULL() -- o mapa monta só o que está perto da câmera
 	end
@@ -281,6 +293,16 @@ do
 	dump("horta")
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(16, 7, -6), p + Vector3.new(-2, 1, -6))
 	dump("horta_perto")
+end
+-- Tenda dos Oficiais (Memória do Quartel), ao lado da horta
+do
+	local MT = require(scripts["Client/MemoTent"])
+	MT.update(workspace, 10)
+	local p = MT.POS
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(24, 11, 16), p + Vector3.new(0, 2, 0))
+	dump("memoria_tenda")
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(10, 4.6, 8), p + Vector3.new(0, 2.6, 0))
+	dump("memoria_tenda_perto")
 end
 -- decoração de Natal da base: luzinhas nas muralhas, guirlandas nas torres e bonecos de neve
 do
