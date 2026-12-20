@@ -76,6 +76,9 @@ end
 function TQ.FillCylinder(_, cf: CFrame, h: number, r: number, mat: Enum.Material)
 	table.insert(tq, { 3, cf, h, r, mat })
 end
+function TQ.FillWedge(_, cf: CFrame, size: Vector3, mat: Enum.Material)
+	table.insert(tq, { 4, cf, size, mat })
+end
 -- roda a fila (budget em segundos por chamada; sem budget, roda tudo)
 function World.flushTerrain(budget: number?)
 	local t0 = os.clock()
@@ -86,6 +89,8 @@ function World.flushTerrain(budget: number?)
 			terrain:FillBlock(op[2], op[3], op[4])
 		elseif op[1] == 2 then
 			terrain:FillBall(op[2], op[3], op[4])
+		elseif op[1] == 4 then
+			terrain:FillWedge(op[2], op[3], op[4])
 		else
 			terrain:FillCylinder(op[2], op[3], op[4], op[5])
 		end
@@ -240,9 +245,17 @@ local function buildTerrain(seed: number, objs: { any }?, home: any?)
 	for _, bl in balls do
 		terrain:FillBall(bl[1], bl[2], bl[3])
 	end
-	-- picos pontudos: blocos de pedra em pé na quina (cara de rocha lascada), com a ponta nevada
-	local tilt = CFrame.Angles(0, 0, math.atan(1 / math.sqrt(2))) * CFrame.Angles(math.pi / 4, 0, 0) -- quina para cima
-	local ROCKC = { "#8d887c", "#7f7b70", "#99938a" }
+	-- picos pontudos em terreno: cristas que se cruzam (8 rampas em volta do cume) formam uma ponta
+	-- de rocha com arestas descendo pelas encostas; uma crista menor de neve cobre a ponta.
+	-- Terreno não pesa no celular como peças e o Roblox suaviza as arestas.
+	local function crest(cf: CFrame, w: number, h: number, mat: Enum.Material, arms: number)
+		for k = 0, arms - 1 do
+			for _, flip in { 0, math.pi } do
+				local r = cf * CFrame.Angles(0, k * math.pi / arms + flip, 0)
+				terrain:FillWedge(r * CFrame.new(0, h / 2, -w / 4), Vector3.new(w * 0.55, h, w / 2), mat)
+			end
+		end
+	end
 	local hAt: { [number]: number } = {}
 	for _, pk in peaks do
 		hAt[pk.y * N + pk.x] = pk.h
@@ -261,22 +274,21 @@ local function buildTerrain(seed: number, objs: { any }?, home: any?)
 			end
 		end
 		if peak then
-			local sz = 9 + pk.d * 2 + pk.v * 3
+			local sz = 14 + pk.d * 3 + pk.v * 5
 			local yaw = pk.v * math.pi * 2
-			local base = CFrame.new(pk.p.X, pk.h - sz * 0.42, pk.p.Z) * CFrame.Angles(0, yaw, 0)
-			B.part(m, Vector3.new(sz, sz, sz), base * tilt, ROCKC[i % 3 + 1], Enum.Material.Slate)
-			local s2 = sz * 0.6
-			B.part(m, Vector3.new(s2, s2, s2), base * CFrame.new(sz * 0.42, -sz * 0.2, sz * 0.1) * CFrame.Angles(0, 0.7, 0) * tilt, ROCKC[(i + 1) % 3 + 1], Enum.Material.Slate)
+			local base = CFrame.new(pk.p.X, pk.h - sz * 0.35, pk.p.Z) * CFrame.Angles(0, yaw, 0)
+			crest(base, sz * 1.7, sz * 1.15, Enum.Material.Slate, 4)
+			-- ombro mais baixo ao lado, para o cume não ficar simétrico
+			crest(base * CFrame.new(sz * 0.6, -sz * 0.25, sz * 0.2), sz * 1.1, sz * 0.7, Enum.Material.Rock, 3)
 			if pk.d >= 3 or (pk.d == 2 and pk.v > 0.5) then
-				-- ponta nevada: bloco menor na mesma posição, só a ponta sai por cima
-				local s3 = sz * 0.42
-				B.part(m, Vector3.new(s3, s3, s3), base * CFrame.new(0, sz * 0.866 - s3 * 0.8, 0) * tilt, "#f2f5f7", Enum.Material.Snow)
+				local hs = sz * 0.46
+				crest(base * CFrame.new(0, sz * 1.15 - hs + 0.6, 0), sz * 1.7 * hs / sz + 4, hs + 1, Enum.Material.Snow, 4)
 			end
 		elseif pk.d >= 2 and i % 4 == 0 then
-			-- pedra lascada menor na encosta
-			local sz = 4.5 + pk.v * 3
-			local cf = CFrame.new(pk.p.X + (pk.v - 0.5) * 6, pk.h - sz * 0.55, pk.p.Z + ((pk.v * 3) % 1 - 0.5) * 6)
-			B.part(m, Vector3.new(sz, sz, sz), cf * CFrame.Angles(0, pk.v * 5, 0) * tilt, ROCKC[i % 3 + 1], Enum.Material.Slate)
+			-- crista menor de pedra na encosta
+			local sz = 8 + pk.v * 4
+			local cf = CFrame.new(pk.p.X + (pk.v - 0.5) * 6, pk.h - sz * 0.45, pk.p.Z + ((pk.v * 3) % 1 - 0.5) * 6)
+			crest(cf * CFrame.Angles(0, pk.v * 5, 0), sz * 1.6, sz, Enum.Material.Rock, 2)
 		end
 	end
 	-- (as matas fechadas são plantadas no WorldDecor, com as cores variadas)
