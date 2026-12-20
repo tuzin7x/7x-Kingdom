@@ -253,6 +253,43 @@ local screens = {
 		local h = Data.heroById(s.heroes[1].id)
 		Panels.open("hero", h.name, Panels.heroPanel, h.id)
 	end },
+	-- tela do comandante: rolada até os cartões de treino/estrelas e talentos; comandante bloqueado; lendário; inglês
+	{ "heroi_baixo", function()
+		local h = Data.heroById(s.heroes[1].id)
+		Panels.open("hero", h.name, Panels.heroPanel, h.id)
+		for _, d in Hud.root:GetDescendants() do
+			if rawget(d, "_c") == "ScrollingFrame" and d.Parent and d.Parent.Name == "Sheet" then
+				d.CanvasPosition = Vector2.new(0, 400)
+			end
+		end
+	end },
+	{ "heroi_talentos", function()
+		local h = Data.heroById(s.heroes[1].id)
+		Panels.open("hero", h.name, Panels.heroPanel, h.id)
+		for _, d in Hud.root:GetDescendants() do
+			if rawget(d, "_c") == "ScrollingFrame" and d.Parent and d.Parent.Name == "Sheet" then
+				d.CanvasPosition = Vector2.new(0, 700)
+			end
+		end
+	end },
+	{ "heroi_bloqueado", function()
+		Panels.open("hero", "Joseph Stalin", Panels.heroPanel, "stalin")
+	end },
+	{ "heroi_lendario", function()
+		local G = require(scripts["Shared/Game"])
+		if not G.heroData(s, "churchill") then
+			local hd = G.newHero("churchill")
+			hd.lvl, hd.xp, hd.stars, hd.medals, hd.talents.atk, hd.talents.def = 12, 300, 3, 25, 2, 1
+			table.insert(s.heroes, hd)
+		end
+		push()
+		Panels.open("hero", "Winston Churchill", Panels.heroPanel, "churchill")
+	end },
+	{ "en_heroi", function()
+		require(scripts["Client/Lang"]).set("en")
+		local h = Data.heroById(s.heroes[1].id)
+		Panels.open("hero", h.name, Panels.heroPanel, h.id)
+	end },
 	{ "nacao", function()
 		s.nation = false
 		push()
