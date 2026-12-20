@@ -344,6 +344,17 @@ do
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(8, 6, -14), p + Vector3.new(0, 3, -2))
 	dump("laboratorio_3d_perto")
 end
+-- Fábrica da Linha de Montagem, ao sul dos trilhos
+do
+	local MF = require(scripts["Client/MergeFactory"])
+	MF.update(workspace, 10)
+	frames(3)
+	local p = MF.POS
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(-16, 18, -30), p + Vector3.new(2, 3, 0))
+	dump("montagem_3d")
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(6, 6, -16), p + Vector3.new(2, 2.5, -3))
+	dump("montagem_3d_perto")
+end
 -- decoração de Natal da base: luzinhas nas muralhas, guirlandas nas torres e bonecos de neve
 do
 	local XD = require(scripts["Client/XmasDecor"])

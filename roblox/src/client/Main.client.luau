@@ -118,6 +118,7 @@ local MemoUI = require(UI:WaitForChild("Memo"))
 local MemoTent = require(script.Parent:WaitForChild("MemoTent"))
 local SpyKiosk = require(script.Parent:WaitForChild("SpyKiosk"))
 local LabHouse = require(script.Parent:WaitForChild("LabHouse"))
+local MergeFactory = require(script.Parent:WaitForChild("MergeFactory"))
 local SpyUI = require(UI:WaitForChild("Spy"))
 local LiftUI = require(UI:WaitForChild("Lift"))
 local LabUI = require(UI:WaitForChild("Lab"))
@@ -550,6 +551,7 @@ end
 Hud.handlers.lift = LiftUI.open
 Hud.handlers.lab = LabUI.open
 Hud.handlers.merge = MergeUI.open
+MergeFactory.onTap = MergeUI.open
 MergeUI.rootFn = function()
 	return Hud.root
 end
@@ -873,6 +875,7 @@ Net.on(function(s, events)
 	MemoTent.update(if visiting then nil else City.root, G.castle(s))
 	SpyKiosk.update(if visiting then nil else City.root, G.castle(s))
 	LabHouse.update(if visiting then nil else City.root, G.castle(s))
+	MergeFactory.update(if visiting then nil else City.root, G.castle(s))
 	for _, e in events or {} do
 		if e.fx and e.fx.t == "pigeon" then
 			Sfx.play("fanfare")
