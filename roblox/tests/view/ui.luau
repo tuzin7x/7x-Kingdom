@@ -1329,6 +1329,35 @@ local screens = {
 			end
 		end
 	end },
+	{ "advento", function()
+		local G = require(scripts["Shared/Game"])
+		local keep = G.now
+		G.now = function()
+			return 1797768000 + 30
+		end
+		local d = G.adventState(s)
+		for _, n in { 1, 2, 3, 4, 6, 7, 8, 10, 11, 12, 13, 15, 16, 17, 18, 19 } do
+			d.open[tostring(n)] = true
+		end
+		push()
+		require(scripts["Client/UI/Advent"]).open()
+		G.now = keep
+	end },
+	{ "advento_baixo", function()
+		local G = require(scripts["Shared/Game"])
+		local keep = G.now
+		G.now = function()
+			return 1797768000 + 30
+		end
+		push()
+		require(scripts["Client/UI/Advent"]).open()
+		G.now = keep
+		for _, d in Hud.root:GetDescendants() do
+			if rawget(d, "_c") == "ScrollingFrame" and d.Parent and d.Parent.Name == "Sheet" then
+				d.CanvasPosition = Vector2.new(0, 300)
+			end
+		end
+	end },
 	{ "neve_boneco", function()
 		local G = require(scripts["Shared/Game"])
 		local keep = G.now

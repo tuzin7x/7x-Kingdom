@@ -159,6 +159,7 @@ local JamUI = require(UI:WaitForChild("Jam"))
 local DamasUI = require(UI:WaitForChild("Damas"))
 local CircuitUI = require(UI:WaitForChild("Circuit"))
 local SnowUI = require(UI:WaitForChild("Snow"))
+local AdventUI = require(UI:WaitForChild("Advent"))
 local NewYearSky = require(script.Parent:WaitForChild("NewYearSky"))
 CityFest.init(City.root)
 
@@ -648,6 +649,13 @@ end
 Hud.handlers.circuit = CircuitUI.open
 CircuitArena.onTap = CircuitUI.open
 Hud.handlers.snow = SnowUI.open
+Hud.handlers.advent = AdventUI.open
+AdventUI.rootFn = function()
+	return Hud.root
+end
+AdventUI.soundHook = function(n)
+	Sfx.play(n)
+end
 SnowmanGiant.onTap = SnowUI.open
 SnowUI.rootFn = function()
 	return Hud.root

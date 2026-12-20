@@ -8296,6 +8296,79 @@ do
 	T = keepT
 end
 
+-- Calendário do Advento
+do
+	local AD = G.Advent
+	local keepT = T
+	local ad = G.newState("Advento")
+	T = 1797768000 + 86400 * 200 -- julho
+	ok(not G.adventOn() and G.act(ad, "adventOpen", { n = 1 }) ~= nil and G.adventReady(ad) == 0, "fora de dezembro: sem calendário")
+	local inList = false
+	for _, a in G.activities(ad) do
+		if a.id == "advent" then
+			inList = true
+		end
+	end
+	ok(not inList, "fora de dezembro não aparece na Central")
+	ok(#AD.DOORS == AD.LAST, "24 janelas")
+	T = 1797768000 -- 20/12
+	ok(G.adventOn() and G.adventReady(ad) == 1 and G.adventDoor(ad, 20) == "today", "dia 20: janela 20 grátis")
+	ok(G.adventDoor(ad, 21) == "locked" and G.act(ad, "adventOpen", { n = 21 }) ~= nil, "janela do futuro fechada")
+	ok(G.act(ad, "adventOpen", { n = 0 }) ~= nil and G.act(ad, "adventOpen", { n = 25 }) ~= nil and G.act(ad, "adventOpen", { n = 2.5 }) ~= nil and G.act(ad, "adventOpen", { n = "x" }) ~= nil, "janela inválida recusada")
+	local g0 = ad.gems
+	local e1, r1 = G.act(ad, "adventOpen", { n = 20 })
+	ok(e1 == nil and r1.n == 20 and r1.paid == 0 and ad.items.sp60 ~= nil, "janela 20 aberta de graça")
+	ok(G.act(ad, "adventOpen", { n = 20 }) ~= nil and G.adventReady(ad) == 0, "não abre duas vezes")
+	ok(G.adventDoor(ad, 5) == "late", "dia que passou: atrasada")
+	ad.gems = 5
+	ok(G.act(ad, "adventOpen", { n = 5 }) ~= nil and ad.gems == 5, "atrasada sem diamantes: recusa")
+	ad.gems = 1000
+	local _, r5 = G.act(ad, "adventOpen", { n = 5 })
+	ok(r5 and r5.paid == AD.LATE and ad.gems == 1000 - AD.LATE + 10, "atrasada custa " .. AD.LATE .. " e dá o prêmio")
+	-- abre as demais até a véspera e ganha a estrela
+	for n = 1, 19 do
+		if G.adventDoor(ad, n) == "late" then
+			G.act(ad, "adventOpen", { n = n })
+		end
+	end
+	ok(G.adventCount(ad) == 20, "20 janelas abertas")
+	local star = false
+	for day = 21, 24 do
+		T = 1797768000 + 86400 * (day - 20)
+		ok(G.adventReady(ad) == 1, "dia " .. day .. ": janela pronta")
+		local _, rr = G.act(ad, "adventOpen", { n = day })
+		star = star or (rr and rr.star)
+	end
+	ok(star and G.adventCount(ad) == 24 and G.adventState(ad).star, "24 janelas: Estrela do Advento")
+	T = 1797768000 + 86400 * 8 -- 28/12
+	ok(G.adventOn() and G.adventReady(ad) == 0, "depois do Natal: nada novo de graça")
+	T = 1797768000 + 86400 * 365
+	ok(G.adventCount(ad) == 0 and not G.adventState(ad).star, "dezembro seguinte: calendário recomeça")
+	ad.gems = g0
+	local all2 = {}
+	for kk = 1, 60 do
+		local okReq, dd = pcall(require, "../src/client/Locale/EN" .. kk)
+		if okReq and type(dd) == "table" then
+			for key in dd do
+				all2[key] = true
+			end
+		end
+	end
+	local need = { "Calendário do Advento", "O Calendário do Advento só aparece em dezembro", "Essa janela já foi aberta", "Janela inválida", "Em dezembro, abra uma janelinha por dia até a véspera de Natal e ganhe prêmios!" }
+	for _, d in AD.DOORS do
+		table.insert(need, d.name)
+	end
+	local badT = 0
+	for _, x in need do
+		if not all2[x] then
+			badT += 1
+			print("advento sem tradução: " .. x)
+		end
+	end
+	ok(badT == 0, "Calendário do Advento traduzido")
+	T = keepT
+end
+
 -- ======================================================================
 -- todos os produtos válidos
 for _, p in P.list do
