@@ -3406,44 +3406,145 @@ end
 -- ======================================================================
 -- Relatórios, missões, aliança
 -- ======================================================================
+-- relatórios: faixa colorida (vitória verde, derrota vermelha, espionagem azul), placar das tropas com
+-- barras de quem sobrou, linhas com ícone e os espólios em quadradinhos
+local REPORT_LOOK = {
+	win = { "#2f8a3a", "🏆", "VITÓRIA" },
+	lose = { "#b8322a", "💥", "DERROTA" },
+	scout = { "#3d6db0", "🔭", "ESPIONAGEM" },
+}
+-- ícone de cada linha do relatório pelo começo do texto (as linhas vêm prontas do servidor)
+local LINE_ICON = {
+	{ "Suas perdas", "💀" }, { "Inimigo", "⚔️" }, { "Defensor", "🛡️" }, { "Comandante", "🎖️" }, { "XP", "📘" }, { "Item", "🎁" },
+	{ "Rodadas", "🔁" }, { "Dano", "💥" }, { "Recursos", "💰" }, { "Tropas", "🪖" }, { "Avaliação", "📋" }, { "Espião", "🕵️" },
+	{ "Marcha", "🚚" }, { "Ataques restantes", "⏳" },
+}
+local function lineIcon(l: string): string
+	for _, e in LINE_ICON do
+		if string.sub(l, 1, #e[1]) == e[1] then
+			return e[2]
+		end
+	end
+	return "▪"
+end
+-- uma fileira do placar: retrato (ou emoji), nome, barra de quem sobrou e as baixas
+local function reportSide(parent: Instance, heroId: string?, icon: string, name: string, start: number, left: number, color: string, order: number)
+	local row = K.new("Frame", { Name = "Lado", Size = UDim2.new(1, 0, 0, 44), BackgroundColor3 = Color3.fromHex("#08101e"), BackgroundTransparency = 0.35, LayoutOrder = order }, parent)
+	K.corner(row, 8)
+	local pic = K.new("Frame", { Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(36, 36), BackgroundColor3 = WHITE }, row)
+	K.gold(pic, 135)
+	K.corner(pic, 8)
+	local inner = K.new("Frame", { Position = UDim2.fromOffset(2, 2), Size = UDim2.new(1, -4, 1, -4), BackgroundColor3 = Color3.fromHex("#1d3050") }, pic)
+	K.corner(inner, 6)
+	if heroId and Data.heroById(heroId) then
+		Portrait.make(inner, heroId)
+	else
+		K.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = icon, TextSize = 20 }, inner)
+	end
+	local nm = K.new("TextLabel", { Position = UDim2.fromOffset(48, 3), Size = UDim2.new(0.55, -48, 0, 18), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 13, TextColor3 = K.C.paper, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Text = name }, row)
+	nm.TextStrokeTransparency = 0.6
+	K.new("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 3), Size = UDim2.new(0.45, -8, 0, 18), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Right, RichText = true,
+		TextColor3 = K.C.khaki, Text = U.fmt(left) .. " / " .. U.fmt(start) .. (start > left and (' <font color="#ff8a7a">−' .. U.fmt(start - left) .. "</font>") or "") }, row)
+	local bg = K.new("Frame", { Position = UDim2.fromOffset(48, 25), Size = UDim2.new(1, -56, 0, 11), BackgroundColor3 = Color3.fromHex("#3a1410") }, row)
+	K.corner(bg, 6)
+	K.new("UIStroke", { Color = Color3.fromHex("#c8922e"), Thickness = 1, Transparency = 0.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, bg)
+	local fg = K.new("Frame", { Size = UDim2.new(math.clamp(left / math.max(1, start), 0, 1), 0, 1, 0), BackgroundColor3 = Color3.fromHex(color) }, bg)
+	K.corner(fg, 6)
+	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(WHITE, Color3.fromRGB(150, 150, 150)) }, fg)
+	return row
+end
 function P.reportsPanel(c, s)
 	if (s.unread or 0) > 0 then
 		task.spawn(Net.act, "readReports", {})
 	end
 	if #s.reports == 0 then
-		K.label(c, "Nenhum relatório ainda. Ataque inimigos no mapa!", 15)
+		local e = K.card(c, Color3.fromHex("#1e3152"))
+		K.new("TextLabel", { Size = UDim2.new(1, 0, 0, 56), BackgroundTransparency = 1, Text = "📜", TextSize = 44, LayoutOrder = 1 }, e)
+		K.label(e, "Nenhum relatório ainda. Ataque inimigos no mapa!", 15, { TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 2 })
+		return
 	end
+	-- resumo no topo: vitórias e derrotas guardadas
+	local wins, losses = 0, 0
 	for _, r in s.reports do
-		local col = r.win and Color3.fromHex("#4f8a3a") or Color3.fromHex("#b0392f")
+		if not r.scout then
+			if r.win then
+				wins += 1
+			else
+				losses += 1
+			end
+		end
+	end
+	local sum = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 24) })
+	K.list(sum, 6, true)
+	K.pill(sum, string.format("Vitórias: %d", wins), "#2a6a32", "🏆")
+	K.pill(sum, string.format("Derrotas: %d", losses), "#7a2a22", "💥")
+	K.pill(sum, string.format("Relatórios: %d", #s.reports), "#25406a", "📜")
+	for _, r in s.reports do
+		local kind = r.scout and "scout" or (r.win and "win" or "lose")
+		local look = REPORT_LOOK[kind]
+		local col = Color3.fromHex(look[1])
 		local hasReplay = r.tl and #r.tl > 1
-		local card = K.frame(c, { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = Color3.new(1, 1, 1) })
-		K.corner(card, 10)
-		K.new("UIGradient", { Color = ColorSequence.new(r.win and Color3.fromHex("#2f4226") or Color3.fromHex("#45261f"), K.C.olive) }, card)
-		K.stroke(card, col, 1.5, 0.3)
-		K.new("UISizeConstraint", { MinSize = Vector2.new(0, 92) }, card)
-		K.new("UIPadding", { PaddingLeft = UDim.new(0, 94), PaddingRight = UDim.new(0, hasReplay and 172 or 12), PaddingTop = UDim.new(0, 10), PaddingBottom = UDim.new(0, 10) }, card)
-		K.list(card, 3)
-		-- camada de altura zero: selo à esquerda e botão à direita, fora do fluxo da lista
-		local overlay = K.frame(card, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), LayoutOrder = -1 })
-		local seal = K.new("Frame", { Position = UDim2.fromOffset(-84, 0), Size = UDim2.fromOffset(72, 72), BackgroundColor3 = col }, overlay)
-		K.corner(seal, 12)
-		K.stroke(seal, Color3.fromHex("#ffd76a"), 1.5, r.win and 0.2 or 0.7)
-		K.new("TextLabel", { Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromOffset(0, 4), BackgroundTransparency = 1, Text = r.win and "🏆" or "💥", TextSize = 30 }, seal)
-		K.new("TextLabel", { Size = UDim2.new(1, 0, 0, 22), Position = UDim2.fromOffset(0, 46), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 14, TextColor3 = K.C.paper, Text = r.win and "VITÓRIA" or "DERROTA" }, seal)
+		local card = K.frame(c, { Name = "Relatorio", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = WHITE })
+		K.corner(card, 12)
+		K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#1c2d4c"), Color3.fromHex("#0e1729")) }, card)
+		K.new("UIStroke", { Name = "Borda", Color = col:Lerp(WHITE, 0.25), Thickness = 1.6, Transparency = 0.15, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, card)
+		K.list(card, 0)
+		-- faixa colorida: medalhão, resultado e alvo; à direita o tempo e "Ver batalha"
+		local band = K.new("Frame", { Name = "Faixa", Size = UDim2.new(1, 0, 0, 52), BackgroundColor3 = WHITE, LayoutOrder = 1 }, card)
+		K.corner(band, 12)
+		K.new("UIGradient", { Rotation = 0, Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, col:Lerp(WHITE, 0.12)), ColorSequenceKeypoint.new(0.55, col:Lerp(BLACK, 0.2)), ColorSequenceKeypoint.new(1, col:Lerp(Color3.fromHex("#0e1729"), 0.75)),
+		}) }, band)
+		K.gloss(band, 0.4, 0.75, 2)
+		local _, core = K.medallion(band, 46, look[1], { Position = UDim2.fromOffset(6, 3), ZIndex = 3 })
+		K.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = look[2], TextSize = 22, ZIndex = 4 }, core)
+		local rw = hasReplay and 166 or 12
+		K.new("TextLabel", { Position = UDim2.fromOffset(60, 3), Size = UDim2.new(1, -60 - rw - 110, 0, 26), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 22, TextColor3 = WHITE, TextXAlignment = Enum.TextXAlignment.Left,
+			TextStrokeColor3 = col:Lerp(BLACK, 0.6), TextStrokeTransparency = 0.1, Text = look[3], ZIndex = 3 }, band)
+		local title = string.gsub(string.gsub(string.gsub(r.title, "^Vitória · ", ""), "^Derrota · ", ""), "^Espionagem · ", "")
+		K.new("TextLabel", { Position = UDim2.fromOffset(60, 28), Size = UDim2.new(1, -60 - rw, 0, 20), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 14, TextColor3 = Color3.fromHex("#fff4d6"), TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd, TextStrokeColor3 = Color3.fromHex("#05080f"), TextStrokeTransparency = 0.4, Text = title, ZIndex = 3 }, band)
+		local tp = K.pill(band, "há " .. U.fmtTime(G.now() - r.t), "#0e1729", "🕑", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -rw, 0, 6), ZIndex = 3 })
+		Fx.lift(tp, 3)
 		if hasReplay then
-			K.tag("btn:replay", K.button(overlay, "▶ Ver batalha", "blue", function()
+			K.tag("btn:replay", K.button(band, "▶ Ver batalha", "blue", function()
 				P.replay(r)
-			end, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 160, 0, 4), Size = UDim2.fromOffset(150, 40), AutomaticSize = Enum.AutomaticSize.None }))
+			end, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(150, 38), AutomaticSize = Enum.AutomaticSize.None, ZIndex = 3 }))
 		end
-		local title = string.gsub(string.gsub(r.title, "^Vitória · ", ""), "^Derrota · ", "")
-		K.label(card, title, 18, { Font = K.HEAD, TextColor3 = K.C.paper })
-		K.label(card, "🕑 há " .. U.fmtTime(G.now() - r.t), 12, { TextColor3 = K.C.dim })
-		for _, l in r.lines do
-			K.label(card, l, 13, { TextColor3 = K.C.khaki })
+		-- corpo: placar e linhas à esquerda, espólios à direita
+		local body = K.new("Frame", { Name = "Corpo", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 2 }, card)
+		K.pad(body, 10, 8)
+		local bl = K.list(body, 10, true)
+		bl.VerticalAlignment = Enum.VerticalAlignment.Top
+		local battle = not r.scout
+		local left = K.new("Frame", { Size = UDim2.new(battle and 0.6 or 1, battle and -5 or 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 1 }, body)
+		K.list(left, 4)
+		if hasReplay then
+			local tl = r.tl
+			local mi, fi = r.swap and 2 or 1, r.swap and 1 or 2
+			reportSide(left, r.me, "🪖", "Você", tl[1][mi], tl[#tl][mi], "#5cb847", 1)
+			reportSide(left, r.foeHero, "☠️", tostring(r.foe or "Inimigo"), tl[1][fi], tl[#tl][fi], "#e44c3e", 2)
 		end
-		if r.loot and next(r.loot) then
-			K.label(card, "<b>Saque</b>", 13, { TextColor3 = K.C.gold })
-			K.rewardTiles(card, r.loot, 46)
+		for i, l in r.lines do
+			local lr = K.new("Frame", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 10 + i }, left)
+			K.list(lr, 2, true).VerticalAlignment = Enum.VerticalAlignment.Top
+			K.new("TextLabel", { Size = UDim2.fromOffset(20, 18), BackgroundTransparency = 1, Text = lineIcon(l), TextSize = 12, TextColor3 = K.C.gold, LayoutOrder = 1 }, lr)
+			K.new("TextLabel", { LayoutOrder = 2, Size = UDim2.new(1, -22, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Text = l, Font = K.BODY, TextSize = 13,
+				TextColor3 = K.C.khaki, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, RichText = true }, lr)
+		end
+		if battle then
+			local right = K.new("Frame", { Name = "Espolios", Size = UDim2.new(0.4, -5, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = WHITE, LayoutOrder = 2 }, body)
+			K.corner(right, 10)
+			K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#4a3518"), Color3.fromHex("#1e160c")) }, right)
+			K.new("UIStroke", { Color = Color3.fromHex("#e9b949"), Thickness = 1.2, Transparency = 0.35, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, right)
+			K.pad(right, 8, 6)
+			K.list(right, 4)
+			K.label(right, "💰 <b>Espólios</b>", 14, { TextColor3 = K.C.gold })
+			if r.loot and next(r.loot) then
+				K.rewardTiles(right, r.loot, 50)
+			else
+				K.label(right, "Sem espólios desta vez.", 12, { TextColor3 = K.C.dim })
+			end
 		end
 	end
 end
@@ -3662,19 +3763,25 @@ function P.alliancePanel(c, s)
 	if not s.alliance then
 		K.label(c, "Alianças de oficiais NPC ajudam sozinhas a acelerar suas filas e mandam suprimentos. Boas para começar; depois, junte-se a jogadores de verdade.", 14, { TextColor3 = K.C.khaki })
 		local grid = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
-		K.new("UIGridLayout", { CellSize = UDim2.new(1 / 3, -7, 0, 150), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder }, grid)
+		K.new("UIGridLayout", { CellSize = UDim2.new(1 / 3, -7, 0, 176), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder }, grid)
 		for i, a in Data.ALLIANCES do
-			local card = K.new("Frame", { LayoutOrder = i, BackgroundColor3 = K.C.olive2 }, grid)
-			K.corner(card, 10)
-			K.stroke(card, Color3.fromHex("#4a5238"), 1, 0)
-			K.emblem(card, a.tag, 48, { Position = UDim2.fromOffset(10, 10) })
-			K.new("TextLabel", { Position = UDim2.fromOffset(66, 10), Size = UDim2.new(1, -74, 0, 52), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 17, TextColor3 = K.C.paper, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true,
-				Text = a.name }, card)
-			K.new("TextLabel", { Position = UDim2.fromOffset(10, 68), Size = UDim2.new(1, -20, 0, 50), BackgroundTransparency = 1, Font = K.BODY, TextSize = 12, TextColor3 = K.C.khaki, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true,
-				Text = a.desc }, card)
+			local col = K.emblemColor(a.tag)
+			-- cartão nas cores do brasão, com o escudo coroado e o botão de entrar embaixo
+			local card = K.new("Frame", { LayoutOrder = i, BackgroundColor3 = WHITE, ClipsDescendants = true }, grid)
+			K.corner(card, 12)
+			K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(col:Lerp(Color3.fromHex("#16223a"), 0.45), Color3.fromHex("#0e1729")) }, card)
+			K.new("UIStroke", { Color = Color3.fromHex("#d9a843"), Thickness = 1.4, Transparency = 0.3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, card)
+			local glow = Fx.glow(card, 120, Color3.fromHex("#fff0b0"):Lerp(col, 0.3), 1, 0.8)
+			glow.Position = UDim2.fromOffset(38, 44)
+			K.crest(card, a.tag, 52, { Position = UDim2.fromOffset(12, 8), ZIndex = 2 }, { crown = true })
+			K.new("TextLabel", { Position = UDim2.fromOffset(74, 10), Size = UDim2.new(1, -82, 0, 44), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 18, TextColor3 = Color3.fromHex("#fff4d6"), TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true,
+				TextStrokeColor3 = Color3.fromHex("#0a0f1a"), TextStrokeTransparency = 0.4, Text = a.name, ZIndex = 2 }, card)
+			K.pill(card, "NPC", "#4a5f86", "🎖️", { Position = UDim2.fromOffset(74, 56), ZIndex = 2 })
+			K.new("TextLabel", { Position = UDim2.fromOffset(10, 86), Size = UDim2.new(1, -20, 0, 44), BackgroundTransparency = 1, Font = K.BODY, TextSize = 12, TextColor3 = K.C.khaki, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true,
+				Text = a.desc, ZIndex = 2 }, card)
 			local b = K.button(card, "Entrar", "gold", function()
 				act("joinAlliance", { tag = a.tag })
-			end, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = UDim2.new(1, -20, 0, 34), AutomaticSize = Enum.AutomaticSize.None })
+			end, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = UDim2.new(1, -20, 0, 34), AutomaticSize = Enum.AutomaticSize.None, ZIndex = 3 })
 			if i == 1 then
 				K.tag("btn:join", b)
 			end
@@ -3685,24 +3792,33 @@ function P.alliancePanel(c, s)
 		return x.tag == s.alliance
 	end)
 	if a then
-		local head = K.frame(c, { Size = UDim2.new(1, 0, 0, 92), BackgroundColor3 = Color3.new(1, 1, 1) })
-		K.corner(head, 12)
-		K.new("UIGradient", { Color = ColorSequence.new(Color3.fromHex("#4a3a22"), Color3.fromHex("#273020")) }, head)
-		K.emblem(head, a.tag, 64, { Position = UDim2.fromOffset(12, 9) })
-		K.new("TextLabel", { Position = UDim2.fromOffset(92, 10), Size = UDim2.new(1, -104, 0, 28), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 22, TextColor3 = K.C.gold, TextXAlignment = Enum.TextXAlignment.Left,
-			Text = "[" .. a.tag .. "] " .. a.name }, head)
-		K.new("TextLabel", { Position = UDim2.fromOffset(92, 40), Size = UDim2.new(1, -104, 0, 44), BackgroundTransparency = 1, Font = K.BODY, TextSize = 14, TextColor3 = K.C.khaki, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true,
-			Text = a.desc }, head)
+		-- faixa da aliança de oficiais: brasão entre raios, nome e descrição
+		local col = K.emblemColor(a.tag)
+		local head = K.frame(c, { Size = UDim2.new(1, 0, 0, 120), BackgroundColor3 = WHITE })
+		K.corner(head, 14)
+		K.new("UIGradient", { Rotation = 20, Color = ColorSequence.new(col:Lerp(BLACK, 0.1), Color3.fromHex("#0e1729")) }, head)
+		K.ornate(head, 14, 12)
+		local clip = K.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ClipsDescendants = true }, head)
+		local stage = K.new("Frame", { Position = UDim2.fromOffset(6, 4), Size = UDim2.fromOffset(110, 112), BackgroundTransparency = 1 }, clip)
+		Fx.rays(stage, { n = 10, color = Color3.fromHex("#ffe9a8"), len = 230, width = 36, z = 1, alpha = 0.7, period = 26 })
+		K.crest(stage, a.tag, 66, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 3 }, { crown = true })
+		K.new("TextLabel", { Position = UDim2.fromOffset(124, 12), Size = UDim2.new(1, -140, 0, 32), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 26, TextColor3 = Color3.fromHex("#fff6dc"), TextXAlignment = Enum.TextXAlignment.Left,
+			TextStrokeColor3 = Color3.fromHex("#1a0f04"), TextStrokeTransparency = 0.2, Text = "[" .. a.tag .. "] " .. a.name }, clip)
+		K.pill(clip, "NPC", "#4a5f86", "🎖️", { Position = UDim2.fromOffset(124, 46) })
+		K.new("TextLabel", { Position = UDim2.fromOffset(124, 72), Size = UDim2.new(1, -140, 0, 40), BackgroundTransparency = 1, Font = K.BODY, TextSize = 14, TextColor3 = K.C.khaki, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true,
+			Text = a.desc }, clip)
 	end
-	K.label(c, "Ajudas por tarefa: <b>" .. G.maxHelps(s) .. "</b> (melhore a Embaixada e o VIP para mais)", 15)
+	local box = K.card(c, Color3.fromHex("#1e3152"))
+	K.label(box, "Ajudas por tarefa: <b>" .. G.maxHelps(s) .. "</b> (melhore a Embaixada e o VIP para mais)", 15)
 	if s.giftReady then
-		K.button(c, "🎁 Resgatar suprimentos da aliança", "green", function()
+		K.glow(K.button(box, "🎁 Resgatar suprimentos da aliança", "green", function()
 			act("claimGift")
-		end)
+		end))
 	else
-		K.label(c, "Próximos suprimentos em " .. U.fmtTime(s.nextGift - G.now()), 14, { TextColor3 = K.C.khaki })
+		K.label(box, "Próximos suprimentos em " .. U.fmtTime(s.nextGift - G.now()), 14, { TextColor3 = K.C.khaki })
 	end
-	K.button(c, "Pedir ajuda em todas as filas", "blue", function()
+	local row = K.row(c, 8)
+	K.button(row, "Pedir ajuda em todas as filas", "blue", function()
 		for _, q in G.queues(s) do
 			if q.q and not q.q.ask then
 				Net.act("askHelp", { kind = q.kind, i = q.i })
@@ -3711,7 +3827,7 @@ function P.alliancePanel(c, s)
 		P.refresh()
 	end)
 	if a then
-		K.button(c, "Sair da aliança de oficiais", "red", function()
+		K.button(row, "Sair da aliança de oficiais", "red", function()
 			act("leaveAlliance")
 		end)
 	end
@@ -4561,112 +4677,222 @@ local function flagIcon(parent: Instance, na, w: number, h: number, props: { [st
 	return Flag.icon(parent, na.id, w, h, props)
 end
 P.flagIcon = flagIcon
+-- bônus de nação: ícone e nome de cada atributo (cartões claros de vantagem e desvantagem)
+local NATION_STAT: { [string]: { string } } = {
+	gather = { "🚚", "Coleta" }, prod = { "🏭", "Produção" }, build = { "🏗️", "Construção" }, train = { "🎯", "Treino" },
+	def = { "🛡️", "Defesa" }, march = { "🥾", "Marcha" }, atk = { "⚔️", "Ataque" }, hp = { "❤️", "Vida" },
+}
+local function natStats(map: { [string]: number }?): { { any } }
+	local out = {}
+	for k, v in map or {} do
+		local st = NATION_STAT[k] or { "⭐", k }
+		table.insert(out, { st[1], st[2], v })
+	end
+	table.sort(out, function(a, b)
+		return a[3] > b[3]
+	end)
+	return out
+end
+-- cartão claro: papel verde (vantagem) ou rosado (desvantagem), seta num medalhão, ícone, atributo e valor
+local function natCard(parent: Instance, good: boolean, icon: string, name: string, v: number, order: number)
+	local f = K.new("Frame", { Name = good and "Vantagem" or "Desvantagem", BackgroundColor3 = WHITE, LayoutOrder = order }, parent)
+	K.corner(f, 10)
+	K.new("UIGradient", { Rotation = 90, Color = good and ColorSequence.new(Color3.fromHex("#f6fde9"), Color3.fromHex("#c9e6a6")) or ColorSequence.new(Color3.fromHex("#fff3ee"), Color3.fromHex("#f0bcae")) }, f)
+	K.new("UIStroke", { Color = Color3.fromHex(good and "#4f8f2e" or "#b8322a"), Thickness = 1.5, Transparency = 0.1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, f)
+	K.medal(f, good and "▲" or "▼", 28, good and "#2f8a3a" or "#b8322a", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 6, 0.5, 0) })
+	K.new("TextLabel", { Position = UDim2.fromOffset(38, 4), Size = UDim2.fromOffset(20, 20), BackgroundTransparency = 1, Text = icon, TextSize = 14 }, f)
+	local nl = K.new("TextLabel", { Position = UDim2.fromOffset(62, 4), Size = UDim2.new(1, -66, 0, 20), BackgroundTransparency = 1, Text = name, Font = K.BOLD, TextSize = 13, TextScaled = true,
+		TextColor3 = Color3.fromHex(good and "#24401a" or "#5a1a10"), TextXAlignment = Enum.TextXAlignment.Left }, f)
+	K.new("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 8 }, nl)
+	K.new("TextLabel", { Position = UDim2.fromOffset(38, 22), Size = UDim2.new(1, -44, 0, 24), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Left,
+		TextColor3 = Color3.fromHex(good and "#2a7a1a" or "#b0281c"), Text = (good and "+" or "−") .. U.fmt(math.floor(v * 1000 + 0.5) / 10) .. "%" }, f)
+	return f
+end
 function P.nationPanel(c, s, st)
 	st = st or {}
 	local first = not s.nation
 	if first then
-		K.label(c, "Escolha a nação que você vai representar. Cada uma tem uma vantagem e uma desvantagem permanentes, pinta as bandeiras da sua base e dá um comandante de presente (ou " .. Data.NATION_GIFT_MEDALS .. " insígnias dele, se você já o tiver). Dá para trocar depois por " .. U.fmt(Data.NATION_CHANGE_GEMS) .. " 💎.", 15)
+		K.label(c, "Escolha a nação que você vai representar. Cada uma tem uma vantagem e uma desvantagem permanentes, pinta as bandeiras da sua base e dá um comandante de presente (ou " .. Data.NATION_GIFT_MEDALS .. " insígnias dele, se você já o tiver). Dá para trocar depois por " .. U.fmt(Data.NATION_CHANGE_GEMS) .. " 💎.", 13, { TextColor3 = K.C.khaki })
 	else
 		local cur = Data.NATION_BY_ID[s.nation]
-		K.label(c, "Você representa <b>" .. (cur and cur.name or "?") .. "</b>. Trocar de nação custa " .. U.fmt(Data.NATION_CHANGE_GEMS) .. " 💎 (o presente é só na primeira escolha).", 15)
+		K.label(c, "Você representa <b>" .. (cur and cur.name or "?") .. "</b>. Trocar de nação custa " .. U.fmt(Data.NATION_CHANGE_GEMS) .. " 💎 (o presente é só na primeira escolha).", 13, { TextColor3 = K.C.khaki })
 	end
-	-- cartões entram em cascata só na primeira vez que a janela abre (o painel redesenha a cada atualização)
+	-- a lista entra em cascata só na primeira vez que a janela abre (o painel redesenha a cada atualização)
 	local enter = not st.entered
 	st.entered = true
-	local grid = gridOf(c, 5, 420, 8)
+	st.sel = st.sel and Data.NATION_BY_ID[st.sel] and st.sel or (s.nation or Data.NATIONS[1].id)
+	local changed = st.shown ~= st.sel
+	st.shown = st.sel
 	local navy = Color3.fromHex("#0e182b")
+	local function choose(na, card: GuiObject?)
+		if s.nation == na.id then
+			return
+		end
+		if card then
+			K.pop(card, 1.06, 0.3)
+		end
+		local ok = act("nationSet", { id = na.id })
+		if ok and first then
+			P.close()
+		end
+	end
+	local LW = 232
+	local wrap = K.frame(c, { Name = "Nacoes", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
+	-- coluna da esquerda: as cinco nações (toque para ver; o botão pequeno escolhe)
+	local col = K.new("Frame", { Name = "Lista", Size = UDim2.new(0, LW, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1 }, wrap)
+	K.list(col, 6)
 	for i, na in Data.NATIONS do
 		local mine = s.nation == na.id
-		local c1, c2 = Color3.fromHex(na.c1), Color3.fromHex(na.c2)
-		-- fundo nas cores da nação: cor forte em cima escurecendo até o azul da janela
-		local card = K.new("Frame", { LayoutOrder = i, BackgroundColor3 = Color3.new(1, 1, 1), ClipsDescendants = true }, grid)
-		K.corner(card, 12)
-		K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, c1:Lerp(navy, 0.18)), ColorSequenceKeypoint.new(0.3, c1:Lerp(navy, 0.62)), ColorSequenceKeypoint.new(1, navy:Lerp(Color3.new(0, 0, 0), 0.25)),
-		}) }, card)
-		K.new("UIStroke", { Name = "Borda", Color = mine and Color3.fromHex("#ffd76a") or Color3.fromHex("#c8922e"), Thickness = mine and 3 or 1.5, Transparency = mine and 0 or 0.25, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, card)
-		-- faixa diagonal na segunda cor e brilho atrás da bandeira
-		local band = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 34), Size = UDim2.new(1.6, 0, 0, 26), Rotation = -18, BackgroundColor3 = c2, BackgroundTransparency = 0.82, BorderSizePixel = 0 }, card)
-		K.new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1) }) }, band)
-		local fg = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 33), Size = UDim2.fromOffset(10, 10), BackgroundTransparency = 1 }, card)
-		Fx.glow(fg, 120, c2:Lerp(Color3.new(1, 1, 1), 0.5), 1, 0.75)
-		-- bandeira com moldura dourada e faixa de luz passando
-		local fl = flagIcon(card, na, 74, 46, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 10), ZIndex = 3 })
+		local on = st.sel == na.id
+		local c1 = Color3.fromHex(na.c1)
+		local row = K.new("TextButton", { Name = "Nacao", Size = UDim2.new(1, 0, 0, 58), BackgroundColor3 = WHITE, Text = "", AutoButtonColor = false, LayoutOrder = i, ClipsDescendants = true }, col)
+		K.corner(row, 10)
+		K.new("UIGradient", { Rotation = 0, Color = ColorSequence.new(c1:Lerp(navy, on and 0.15 or 0.45), navy:Lerp(BLACK, 0.2)) }, row)
+		K.new("UIStroke", { Name = "Borda", Color = on and Color3.fromHex("#ffd76a") or Color3.fromHex("#c8922e"), Thickness = on and 2.5 or 1.2, Transparency = on and 0 or 0.4, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, row)
+		local fl = flagIcon(row, na, 46, 30, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 8, 0.5, 0), ZIndex = 3 })
 		local pano = fl:FindFirstChild("Pano") :: Frame?
 		if pano then
 			pano.ZIndex = 3
 			local ps = pano.Size
-			local rim = K.new("Frame", { Name = "Moldura", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(ps.X.Offset + 8, ps.Y.Offset + 8), ZIndex = 2 }, fl)
+			local rim = K.new("Frame", { Name = "Moldura", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(ps.X.Offset + 6, ps.Y.Offset + 6), ZIndex = 2 }, fl)
 			K.gold(rim, 135)
-			K.corner(rim, 4)
-			K.new("UIStroke", { Color = Color3.fromHex("#3a2406"), Thickness = 1, Transparency = 0.2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, rim)
-			Fx.sweep(pano, 9, 2.4 + i * 0.35)
+			K.corner(rim, 3)
 		end
-		if enter then
-			K.pop(fl, 0.4, 0.5)
-		end
-		K.new("TextLabel", { Position = UDim2.fromOffset(4, 62), Size = UDim2.new(1, -8, 0, 24), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 20, TextColor3 = Color3.fromHex("#fff4d6"), TextStrokeColor3 = Color3.fromHex("#0a0f1a"), TextStrokeTransparency = 0.2, TextScaled = true, Text = na.name, ZIndex = 3 }, card)
-		-- selo dourado com a vantagem
-		local seal = K.new("Frame", { Position = UDim2.fromOffset(8, 90), Size = UDim2.new(1, -14, 0, 36), ZIndex = 3 }, card)
-		K.gold(seal, 90)
-		K.corner(seal, 8)
-		K.new("UIStroke", { Color = Color3.fromHex("#5a3608"), Thickness = 1.2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, seal)
-		K.new("TextLabel", { Position = UDim2.fromOffset(15, 1), Size = UDim2.new(1, -18, 1, -2), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 12, TextColor3 = Color3.fromHex("#3a2406"), TextWrapped = true, Text = na.text, ZIndex = 4 }, seal)
-		local medal = K.medal(seal, "▲", 24, "#2f7a3a", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 0, 0.5, 0), ZIndex = 5 })
-		Fx.lift(medal, 5)
-		-- desvantagem numa plaquinha escura
-		local bad = K.new("TextLabel", { Position = UDim2.fromOffset(12, 130), Size = UDim2.new(1, -24, 0, 20), BackgroundColor3 = Color3.fromHex("#3a1210"), BackgroundTransparency = 0.2, Font = K.BOLD, TextSize = 12, TextColor3 = Color3.fromHex("#ff9a8a"), Text = "▼ " .. (na.bad or ""), ZIndex = 3 }, card)
-		K.corner(bad, 6)
-		K.new("TextLabel", { Position = UDim2.fromOffset(6, 153), Size = UDim2.new(1, -12, 0, 37), BackgroundTransparency = 1, Font = K.BODY, TextSize = 10, TextColor3 = Color3.fromHex("#c9b9a8"), TextWrapped = true, RichText = true, TextYAlignment = Enum.TextYAlignment.Top, Text = na.why or "", ZIndex = 3 }, card)
-		-- comandante que vem com a nação (retrato com moldura pela raridade)
-		local hd = Data.heroById(na.hero)
-		local box = K.new("Frame", { Position = UDim2.fromOffset(6, 192), Size = UDim2.new(1, -12, 0, 124), BackgroundColor3 = Color3.fromHex("#070c16"), BackgroundTransparency = 0.35, ZIndex = 3 }, card)
-		K.corner(box, 8)
-		K.stroke(box, K.C.gold, 1, 0.55)
-		local ring = K.new("Frame", { Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(46, 46), ZIndex = 3 }, box)
-		local pic = Fx.rarityFrame(ring, hd and hd.rarity or 1, 8, nil, 3)
-		Portrait.make(pic, na.hero)
-		K.new("TextLabel", { Position = UDim2.fromOffset(54, 4), Size = UDim2.new(1, -58, 0, 14), BackgroundTransparency = 1, Font = K.BODY, TextSize = 10, TextColor3 = K.C.khaki, TextXAlignment = Enum.TextXAlignment.Left, Text = "🎁 Comandante", ZIndex = 3 }, box)
-		local nm = K.new("TextLabel", { Position = UDim2.fromOffset(54, 18), Size = UDim2.new(1, -58, 0, 30), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 12, TextColor3 = K.C.paper, TextWrapped = true, TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left, Text = hd and hd.name or na.hero, ZIndex = 3 }, box)
-		K.new("UITextSizeConstraint", { MaxTextSize = 12, MinTextSize = 8 }, nm)
-		K.new("TextLabel", { Position = UDim2.fromOffset(4, 52), Size = UDim2.new(1, -8, 0, 70), BackgroundTransparency = 1, Font = K.BODY, TextSize = 11, TextColor3 = Color3.fromHex("#e6d7a8"), TextWrapped = true, RichText = true, TextYAlignment = Enum.TextYAlignment.Top, TextXAlignment = Enum.TextXAlignment.Left,
-			Text = hd and (bonusText(hd.bonus) .. '<br/><font color="#f2c418">⚡ ' .. hd.skill.name .. "</font>") or "", ZIndex = 3 }, box)
-		K.new("TextLabel", { Position = UDim2.fromOffset(6, 320), Size = UDim2.new(1, -12, 0, 52), BackgroundTransparency = 1, Font = K.BODY, TextSize = 10, TextColor3 = K.C.dim, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Text = na.lore, ZIndex = 3 }, card)
-		local b = K.button(card, mine and "✔ Sua nação" or (first and "Escolher" or ("💎 " .. U.fmt(Data.NATION_CHANGE_GEMS))), mine and "green" or "gold", function()
-			if mine then
-				return
-			end
-			-- toque: cartão salta e brilha antes de confirmar
-			K.pop(card, 1.08, 0.3)
-			local ok = act("nationSet", { id = na.id })
-			if ok and first then
-				P.close()
-			end
-		end, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -7), Size = UDim2.new(1, -14, 0, 32), AutomaticSize = Enum.AutomaticSize.None, TextSize = 14, ZIndex = 4 })
+		K.new("TextLabel", { Position = UDim2.fromOffset(62, 4), Size = UDim2.new(1, -86, 0, 24), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 18, TextScaled = true, TextColor3 = Color3.fromHex("#fff4d6"),
+			TextXAlignment = Enum.TextXAlignment.Left, TextStrokeColor3 = Color3.fromHex("#0a0f1a"), TextStrokeTransparency = 0.3, Text = na.name, ZIndex = 3 }, row)
+		local b = K.button(row, mine and "✔ Sua nação" or (first and "Escolher" or ("💎 " .. U.fmt(Data.NATION_CHANGE_GEMS))), mine and "green" or "gold", function()
+			choose(na, row)
+		end, { Position = UDim2.fromOffset(62, 30), Size = UDim2.fromOffset(0, 22), TextSize = 12, ZIndex = 4 })
+		K.pad(b, 8, 0)
 		if mine then
 			b.AutoButtonColor = false
 		end
 		K.tag("btn:nation-" .. na.id, b)
+		if on then
+			K.new("TextLabel", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -6, 0.5, 0), Size = UDim2.fromOffset(16, 24), BackgroundTransparency = 1, Text = "▶", Font = K.BOLD, TextSize = 16, TextColor3 = K.C.gold, ZIndex = 3 }, row)
+		end
 		if mine then
-			-- nação atual: aura dourada pulsando e o cartão respirando
-			local aura = K.new("Frame", { Name = "Aura", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 8, Active = false }, card)
-			K.corner(aura, 12)
-			local ast = K.new("UIStroke", { Color = Color3.fromHex("#fff0b0"), Thickness = 3, Transparency = 0.1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, aura)
-			Fx.loop(ast, 0.8, { Transparency = 0.8 }, true, Enum.EasingStyle.Sine)
-			Fx.sweep(card, 7, 2.2)
-			local ribbon = K.new("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 22, 0, 10), Size = UDim2.fromOffset(84, 16), Rotation = 40, BackgroundColor3 = Color3.fromHex("#2f8a3a"), Font = K.BOLD, TextSize = 10, TextColor3 = K.C.paper, Text = "ATUAL", ZIndex = 9 }, card)
-			K.stroke(ribbon, Color3.fromHex("#ffd76a"), 1, 0)
+			K.sash(row, "ATUAL", "#2f8a3a", 9)
 		end
-		if enter then
-			local sc = Fx.cascade(card, i, 0.08, 0.5)
-			if mine then
-				task.delay(0.9, function()
-					if sc.Parent then
-						Fx.loop(sc, 0.9, { Scale = 1.03 }, true, Enum.EasingStyle.Sine)
-					end
-				end)
+		row.Activated:Connect(function()
+			if st.sel ~= na.id then
+				st.sel = na.id
+				P.refresh()
 			end
+		end)
+		if enter then
+			Fx.cascade(row, i, 0.06, 0.6)
 		end
+	end
+	-- vitrine da nação escolhida: bandeira grande no mastro entre raios, comandante no pedestal e a ficha
+	local na = Data.NATION_BY_ID[st.sel]
+	local mine = s.nation == na.id
+	local c1, c2 = Color3.fromHex(na.c1), Color3.fromHex(na.c2)
+	local show = K.new("Frame", { Name = "Vitrine", Position = UDim2.fromOffset(LW + 10, 0), Size = UDim2.new(1, -(LW + 10), 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = WHITE }, wrap)
+	K.corner(show, 14)
+	K.new("UIGradient", { Rotation = 25, Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, c1:Lerp(navy, 0.1)), ColorSequenceKeypoint.new(0.4, c1:Lerp(navy, 0.65)), ColorSequenceKeypoint.new(1, navy:Lerp(BLACK, 0.3)),
+	}) }, show)
+	K.ornate(show, 14, 12)
+	K.new("UISizeConstraint", { MinSize = Vector2.new(0, 314) }, show)
+	local SW = 164
+	local stage = K.new("Frame", { Name = "Palco", Size = UDim2.new(0, SW, 0, 314), BackgroundTransparency = 1, ClipsDescendants = true }, show)
+	local rays = Fx.rays(stage, { n = 12, color = Color3.fromHex("#ffe9a8"):Lerp(c2, 0.3), len = 420, width = 50, z = 1, alpha = 0.7, period = 30 })
+	rays.Position = UDim2.fromOffset(SW / 2, 120)
+	local glow = Fx.glow(stage, 200, c2:Lerp(WHITE, 0.55), 1, 0.8)
+	glow.Position = UDim2.fromOffset(SW / 2, 120)
+	-- colinas ao fundo
+	for _, h in { { -30, 236, 150, "#0a1424" }, { 60, 246, 170, "#0c182b" } } do
+		local hill = K.new("Frame", { Position = UDim2.fromOffset(h[1], h[2]), Size = UDim2.fromOffset(h[3], 120), BackgroundColor3 = Color3.fromHex(h[4]), BackgroundTransparency = 0.15, BorderSizePixel = 0, ZIndex = 2 }, stage)
+		K.round(hill)
+	end
+	-- mastro de madeira com ponta dourada e a bandeira presa no alto
+	local pole = K.new("Frame", { Position = UDim2.fromOffset(16, 14), Size = UDim2.fromOffset(6, 236), BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = 3 }, stage)
+	K.new("UIGradient", { Rotation = 0, Color = ColorSequence.new(Color3.fromHex("#c99a5a"), Color3.fromHex("#5a3a16")) }, pole)
+	K.corner(pole, 3)
+	local tip = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(19, 12), Size = UDim2.fromOffset(14, 14), ZIndex = 4 }, stage)
+	K.gold(tip, 135)
+	K.round(tip)
+	local flag = flagIcon(stage, na, 128, 82, { Position = UDim2.fromOffset(22, 18), ZIndex = 4 })
+	local pano = flag:FindFirstChild("Pano") :: Frame?
+	if pano then
+		pano.ZIndex = 4
+		pano.AnchorPoint = Vector2.new(0, 0)
+		pano.Position = UDim2.fromOffset(0, 0)
+		K.new("UIStroke", { Color = Color3.fromHex("#2a1804"), Thickness = 1.5, Transparency = 0.2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, pano)
+		Fx.sweep(pano, 9, 2.6)
+	end
+	-- balanço suave do pano
+	flag.Rotation = -1.5
+	Fx.loop(flag, 1.6, { Rotation = 1.5 }, true, Enum.EasingStyle.Sine)
+	if changed or enter then
+		K.pop(flag, 0.5, 0.45)
+	end
+	-- comandante de presente num pedestal
+	local hd = Data.heroById(na.hero)
+	local floor = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(SW / 2 + 8, 236), Size = UDim2.fromOffset(120, 26), BackgroundColor3 = BLACK, BackgroundTransparency = 0.5, ZIndex = 5 }, stage)
+	K.round(floor)
+	local disc = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(SW / 2 + 8, 231), Size = UDim2.fromOffset(110, 22), BackgroundColor3 = WHITE, ZIndex = 5 }, stage)
+	K.round(disc)
+	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#e9e2cf"), Color3.fromHex("#8f8670")) }, disc)
+	K.new("UIStroke", { Color = Color3.fromHex("#e9b949"), Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, disc)
+	local ring = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromOffset(SW / 2 + 8, 226), Size = UDim2.fromOffset(92, 92), ZIndex = 6 }, stage)
+	local pic = Fx.rarityFrame(ring, hd and hd.rarity or 1, 14, nil, 4)
+	Portrait.make(pic, na.hero)
+	Fx.lift(ring, 6)
+	K.ribbon(stage, na.name, { Position = UDim2.new(0.5, 4, 0, 276), Size = UDim2.fromOffset(0, 28), TextSize = 18, ZIndex = 8 }, "#c8382e", "#0e182b")
+	-- ficha: título, vantagens e desvantagem em cartões claros, presente, história e o botão
+	local info = K.new("Frame", { Name = "Ficha", Position = UDim2.fromOffset(SW + 8, 12), Size = UDim2.new(1, -(SW + 22), 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, ZIndex = 3 }, show)
+	K.list(info, 6)
+	K.new("UIPadding", { PaddingBottom = UDim.new(0, 12) }, info)
+	local nm = K.new("TextLabel", { Size = UDim2.new(1, 0, 0, 34), BackgroundTransparency = 1, Text = na.name, Font = K.HEAD, TextScaled = true, TextColor3 = Color3.fromHex("#fff6dc"), TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 1 }, info)
+	K.new("UITextSizeConstraint", { MaxTextSize = 30, MinTextSize = 16 }, nm)
+	K.new("UIStroke", { Color = Color3.fromHex("#1a0f04"), Thickness = 2, Transparency = 0.1 }, nm)
+	local rule = K.new("Frame", { Size = UDim2.new(1, 0, 0, 3), BackgroundColor3 = WHITE, BorderSizePixel = 0, LayoutOrder = 2 }, info)
+	K.new("UIGradient", { Color = K.GOLD, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.7, 0.4), NumberSequenceKeypoint.new(1, 1) }) }, rule)
+	local good, bad = natStats(na.bonus), natStats(na.malus)
+	K.label(info, "Vantagens", 12, { Font = K.BOLD, TextColor3 = Color3.fromHex("#b9e89a"), LayoutOrder = 3 })
+	local gg = K.new("Frame", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 4 }, info)
+	K.new("UIGridLayout", { CellSize = UDim2.new(0.5, -4, 0, 50), CellPadding = UDim2.fromOffset(8, 6), SortOrder = Enum.SortOrder.LayoutOrder }, gg)
+	for i, e in good do
+		natCard(gg, true, e[1], e[2], e[3], i)
+	end
+	K.label(info, "Desvantagem", 12, { Font = K.BOLD, TextColor3 = Color3.fromHex("#ffb0a0"), LayoutOrder = 5 })
+	local bg = K.new("Frame", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 6 }, info)
+	K.new("UIGridLayout", { CellSize = UDim2.new(0.5, -4, 0, 50), CellPadding = UDim2.fromOffset(8, 6), SortOrder = Enum.SortOrder.LayoutOrder }, bg)
+	for i, e in bad do
+		natCard(bg, false, e[1], e[2], e[3], i)
+	end
+	-- motivo da desvantagem ao lado do cartão (célula vizinha da grade)
+	local why = K.new("TextLabel", { BackgroundTransparency = 1, Font = K.BODY, TextSize = 12, TextColor3 = Color3.fromHex("#e6cfc6"), TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Center, Text = na.why or "", LayoutOrder = 99 }, bg)
+	K.new("UITextSizeConstraint", { MaxTextSize = 12, MinTextSize = 9 }, why)
+	why.TextScaled = true
+	-- presente: retrato pequeno, nome e habilidade
+	local gift = K.new("Frame", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = Color3.fromHex("#070c16"), BackgroundTransparency = 0.3, LayoutOrder = 7 }, info)
+	K.corner(gift, 10)
+	K.stroke(gift, K.C.gold, 1, 0.5)
+	K.new("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6) }, gift)
+	K.list(gift, 2)
+	K.label(gift, "🎁 Comandante", 11, { TextColor3 = K.C.khaki })
+	K.label(gift, "<b>" .. (hd and hd.name or na.hero) .. "</b>" .. (hd and ('  <font color="#f2c418">⚡ ' .. hd.skill.name .. "</font>") or ""), 14)
+	if hd then
+		K.label(gift, bonusText(hd.bonus), 11, { TextColor3 = Color3.fromHex("#e6d7a8") })
+	end
+	K.label(info, na.lore or "", 11, { TextColor3 = K.C.dim, LayoutOrder = 8 })
+	local brow = K.new("Frame", { Size = UDim2.new(1, 0, 0, 40), BackgroundTransparency = 1, LayoutOrder = 9 }, info)
+	local go = K.button(brow, mine and "✔ Sua nação" or (first and ("Escolher " .. na.name) or ("💎 " .. U.fmt(Data.NATION_CHANGE_GEMS))), mine and "green" or "gold", function()
+		choose(na, show)
+	end, { Size = UDim2.fromOffset(0, 38), TextSize = 17 })
+	K.tag("btn:nationGo", go)
+	if mine then
+		go.AutoButtonColor = false
+		-- nação atual: aura dourada pulsando na vitrine
+		local aura = K.new("Frame", { Name = "Aura", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 8, Active = false }, show)
+		K.corner(aura, 14)
+		local ast = K.new("UIStroke", { Color = Color3.fromHex("#fff0b0"), Thickness = 3, Transparency = 0.1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, aura)
+		Fx.loop(ast, 0.8, { Transparency = 0.8 }, true, Enum.EasingStyle.Sine)
+	else
+		K.shine(go, 3)
 	end
 end
 

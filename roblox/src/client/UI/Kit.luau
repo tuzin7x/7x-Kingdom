@@ -676,4 +676,202 @@ function K.priceButton(parent: Instance?, text: string, onClick: (() -> ())?, pr
 	return b
 end
 
+-- ---------- brasões, retratos de membro, títulos de seção e abas (aliança, relatórios, correio, nação) ----------
+-- cor do brasão a partir da sigla (a mesma de K.emblem)
+function K.emblemColor(tag: string): Color3
+	local hsh = 7
+	for i = 1, #tag do
+		hsh = (hsh * 31 + string.byte(tag, i)) % 9973
+	end
+	return Color3.fromHex(EMBLEM[hsh % #EMBLEM + 1])
+end
+-- escudo pontudo (retângulo + losango) numa camada; devolve as duas peças
+local function shieldLayer(h: Frame, x: number, y: number, w: number, rectH: number, half: number, z: number, r: number)
+	local rect = K.new("Frame", { Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, rectH), BorderSizePixel = 0, ZIndex = z + 1, Active = false }, h)
+	K.corner(rect, r)
+	local side = math.floor(half * 2 / math.sqrt(2) + 0.5)
+	local dia = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x + w / 2, y + rectH), Size = UDim2.fromOffset(side, side), Rotation = 45, BorderSizePixel = 0, ZIndex = z, Active = false }, h)
+	K.corner(dia, math.max(2, math.floor(r / 2)))
+	return rect, dia
+end
+-- brasão grande da aliança: escudo com aro de ouro, chefe escuro com estrelas, sigla, coroa e louros opcionais.
+-- A sigla fica num filho direto chamado "Tag" (dá para trocar ao vivo, como em K.emblem).
+type CrestOpts = { crown: boolean?, laurel: boolean?, color: Color3? }
+function K.crest(parent: Instance?, tag: string, size: number, props: { [string]: any }?, opts: CrestOpts?): Frame
+	local o = opts or {}
+	local w = size
+	local col = o.color or K.emblemColor(tag)
+	local top = o.crown and math.floor(w * 0.16) or 0
+	local holder = K.new("Frame", { Name = "Brasao", Size = UDim2.fromOffset(w, top + math.floor(w * 1.22)), BackgroundTransparency = 1, LayoutOrder = nextOrder() }, parent)
+	local z = holder.ZIndex or 1
+	local rectH = math.floor(w * 0.7)
+	local r = math.max(4, math.floor(w * 0.12))
+	-- contorno escuro, aro de ouro e campo colorido
+	local e1, e2 = shieldLayer(holder, -2, top - 2, w + 4, rectH + 2, w / 2 + 2, z, r + 2)
+	e1.BackgroundColor3, e2.BackgroundColor3 = Color3.fromHex("#2a1804"), Color3.fromHex("#2a1804")
+	local g1, g2 = shieldLayer(holder, 0, top, w, rectH, w / 2, z + 2, r)
+	K.gold(g1, 90)
+	K.gold(g2, 45)
+	local i = math.max(3, math.floor(w * 0.07))
+	local f1, f2 = shieldLayer(holder, i, top + i, w - 2 * i, rectH - i, w / 2 - i, z + 4, math.max(2, r - i + 2))
+	f1.BackgroundColor3, f2.BackgroundColor3 = WHITE, WHITE
+	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(col:Lerp(WHITE, 0.28), col) }, f1)
+	K.new("UIGradient", { Rotation = 45, Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, col), ColorSequenceKeypoint.new(0.5, col), ColorSequenceKeypoint.new(1, col:Lerp(BLACK, 0.5)),
+	}) }, f2)
+	-- chefe (faixa de cima) com três estrelas e filete dourado
+	local chief = K.new("Frame", { Name = "Chefe", Size = UDim2.new(1, 0, 0.3, 0), BackgroundColor3 = col:Lerp(BLACK, 0.4), BorderSizePixel = 0, ZIndex = z + 6, Active = false }, f1)
+	K.corner(chief, math.max(2, r - i + 2))
+	K.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "★ ★ ★", Font = K.BOLD, TextScaled = true, TextColor3 = K.C.gold, TextStrokeColor3 = Color3.fromHex("#3a2406"), TextStrokeTransparency = 0.4, ZIndex = z + 7 }, chief)
+	local line = K.new("Frame", { Position = UDim2.new(0, 0, 0.3, 0), Size = UDim2.new(1, 0, 0, math.max(2, math.floor(w / 40))), BorderSizePixel = 0, ZIndex = z + 7, Active = false }, f1)
+	K.gold(line, 0)
+	-- brilho de vidro no alto do campo
+	K.new("TextLabel", {
+		Name = "Tag", Position = UDim2.fromOffset(i + 2, top + math.floor(w * 0.36)), Size = UDim2.fromOffset(w - 2 * i - 4, math.floor(w * 0.42)), BackgroundTransparency = 1,
+		Text = tag, TextScaled = true, Font = K.HEAD, TextColor3 = Color3.fromHex("#fff6dc"), TextStrokeColor3 = col:Lerp(BLACK, 0.7), TextStrokeTransparency = 0.1, ZIndex = z + 8,
+	}, holder)
+	if o.crown then
+		-- coroa: aro com três pontas em losango e pérolas
+		local cw = math.floor(w * 0.5)
+		local cx = math.floor((w - cw) / 2)
+		for k = -1, 1 do
+			local sp = math.floor(w * (k == 0 and 0.15 or 0.12))
+			local d = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(w / 2 + k * cw * 0.36, top - math.floor(w * 0.02)), Size = UDim2.fromOffset(sp, sp), Rotation = 45, BorderSizePixel = 0, ZIndex = z + 8, Active = false }, holder)
+			K.gold(d, 135)
+			K.new("UIStroke", { Color = Color3.fromHex("#4a2c08"), Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, d)
+			local pearl = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(w / 2 + k * cw * 0.36, top - math.floor(w * 0.02) - sp * 0.72), Size = UDim2.fromOffset(math.max(4, math.floor(w * 0.06)), math.max(4, math.floor(w * 0.06))), BackgroundColor3 = k == 0 and Color3.fromHex("#e0362b") or Color3.fromHex("#fff4d6"), BorderSizePixel = 0, ZIndex = z + 9, Active = false }, holder)
+			K.round(pearl)
+		end
+		local band = K.new("Frame", { Position = UDim2.fromOffset(cx, top - math.floor(w * 0.02)), Size = UDim2.fromOffset(cw, math.max(5, math.floor(w * 0.08))), BorderSizePixel = 0, ZIndex = z + 9, Active = false }, holder)
+		K.gold(band, 90)
+		K.corner(band, 3)
+		K.new("UIStroke", { Color = Color3.fromHex("#4a2c08"), Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, band)
+	end
+	if o.laurel then
+		-- louros dourados abraçando a ponta do escudo
+		for _, sd in { -1, 1 } do
+			for k = 0, 4 do
+				local deg = 205 - (k / 4) * 95
+				local ang = math.rad(deg)
+				local cxp = w / 2 - sd * math.cos(ang) * w * 0.64
+				local cyp = top + w * 0.6 + math.sin(ang) * w * 0.62
+				local leaf = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(cxp, cyp), Size = UDim2.fromOffset(math.floor(w * 0.2), math.floor(w * 0.085)),
+					Rotation = sd < 0 and (deg + 90) or -(deg + 90), BorderSizePixel = 0, ZIndex = z, Active = false }, holder)
+				K.round(leaf)
+				K.gold(leaf, 90)
+				K.new("UIStroke", { Color = Color3.fromHex("#5a3608"), Thickness = 1, Transparency = 0.2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, leaf)
+			end
+		end
+	end
+	set(holder, props)
+	return holder
+end
+
+-- retrato desenhado de um membro (sem foto): busto com capacete ou quepe pelo cargo, pele e fundo pelo nome
+local SKINS = { "#f1c9a5", "#e0ac7e", "#c68a5e", "#8d5a3b" }
+local AV_BG = { "#3d6db0", "#7a4bb0", "#2f8a6a", "#b0573d", "#3d8ab0", "#8a7a2a", "#a03d5a", "#4a6a8a" }
+function K.avatar(parent: Instance?, name: string, role: number, size: number, props: { [string]: any }?): Frame
+	local hsh = 5
+	for k = 1, #name do
+		hsh = (hsh * 33 + string.byte(name, k)) % 7919
+	end
+	local box = K.new("Frame", { Name = "Retrato", Size = UDim2.fromOffset(size, size), BorderSizePixel = 0, ClipsDescendants = true, LayoutOrder = nextOrder() }, parent)
+	K.new("UICorner", { CornerRadius = UDim.new(0.2, 0) }, box)
+	K.shade(box, Color3.fromHex(AV_BG[hsh % #AV_BG + 1]), 0.35, 0.55)
+	local z = box.ZIndex or 1
+	local function f(x: number, y: number, w: number, h: number, c: string | Color3, round: number?, zz: number?): Frame
+		local o = K.new("Frame", { Position = UDim2.fromScale(x, y), Size = UDim2.fromScale(w, h), BackgroundColor3 = if type(c) == "string" then Color3.fromHex(c) else c :: Color3, BorderSizePixel = 0, ZIndex = z + (zz or 1), Active = false }, box)
+		if round then
+			K.new("UICorner", { CornerRadius = UDim.new(round, 0) }, o)
+		end
+		return o
+	end
+	local halo = f(0.12, 0.08, 0.76, 0.76, "#fff4d6", 1)
+	halo.BackgroundTransparency = 0.82
+	local leader, officer = role >= 5, role >= 4
+	local uni = leader and "#2b3a58" or (officer and "#46583a" or "#5f6c3e")
+	local sh = f(0.06, 0.72, 0.88, 0.5, uni, 0.4, 2)
+	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(WHITE, Color3.fromRGB(170, 170, 170)) }, sh)
+	f(0.4, 0.7, 0.2, 0.1, Color3.fromHex(uni):Lerp(BLACK, 0.3), 0.3, 3) -- gola
+	local skin = Color3.fromHex(SKINS[(hsh // 7) % #SKINS + 1])
+	f(0.42, 0.6, 0.16, 0.14, skin:Lerp(BLACK, 0.15), 0.3, 2) -- pescoço
+	local head = f(0.28, 0.26, 0.44, 0.44, skin, 1, 3)
+	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(WHITE, Color3.fromRGB(205, 205, 205)) }, head)
+	f(0.24, 0.44, 0.08, 0.1, skin:Lerp(BLACK, 0.1), 1, 2) -- orelhas
+	f(0.68, 0.44, 0.08, 0.1, skin:Lerp(BLACK, 0.1), 1, 2)
+	f(0.39, 0.47, 0.06, 0.07, "#1a1208", 1, 4) -- olhos
+	f(0.55, 0.47, 0.06, 0.07, "#1a1208", 1, 4)
+	f(0.44, 0.6, 0.12, 0.03, "#6a2a1a", 1, 4) -- sorriso
+	if officer then
+		-- quepe: copa, faixa, pala e distintivo (líder: azul com faixa de ouro e dragonas)
+		f(0.22, 0.13, 0.56, 0.18, leader and "#22304a" or "#3a4a30", 0.35, 5)
+		f(0.25, 0.28, 0.5, 0.06, leader and "#e9b949" or "#7a1f1f", nil, 6)
+		f(0.27, 0.33, 0.46, 0.05, "#14100a", 0.5, 6)
+		f(0.46, 0.17, 0.08, 0.08, "#f2c14e", 1, 7)
+		if leader then
+			f(0.06, 0.74, 0.2, 0.06, "#f2c14e", 0.5, 4)
+			f(0.74, 0.74, 0.2, 0.06, "#f2c14e", 0.5, 4)
+			f(0.62, 0.84, 0.07, 0.07, "#e0362b", 1, 4)
+			f(0.71, 0.84, 0.07, 0.07, "#f2c14e", 1, 4)
+		end
+	else
+		-- capacete redondo com aba
+		f(0.22, 0.14, 0.56, 0.26, "#4f6a3a", 0.5, 5)
+		f(0.17, 0.34, 0.66, 0.07, "#3e5530", 1, 6)
+	end
+	set(box, props)
+	return box
+end
+
+-- título de seção: losango dourado, texto e filete que some para a direita
+function K.section(parent: Instance?, text: string, icon: string?): Frame
+	local f = K.frame(parent, { Name = "Secao", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 30) })
+	local dia = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(8, 14), Size = UDim2.fromOffset(11, 11), Rotation = 45, BorderSizePixel = 0 }, f)
+	K.gold(dia, 135)
+	K.new("UIStroke", { Color = Color3.fromHex("#3a2406"), Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, dia)
+	local x = 20
+	if icon then
+		K.new("TextLabel", { Position = UDim2.fromOffset(20, 0), Size = UDim2.fromOffset(24, 28), BackgroundTransparency = 1, Text = icon, TextSize = 17, Font = K.BOLD }, f)
+		x = 46
+	end
+	K.new("TextLabel", { Name = "Texto", Position = UDim2.fromOffset(x, 0), Size = UDim2.new(1, -x, 0, 28), BackgroundTransparency = 1, Text = text, Font = K.HEAD, TextSize = 20, TextColor3 = K.C.khaki,
+		TextXAlignment = Enum.TextXAlignment.Left, TextStrokeColor3 = Color3.fromHex("#1a1206"), TextStrokeTransparency = 0.4, TextTruncate = Enum.TextTruncate.AtEnd }, f)
+	local rule = K.new("Frame", { Position = UDim2.new(0, 2, 1, -3), Size = UDim2.new(1, -2, 0, 2), BorderSizePixel = 0 }, f)
+	K.new("UIGradient", { Color = K.GOLD, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.6, 0.5), NumberSequenceKeypoint.new(1, 1) }) }, rule)
+	rule.BackgroundColor3 = WHITE
+	return f
+end
+
+-- abas num trilho escuro (mesma linguagem da loja): a escolhida é dourada, com brilho; dot = selo vermelho
+type TabDef = { id: string, label: string, dot: boolean?, tag: string? }
+function K.tabs(parent: Instance?, list: { TabDef }, cur: string, onPick: (string) -> ()): Frame
+	local strip = K.frame(parent, { Name = "Abas", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = WHITE, BackgroundTransparency = 0.2 })
+	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#050a14"), Color3.fromHex("#14223c")) }, strip)
+	K.corner(strip, 12)
+	K.stroke(strip, Color3.fromHex("#e9b949"), 1.2, 0.55)
+	K.pad(strip, 6, 3)
+	local tl = K.list(strip, 6, true)
+	tl.Wraps = true
+	for _, t in list do
+		local on = cur == t.id
+		local b = K.button(strip, t.label, on and "gold" or "ghost", function()
+			onPick(t.id)
+		end, { Size = UDim2.fromOffset(0, on and 32 or 30), TextSize = on and 14 or 13 })
+		local pd = b:FindFirstChildOfClass("UIPadding")
+		if pd then
+			pd.PaddingLeft, pd.PaddingRight = UDim.new(0, 9), UDim.new(0, 9)
+		end
+		if on then
+			K.shine(b, 3)
+		end
+		if t.dot and not on then
+			K.alertDot(b, 15, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 16, 0, -6), Visible = true })
+		end
+		if t.tag then
+			K.tag(t.tag, b)
+		end
+	end
+	return strip
+end
+
 return K

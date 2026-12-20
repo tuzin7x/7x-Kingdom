@@ -205,6 +205,24 @@ do
 		frames(2)
 	end
 end
+-- aliança: busca o estado no servidor de teste antes de abrir (a janela guarda o último estado por 15 s)
+local function allyOpen()
+	require(scripts["Client/UI/Ally"]).fetch()
+	H.alliance()
+end
+local function allyMake()
+	local Net = require(scripts["Client/Net"])
+	if not G.realAlly(s) then
+		Net.ally("create", { tag = "ACO", name = "Brigada de Aço" })
+	end
+end
+local function scrollTo(y: number)
+	for _, d in Hud.root:GetDescendants() do
+		if rawget(d, "_c") == "ScrollingFrame" and d.Parent and d.Parent.Name == "Sheet" then
+			d.CanvasPosition = Vector2.new(0, y)
+		end
+	end
+end
 local screens = {
 	{ "filas", function()
 		local G = require(scripts["Shared/Game"])
@@ -678,7 +696,7 @@ local screens = {
 			end
 		end
 	end },
-	{ "alianca", function() H.alliance() end },
+	{ "alianca", function() allyOpen() end },
 	{ "alianca_presentes", function()
 		local Net = require(scripts["Client/Net"])
 		if not G.realAlly(s) then
@@ -690,7 +708,7 @@ local screens = {
 			{ id = 3, tier = 1, exp = now + 3600 * 9 }, { id = 4, tier = 3, exp = now + 3600 * 23 }, { id = 5, tier = 1, exp = now + 1800 },
 		} }
 		push()
-		H.alliance()
+		allyOpen()
 		Panels.refresh()
 	end },
 	{ "alianca_tech", function()
@@ -704,7 +722,7 @@ local screens = {
 		end
 		s.honor = 140
 		push()
-		H.alliance()
+		allyOpen()
 		Panels.cur.st.tab = "tech"
 		Panels.cur.st.donRes = { pts = 500, honor = 50, mult = 5, lvl = 1, up = true }
 		Panels.refresh()
@@ -719,7 +737,7 @@ local screens = {
 		Net.ally("assist", { to = 56, res = "food", amt = 30000 })
 		G.applyInbox(s, { kind = "allyRes", tag = "ACO", from = 55, fromName = "Oficial", res = "steel", amt = 25500 })
 		push()
-		H.alliance()
+		allyOpen()
 		Panels.cur.st.tab = "membros"
 		Panels.cur.st.assistTo = 55
 		Panels.cur.st.aRes = "steel"
@@ -736,7 +754,7 @@ local screens = {
 		G.applyInbox(s, { kind = "reinf", from = 55, fromName = "Oficial", troops = { inf2 = 2500, tnk2 = 600 } })
 		s.reinfOut = { ["56"] = { uid = 56, name = "Recruta", troops = { art2 = 800 }, at = G.now() } }
 		push()
-		H.alliance()
+		allyOpen()
 		Panels.cur.st.tab = "membros"
 		Panels.cur.st.reinfTo = 55
 		Panels.cur.st.rTroops = { inf2 = 2100, tnk2 = 450 }
@@ -748,14 +766,80 @@ local screens = {
 		end
 	end },
 	{ "alianca_npc", function()
-		H.alliance()
+		if G.realAlly(s) then
+			require(scripts["Client/Net"]).ally("leave", {})
+		end
+		allyOpen()
 		for _, d in Hud.root:GetDescendants() do
 			if rawget(d, "_c") == "ScrollingFrame" and d.Parent and d.Parent.Name == "Sheet" then
 				d.CanvasPosition = Vector2.new(0, 330)
 			end
 		end
 	end },
-	{ "relatorios", function()
+		-- aliança refeita: abas geral (topo e rolada), membros, ajuda, chat, ataque em grupo e inglês
+	{ "alianca_geral", function()
+		allyMake()
+		s.giftReady = true
+		push()
+		allyOpen()
+		Panels.cur.st.tab = "geral"
+		Panels.refresh()
+	end },
+	{ "alianca_geral_baixo", function()
+		allyMake()
+		allyOpen()
+		Panels.cur.st.tab = "geral"
+		Panels.refresh()
+		scrollTo(300)
+	end },
+	{ "alianca_membros", function()
+		allyMake()
+		allyOpen()
+		Panels.cur.st.tab = "membros"
+		Panels.refresh()
+		scrollTo(200)
+	end },
+	{ "alianca_ajuda", function()
+		allyMake()
+		allyOpen()
+		Panels.cur.st.tab = "ajuda"
+		Panels.refresh()
+	end },
+	{ "alianca_chat", function()
+		allyMake()
+		allyOpen()
+		Panels.cur.st.tab = "chat"
+		Panels.refresh()
+	end },
+	{ "alianca_ataque", function()
+		allyMake()
+		allyOpen()
+		Panels.cur.st.tab = "rally"
+		Panels.refresh()
+	end },
+	{ "alianca_oficiais", function()
+		if G.realAlly(s) then
+			require(scripts["Client/Net"]).ally("leave", {})
+		end
+		G.act(s, "joinAlliance", { tag = Data.ALLIANCES[1].tag })
+		push()
+		allyOpen()
+		frames(2)
+		scrollTo(420)
+	end },
+	{ "en_alianca", function()
+		if s.alliance and not G.realAlly(s) then
+			G.act(s, "leaveAlliance")
+		end
+		allyMake()
+		require(scripts["Client/Lang"]).set("en")
+		allyOpen()
+		Panels.cur.st.tab = "geral"
+		Panels.refresh()
+	end, function()
+		require(scripts["Client/Lang"]).set("pt")
+	end },
+{ "relatorios", function()
 		local r1 = G.battle({ troops = { inf1 = 2000, tnk1 = 500 }, hero = s.heroes[1], mods = {} }, { troops = G.monsterTroops(6), mods = {} })
 		s.reports = {
 			{ title = "Vitória · Comboio de Suprimentos Nv 6", win = true, t = G.now() - 180, lines = { "Suas perdas: 120 feridos, 14 mortos", "Inimigo destruído: 1.850 tropas" }, loot = { food = 12000, steel = 9000, items = { sp15 = 1 } }, tl = r1.tl, me = s.heroes[1].id, foe = "Comboio Nv 6" },
@@ -773,6 +857,51 @@ local screens = {
 		}
 		push()
 		Panels.open("mail", "Correio", require(scripts["Client/UI/Missions"]).mailPanel)
+	end },
+	-- relatórios e correio refeitos: rolados, carta aberta e inglês; nação rolada e em espanhol
+	{ "relatorios_baixo", function()
+		local r1 = G.battle({ troops = { inf1 = 2000, tnk1 = 500 }, hero = s.heroes[1], mods = {} }, { troops = G.monsterTroops(6), mods = {} })
+		s.reports = {
+			{ title = "Vitória · Comboio de Suprimentos Nv 6", win = true, t = G.now() - 180, lines = { "Suas perdas: 120 feridos, 14 mortos", "Inimigo destruído: 1.850 tropas" }, loot = { food = 12000, steel = 9000, items = { sp15 = 1 } }, tl = r1.tl, me = s.heroes[1].id, foe = "Comboio Nv 6" },
+			{ title = "Derrota · Base de Kowalski", win = false, t = G.now() - 3900, lines = { "Suas perdas: 900 feridos, 210 mortos", "Defensor: Kowalski · muralha Nv 12" }, tl = r1.tl, me = s.heroes[1].id, foe = "Kowalski" },
+			{ title = "Vitória · Coleta de Petróleo Nv 4", win = true, t = G.now() - 7400, lines = { "Marcha voltou com a carga cheia" }, loot = { oil = 8000 } },
+			{ title = "Espionagem · Base de Ivanova", t = G.now() - 9000, lines = { "Tropas vistas: 3.200", "Recursos à mostra: 40K" } },
+		}
+		push()
+		Panels.open("reports", "Relatórios", Panels.reportsPanel)
+		scrollTo(260)
+	end },
+	{ "correio_aberto", function()
+		s.mail = {
+			{ id = 901, title = "Prêmio do evento semanal", text = "Você ficou em 12º lugar na Caçada no Front. Parabéns, comandante!", t = G.now() - 600, rew = { gems = 300, items = { token = 2 } } },
+			{ id = 902, title = "Suprimentos da aliança", text = "O Pacto dos Sete enviou suprimentos para a sua base.", t = G.now() - 5400, read = true, rew = { food = 5000, steel = 5000 }, claimed = true },
+			{ id = 903, title = "Bem-vindo ao 7x Kingdom", text = "Construa, treine e conquiste os Fortes.", t = G.now() - 86000, read = true },
+		}
+		push()
+		Panels.open("mail", "Correio", require(scripts["Client/UI/Missions"]).mailPanel)
+		Panels.cur.st.open = 902
+		Panels.refresh()
+	end },
+	{ "en_relatorios", function()
+		require(scripts["Client/Lang"]).set("en")
+		Panels.open("reports", "Relatórios", Panels.reportsPanel)
+	end, function()
+		require(scripts["Client/Lang"]).set("pt")
+	end },
+	{ "nacao_baixo", function()
+		s.nation = "br"
+		push()
+		Panels.open("nation", "Nação", Panels.nationPanel)
+		frames(2)
+		scrollTo(180)
+	end },
+	{ "es_nacao", function()
+		require(scripts["Client/Lang"]).set("es")
+		s.nation = false
+		push()
+		Panels.open("nation", "Escolha sua nação", Panels.nationPanel)
+	end, function()
+		require(scripts["Client/Lang"]).set("pt")
 	end },
 	{ "ranking", function()
 		local names = { "Kowalski", "Marechal_BR", "Ivanova", "Teste", "Dubois", "Schmidt", "Tanaka", "Rossi" }
@@ -2328,6 +2457,10 @@ for _, sc in screens do
 			report(sc[1] .. ": " .. tostring(err))
 			print("ERRO TELA " .. sc[1] .. ": " .. tostring(err))
 		end
+		for _, e in errors do
+			print("ERRO " .. sc[1] .. ": " .. e)
+		end
+		table.clear(errors)
 		dump(sc[1])
 		if sc[3] then
 			sc[3]()
