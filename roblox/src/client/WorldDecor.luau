@@ -104,10 +104,11 @@ local function ship(parent: Instance, kind: string, k: number): Model
 	m.Name = kind == "war" and "Contratorpedeiro" or "Cargueiro"
 	B.root(m)
 	local war = kind == "war"
-	local hull = war and "#7d858c" or "#4a4e52"
+	local hull = war and "#7f93a6" or "#2f5a86"
 	local L, W = war and 22 or 18, war and 3.2 or 3.8
 	B.part(m, Vector3.new(W, 2.2, L), CFrame.new(0, 0.5, 0), hull, M.Metal)
-	B.part(m, Vector3.new(W + 0.06, 0.45, L + 0.02), CFrame.new(0, -0.4, 0), "#8a2b22", M.SmoothPlastic)
+	B.part(m, Vector3.new(W + 0.06, 0.6, L + 0.02), CFrame.new(0, -0.4, 0), "#c0392b", M.SmoothPlastic)
+	B.part(m, Vector3.new(W + 0.08, 0.25, L + 0.04), CFrame.new(0, 1.45, 0), "#f4f1e6", M.SmoothPlastic).CastShadow = false
 	for _, sx in { -1, 1 } do
 		B.part(m, Vector3.new(0.4, 2.2, 3.6), CFrame.new(sx * W * 0.26, 0.5, -L / 2 - 1.4) * CFrame.Angles(0, sx * 0.48, 0), hull, M.Metal)
 	end
@@ -155,10 +156,10 @@ local function ship(parent: Instance, kind: string, k: number): Model
 		sm.RiseVelocity = 3
 		sm.Size = 1.8
 		sm.Parent = fu
-		local cols = { "#8a6a3a", "#6b7a52", "#7a5a3a", "#4a5a7a" }
+		local cols = { "#d9443a", "#3a7fd9", "#e8b83a", "#4cae5a" }
 		for i, z in { -6.4, -3.4, -0.6 } do
 			for j = -1, 1, 2 do
-				B.box(m, 1.2, 1, 2, j * 0.7, 1.7, z, cols[(i + j + k + 4) % #cols + 1], M.WoodPlanks)
+				B.box(m, 1.2, 1, 2, j * 0.7, 1.7, z, cols[(i + j + k + 4) % #cols + 1], M.Metal)
 			end
 		end
 		B.cyl(m, 0.25, 5, 0, 1.6, -4.9, "#6a5a3a", M.Wood)
