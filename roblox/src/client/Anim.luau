@@ -101,6 +101,21 @@ local function reveal(m: Model)
 	end
 end
 
+-- visível = no workspace ou dentro de um WorldModel (cenas em ViewportFrame, como o campo de batalha do replay)
+local function shown(p: Instance): boolean
+	if p:IsDescendantOf(workspace) then
+		return true
+	end
+	local a = p.Parent
+	while a do
+		if a:IsA("WorldModel") then
+			return true
+		end
+		a = a.Parent
+	end
+	return false
+end
+
 local frame = 0
 local last = os.clock()
 local skipped = 0
@@ -126,7 +141,7 @@ RunService.Heartbeat:Connect(function(step: number?)
 			table.remove(list, i)
 		else
 			if check then
-				e.vis = e.p:IsDescendantOf(workspace)
+				e.vis = shown(e.p)
 			end
 			if e.vis then
 				e.p.CFrame = e.fn(now)
@@ -139,7 +154,7 @@ RunService.Heartbeat:Connect(function(step: number?)
 			table.remove(movers, i)
 		else
 			if check then
-				mv.vis = mv.m:IsDescendantOf(workspace)
+				mv.vis = shown(mv.m)
 			end
 			if mv.wait and mv.wait > 0 then
 				mv.wait -= dt
