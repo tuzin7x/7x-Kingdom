@@ -13,6 +13,11 @@ import bpy
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from base import aplicar, caixa, cilindro, esfera, juntar, mat  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "herois"))
+from blindados import tanquista  # noqa: E402
+
+# época de cada veículo (uniforme e capacete do tripulante)
+EPOCA = {"willys": 2, "markv": 1, "t34": 2, "m48": 3}
 
 COR = {"willys": "#76854f", "markv": "#8c7550", "t34": "#62764a", "m48": "#737d58"}
 
@@ -32,6 +37,7 @@ class Kit:
 
     def __init__(self, vid, ouro):
         cor = COR[vid]
+        self.vid = vid
         self.ouro_on = ouro
         self.cor = mat("blind_" + vid, cor, 0.55, 0.25)
         self.escuro = mat("escuro_" + vid, escurece(cor, 0.25), 0.6, 0.2)
@@ -168,14 +174,10 @@ def track(o, x, ln, rodas, d, para_lama=True):
 
 
 def crew(o, x, y, z):
+    # aro da escotilha, o tanquista (corpo dos comandantes) da cintura para cima e a tampa aberta atrás
     o.cyl(0.84, 0.14, x, y, z, o.esteira)
-    o.cyl(0.52, 0.46, x, y + 0.06, z, o.farda)
-    o.ball(0.52, x, y + 0.76, z, o.pele)
-    esfera("capacete", P(x, y + 0.84, z + 0.03), 0.28, o.farda, 16, 9, meia=True)
-    o.cyl(0.72, 0.05, x, y + 0.84, z + 0.03, o.farda)
-    for sx in (-1, 1):
-        o.ball(0.09, x + sx * 0.1, y + 0.76, z - 0.23, o.esteira, 8)
-        o.ball(0.035, x + sx * 0.1 + 0.02, y + 0.785, z - 0.27, o.luz, 6)
+    bx, by, bz = P(x, y + 0.05, z)
+    tanquista(EPOCA[o.vid], bx, by, bz, 0.42)
     tampa = cilindro("tampa", P(x, y + 0.42, z + 0.5), 0.37, 0.07, o.cor, 16, rot=(math.pi / 2 - 0.45, 0, 0), bevel=0.02)
     return tampa
 
@@ -230,13 +232,8 @@ def willys(o):
         o.box(0.75, 0.3, 0.7, sx, 1.8, 0.45, banco, bev=0.1)
         o.box(0.75, 0.75, 0.16, sx, 1.8, 0.85, banco, bev=0.06)
     o.disc(0.46, 0.06, -0.5, 2.25, -0.05, o.esteira)
-    o.cyl(0.5, 0.5, -0.5, 1.9, 0.45, o.farda)
-    o.ball(0.5, -0.5, 2.62, 0.45, o.pele)
-    esfera("capacete", P(-0.5, 2.7, 0.48), 0.27, o.farda, 16, 9, meia=True)
-    o.cyl(0.7, 0.05, -0.5, 2.7, 0.48, o.farda)
-    for sx in (-1, 1):
-        o.ball(0.09, -0.5 + sx * 0.1, 2.62, 0.22, o.esteira, 8)
-        o.ball(0.035, -0.48 + sx * 0.1, 2.645, 0.18, o.luz, 6)
+    bx, by, bz = P(-0.5, 2.0, 0.45)
+    tanquista(EPOCA[o.vid], bx, by, bz, 0.42)
     o.disc(1.05, 0.36, 0, 1.5, 2.25, o.esteira)
     o.disc(0.56, 0.4, 0, 1.5, 2.25, o.cor)
     o.disc(0.22, 0.44, 0, 1.5, 2.25, o.ouro)

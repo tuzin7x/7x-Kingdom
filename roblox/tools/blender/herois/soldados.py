@@ -279,6 +279,35 @@ def soldado(nivel, x=0.0, y=0.0, rz=0.0, escala=1.0, var=0, porta=False):
         o.matrix_world = M @ o.matrix_world
 
 
+_VAR = [0]
+
+
+def soldado_leve(farda, escuro, altura=1.8, arma=True, nivel=1):
+    """Soldado de pé na origem, de frente para -Y, com a farda dada e a altura dada, bem reduzido (para os
+    enfeites do mapa e da cidade, vistos de longe): sem os detalhes miúdos e com 14% dos triângulos."""
+    _VAR[0] += 1
+    sd = Soldado(nivel, var=_VAR[0])
+    sd.m_uni, sd.m_chapeu, sd.m_equip, sd.m_marmore = farda, farda, escuro, escuro
+    if not arma:
+        sd._fuzil = lambda: None
+    antes = set(bpy.context.scene.objects)
+    sd.montar()
+    M = Matrix.Scale(altura / 6.9, 4) @ Matrix.Translation((0, 0, -PT))
+    for o in [o for o in bpy.context.scene.objects if o not in antes and o.type == "MESH"]:
+        # de longe não aparecem: voltas das perneiras, botões, alças, cartucheiras, dedos...
+        if max(o.dimensions) < 0.45 and o.name.split(".")[0] not in ("olho", "nariz", "orelha", "mao", "boca"):
+            bpy.data.objects.remove(o, do_unlink=True)
+            continue
+        o.matrix_world = M @ o.matrix_world
+        bpy.context.view_layer.objects.active = o
+        for md in list(o.modifiers):
+            bpy.ops.object.modifier_apply(modifier=md.name)
+        if len(o.data.polygons) > 40:
+            dm = o.modifiers.new("reduzir", "DECIMATE")
+            dm.ratio = 0.14
+            bpy.ops.object.modifier_apply(modifier=dm.name)
+
+
 def _inf(nivel):
     def f():
         # mesmo tamanho dos soldados antigos (~2,9 de altura) e mesma formação em triângulo

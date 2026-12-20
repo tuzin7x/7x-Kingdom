@@ -188,17 +188,10 @@ def tronco_piramide(nome, x, y, z0, cx_, cy_, alt, m, ix, iy, bevel=0.05, rz=0.0
 
 
 def soldado(farda, pele, escuro, arma=True, s=1.0):
-    """Soldado simples de pé na origem, de frente para -Y (cerca de 1,8 de altura)."""
-    for sx in (-1, 1):
-        cx("perna", (sx * 0.13 * s, 0, 0.38 * s), (0.2 * s, 0.24 * s, 0.76 * s), farda, 0.04)
-        cx("bota", (sx * 0.13 * s, -0.04 * s, 0.07 * s), (0.22 * s, 0.32 * s, 0.14 * s), escuro, 0.03)
-        cx("braco", (sx * 0.38 * s, 0, 1.05 * s), (0.16 * s, 0.2 * s, 0.6 * s), farda, 0.04, rot=(0.2, sx * -0.1, 0))
-    cx("tronco", (0, 0, 1.08 * s), (0.56 * s, 0.32 * s, 0.66 * s), farda, 0.06)
-    cx("cinto", (0, 0, 0.8 * s), (0.6 * s, 0.36 * s, 0.1 * s), escuro, 0.02)
-    esc("cabeca", (0, 0, 1.56 * s), 0.17 * s, pele, 8, 5)
-    esc("capacete", (0, 0, 1.62 * s), 0.23 * s, farda, 8, 4, sz=0.8, meia=True)
-    if arma:
-        cx("fuzil", (0.22 * s, -0.22 * s, 1.1 * s), (0.07 * s, 0.07 * s, 1.15 * s), escuro, 0, rot=(0.3, 0.5, 0))
+    """Soldado de pé na origem, de frente para -Y (cerca de 1,8 de altura), com a farda do acampamento."""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "herois"))
+    from soldados import soldado_leve
+    soldado_leve(farda, escuro, 1.8 * s, arma)
 
 
 def fogueira(madeira, pedra, fogo, escuro):

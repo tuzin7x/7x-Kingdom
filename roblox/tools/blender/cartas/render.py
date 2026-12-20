@@ -72,7 +72,7 @@ def um(pasta, nome, saida, busto=False, amostras=24, res=512):
             p.use_smooth = True
     lo, hi = _caixa(malhas)
     # pedestal de mármore das estátuas: a foto começa acima dele
-    ped = [o for o in malhas if o.name.endswith("_marmore")]
+    ped = [o for o in malhas if o.name.endswith("_marmore")] if nome.startswith("heroi_") else []
     if ped:
         baixo = lo.z + (hi.z - lo.z) * 0.3
         zs = [(o.matrix_world @ v.co).z for o in ped for v in o.data.vertices]
