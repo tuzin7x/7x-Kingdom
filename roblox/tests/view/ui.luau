@@ -227,6 +227,26 @@ local screens = {
 			end
 		end
 	end },
+	-- loja: segunda fileira dos pacotes de Diamantes (baú e joias da coroa)
+	{ "loja_diamantes_fim", function()
+		H.shop()
+		for _, d in Hud.root:GetDescendants() do
+			if rawget(d, "_c") == "ScrollingFrame" and d.Parent and d.Parent.Name == "Sheet" then
+				d.CanvasPosition = Vector2.new(0, 210)
+			end
+		end
+	end },
+	-- Central de Atividades rolada até o fim dos cartões grandes
+	{ "atividades_fim", function()
+		s.b.hq.lvl = math.max(s.b.hq.lvl, 6)
+		push()
+		Panels.open("hub", "Atividades", Panels.hubPanel)
+		for _, d in Hud.root:GetDescendants() do
+			if rawget(d, "_c") == "ScrollingFrame" and d.Parent and d.Parent.Name == "Sheet" then
+				d.CanvasPosition = Vector2.new(0, 260)
+			end
+		end
+	end },
 	{ "lawrence", function() H.shop("lawrence") end },
 	{ "comandantes", function() H.heroes() end },
 	{ "heroi", function()

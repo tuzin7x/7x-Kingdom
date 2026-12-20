@@ -18,7 +18,7 @@ return function(G: any)
 		local mr = G.mascotReady(s)
 		add("mascots", "🐕", "Mascotes de Guerra", Data.MASCOT_HQ, mr > 0, s.masc.active ~= "" and (Data.MASCOT_BY_ID[s.masc.active].name .. " em campanha") or "Adote um mascote")
 		local vt = G.villageTributeReady(s)
-		add("villages", "🏘️", "Vilarejos", Data.VIL_HQ, vt or (G.villageCount(s) == 0 and not s.vil.trip), G.villageCount(s) .. " libertado(s)" .. (vt and " · tributo pronto" or ""))
+		add("villages", "🏘️", "Vilarejos", Data.VIL_HQ, vt, G.villageCount(s) .. " libertado(s)" .. (vt and " · tributo pronto" or ""))
 		local pr = G.paradeReady(s) > 0
 		add("parade", "🎖️", "Desfile Militar", Data.PARADE_HQ, pr and G.sumTroops(s.troops) >= Data.PARADE_MIN, pr and "Desfile de hoje liberado" or "Já desfilou hoje")
 		local od = G.opsDone(s)

@@ -70,6 +70,19 @@ function P.init(root: Frame)
 	local vig = K.new("Frame", { Name = "Vinheta", Position = UDim2.fromOffset(0, 53), Size = UDim2.new(1, 0, 1, -53), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, ZIndex = 21, Active = false }, sheet)
 	K.corner(vig, 14)
 	K.new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(0.18, 1), NumberSequenceKeypoint.new(0.82, 1), NumberSequenceKeypoint.new(1, 0.6) }) }, vig)
+	-- acabamento do cabeçalho: filete claro no alto e um fio dourado que corre atrás da fita, sumindo nas pontas
+	local hl = K.new("Frame", { Name = "Reflexo", Position = UDim2.new(0, 14, 0, 2), Size = UDim2.new(1, -28, 0, 2), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.8, BorderSizePixel = 0, ZIndex = 23, Active = false }, header)
+	K.new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1) }) }, hl)
+	for _, y in { 20, 31 } do
+		local ln = K.new("Frame", { Name = "Fio", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, y), Size = UDim2.new(0.78, 0, 0, 2), BackgroundColor3 = Color3.fromHex("#e9b949"), BorderSizePixel = 0, ZIndex = 23, Active = false }, header)
+		K.new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0.25), NumberSequenceKeypoint.new(0.75, 0.25), NumberSequenceKeypoint.new(1, 1) }) }, ln)
+	end
+	-- losangos de latão nas pontas dos fios
+	for _, x in { 0.11, 0.89 } do
+		local d = K.new("Frame", { Name = "Losango", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(x, 0, 0, 26), Size = UDim2.fromOffset(9, 9), Rotation = 45, BorderSizePixel = 0, ZIndex = 23, Active = false }, header)
+		K.gold(d, 135)
+		K.new("UIStroke", { Color = Color3.fromHex("#4a2c08"), Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, d)
+	end
 	titleL = K.ribbon(header, "", { Position = UDim2.new(0.5, 0, 0, 26), ZIndex = 24 }) :: TextLabel
 	K.new("UISizeConstraint", { MaxSize = Vector2.new(560, 34) }, titleL)
 	-- fecha: botão redondo vermelho com aro dourado
@@ -1975,10 +1988,12 @@ function P.hubPanel(c, s)
 	end
 	local function grid(list, small: boolean)
 		local g = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
-		K.new("UIGridLayout", { CellSize = if small then UDim2.new(1 / 7, -7, 0, 92) else UDim2.new(1 / 6, -7, 0, 132), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }, g)
+		K.new("UIGridLayout", { CellSize = if small then UDim2.new(1 / 7, -7, 0, 92) else UDim2.new(1 / 6, -7, 0, 144), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }, g)
 		for i, a in list do
-			local cell = K.new("TextButton", { BackgroundColor3 = a.open and Color3.fromHex("#2a3222") or Color3.fromHex("#1e2218"), Text = "", AutoButtonColor = a.open, LayoutOrder = i }, g)
+			local cell = K.new("TextButton", { BackgroundColor3 = if a.ready then Color3.fromHex("#33301f") elseif a.open then Color3.fromHex("#2a3222") else Color3.fromHex("#1e2218"), Text = "", AutoButtonColor = a.open, LayoutOrder = i }, g)
 			K.corner(cell, 12)
+			-- relevo: claro em cima, mais escuro embaixo (os prontos ficam em bronze quente)
+			K.new("UIGradient", { Rotation = 90, Color = K.CARD }, cell)
 			K.stroke(cell, a.ready and K.C.gold or K.C.khaki, a.ready and 2.5 or 1.2, a.open and 0 or 0.6)
 			K.tag("btn:hub-" .. a.id, cell)
 			if small then
@@ -1989,12 +2004,23 @@ function P.hubPanel(c, s)
 				local disc = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8), Size = UDim2.fromOffset(50, 50), BackgroundColor3 = if a.ready then K.C.gold else K.C.paper, BackgroundTransparency = if a.ready then 0.7 else 0.85 }, cell)
 				K.round(disc)
 				K.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = a.ic, TextSize = 34 }, disc)
-				K.new("TextLabel", { Position = UDim2.new(0, 5, 0, 60), Size = UDim2.new(1, -10, 0, 36), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 14, TextWrapped = true, TextColor3 = K.C.paper, Text = a.name }, cell)
-				local st = K.new("TextLabel", { Position = UDim2.new(0, 5, 0, 96), Size = UDim2.new(1, -10, 0, 32), BackgroundTransparency = 1, Font = K.BODY, TextScaled = true, TextWrapped = true, TextColor3 = a.ready and K.C.gold or K.C.khaki, Text = a.text }, cell)
-				K.new("UITextSizeConstraint", { MaxTextSize = 12, MinTextSize = 8 }, st)
+				-- nome e status empilhados (o nome ocupa 1 ou 2 linhas em qualquer idioma); o status usa o que sobra, sem cortar
+				local txt = K.new("Frame", { Position = UDim2.new(0, 5, 0, 60), Size = UDim2.new(1, -10, 0, 78), BackgroundTransparency = 1, ClipsDescendants = true }, cell)
+				K.new("UIListLayout", { Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center }, txt)
+				K.new("TextLabel", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Font = K.BOLD, TextSize = 14, TextWrapped = true, TextColor3 = K.C.paper, Text = a.name, LayoutOrder = 1, TextStrokeColor3 = Color3.fromHex("#060a12"), TextStrokeTransparency = 0.6 }, txt)
+				local nameH = if (utf8.len(a.name) or 0) > 13 then 34 else 18
+				local sh = 78 - nameH - 2
+				local n = utf8.len(a.text) or #a.text
+				local sz = 12
+				while sz > 10 and math.ceil(n / (108 / (sz * 0.52))) * sz * 1.2 > sh do
+					sz -= 1
+				end
+				K.new("TextLabel", { Size = UDim2.new(1, 0, 0, sh), BackgroundTransparency = 1, Font = K.BODY, TextSize = sz, TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = a.ready and K.C.gold or K.C.khaki, Text = a.text, LayoutOrder = 2 }, txt)
 			end
+			-- bolinha só quando há algo pronto de verdade (a lógica fica em G.activities)
 			if a.ready then
-				local dot = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -10, 0, 10), Size = UDim2.fromOffset(16, 16), BackgroundColor3 = K.C.red, ZIndex = 3 }, cell)
+				local dot = K.new("Frame", { Name = "Bolinha", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -9, 0, 9), Size = UDim2.fromOffset(13, 13), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 3 }, cell)
+				K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#ff7a6a"), Color3.fromHex("#b3261e")) }, dot)
 				K.round(dot)
 				K.stroke(dot, K.C.paper, 1.5, 0)
 			end

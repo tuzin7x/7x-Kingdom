@@ -17,8 +17,14 @@ local function pct(x: number): string
 	return (string.gsub(tostring(v), "%.", ","))
 end
 
+-- preço sempre por extenso (10.000 Robux, nunca "10,0K")
 local function price(p): string
-	return U.fmt(p.robux) .. " Robux"
+	local n = math.floor(p.robux)
+	local t = tostring(n)
+	if n >= 1000 then
+		t = string.sub(t, 1, #t - 3) .. "." .. string.sub(t, -3)
+	end
+	return t .. " Robux"
 end
 
 local function testBanner(c, s)
@@ -45,6 +51,243 @@ local function valuePct(p): number?
 		return nil
 	end
 	return math.floor(v / 50 + 0.5) * 50
+end
+
+-- ---------- arte dos pacotes de Diamantes (só Frames e degradês) ----------
+-- cresce do saquinho às joias da coroa: mais peças, mais brilho e raios girando nos maiores
+local TweenService = game:GetService("TweenService")
+local WHITE = Color3.new(1, 1, 1)
+local function seq(...: string): ColorSequence
+	local t = { ... }
+	local kp = {}
+	for i, h in t do
+		table.insert(kp, ColorSequenceKeypoint.new((i - 1) / math.max(1, #t - 1), Color3.fromHex(h)))
+	end
+	return ColorSequence.new(kp)
+end
+-- peça posicionada a partir do centro de baixo da área da arte
+local function piece(parent: Instance, x: number, y: number, w: number, h: number, z: number, cols: { string }, props: { [string]: any }?): Frame
+	local f = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, x, 1, y), Size = UDim2.fromOffset(w, h), BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = z }, parent)
+	K.new("UIGradient", { Rotation = 90, Color = seq(table.unpack(cols)) }, f)
+	if props then
+		K.set(f, props)
+	end
+	return f
+end
+local function edge(o: Instance, hex: string, th: number?, tr: number?)
+	K.new("UIStroke", { Color = Color3.fromHex(hex), Thickness = th or 1.2, Transparency = tr or 0.1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, o)
+end
+-- diamante: losango com degradê ciano, faceta clara e contorno azul-escuro
+local function gem(parent: Instance, x: number, y: number, sz: number, z: number, tint: string?)
+	local g = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, x, 1, y), Size = UDim2.fromOffset(sz, sz), Rotation = 45, BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = z }, parent)
+	K.new("UIGradient", { Rotation = 45, Color = seq("#ffffff", tint or "#8fe6ff", "#2284c8") }, g)
+	edge(g, "#0b3f6a", 1, 0.15)
+	K.new("Frame", { Position = UDim2.fromScale(0.14, 0.14), Size = UDim2.fromScale(0.36, 0.36), BackgroundColor3 = WHITE, BackgroundTransparency = 0.2, BorderSizePixel = 0, ZIndex = z }, g)
+	return g
+end
+local function coin(parent: Instance, x: number, y: number, sz: number, z: number)
+	local c = piece(parent, x, y, sz, sz, z, { "#fff1b8", "#f2c14e", "#a8701a" })
+	K.round(c)
+	edge(c, "#6a420c", 1, 0.2)
+end
+-- auréola: discos claros sobrepostos (parece luz radial)
+local function halo(parent: Instance, w: number, hex: string, strong: number)
+	for i, k in { 1, 0.66 } do
+		local d = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.55, 0), Size = UDim2.fromOffset(w * k, w * k * 0.82), BackgroundColor3 = Color3.fromHex(hex), BackgroundTransparency = 1 - strong * (0.22 + i * 0.12), BorderSizePixel = 0, ZIndex = 1 }, parent)
+		K.round(d)
+	end
+end
+-- raios de luz girando devagar (só nos pacotes grandes)
+local function rays(parent: Instance, len: number, hex: string, speed: number)
+	local r = K.new("Frame", { Name = "Raios", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.55, 0), Size = UDim2.fromOffset(len, len), BackgroundTransparency = 1, ZIndex = 1 }, parent)
+	for i = 0, 3 do
+		local b = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 0, 0, 7), Rotation = i * 45, BackgroundColor3 = Color3.fromHex(hex), BorderSizePixel = 0, ZIndex = 1 }, r)
+		K.new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.45), NumberSequenceKeypoint.new(1, 1) }) }, b)
+	end
+	TweenService:Create(r, TweenInfo.new(speed, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1), { Rotation = 360 }):Play()
+end
+-- caixa com tampa aberta (estojo, porta-joias e baú): corpo, tampa inclinada atrás, friso dourado e fecho
+local function box(a: Instance, w: number, h: number, body: { string }, lidH: number, trim: boolean, round: boolean)
+	local lid = piece(a, -2, -h - 4, w, lidH, 2, { body[1], body[#body] }, { Rotation = -10 })
+	K.corner(lid, round and 10 or 3)
+	edge(lid, "#2a1406", 1.2)
+	local inner = piece(a, 0, -h + 5, w - 6, 10, 3, { "#6a1020", "#2a0610" })
+	K.corner(inner, 3)
+	local b = piece(a, 0, -6, w, h, 5, body)
+	K.corner(b, 4)
+	edge(b, "#2a1406", 1.4)
+	if trim then
+		piece(a, 0, -6 - h + 6, w, 4, 6, { "#fff1b8", "#d9a334", "#8a5a14" })
+		piece(a, -w * 0.3, -6, 5, h, 6, { "#fff1b8", "#d9a334", "#8a5a14" })
+		piece(a, w * 0.3, -6, 5, h, 6, { "#fff1b8", "#d9a334", "#8a5a14" })
+	end
+	local lock = piece(a, 0, -6 - h * 0.25, 10, 12, 7, { "#fff1b8", "#e2ad3e", "#8a5a14" })
+	K.corner(lock, 3)
+	edge(lock, "#5a3608", 1, 0.2)
+	return b
+end
+local GEM_ART: { (Instance) -> () } = {
+	-- 1. saquinho de couro amarrado com um diamante espiando
+	function(a)
+		halo(a, 70, "#7fd6ff", 0.6)
+		local bag = piece(a, 0, -6, 46, 40, 3, { "#d9a066", "#a8692e", "#5e3612" })
+		K.new("UICorner", { CornerRadius = UDim.new(0.48, 0) }, bag)
+		edge(bag, "#3a1e06", 1.4)
+		piece(a, 0, -42, 20, 10, 2, { "#c08a4a", "#6a4218" }, { Rotation = 0 })
+		local tie = piece(a, 0, -40, 26, 5, 4, { "#fff1b8", "#e2ad3e", "#8a5a14" })
+		K.corner(tie, 2)
+		gem(a, 0, -52, 14, 2)
+		gem(a, 20, -10, 11, 5)
+	end,
+	-- 2. estojo vermelho aberto com três diamantes
+	function(a)
+		halo(a, 80, "#7fd6ff", 0.7)
+		box(a, 56, 28, { "#c24a3c", "#8a2420", "#4a0e0c" }, 14, false, false)
+		gem(a, -14, -36, 12, 4)
+		gem(a, 0, -40, 15, 4)
+		gem(a, 14, -36, 12, 4)
+	end,
+	-- 3. porta-joias roxo com frisos dourados
+	function(a)
+		halo(a, 90, "#b98cff", 0.8)
+		box(a, 64, 32, { "#9a5ac8", "#5e2e8a", "#2a1040" }, 16, true, false)
+		gem(a, -20, -41, 12, 4, "#d6b8ff")
+		gem(a, -7, -46, 15, 4)
+		gem(a, 8, -45, 14, 4)
+		gem(a, 21, -40, 12, 4, "#d6b8ff")
+		coin(a, 30, -4, 12, 8)
+	end,
+	-- 4. cofre de aço com disco dourado e diamantes saindo
+	function(a)
+		halo(a, 100, "#9fe6ff", 0.85)
+		rays(a, 110, "#bff0ff", 22)
+		local safe = piece(a, 0, -6, 60, 54, 3, { "#e2e8ef", "#9aa6b4", "#4e5a6a" })
+		K.corner(safe, 6)
+		edge(safe, "#1e2632", 1.6)
+		local door = piece(a, 0, -12, 48, 42, 4, { "#b8c2ce", "#6a7686", "#3a4452" })
+		K.corner(door, 4)
+		edge(door, "#232c38", 1, 0.3)
+		local dial = piece(a, 0, -21, 22, 22, 5, { "#fff1b8", "#e2ad3e", "#8a5a14" })
+		K.round(dial)
+		edge(dial, "#4a2c08", 1.2)
+		local hub = piece(a, 0, -27, 10, 10, 6, { "#3a4452", "#14181e" })
+		K.round(hub)
+		piece(a, 18, -26, 4, 16, 5, { "#fff1b8", "#b9801f" })
+		gem(a, -34, -8, 13, 6)
+		gem(a, -26, -4, 10, 6)
+		gem(a, 33, -8, 14, 6)
+		gem(a, 0, -64, 14, 6)
+		coin(a, 24, -2, 11, 7)
+	end,
+	-- 5. baú do tesouro com monte de diamantes e moedas
+	function(a)
+		halo(a, 110, "#ffd76a", 0.9)
+		rays(a, 124, "#ffe9a8", 18)
+		local mound = piece(a, 0, -30, 64, 26, 4, { "#d8f6ff", "#6cc8f0", "#1f6aa0" })
+		K.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, mound)
+		box(a, 74, 34, { "#b8742e", "#7a4618", "#3e200a" }, 20, true, true)
+		gem(a, -20, -50, 13, 6)
+		gem(a, -4, -56, 16, 6)
+		gem(a, 13, -52, 14, 6)
+		gem(a, 26, -46, 11, 6, "#d6b8ff")
+		coin(a, -40, -4, 13, 8)
+		coin(a, -30, -2, 11, 8)
+		coin(a, 40, -3, 12, 8)
+	end,
+	-- 6. joias da coroa: montanha de diamantes com coroa no topo
+	function(a)
+		halo(a, 124, "#ffd76a", 1)
+		rays(a, 140, "#fff1c0", 14)
+		local mound = piece(a, 0, -4, 108, 40, 3, { "#e8fbff", "#7fd6ff", "#1f6aa0" })
+		K.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, mound)
+		edge(mound, "#0b3f6a", 1.2, 0.3)
+		for i, p in { { -40, -10, 13 }, { -24, -20, 15 }, { 24, -20, 15 }, { 40, -10, 13 }, { -10, -12, 12 }, { 12, -10, 12 } } do
+			gem(a, p[1], p[2], p[3], 4, i % 3 == 0 and "#d6b8ff" or nil)
+		end
+		coin(a, -50, -2, 12, 6)
+		coin(a, 50, -2, 12, 6)
+		-- coroa: base dourada, três pontas em losango e pedras coloridas
+		for _, px in { -14, 0, 14 } do
+			local tip = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, px, 1, px == 0 and -58 or -54), Size = UDim2.fromOffset(14, 14), Rotation = 45, BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = 5 }, a)
+			K.new("UIGradient", { Rotation = 90, Color = seq("#fff1b8", "#e2ad3e", "#8a5a14") }, tip)
+			edge(tip, "#5a3608", 1, 0.2)
+		end
+		local band = piece(a, 0, -30, 46, 18, 6, { "#fff1b8", "#f2c14e", "#b9801f", "#7a4c10" })
+		K.corner(band, 3)
+		edge(band, "#5a3608", 1.2)
+		for i, px in { -13, 0, 13 } do
+			local st = piece(a, px, -35, 8, 8, 7, i == 2 and { "#ff8a7a", "#b3261e" } or { "#8fe6ff", "#2a5fc8" })
+			K.round(st)
+		end
+	end,
+}
+-- estilo do cartão por faixa de tamanho: azul → roxo → ouro
+local GEM_TIER = {
+	{ top = "#3d6c9c", bot = "#13203a", edge = "#7fd6ff" },
+	{ top = "#3a72a8", bot = "#12223e", edge = "#7fd6ff" },
+	{ top = "#5e4aa6", bot = "#1a1440", edge = "#c4a2ff" },
+	{ top = "#4f5ea8", bot = "#161b40", edge = "#b8ccff" },
+	{ top = "#8a5a1c", bot = "#2a1608", edge = "#f2c14e" },
+	{ top = "#9a6a1e", bot = "#2e1606", edge = "#ffd76a" },
+}
+-- faixa de canto (DOBRO, MELHOR VALOR...)
+local function cornerTag(cell: Instance, text: string, right: boolean, col: string)
+	local rib = K.new("TextLabel", { AnchorPoint = Vector2.new(right and 1 or 0, 0), Position = UDim2.new(right and 1 or 0, right and 7 or -7, 0, -8), Size = UDim2.fromOffset(0, 19), AutomaticSize = Enum.AutomaticSize.X, Rotation = right and 7 or -7,
+		BackgroundColor3 = WHITE, Font = K.BOLD, TextSize = 11, TextColor3 = K.C.paper, Text = text, ZIndex = 9, TextStrokeColor3 = Color3.fromHex("#2a0806"), TextStrokeTransparency = 0.4 }, cell)
+	local c = Color3.fromHex(col)
+	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(c:Lerp(WHITE, 0.2), c:Lerp(Color3.new(0, 0, 0), 0.3)) }, rib)
+	K.corner(rib, 6)
+	K.pad(rib, 7, 0)
+	edge(rib, "#ffd76a", 1.5, 0.1)
+	return rib
+end
+local function gemCard(grid: Instance, s, i: number, g, bestI: number)
+	local p = Products.byKey[g.key]
+	local first = (s.bought[p.key] or 0) == 0
+	local tier = GEM_TIER[i] or GEM_TIER[#GEM_TIER]
+	local cell = K.frame(grid, { LayoutOrder = i, BackgroundTransparency = 1 })
+	-- sombra embaixo do cartão
+	local sh = K.new("Frame", { Position = UDim2.fromOffset(2, 4), Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.6, BorderSizePixel = 0 }, cell)
+	K.corner(sh, 12)
+	local card = K.new("Frame", { Name = "Cartao", Size = UDim2.fromScale(1, 1), BackgroundColor3 = WHITE, BorderSizePixel = 0, ClipsDescendants = true, ZIndex = 1 }, cell)
+	K.corner(card, 12)
+	K.new("UIGradient", { Rotation = 90, Color = seq(tier.top, tier.bot) }, card)
+	K.new("UIStroke", { Name = "Borda", Color = Color3.fromHex(tier.edge), Thickness = i >= 5 and 2.5 or 1.8, Transparency = 0.1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, card)
+	-- filete interno claro (acabamento de vitrine)
+	local fil = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -8, 1, -8), BackgroundTransparency = 1, ZIndex = 2 }, card)
+	K.corner(fil, 9)
+	edge(fil, "#ffffff", 1, 0.8)
+	-- arte no alto; o nome logo abaixo
+	local art = K.new("Frame", { Name = "Arte", Position = UDim2.fromOffset(0, 4), Size = UDim2.new(1, 0, 0, 84), BackgroundTransparency = 1, ZIndex = 2 }, card)
+	local draw = GEM_ART[i] or GEM_ART[#GEM_ART]
+	draw(art)
+	K.new("TextLabel", { Position = UDim2.fromOffset(6, 88), Size = UDim2.new(1, -12, 0, 18), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 15, TextColor3 = K.C.khaki, Text = g.name, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 4, TextStrokeColor3 = Color3.fromHex("#0a0f1a"), TextStrokeTransparency = 0.3 }, card)
+	-- quantidade grande (dobrada na 1ª compra) e bônus em relação ao pacote menor
+	local amt = U.fmt(g.gems * (first and 2 or 1))
+	K.new("TextLabel", { Position = UDim2.fromOffset(4, 105), Size = UDim2.new(1, -8, 0, 26), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 22, RichText = true, TextColor3 = K.C.paper, ZIndex = 4,
+		Text = "💎 <b>" .. amt .. "</b>" .. (first and ' <font color="#ffd76a">(2×)</font>' or ""), TextStrokeColor3 = Color3.fromHex("#060a12"), TextStrokeTransparency = 0.2 }, card)
+	local base = Products.GEMS[1]
+	local bonus = math.floor((g.gems / g.robux) / (base.gems / base.robux) * 100 - 100 + 0.5)
+	K.new("TextLabel", { Position = UDim2.fromOffset(4, 131), Size = UDim2.new(1, -8, 0, 16), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 12, ZIndex = 4,
+		TextColor3 = bonus > 0 and Color3.fromHex("#9be07a") or K.C.dim, Text = bonus > 0 and ("+" .. bonus .. "% de bônus") or "Pacote inicial" }, card)
+	-- preço: botão verde grande
+	local gb = K.button(card, price(p), "green", function()
+		Net.buy(p.key)
+		task.wait(0.3)
+		Panels.refresh()
+	end, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = UDim2.new(1, -16, 0, 40), AutomaticSize = Enum.AutomaticSize.None, TextSize = 18, ZIndex = 6 })
+	K.tag("btn:gems-" .. i, gb)
+	-- brilho passando no cartão (cada um no seu ritmo)
+	K.shine(card, 3 + i * 0.45)
+	if first then
+		K.shine(gb, 2.4 + i * 0.3)
+		cornerTag(cell, "DOBRO", true, "#d0392f")
+	end
+	if i == bestI then
+		cornerTag(cell, "★ MELHOR VALOR", false, "#2f8a3a")
+	elseif i == #Products.GEMS then
+		cornerTag(cell, "👑 MAIOR PACOTE", false, "#7a4ab0")
+	end
 end
 
 local function productCard(c, s, p, extra: string?)
@@ -98,33 +341,17 @@ function S.shopPanel(c, s, st, tab: string?)
 	if st.tab == "gems" then
 		K.label(c, "Diamantes são a moeda premium do 7x Kingdom: acelerações, recrutamento e itens. A 1ª compra de cada pacote vale em DOBRO.", 14, { TextColor3 = K.C.khaki })
 		local grid = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
-		K.grid(grid, 186, 150, 10)
+		K.pad(grid, 8, 10)
+		K.grid(grid, 182, 206, 12)
+		-- melhor valor = mais Diamantes por Robux (calculado, não inventado)
+		local bestI, bestR = 1, 0
 		for i, g in Products.GEMS do
-			local p = Products.byKey[g.key]
-			local first = (s.bought[p.key] or 0) == 0
-			local cell = K.frame(grid, { LayoutOrder = i, BackgroundTransparency = 1 })
-			local card = K.frame(cell, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1) })
-			K.corner(card, 10)
-			K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#3d6c9c"), Color3.fromHex("#13203a")) }, card)
-			K.stroke(card, K.C.gem, 1.5, 0.3)
-			K.pad(card, 8, 8)
-			K.list(card, 4, false, Enum.HorizontalAlignment.Center)
-			if first then
-				local rib = K.new("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 10, 0, -9), Size = UDim2.fromOffset(60, 20), Rotation = 8, BackgroundColor3 = K.C.red, Font = K.BOLD, TextSize = 13, TextColor3 = K.C.paper, Text = "DOBRO", ZIndex = 3 }, cell)
-				K.corner(rib, 6)
-				K.stroke(rib, Color3.fromHex("#ffd76a"), 1.5, 0.2)
+			if g.gems / g.robux > bestR then
+				bestI, bestR = i, g.gems / g.robux
 			end
-			K.label(card, string.rep("💎", math.min(i, 4)), 20, { TextXAlignment = Enum.TextXAlignment.Center })
-			K.label(card, "<b>" .. U.fmt(g.gems * (first and 2 or 1)) .. "</b>" .. (first and ' <font color="#e9b949">(2×)</font>' or ""), 18, { TextXAlignment = Enum.TextXAlignment.Center })
-			K.label(card, g.name, 13, { TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = K.C.khaki })
-			local gb = K.button(card, price(p), "gem", function()
-				Net.buy(p.key)
-				task.wait(0.3)
-				Panels.refresh()
-			end)
-			if first then
-				K.shine(gb, 2.4 + i * 0.3)
-			end
+		end
+		for i, g in Products.GEMS do
+			gemCard(grid, s, i, g, bestI)
 		end
 	elseif st.tab == "hq" then
 		K.label(c, "A cada nível novo do Quartel-General aparece uma oferta especial por " .. Products.HQ_OFFER_HOURS .. " h. Cada uma só pode ser comprada uma vez.", 14, { TextColor3 = K.C.khaki })
@@ -200,7 +427,7 @@ function S.cardBlock(c, s)
 		end
 	end
 	local err = G.canBuy(s, p.key)
-	local bb = K.button(col, left > 0 and ("Renovar · " .. price(p)) or price(p), "gem", function()
+	local bb = K.button(col, left > 0 and ("Renovar · " .. price(p)) or price(p), "green", function()
 		Net.buy(p.key)
 		task.wait(0.3)
 		Panels.refresh()
@@ -248,7 +475,7 @@ function S.fundBlock(c, s)
 			K.disable(cb)
 		end
 	else
-		local bb = K.button(col, price(p), "gem", function()
+		local bb = K.button(col, price(p), "green", function()
 			Net.buy(p.key)
 			task.wait(0.3)
 			Panels.refresh()

@@ -419,14 +419,19 @@ function K.gemValue(rew): number
 	return v
 end
 
+-- relevo dos cartões: friso claro no alto (chanfro), corpo levemente mais escuro embaixo
+K.CARD = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)), ColorSequenceKeypoint.new(0.04, Color3.fromRGB(255, 255, 255)),
+	ColorSequenceKeypoint.new(0.1, Color3.fromRGB(232, 232, 232)), ColorSequenceKeypoint.new(1, Color3.fromRGB(188, 188, 188)),
+})
 function K.card(parent: Instance?, color: Color3?)
 	local c = K.frame(parent, { BackgroundColor3 = color or K.C.olive2, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
 	K.corner(c, 10)
 	K.pad(c, 10, 8)
 	K.list(c, 6)
 	-- fio dourado e leve relevo (claro em cima); o degradê multiplica, então a cor pode mudar depois
-	K.new("UIStroke", { Name = "Borda", Color = Color3.fromHex("#d9a843"), Thickness = 1, Transparency = 0.6, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, c)
-	K.new("UIGradient", { Name = "Volume", Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(200, 200, 200)) }, c)
+	K.new("UIStroke", { Name = "Borda", Color = Color3.fromHex("#d9a843"), Thickness = 1.2, Transparency = 0.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, c)
+	K.new("UIGradient", { Name = "Volume", Rotation = 90, Color = K.CARD }, c)
 	return c
 end
 
