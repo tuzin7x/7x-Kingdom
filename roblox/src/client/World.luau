@@ -648,7 +648,16 @@ KIND.node = function(m, p, o)
 	else
 		-- jazida de Diamantes: rocha escura com cristais azuis brilhando, lampião e barraca de garimpo
 		Art.pad(m, p, 14, "#4a5468")
-		B.part(m, Vector3.new(6.4, 2.6, 5.4), CFrame.new(p.X, 1, p.Z) * CFrame.Angles(0.1, 0.4, 0.08), "#4a4a52", M.Basalt)
+		-- rocha escura arredondada (bolas meio enterradas) de onde brotam os cristais
+		B.ball(m, 6.6, p.X, -0.4, p.Z, "#4a4a58", M.Basalt)
+		B.ball(m, 4.2, p.X + 2.6, -0.6, p.Z + 1.2, "#3e3e4a", M.Basalt)
+		B.ball(m, 3.6, p.X - 2.6, -0.7, p.Z - 0.8, "#545466", M.Basalt)
+		-- vagonete cheio de gemas nos trilhos, saindo da jazida
+		B.box(m, 1.4, 0.16, 5, p.X + 3.8, 0, p.Z - 2.6, "#5b5f63", M.Metal).CastShadow = false
+		B.box(m, 1.8, 1.1, 2, p.X + 3.8, 0.3, p.Z - 3.4, "#6a4a2a", M.Wood)
+		for _, c in { { -0.4, -0.3, "#38b6ff" }, { 0.4, 0.2, "#c04cff" }, { 0, 0.5, "#5dff9a" } } do
+			B.part(m, Vector3.new(0.7, 0.7, 0.7), CFrame.new(p.X + 3.8 + c[1], 1.6, p.Z - 3.4 + c[2]) * CFrame.Angles(0.6, 0.8, 0), c[3], M.Glass).CastShadow = false
+		end
 		local CR = { { 0, 3.4, 0, 0.0, 1.0 }, { -1.6, 2.8, 0.8, 0.5, 0.8 }, { 1.5, 2.9, -0.6, -0.45, 0.85 }, { 0.6, 2.6, 1.6, 0.3, 0.6 }, { -0.9, 2.5, -1.4, -0.3, 0.65 } }
 		for i, c in CR do
 			local k = c[5]
