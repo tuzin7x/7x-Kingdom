@@ -87,6 +87,71 @@ local function ground(m)
 	end
 end
 
+-- calçadas de pedra ligando cada terreno à avenida mais perto, com meio-fio e duas sebes na entrada
+-- (caminho que cruzaria outro terreno ou a praça do QG fica de fora)
+local function lotPaths(m)
+	local Data = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Data"))
+	local C = 8
+	local az, ax = Scene.AVE_Z, Scene.AVE_X
+	local e = 3 + 0.8 + 1.4 -- meia rua + meio-fio + calçada
+	local rects = { { x0 = 66, x1 = 102, z0 = 66, z1 = 102, id = "praca" } }
+	for _, sl in Data.SLOTS do
+		table.insert(rects, { x0 = sl.gx * C - 1, x1 = (sl.gx + sl.w) * C + 1, z0 = sl.gy * C - 1, z1 = (sl.gy + sl.d) * C + 1, id = sl.id })
+	end
+	local function crosses(id: string, x0: number, x1: number, z0: number, z1: number): boolean
+		for _, r in rects do
+			if r.id ~= id and x0 < r.x1 and x1 > r.x0 and z0 < r.z1 and z1 > r.z0 then
+				return true
+			end
+		end
+		return false
+	end
+	for _, sl in Data.SLOTS do
+		if sl.id ~= "hq" then
+			local cx, cz = (sl.gx + sl.w / 2) * C, (sl.gy + sl.d / 2) * C
+			local hw, hd = sl.w * C / 2, sl.d * C / 2
+			local dz = math.abs(cz - az) - hd - e
+			local dx = math.abs(cx - ax) - hw - e
+			local a: Vector3?, b: Vector3? = nil, nil
+			if dz > 0.5 and (dx <= 0.5 or dz <= dx) then
+				local sg = cz < az and 1 or -1
+				a, b = Vector3.new(cx, 0, cz + sg * hd), Vector3.new(cx, 0, az - sg * e)
+			elseif dx > 0.5 then
+				local sg = cx < ax and 1 or -1
+				a, b = Vector3.new(cx + sg * hw, 0, cz), Vector3.new(ax - sg * e, 0, cz)
+			end
+			if a and b and (b - a).Magnitude < 44 then
+				local W = 2.6
+				local mid = (a + b) / 2
+				local alongX = math.abs(b.X - a.X) > 0.1
+				local len = (b - a).Magnitude
+				local sx, sz = if alongX then len else W, if alongX then W else len
+				local x0, x1, z0, z1 = mid.X - sx / 2, mid.X + sx / 2, mid.Z - sz / 2, mid.Z + sz / 2
+				if not crosses(sl.id, x0 + (alongX and 0.6 or 0), x1 - (alongX and 0.6 or 0), z0 + (alongX and 0 or 0.6), z1 - (alongX and 0 or 0.6)) then
+					local p = B.part(m, Vector3.new(sx, 0.44, sz), CFrame.new(mid.X, 0.47, mid.Z), "#d9ccab", M.Pavement)
+					p.CastShadow = false
+					-- lajotas: juntas a cada 2 studs
+					local n = math.floor(len / 2)
+					for k = 1, n - 1 do
+						local t = a + (b - a) * (k / n)
+						local j = B.part(m, if alongX then Vector3.new(0.12, 0.46, W) else Vector3.new(W, 0.46, 0.12), CFrame.new(t.X, 0.47, t.Z), "#bfb08c", M.Pavement)
+						j.CastShadow = false
+					end
+					for _, o in { -1, 1 } do
+						local off = if alongX then Vector3.new(0, 0, o * (W / 2 + 0.2)) else Vector3.new(o * (W / 2 + 0.2), 0, 0)
+						local edge = B.part(m, if alongX then Vector3.new(len, 0.6, 0.4) else Vector3.new(0.4, 0.6, len), CFrame.new(mid + off + Vector3.new(0, 0.5, 0)), Castle.STONE_LT, M.Limestone)
+						edge.CastShadow = false
+						-- sebes aparadas na entrada do terreno
+						local hp = a + (b - a).Unit * 1.1 + off * 2.6
+						B.box(m, 1.4, 1.1, 1.4, hp.X, 0.4, hp.Z, "#3f7a32", M.Grass)
+						B.ball(m, 0.5, hp.X, 1.6, hp.Z, FLOWERS[(math.floor(cx + cz) + o) % #FLOWERS + 1], M.SmoothPlastic).CastShadow = false
+					end
+				end
+			end
+		end
+	end
+end
+
 -- rua: asfalto, meio-fio de pedra clara, calçada (walk = largura; 0 sem calçada) e faixas
 local function road(m, x, z, sx, sz, alongX, walk: number?)
 	B.part(m, Vector3.new(sx, 0.3, sz), CFrame.new(x, 0.5, z), "#46464a", M.Asphalt)
@@ -1538,6 +1603,7 @@ function Scene.build(root: Instance)
 	m.Name = "Cenario"
 	ground(m)
 	roads(m)
+	lotPaths(m)
 	walls(m)
 	props(m)
 	countryside(m)
