@@ -82,4 +82,7 @@ def um(h, saida):
     print("ok", saida)
 
 
-main()
+if __name__ == "__main__":
+    main()
+else:
+    MODELOS = {}
