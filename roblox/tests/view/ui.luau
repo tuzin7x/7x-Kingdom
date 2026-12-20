@@ -648,6 +648,11 @@ local screens = {
 		s.b.tankfactory.lvl = math.max(s.b.tankfactory.lvl, 5)
 		Panels.open("train", "Treinar", Panels.trainPanel, "tnk")
 	end },
+	{ "treinar_art", function()
+		s.b.artillery = s.b.artillery or { lvl = 0, acc = 0, at = G.now() }
+		s.b.artillery.lvl = math.max(s.b.artillery.lvl, 10)
+		Panels.open("train", "Treinar", Panels.trainPanel, "art")
+	end },
 	{ "arena", function()
 		s.gems = 400
 		G.arenaCheck(s)

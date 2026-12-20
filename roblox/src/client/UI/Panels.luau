@@ -1022,7 +1022,7 @@ function P.trainPanel(c, s, st, ty: string)
 		local vpf = if K.Art.has(fotoNome) then nil else unitViewport(stage, ty, t)
 		if K.Art.has(fotoNome) then
 			K.Art.skin(stage, "ui_carta", 0.6)
-			K.Art.image(stage, fotoNome, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 4), Size = UDim2.new(1, 0, 1, 14), ZIndex = 4, ImageTransparency = unlocked and 0 or 0.5 })
+			K.Art.image(stage, fotoNome, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 0), Size = UDim2.new(1, -10, 1, -8), ZIndex = 4, ImageTransparency = unlocked and 0 or 0.5 })
 			spare.Visible = false
 		end
 		if vpf then

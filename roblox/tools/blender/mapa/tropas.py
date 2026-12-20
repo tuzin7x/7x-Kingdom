@@ -215,5 +215,6 @@ def _fazer(tipo, nivel):
     return lambda: {"inf": inf, "art": art, "tnk": tnk}[tipo](nivel)
 
 
-# a infantaria (tropa_inf_N) agora vem de herois/soldados.py, com o corpo dos comandantes
-MODELOS = {"tropa_%s_%d" % (t, n): _fazer(t, n) for t in ("art", "tnk") for n in (1, 2, 3)}
+# as tropas agora vêm de herois/ (corpo dos comandantes): soldados.py (tropa_inf_N), blindados.py (tropa_tnk_N)
+# e artilharia.py (tropa_art_N). Este arquivo fica como referência do estilo antigo, sem modelos exportados.
+MODELOS = {}
