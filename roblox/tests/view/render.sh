@@ -7,7 +7,31 @@ OUT=${1:-/tmp/7x-view}
 mkdir -p "$OUT"
 LUAU=${LUAU:-luau}
 # com VIEWS=a,b a cena só exporta essas vistas (a cena inteira passa do limite de memória do luau)
-{ if [ -n "$VIEWS" ]; then echo "VIEWS_WANT = \"$VIEWS\""; fi; cat scene.luau; } > ../smoke/_scene.luau
+# com MODELOS3D=pasta (saída do tools/blender/modelos.py + previa_pecas.py) a cena usa os modelos do Blender
+# como se já tivessem sido enviados ao Roblox (ReplicatedStorage.Modelos3D com uma MeshPart por cor)
+PRE=""
+if [ -n "$MODELOS3D" ]; then
+  PRE=$(python3 - "$MODELOS3D" <<'PY'
+import glob, json, os, sys
+pasta = sys.argv[1]
+out = ["PREVIA_MODELOS = {"]
+for arq in sorted(glob.glob(os.path.join(pasta, "*.pecas.json"))):
+    nome = os.path.basename(arq)[:-len(".pecas.json")]
+    cores = {}
+    ca = os.path.join(pasta, nome + ".cores.json")
+    if os.path.exists(ca):
+        cores = json.load(open(ca))
+    linhas = []
+    for p in json.load(open(arq)):
+        c = cores.get(p["nome"], {"c": "#a3a2a5", "metal": 0})
+        linhas.append('{"%s",%s,%s,%s,%s,%s,%s,"%s",%s}' % (p["nome"], *p["c"], *p["s"], c["c"], c.get("metal", 0)))
+    out.append('["%s"]={%s},' % (nome, ",".join(linhas)))
+out.append("}")
+print("\n".join(out))
+PY
+)
+fi
+{ if [ -n "$VIEWS" ]; then echo "VIEWS_WANT = \"$VIEWS\""; fi; echo "$PRE"; cat scene.luau; } > ../smoke/_scene.luau
 python3 ../smoke/bundle.py "$OUT/scene.luau" _scene.luau
 rm ../smoke/_scene.luau
 "$LUAU" "$OUT/scene.luau" > "$OUT/out.txt" 2>&1 || true

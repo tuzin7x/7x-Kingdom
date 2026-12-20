@@ -1,5 +1,26 @@
 -- Exporta a cena 3D (peças, terreno e câmera) em JSON para o visualizador (tests/view/render.mjs)
 local RunService = game:GetService("RunService")
+-- MODELOS3D (render.sh): modelos do Blender como o Roblox importa (uma MeshPart por cor, caixa sem giro)
+if type(PREVIA_MODELOS) == "table" then
+	local pasta = Instance.new("Folder")
+	pasta.Name = "Modelos3D"
+	for nome, pecas in PREVIA_MODELOS do
+		local m = Instance.new("Model")
+		m.Name = nome
+		for _, p in pecas do
+			local q = Instance.new("MeshPart")
+			q.Name = p[1]
+			q.CFrame = CFrame.new(p[2], p[3], p[4])
+			q.Size = Vector3.new(p[5], p[6], p[7])
+			q.Color = Color3.fromHex(p[8])
+			q.Material = if p[9] >= 0.5 then Enum.Material.Metal else Enum.Material.SmoothPlastic
+			q.MeshId = "previa:" .. nome .. "/" .. p[1]
+			q.Parent = m
+		end
+		m.Parent = pasta
+	end
+	pasta.Parent = game:GetService("ReplicatedStorage")
+end
 local ok, e = pcall(loaders["Client/Main"])
 if not ok then
 	report("Main: " .. tostring(e))
@@ -76,6 +97,9 @@ local function dump(view)
 					local kp = rawget(k, "_p")
 					lt = string.format(',"l":[%s,%s,%s]', num(kp.Range or 8), num(kp.Brightness or 1), col(kp.Color or Color3.new(1, 1, 1)))
 				end
+			end
+			if cl == "MeshPart" and p.MeshId then
+				lt ..= ',"mesh":"' .. p.MeshId .. '"'
 			end
 			local fa = rawget(d, "_attrs") and rawget(d, "_attrs").Bandeira
 			if fa then

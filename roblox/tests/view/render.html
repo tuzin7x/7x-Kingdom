@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}canvas{display:block}</style>
-<script type="importmap">{"imports":{"three":"/three.module.js"}}</script></head>
+<script type="importmap">{"imports":{"three":"/three.module.js","three/addons/":"/addons/"}}</script></head>
 <body><script type="module">
 // Visualizador aproximado da cena do Roblox (peças, terreno, câmera), só para conferir o visual
 import * as THREE from 'three';
@@ -95,8 +95,49 @@ function flagMats(p) {
   else { m[5] = face(f); m[4] = face(!f); } // Front (-Z) é a frente, Back (+Z) o verso
   return m;
 }
+// MeshParts dos modelos do Blender (MODELOS3D): a malha da peça (no .glb) esticada até a caixa da MeshPart,
+// como o Roblox faz com Size; sem o arquivo, desenha a caixa
+const glbs = {};
+const meshGeo = {};
+const needGlb = [...new Set(S.parts.filter((p) => p.mesh).map((p) => p.mesh.slice(7).split('/')[0]))];
+if (needGlb.length) {
+  const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+  const loader = new GLTFLoader();
+  for (const n of needGlb) {
+    try { glbs[n] = await loader.loadAsync('/modelos/' + n + '.glb'); } catch (e) { console.log('sem glb', n); }
+  }
+}
+function geoOf(id) {
+  if (id in meshGeo) return meshGeo[id];
+  const [n, part] = id.slice(7).split('/');
+  const g = glbs[n];
+  let out = null;
+  if (g) {
+    g.scene.updateMatrixWorld(true);
+    let node = null;
+    g.scene.traverse((o) => { if (!node && o.isMesh && (o.name === part || (o.parent && o.parent.name === part))) node = o; });
+    if (!node) g.scene.traverse((o) => { if (!node && o.isMesh && o.name.replace(/[._]/g, '') === part.replace(/[._]/g, '')) node = o; });
+    if (node) {
+      const geo = node.geometry.clone();
+      geo.applyMatrix4(node.matrixWorld);
+      geo.computeBoundingBox();
+      const bb = geo.boundingBox, c = new THREE.Vector3(), sz = new THREE.Vector3();
+      bb.getCenter(c); bb.getSize(sz);
+      geo.translate(-c.x, -c.y, -c.z);
+      out = { geo, sz: [Math.max(sz.x, 1e-3), Math.max(sz.y, 1e-3), Math.max(sz.z, 1e-3)] };
+    }
+  }
+  return (meshGeo[id] = out);
+}
 for (const p of S.parts) {
   if (p.t >= 0.99) continue;
+  if (p.mesh) {
+    const mg = geoOf(p.mesh);
+    if (mg) {
+      add(mg.geo, material(p.col, p.m, p.t, p.n), matrixOf(p.c, p.s[0] / mg.sz[0], p.s[1] / mg.sz[1], p.s[2] / mg.sz[2], 'Block'), true);
+      continue;
+    }
+  }
   if (p.fl && p.sh === 'Block') { add(GEO.box, flagMats(p), matrixOf(p.c, p.s[0], p.s[1], p.s[2], p.sh), false); continue; }
   const g = p.sh === 'Ball' ? GEO.ball : p.sh === 'Cylinder' ? GEO.cyl : p.sh === 'Wedge' ? GEO.wedge : GEO.box;
   add(g, material(p.col, p.m, p.t, p.n), matrixOf(p.c, p.s[0], p.s[1], p.s[2], p.sh), p.t < 0.5 && Math.hypot(...p.s) > 2);

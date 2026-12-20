@@ -10,10 +10,16 @@ const here = path.dirname(new URL(import.meta.url).pathname);
 const threeFile = path.join(threeDir || path.join(here, 'node_modules/three'), 'build/three.module.js');
 const files = { '/render.html': path.join(here, 'render.html'), '/scene.json': scenePath, '/three.module.js': threeFile };
 for (const n of ['br', 'us', 'su', 'uk', 'fr', 'ru', 'tr', 'vn']) files[`/bandeiras/${n}.png`] = path.join(here, '../../assets/bandeiras', `${n}.png`);
+const M3D = process.env.MODELOS3D;
 const server = http.createServer((req, res) => {
-  const f = files[req.url.split('?')[0]];
+  const u = decodeURIComponent(req.url.split('?')[0]);
+  let f = files[u];
+  // modelos do Blender (MODELOS3D) e os carregadores do three (GLTFLoader)
+  if (!f && M3D && u.startsWith('/modelos/') && !u.includes('..')) f = path.join(M3D, u.slice(9));
+  if (!f && u.startsWith('/addons/') && !u.includes('..')) f = path.join(path.dirname(path.dirname(threeFile)), 'examples/jsm', u.slice(8));
+  if (f && !fs.existsSync(f)) f = null;
   if (!f) { res.writeHead(404); return res.end(); }
-  res.writeHead(200, { 'content-type': f.endsWith('.html') ? 'text/html' : f.endsWith('.js') ? 'text/javascript' : f.endsWith('.png') ? 'image/png' : 'application/json' });
+  res.writeHead(200, { 'content-type': f.endsWith('.html') ? 'text/html' : f.endsWith('.js') ? 'text/javascript' : f.endsWith('.png') ? 'image/png' : f.endsWith('.glb') ? 'model/gltf-binary' : 'application/json' });
   fs.createReadStream(f).pipe(res);
 }).listen(0);
 const port = server.address().port;

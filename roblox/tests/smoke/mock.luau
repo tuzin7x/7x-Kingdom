@@ -446,7 +446,7 @@ function Methods:IsA(cl)
 		return GUI[me] == true or me == "ScreenGui"
 	end
 	if cl == "BasePart" then
-		return me == "Part" or me == "WedgePart"
+		return me == "Part" or me == "WedgePart" or me == "MeshPart"
 	end
 	return false
 end
@@ -479,11 +479,33 @@ function Methods:GetPropertyChangedSignal(k)
 end
 function Methods:SetAttribute(k, v) rawget(self, "_attrs")[k] = v end
 function Methods:GetAttribute(k) return rawget(self, "_attrs")[k] end
-function Methods:Clone()
-	local c = newInst(rawget(self, "_c"), self.Name)
-	for k, v in rawget(self, "_p") do
+local function cloneDeep(o, map)
+	local c = newInst(rawget(o, "_c"), o.Name)
+	map[o] = c
+	for k, v in rawget(o, "_p") do
 		if k ~= "Parent" then
 			rawget(c, "_p")[k] = v
+		end
+	end
+	for k, v in rawget(o, "_attrs") do
+		rawget(c, "_attrs")[k] = v
+	end
+	for _, kid in rawget(o, "_kids") do
+		cloneDeep(kid, map).Parent = c
+	end
+	return c
+end
+function Methods:Clone()
+	-- cópia funda, como no Roblox (os modelos 3D são clonados com as peças dentro); referências a peças de
+	-- dentro (PrimaryPart) passam a apontar para as cópias
+	local map = {}
+	local c = cloneDeep(self, map)
+	for _, n in map do
+		local p = rawget(n, "_p")
+		for k, v in p do
+			if k ~= "Parent" and type(v) == "table" and map[v] then
+				p[k] = map[v]
+			end
 		end
 	end
 	return c
@@ -581,6 +603,20 @@ function Methods:GetBoundingBox()
 		return CFrame.new(), Vector3.new(1, 1, 1)
 	end
 	return CFrame.new((lo + hi) / 2), hi - lo
+end
+function Methods:GetScale()
+	return rawget(self, "_p").__scale or 1
+end
+function Methods:ScaleTo(sc)
+	-- escala as peças em volta do pivô do modelo (posições e tamanhos)
+	local k = sc / self:GetScale()
+	local piv = self:GetPivot()
+	for _, q in partsOf(self) do
+		local rel = piv:ToObjectSpace(q.CFrame)
+		q.CFrame = piv * (CFrame.new(rel.Position * k) * (rel - rel.Position))
+		q.Size = q.Size * k
+	end
+	rawget(self, "_p").__scale = sc
 end
 function Methods:Play() end
 function Methods:Stop() end
