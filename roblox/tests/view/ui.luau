@@ -2738,6 +2738,28 @@ do
 				end
 			end
 		end },
+		{ "damas_partida", function()
+			local KT = require(scripts["Client/UI/Kit"]).tags
+			local DM = G.Damas
+			local d = G.damasState(s)
+			s.b.hq.lvl = math.max(s.b.hq.lvl, 10)
+			d.game = nil
+			d.used = 0
+			d.step = 2
+			G.act(s, "damasStart")
+			for _ = 1, 5 do
+				if d.game then
+					local mv = DM.moves(d.game.board, 1)
+					G.act(s, "damasPlay", { from = mv[#mv].from, to = mv[#mv].to })
+				end
+			end
+			push()
+			Hud.handlers.damas()
+			if d.game then
+				local mv = DM.moves(d.game.board, 1)
+				KT["btn:damas-p-" .. mv[1].from].Activated:Fire()
+			end
+		end },
 		{ "atividades_minijogos", function()
 			Hud.handlers.hub()
 			local KT = require(scripts["Client/UI/Kit"]).tags

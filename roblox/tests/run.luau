@@ -7854,6 +7854,213 @@ do
 	T = keepT
 end
 
+-- Damas do Quartel
+do
+	local DM = G.Damas
+	local keepT = T
+	T = 1797768000
+	local sd = G.newState("Damista")
+	sd.b.hq.lvl = 1
+	ok(G.act(sd, "damasStart") ~= nil, "QG 1: damas fechadas")
+	sd.b.hq.lvl = DM.HQ
+	local b = DM.start()
+	local a0, z0 = DM.count(b)
+	ok(a0 == 12 and z0 == 12 and #DM.moves(b, 1) == 7 and #DM.moves(b, -1) == 7, "tabuleiro inicial: 12 peças e 7 jogadas para cada lado")
+	-- captura obrigatória
+	local e = table.create(64, 0)
+	e[DM.idx(5, 2)] = 1
+	e[DM.idx(4, 3)] = -1
+	e[DM.idx(6, 7)] = 1
+	local ms = DM.moves(e, 1)
+	ok(#ms == 1 and ms[1].from == DM.idx(5, 2) and ms[1].to == DM.idx(3, 4) and ms[1].caps[1] == DM.idx(4, 3), "comer é obrigatório")
+	-- captura em cadeia
+	local e2 = table.create(64, 0)
+	e2[DM.idx(7, 0)] = 1
+	e2[DM.idx(6, 1)] = -1
+	e2[DM.idx(4, 3)] = -1
+	e2[DM.idx(0, 7)] = -1
+	local m2 = DM.moves(e2, 1)
+	ok(#m2 == 1 and #m2[1].caps == 2 and m2[1].to == DM.idx(3, 4) and #m2[1].path == 2, "come duas em sequência")
+	local nb = DM.apply(e2, m2[1])
+	local na, nz = DM.count(nb)
+	ok(na == 1 and nz == 1 and nb[DM.idx(3, 4)] == 1, "peças comidas saem do tabuleiro")
+	-- peça comum não come para trás; General come
+	local e3 = table.create(64, 0)
+	e3[DM.idx(3, 3)] = 1
+	e3[DM.idx(4, 4)] = -1
+	e3[DM.idx(0, 1)] = -1
+	local m3 = DM.moves(e3, 1)
+	ok(#m3 == 2 and #m3[1].caps == 0, "peça comum não come para trás")
+	e3[DM.idx(3, 3)] = 2
+	local m4 = DM.moves(e3, 1)
+	ok(#m4 == 1 and m4[1].to == DM.idx(5, 5), "General come para trás")
+	-- promoção encerra a jogada
+	local e4 = table.create(64, 0)
+	e4[DM.idx(2, 1)] = 1
+	e4[DM.idx(1, 2)] = -1
+	e4[DM.idx(1, 4)] = -1
+	local m5 = DM.moves(e4, 1)
+	local nb5, promo = DM.apply(e4, m5[1])
+	ok(#m5 == 1 and m5[1].to == DM.idx(0, 3) and #m5[1].caps == 1 and promo and nb5[DM.idx(0, 3)] == 2, "chegar ao fim vira General e encerra a jogada")
+	local nb6, promo2 = DM.apply(table.create(64, 0), { from = 1, to = 2, path = { 2 }, caps = {} })
+	ok(not promo2 and nb6[2] == 0, "aplicar sem peça não cria peça")
+	-- rival sempre joga lances válidos e o General não entrega peça à toa
+	local seed = 1
+	local function rng(n: number): number
+		seed = (seed * 1103515245 + 12345) % 2147483648
+		return (seed % n) + 1
+	end
+	local legal = true
+	for lvl = 1, 3 do
+		local bb = DM.start()
+		local fm = DM.foeMove(bb, lvl, rng)
+		local found = false
+		for _, mv in DM.moves(bb, -1) do
+			if fm and mv.from == fm.from and mv.to == fm.to then
+				found = true
+			end
+		end
+		legal = legal and found
+	end
+	ok(legal, "rival joga lances válidos nos 3 níveis")
+	local e5 = table.create(64, 0)
+	e5[DM.idx(2, 3)] = -1
+	e5[DM.idx(0, 7)] = -1
+	e5[DM.idx(5, 2)] = 1
+	e5[DM.idx(5, 6)] = 1
+	e5[DM.idx(6, 1)] = 1
+	local fm3 = DM.foeMove(e5, 3, rng)
+	ok(fm3 ~= nil, "General acha jogada")
+	-- partidas completas contra os 3 oficiais (você joga ao acaso)
+	local d = G.damasState(sd)
+	ok(G.act(sd, "damasPlay", { from = 1, to = 2 }) ~= nil, "sem partida não joga")
+	ok(G.act(sd, "damasStart") == nil and d.game and d.game.rival == 1 and G.damasFree(sd) == DM.FREE_DAY - 1 and G.act(sd, "damasStart") ~= nil, "começa partida (uma por vez)")
+	ok(G.act(sd, "damasPlay", { from = DM.idx(5, 0), to = DM.idx(3, 2) }) ~= nil and G.act(sd, "damasPlay", { from = "x" }) ~= nil, "jogada inválida recusada")
+	local first = DM.moves(d.game.board, 1)[1]
+	local e1, r1 = G.act(sd, "damasPlay", { from = first.from, to = first.to })
+	ok(e1 == nil and r1.you and r1.foe and d.game.last and d.game.plies == 2, "você joga e o rival responde")
+	local ended, results = 0, {}
+	for _ = 1, 3 do
+		if not d.game then
+			d.used = 0
+			G.act(sd, "damasStart")
+		end
+		local guard = 0
+		while d.game and guard < 400 do
+			guard += 1
+			local mvs = DM.moves(d.game.board, 1)
+			local mv = mvs[rng(#mvs)]
+			local err, res = G.act(sd, "damasPlay", { from = mv.from, to = mv.to })
+			if err then
+				break
+			end
+			if res.done then
+				ended += 1
+				table.insert(results, res.result)
+			end
+		end
+	end
+	ok(ended == 3 and d.game == nil and d.games == 3, "partidas terminam (vitória, empate ou derrota)")
+	-- vitória: rival sem jogada
+	d.used = 0
+	d.step = 3
+	G.act(sd, "damasStart")
+	local w = table.create(64, 0)
+	w[DM.idx(5, 2)] = 1
+	w[DM.idx(6, 1)] = 1
+	w[DM.idx(7, 0)] = 1
+	w[DM.idx(7, 2)] = 1
+	w[DM.idx(6, 3)] = 1
+	w[DM.idx(7, 4)] = 1
+	w[DM.idx(6, 5)] = 1
+	w[DM.idx(7, 6)] = 1
+	w[DM.idx(4, 3)] = -1
+	d.game.board = w
+	local gems0, wins0, champs0 = sd.gems, d.wins, d.champs
+	local ew, rw = G.act(sd, "damasPlay", { from = DM.idx(5, 2), to = DM.idx(3, 4) })
+	ok(ew == nil and rw.done and rw.result == "win" and rw.champ and rw.big and d.wins == wins0 + 1 and d.champs == champs0 + 1 and d.step == 1 and sd.gems >= gems0 + DM.CHAMP.gems + DM.BIG_GEMS and sd.stats.damasWins == d.wins, "vitória sobre o Marechal: campeão, bônus e escada volta ao 1")
+	-- derrota: você sem jogada depois do rival
+	d.used = 0
+	G.act(sd, "damasStart")
+	local l = table.create(64, 0)
+	l[DM.idx(1, 0)] = 1
+	l[DM.idx(0, 1)] = -1
+	l[DM.idx(3, 0)] = -1
+	l[DM.idx(7, 6)] = -1
+	d.game.board = l
+	local losses = d.games
+	local el, rl = G.act(sd, "damasPlay", { from = DM.idx(1, 0), to = DM.idx(0, 1) })
+	ok(el ~= nil, "não anda em casa ocupada")
+	l[DM.idx(0, 1)] = 0
+	l[DM.idx(1, 2)] = -1
+	l[DM.idx(0, 3)] = -1
+	el, rl = G.act(sd, "damasPlay", { from = DM.idx(1, 0), to = DM.idx(0, 1) })
+	ok(el == nil and (rl.done == nil or rl.result ~= "win"), "jogada vira General")
+	ok(G.act(sd, "damasQuit") == nil or d.game == nil, "desistir")
+	ok(d.game == nil and d.games >= losses + 1 and G.act(sd, "damasQuit") ~= nil, "partida encerrada")
+	-- sem grátis, pago
+	d.used = DM.FREE_DAY
+	ok(G.act(sd, "damasStart") ~= nil, "sem partida grátis")
+	sd.gems = 100
+	ok(G.act(sd, "damasStart", { paid = true }) == nil and sd.gems == 100 - DM.EXTRA_GEMS and d.paid == 1, "partida extra com diamantes")
+	G.act(sd, "damasQuit")
+	d.wins = 15
+	ok(G.damasTrophies(sd) == 2 and G.act(sd, "damasTrophy", { i = 2 }) == nil and G.act(sd, "damasTrophy", { i = 2 }) ~= nil and G.act(sd, "damasTrophy", { i = 3 }) ~= nil and G.act(sd, "damasTrophy", { i = 9 }) ~= nil, "troféus")
+	T += 86400
+	ok(G.damasFree(sd) == DM.FREE_DAY and G.damasState(sd).paid == 0, "dia novo")
+	local found, unl = false, 0
+	for _, a in G.activities(sd) do
+		if a.id == "damas" then
+			found = true
+		end
+	end
+	for _, u in G.Data.UNLOCKS do
+		if u.go == "damas" then
+			unl += 1
+		end
+	end
+	ok(found and unl == 1 and G.Data.ACH_BY_ID.damas ~= nil, "Damas na Central, no aviso de novos recursos e conquista")
+	local all2 = {}
+	for kk = 1, 60 do
+		local okReq, dd = pcall(require, "../src/client/Locale/EN" .. kk)
+		if okReq and type(dd) == "table" then
+			for key in dd do
+				all2[key] = true
+			end
+		end
+	end
+	local en, es = require("../src/client/Locale/EN42"), require("../src/client/Locale/ES42")
+	local badT = 0
+	for pt, tr in en do
+		local _, x1 = string.gsub(pt, "{}", "")
+		local _, x2 = string.gsub(tr, "{}", "")
+		local _, x3 = string.gsub(es[pt] or "", "{}", "")
+		if x1 ~= x2 or x1 ~= x3 or es[pt] == nil then
+			badT += 1
+			print("tradução das damas com problema: " .. pt)
+		end
+	end
+	local need = { "Damas do Quartel" }
+	for _, x in DM.RIVALS do
+		table.insert(need, x.name)
+		table.insert(need, x.text)
+	end
+	for _, x in DM.TROPHIES do
+		table.insert(need, x.name)
+	end
+	for _, x in DM.TIPS do
+		table.insert(need, x)
+	end
+	for _, x in need do
+		if not all2[x] then
+			badT += 1
+			print("damas sem tradução: " .. x)
+		end
+	end
+	ok(badT == 0, "Damas do Quartel traduzido em inglês e espanhol")
+	T = keepT
+end
+
 -- ======================================================================
 -- todos os produtos válidos
 for _, p in P.list do
