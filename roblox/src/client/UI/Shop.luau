@@ -892,7 +892,7 @@ function S.lawrenceBlock(c, s)
 	K.list(info, 2)
 	K.label(info, "<b>Campanha do Deserto · " .. h.name .. "</b>", 19, { Font = K.HEAD, TextColor3 = K.C.gold })
 	K.label(info, "Comandante Lendário EXCLUSIVO: só sai nestes pacotes. " .. h.bio, 13, { TextColor3 = K.C.khaki })
-	K.label(info, "Bônus: " .. Panels.bonusText(h.bonus) .. " · Habilidade: " .. h.skill.name .. " (×" .. h.skill.mult .. ")", 13)
+	K.label(info, "Bônus: " .. Panels.bonusText(h.bonus) .. " · Habilidade: " .. h.skill.name .. " (×" .. (string.gsub(tostring(h.skill.mult), "%.", ",")) .. ")", 13)
 	local total = 0
 	for _, pk in Products.LAWRENCE do
 		total += pk.robux

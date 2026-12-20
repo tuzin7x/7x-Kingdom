@@ -276,6 +276,8 @@ function L.t(text: string): string
 	-- números no jeito inglês: 3.000 → 3,000 e 42,5K → 42.5K (espanhol escreve igual ao português)
 	if en and string.find(out, "%d[%.,]%d") then
 		out = string.gsub(out, "(%d),(%d)([KM%%×x])", "%1\0%2%3")
+		-- multiplicador com decimal: ×1,8 → ×1.8
+		out = string.gsub(out, "(×%d+),(%d)", "%1\0%2")
 		for _ = 1, 2 do
 			out = string.gsub(out, "(%d)%.(%d%d%d)%f[%D]", "%1,%2")
 		end
