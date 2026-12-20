@@ -1188,7 +1188,15 @@ end
 -- Exército, hospital e pesquisa
 -- ======================================================================
 function P.armyPanel(c, s)
-	K.label(c, "Poder: <b>" .. U.fmt(G.power(s)) .. "</b> · Marchas: " .. #s.marches .. "/" .. G.maxMarches(s) .. " · Total: <b>" .. U.fmt(G.sumTroops(s.troops)) .. "</b> tropas", 16)
+	-- faixa do resumo com medalhão
+	local sum0 = K.frame(c, { Name = "Resumo", Size = UDim2.new(1, 0, 0, 40), BackgroundColor3 = WHITE })
+	K.corner(sum0, 20)
+	K.new("UIGradient", { Color = ColorSequence.new(Color3.fromHex("#5a4a1a"), Color3.fromHex("#152440")) }, sum0)
+	K.new("UIStroke", { Color = Color3.fromHex("#d9a843"), Thickness = 1.2, Transparency = 0.35, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, sum0)
+	K.medal(sum0, "🎖️", 34, "#8a6a2a", { Position = UDim2.fromOffset(3, 3) })
+	K.label(sum0, "Poder: <b>" .. U.fmt(G.power(s)) .. "</b> · Marchas: " .. #s.marches .. "/" .. G.maxMarches(s) .. " · Total: <b>" .. U.fmt(G.sumTroops(s.troops)) .. "</b> tropas", 16, {
+		Position = UDim2.fromOffset(46, 0), Size = UDim2.new(1, -54, 1, 0), AutomaticSize = Enum.AutomaticSize.None,
+	})
 	for _, ty in Data.TROOP_TYPES do
 		local card = K.card(c)
 		local box = K.frame(card, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 132) })
@@ -1200,12 +1208,26 @@ function P.armyPanel(c, s)
 				break
 			end
 		end
-		local vpf = unitViewport(box, ty, best)
+		-- vitrine: fundo claro com raios girando atrás da tropa 3D (emoji de reserva por baixo)
+		local stage = K.new("Frame", { Name = "Palco", Size = UDim2.fromOffset(170, 132), BackgroundColor3 = WHITE, ClipsDescendants = true }, box)
+		K.corner(stage, 10)
+		K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#d8e6f0"), Color3.fromHex("#55663f")) }, stage)
+		K.new("UIStroke", { Color = Color3.fromHex("#e9b949"), Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, stage)
+		local rays = Fx.rays(stage, { n = 10, color = Color3.fromHex("#fff4c2"), len = 300, width = 40, z = 1, alpha = 0.6, period = 22 })
+		rays.Position = UDim2.fromScale(0.5, 0.55)
+		local spare = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.55), Size = UDim2.fromOffset(80, 80), BackgroundTransparency = 1, Text = SPEC_ICON[ty] or "🪖", TextSize = 56, Font = K.BOLD, ZIndex = 2 }, stage)
+		local vpf = unitViewport(stage, ty, best)
 		if vpf then
 			vpf.Position = UDim2.fromOffset(0, 0)
-			vpf.Size = UDim2.fromOffset(170, 132)
+			vpf.Size = UDim2.fromScale(1, 1)
+			vpf.BackgroundTransparency = 1
+			vpf.ZIndex = 3
 			vpf.ImageTransparency = 0
+			spare.TextTransparency = 0.85
 		end
+		local tb = K.new("TextLabel", { Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(36, 24), Text = "T" .. best, Font = K.HEAD, TextSize = 17, TextColor3 = Color3.fromHex("#2a1a08"), ZIndex = 4 }, stage)
+		Fx.metal(tb, best - 1, 135)
+		K.corner(tb, 7)
 		local right = K.new("Frame", { Position = UDim2.fromOffset(182, 0), Size = UDim2.new(1, -182, 1, 0), BackgroundTransparency = 1 }, box)
 		local sum = 0
 		for t = 1, 3 do
@@ -1221,9 +1243,21 @@ function P.armyPanel(c, s)
 		for t = 1, 3 do
 			local u = Data.TROOPS[ty][t]
 			local n = s.troops[ty .. t] or 0
-			local tile = K.new("Frame", { LayoutOrder = t, Size = UDim2.new(1 / 3, -6, 1, 0), BackgroundColor3 = n > 0 and K.C.olive3 or Color3.fromHex("#2a2f22"), ZIndex = 2 }, tiles)
-			K.corner(tile, 8)
-			K.stroke(tile, t == best and n > 0 and K.C.gold or Color3.fromHex("#4a5238"), t == best and n > 0 and 2 or 1, 0)
+			-- ladrilho com moldura de bronze, prata ou ouro (o nível mais alto que você tem brilha)
+			local frameT = K.new("Frame", { LayoutOrder = t, Size = UDim2.new(1 / 3, -6, 1, 0), ZIndex = 2 }, tiles)
+			local tile = Fx.rarityFrame(frameT, t - 1, 9, nil, 3)
+			tile.ZIndex = 2
+			if n <= 0 then
+				frameT.BackgroundTransparency = 0.45
+			end
+			if t == best and n > 0 then
+				local fe = frameT:FindFirstChild("Borda")
+				if fe and fe:IsA("UIStroke") then
+					fe.Color = Color3.fromHex("#ffe27a")
+					fe.Thickness = 2.5
+					fe.Transparency = 0
+				end
+			end
 			K.new("TextLabel", { Position = UDim2.fromOffset(8, 4), Size = UDim2.new(1, -16, 0, 18), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 13, TextColor3 = K.C.khaki, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 3,
 				Text = "T" .. t .. " · " .. u.name }, tile)
 			K.new("TextLabel", { Position = UDim2.fromOffset(8, 22), Size = UDim2.new(1, -16, 0, 30), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 26, TextColor3 = n > 0 and K.C.paper or K.C.dim, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3,
