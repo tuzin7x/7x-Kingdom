@@ -50,7 +50,11 @@ function M.banner(parent: Instance, ic: string, name: string, status: string, c1
 	K.corner(head, 12)
 	K.new("UIGradient", { Rotation = 0, Color = ColorSequence.new(Color3.fromHex(c1), Color3.fromHex(c2)) }, head)
 	K.stroke(head, K.C.gold, 2, 0.1)
-	local icon = K.new("TextLabel", { Position = UDim2.fromOffset(8, 4), Size = UDim2.fromOffset(66, 66), BackgroundTransparency = 1, Text = ic, TextSize = 50 }, head)
+	-- reflexo diagonal na faixa e insígnia grande na cor do evento
+	local sheen = K.new("Frame", { Name = "Reflexo", Size = UDim2.new(1, 0, 0.5, 0), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Active = false }, head)
+	K.corner(sheen, 12)
+	K.new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(0.82, 1) }, sheen)
+	local icon = K.icon(head, ic, 64, c1, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 7, 0.5, -1), ZIndex = 2 }, { z = 2 })
 	K.pop(icon, 0.4, 0.4)
 	K.new("TextLabel", { Position = UDim2.fromOffset(82, 8), Size = UDim2.new(1, -90, 0, 32), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 28, TextColor3 = K.C.paper, TextXAlignment = Enum.TextXAlignment.Left, Text = name,
 		TextStrokeColor3 = Color3.new(0, 0, 0), TextStrokeTransparency = 0.4 }, head)
@@ -81,7 +85,7 @@ end
 -- ---------- pílulas no canto da tela ----------
 local pills: Frame? = nil
 local deps: any = nil -- ligações com o resto do cliente (preenchidas por M.wire)
-local pillBtns: { [string]: { b: TextButton, t: TextLabel, dot: Frame } } = {}
+local pillBtns: { [string]: { b: TextButton, t: TextLabel, dot: Frame, ic: TextLabel } } = {}
 local handlers: { [string]: () -> () } = {}
 local COLORS = { srain = { "#2f6f9f", "#1d4566" }, fest = { "#9a3fa8", "#5a2266" }, zep = { "#a8452f", "#66261a" }, pigeon = { "#4f8fbf", "#2a4f6e" }, newyear = { "#5a3ab0", "#1e1250" } }
 local PILLS = { "srain", "fest", "zep", "pigeon", "newyear" }
@@ -100,7 +104,9 @@ function M.initHud(root: Instance, hand: { [string]: () -> () })
 		local t = K.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 13, TextColor3 = K.C.paper, RichText = true, Text = "",
 			TextStrokeColor3 = Color3.new(0, 0, 0), TextStrokeTransparency = 0.5, TextScaled = true }, b)
 		K.new("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 9 }, t)
-		K.new("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6), PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6) }, t)
+		K.new("UIPadding", { PaddingLeft = UDim.new(0, 28), PaddingRight = UDim.new(0, 6), PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6) }, t)
+		-- insígnia do evento saltando à esquerda da pílula
+		local _, ic = K.icon(b, id == "pigeon" and "🕊️" or (id == "newyear" and "🎆" or ""), 34, col[1], { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, -8, 0.5, 0), ZIndex = 2 }, { z = 2 })
 		local dot = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -6, 0, 3), Size = UDim2.fromOffset(13, 13), BackgroundColor3 = K.C.red, Visible = false, ZIndex = 3 }, b)
 		K.round(dot)
 		K.stroke(dot, K.C.paper, 1.5, 0)
@@ -112,7 +118,7 @@ function M.initHud(root: Instance, hand: { [string]: () -> () })
 				h()
 			end
 		end)
-		pillBtns[id] = { b = b, t = t, dot = dot }
+		pillBtns[id] = { b = b, t = t, dot = dot, ic = ic }
 	end
 end
 
@@ -130,7 +136,8 @@ function M.updateHud(s)
 			if show then
 				local left = U.fmtTime(math.max(0, a.stop - now))
 				local short = a.id == "srain" and "Chuva" or (a.id == "fest" and "Festival" or "Dirigível")
-				p.t.Text = a.ic .. " " .. short .. ' · <font color="#ffe9a6">' .. left .. "</font>"
+				p.ic.Text = a.ic
+				p.t.Text = short .. ' · <font color="#ffe9a6">' .. left .. "</font>"
 				local ready = (a.id == "srain" and G.rainReady(s) > 0) or (a.id == "fest" and G.festReady(s) > 0) or (a.id == "zep" and G.zepReady(s) > 0)
 				p.dot.Visible = ready
 			end
@@ -143,7 +150,7 @@ function M.updateHud(s)
 		pg.b.Visible = on
 		if on then
 			local _, _, _, stop = G.pigeonWin(now)
-			pg.t.Text = '🕊️ Pombo · <font color="#ffe9a6">' .. U.fmtTime(math.max(0, stop - now)) .. "</font>"
+			pg.t.Text = 'Pombo · <font color="#ffe9a6">' .. U.fmtTime(math.max(0, stop - now)) .. "</font>"
 			pg.dot.Visible = true
 		end
 	end
@@ -152,7 +159,7 @@ function M.updateHud(s)
 		local on = G.nyOn() and hq >= G.NewYear.HQ
 		ny.b.Visible = on
 		if on then
-			ny.t.Text = "🎆 Réveillon " .. G.nyYear()
+			ny.t.Text = "Réveillon " .. G.nyYear()
 			ny.dot.Visible = G.nyLeft(s) > 0 or G.nyChests(s) > 0
 		end
 	end

@@ -364,19 +364,26 @@ K.shortItem = shortItem
 function K.itemIcon(it): string
 	return it.kind == "res" and Data.RES_ICON[it.res] or ITEM_ICON[it.kind] or "📦"
 end
+-- cor da insígnia de cada recurso e tipo de item (K.icon)
+local RES_THEME = { gems = "gem", food = "base", steel = "steel", oil = "navy", gold = "economy" }
+local ITEM_THEME = { speed = "blue", xp = "games", token = "rose", shield = "teal" }
+K.RES_THEME = RES_THEME
+function K.itemTheme(it): string
+	return it.kind == "res" and RES_THEME[it.res] or ITEM_THEME[it.kind] or "navy"
+end
 function K.rewardTiles(parent: Instance?, rew, size: number?)
 	local w = size or 64
 	local box = K.frame(parent, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
 	K.grid(box, w, w - 4, 6)
 	local n = 0
-	local function tile(icon: string, cap: string, count: string?)
+	local function tile(icon: string, cap: string, count: string?, theme: string?)
 		n += 1
 		-- medalhão: azul com brilho em cima e aro dourado
 		local t = K.new("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), LayoutOrder = n }, box)
 		K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#3a5a8e"), Color3.fromHex("#14213a")) }, t)
 		K.corner(t, 10)
 		K.stroke(t, K.C.gold, 1.5, 0.25)
-		K.new("TextLabel", { Size = UDim2.new(1, 0, 0.6, 0), BackgroundTransparency = 1, Text = icon, TextSize = math.floor(w * 0.4) }, t)
+		K.icon(t, icon, math.floor(w * 0.5), theme, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 2) })
 		local capL = K.new("TextLabel", { Position = UDim2.new(0, 2, 0.58, 0), Size = UDim2.new(1, -4, 0.4, 0), BackgroundTransparency = 1, Text = cap, Font = K.BOLD, TextSize = 11, TextColor3 = K.C.paper, TextStrokeColor3 = Color3.fromHex("#0a0f1a"), TextStrokeTransparency = 0.3, TextWrapped = w >= 56 and (utf8.len(cap) or 0) <= 9, TextScaled = w < 56 or (utf8.len(cap) or 0) > 9 }, t)
 		K.new("UITextSizeConstraint", { MaxTextSize = math.max(11, math.floor(w * 0.18)) }, capL)
 		if count then
@@ -388,7 +395,7 @@ function K.rewardTiles(parent: Instance?, rew, size: number?)
 	end
 	for _, res in { "gems", "food", "steel", "oil", "gold" } do
 		if rew[res] and rew[res] > 0 then
-			tile(Data.RES_ICON[res], U.fmt(rew[res]))
+			tile(Data.RES_ICON[res], U.fmt(rew[res]), nil, RES_THEME[res])
 		end
 	end
 	if rew.items then
@@ -403,7 +410,7 @@ function K.rewardTiles(parent: Instance?, rew, size: number?)
 			local it = Data.ITEMS[k]
 			local icon = it.kind == "res" and Data.RES_ICON[it.res] or ITEM_ICON[it.kind] or "📦"
 			local cnt = rew.items[k]
-			tile(icon, shortItem(it), cnt > 1 and ("×" .. cnt) or nil)
+			tile(icon, shortItem(it), cnt > 1 and ("×" .. cnt) or nil, K.itemTheme(it))
 		end
 	end
 	return box
@@ -533,7 +540,14 @@ function K.medal(parent: Instance?, icon: string, size: number, color: string?, 
 	local core = K.new("Frame", { Name = "Centro", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -6, 1, -6), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = ring.ZIndex }, ring)
 	K.round(core)
 	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(base:Lerp(Color3.new(1, 1, 1), 0.25), base:Lerp(Color3.new(0, 0, 0), 0.4)) }, core)
-	K.new("TextLabel", { Name = "Icone", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = icon, TextSize = math.floor(size * 0.52), Font = K.BOLD, TextColor3 = K.C.paper, ZIndex = ring.ZIndex }, core)
+	K.new("UIStroke", { Color = Color3.fromHex("#2e1a04"), Thickness = 1, Transparency = 0.3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, core)
+	-- luz no centro e reflexo de vidro no alto (o mesmo acabamento de K.icon)
+	local halo = K.new("Frame", { Name = "Luz", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.48), Size = UDim2.fromScale(0.7, 0.7), BackgroundColor3 = base:Lerp(Color3.new(1, 1, 1), 0.6), BackgroundTransparency = 0.74, BorderSizePixel = 0, ZIndex = 1, Active = false }, core)
+	K.round(halo)
+	local gl = K.new("Frame", { Name = "Vidro", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.05, 0), Size = UDim2.fromScale(0.78, 0.44), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = 1, Active = false }, core)
+	K.round(gl)
+	K.new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(0.5, 1) }, gl)
+	K.new("TextLabel", { Name = "Icone", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = icon, TextSize = math.floor(size * 0.52), Font = K.BOLD, TextColor3 = K.C.paper, ZIndex = 2 }, core)
 	set(ring, props)
 	return ring
 end
@@ -595,9 +609,114 @@ function K.medallion(parent: Instance?, size: number, color: string?, props: { [
 	K.round(core)
 	K.shade(core, Color3.fromHex(color or "#33507e"), 0.35, 0.5)
 	K.new("UIStroke", { Color = Color3.fromHex("#3a2406"), Thickness = 1, Transparency = 0.3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, core)
+	-- luz no centro (o ícone "acende") e sombra oval embaixo dele
+	local base = Color3.fromHex(color or "#33507e")
+	local halo = K.new("Frame", { Name = "Luz", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.48), Size = UDim2.fromScale(0.7, 0.7), BackgroundColor3 = base:Lerp(WHITE, 0.6), BackgroundTransparency = 0.72, BorderSizePixel = 0, Active = false }, core)
+	K.round(halo)
+	if size >= 30 then
+		local cs = K.new("Frame", { Name = "SombraIcone", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.82), Size = UDim2.fromScale(0.56, 0.13), BackgroundColor3 = BLACK, BackgroundTransparency = 0.6, BorderSizePixel = 0, Active = false }, core)
+		K.round(cs)
+	end
 	K.gloss(core, 0.46, 0.5)
 	set(rim, props)
 	return rim, core
+end
+
+-- ---------- insígnia de ícone (estilo jogo de estratégia: aro de ouro chanfrado, miolo de vidro colorido) ----------
+-- temas por assunto: guerra vermelha, minijogos roxa, eventos dourada, base verde, economia âmbar...
+K.ICON_THEMES = {
+	war = "#c43a2c", games = "#7b4bc8", events = "#e0961c", base = "#3e9440", economy = "#cf8a1d", blue = "#2f72c4", gem = "#2a9fd6",
+	navy = "#34507e", teal = "#1f8d86", rose = "#c4407a", steel = "#5d7090", gold = "#d9a22a", locked = "#4d5566", red = "#c8382e", green = "#4f9e3a",
+}
+local STEEL = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromHex("#f2f5fa")), ColorSequenceKeypoint.new(0.35, Color3.fromHex("#b9c3d2")),
+	ColorSequenceKeypoint.new(0.7, Color3.fromHex("#76839a")), ColorSequenceKeypoint.new(1, Color3.fromHex("#444e60")),
+})
+local function iconColor(theme: string?): Color3
+	if theme and string.sub(theme, 1, 1) == "#" then
+		return Color3.fromHex(theme)
+	end
+	return Color3.fromHex(K.ICON_THEMES[theme or "navy"] or K.ICON_THEMES.navy)
+end
+-- estrelinhas que piscam (prêmio pronto, item raro)
+local function sparkle(parent: Instance, x: number, y: number, sz: number, z: number, delay: number)
+	local l = K.new("TextLabel", { Name = "Faisca", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, y), Size = UDim2.fromOffset(sz, sz), BackgroundTransparency = 1, Text = "✦", Font = K.BOLD, TextSize = sz,
+		TextColor3 = Color3.fromHex("#fff6c8"), TextStrokeColor3 = Color3.fromHex("#a8640e"), TextTransparency = 0.85, TextStrokeTransparency = 1, ZIndex = z, Active = false }, parent)
+	TweenService:Create(l, TweenInfo.new(0.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true, delay), { TextTransparency = 0, TextStrokeTransparency = 0.35 }):Play()
+	return l
+end
+-- K.icon(pai, emoji, tamanho, tema, props, opções) → (insígnia, rótulo do emoji)
+-- camadas: sombra no chão, brilho dourado (pronto), aro de metal com contorno escuro, chanfro invertido,
+-- miolo em degradê do tema com luz no centro, sombra oval sob o emoji, reflexo de vidro e luz de borda embaixo.
+-- shape "disc" (redondo, padrão) ou "tile" (quadrado arredondado: inventário, missões). O emoji fica num rótulo que dá para trocar depois.
+export type IconOpts = { shape: string?, ready: boolean?, locked: boolean?, z: number?, emoji: number? }
+function K.icon(parent: Instance?, emoji: string, size: number, theme: string?, props: { [string]: any }?, opts: IconOpts?): (Frame, TextLabel)
+	local o: IconOpts = opts or {}
+	local z = o.z or 1
+	local tile = o.shape == "tile"
+	local locked = o.locked == true
+	local base = if locked then Color3.fromHex(K.ICON_THEMES.locked) else iconColor(theme)
+	local function shape(f: Instance, sz: number)
+		if tile then
+			K.corner(f, math.max(4, math.floor(sz * 0.24)))
+		else
+			K.round(f)
+		end
+	end
+	local h = K.new("Frame", { Name = "Insignia", Size = UDim2.fromOffset(size, size), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = z, LayoutOrder = nextOrder() }, parent)
+	-- sombra projetada no chão
+	local drop = math.max(2, math.floor(size * 0.05))
+	local sh = K.new("Frame", { Name = "Sombra", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, drop), Size = UDim2.fromScale(1, 1), BackgroundColor3 = BLACK, BackgroundTransparency = 0.55, BorderSizePixel = 0, ZIndex = z, Active = false }, h)
+	shape(sh, size)
+	-- pronto: auréola dourada pulsando atrás do aro
+	if o.ready and not locked then
+		local aura = K.new("Frame", { Name = "Aura", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 8, 1, 8), BackgroundColor3 = Color3.fromHex("#ffd76a"), BackgroundTransparency = 0.88, BorderSizePixel = 0, ZIndex = z, Active = false }, h)
+		shape(aura, size + 8)
+		TweenService:Create(aura, TweenInfo.new(0.9, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { BackgroundTransparency = 0.5 }):Play()
+	end
+	-- aro de metal (ouro; aço quando bloqueado) com contorno escuro
+	local rim = K.new("Frame", { Name = "Aro", Size = UDim2.fromScale(1, 1), BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = z + 1, Active = false }, h)
+	K.new("UIGradient", { Name = "Metal", Rotation = 135, Color = if locked then STEEL else K.GOLD }, rim)
+	shape(rim, size)
+	K.new("UIStroke", { Color = Color3.fromHex(if locked then "#1c2230" else "#2e1a04"), Thickness = math.max(1, size / 44), Transparency = 0.05, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, rim)
+	-- chanfro: o mesmo metal com a luz invertida (dá a borda "cunhada")
+	local bevS = size - 2 * math.max(2, math.floor(size * 0.06 + 0.5))
+	local bevel = K.new("Frame", { Name = "Chanfro", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(bevS, bevS), BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = z + 1, Active = false }, rim)
+	K.new("UIGradient", { Rotation = -45, Color = if locked then STEEL else K.GOLD }, bevel)
+	shape(bevel, bevS)
+	-- miolo de vidro colorido
+	local coreS = size - 2 * math.max(if size < 34 then 3 else 4, math.floor(size * 0.12 + 0.5))
+	local core = K.new("Frame", { Name = "Miolo", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(coreS, coreS), BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = z + 2, Active = false }, rim)
+	K.new("UIGradient", { Name = "Volume", Rotation = 90, Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, base:Lerp(WHITE, 0.42)), ColorSequenceKeypoint.new(0.45, base), ColorSequenceKeypoint.new(1, base:Lerp(BLACK, 0.58)),
+	}) }, core)
+	shape(core, coreS)
+	K.new("UIStroke", { Color = Color3.fromHex("#1a0f02"), Thickness = math.max(1, size / 50), Transparency = 0.2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, core)
+	-- luz no centro em dois anéis (parece um brilho radial)
+	for i, f in { 0.86, 0.56 } do
+		local l = K.new("Frame", { Name = "Luz", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.47), Size = UDim2.fromScale(f, f), BackgroundColor3 = base:Lerp(WHITE, 0.7), BackgroundTransparency = if i == 1 then 0.8 else 0.7, BorderSizePixel = 0, ZIndex = z + 1, Active = false }, core)
+		K.round(l)
+	end
+	-- sombra oval sob o emoji (dá volume, como se ele flutuasse)
+	local cs = K.new("Frame", { Name = "SombraIcone", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.83), Size = UDim2.fromScale(0.62, 0.14), BackgroundColor3 = BLACK, BackgroundTransparency = 0.55, BorderSizePixel = 0, ZIndex = z + 2, Active = false }, core)
+	K.round(cs)
+	-- reflexo de vidro no alto e luz de borda embaixo
+	local gl = K.new("Frame", { Name = "Vidro", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, math.max(1, math.floor(coreS * 0.05))), Size = UDim2.fromScale(0.8, 0.44), BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = z + 2, Active = false }, core)
+	shape(gl, coreS)
+	K.new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(0.42, 1) }, gl)
+	local rl = K.new("Frame", { Name = "LuzBorda", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -1), Size = UDim2.fromScale(0.6, 0.18), BackgroundColor3 = base:Lerp(WHITE, 0.55), BorderSizePixel = 0, ZIndex = z + 2, Active = false }, core)
+	K.round(rl)
+	K.new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(1, 0.55) }, rl)
+	-- o emoji ocupa quase todo o miolo
+	local es = o.emoji or math.floor(coreS * 0.72)
+	local lab = K.new("TextLabel", { Name = "Emoji", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, -1), Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = emoji, TextSize = es, Font = K.BOLD,
+		TextColor3 = K.C.paper, TextStrokeColor3 = Color3.fromHex("#0a0f1a"), TextStrokeTransparency = 0.5, TextTransparency = if locked then 0.4 else 0, ZIndex = z + 3, Active = false }, core)
+	if o.ready and not locked then
+		sparkle(h, 0.86, 0.12, math.max(9, math.floor(size * 0.26)), z + 4, 0)
+		sparkle(h, 0.1, 0.78, math.max(7, math.floor(size * 0.16)), z + 4, 0.5)
+	end
+	set(h, props)
+	return h, lab
 end
 -- selo de aviso: bolinha vermelha com borda branca e "!" (a bolinha é o próprio Frame; ligue com .Visible)
 function K.alertDot(parent: Instance?, size: number?, props: { [string]: any }?): Frame
@@ -831,8 +950,8 @@ function K.section(parent: Instance?, text: string, icon: string?): Frame
 	K.new("UIStroke", { Color = Color3.fromHex("#3a2406"), Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, dia)
 	local x = 20
 	if icon then
-		K.new("TextLabel", { Position = UDim2.fromOffset(20, 0), Size = UDim2.fromOffset(24, 28), BackgroundTransparency = 1, Text = icon, TextSize = 17, Font = K.BOLD }, f)
-		x = 46
+		K.icon(f, icon, 26, "navy", { Position = UDim2.fromOffset(19, 0) })
+		x = 50
 	end
 	K.new("TextLabel", { Name = "Texto", Position = UDim2.fromOffset(x, 0), Size = UDim2.new(1, -x, 0, 28), BackgroundTransparency = 1, Text = text, Font = K.HEAD, TextSize = 20, TextColor3 = K.C.khaki,
 		TextXAlignment = Enum.TextXAlignment.Left, TextStrokeColor3 = Color3.fromHex("#1a1206"), TextStrokeTransparency = 0.4, TextTruncate = Enum.TextTruncate.AtEnd }, f)

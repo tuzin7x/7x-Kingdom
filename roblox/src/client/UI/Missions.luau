@@ -116,9 +116,8 @@ local function taskCard(grid, k: number, iconText: string, title: string, sub: s
 	local card = K.new("Frame", { LayoutOrder = k, BackgroundColor3 = done and Color3.fromHex("#2c3424") or K.C.olive2 }, grid)
 	K.corner(card, 10)
 	K.stroke(card, ready and Color3.fromHex("#7fd17a") or Color3.fromHex("#4a5238"), ready and 2 or 1, 0)
-	local icon = K.new("TextLabel", { Position = UDim2.fromOffset(10, badge and 6 or 12), Size = UDim2.fromOffset(52, 52), BackgroundColor3 = Color3.fromHex("#20261a"), Text = iconText, TextSize = 28 }, card)
-	K.corner(icon, 10)
-	K.stroke(icon, K.C.gold, 1, 0.5)
+	-- insígnia: dourada e brilhando quando dá para resgatar, azul em andamento, aço quando concluída
+	K.icon(card, iconText, 52, ready and "gold" or (done and "steel" or "blue"), { Position = UDim2.fromOffset(10, badge and 5 or 12) }, { shape = "tile", ready = ready })
 	if badge then
 		K.new("TextLabel", { Position = UDim2.fromOffset(4, 60), Size = UDim2.fromOffset(64, 18), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 12, TextColor3 = K.C.gold, Text = badge }, card)
 	end

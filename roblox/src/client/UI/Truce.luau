@@ -405,7 +405,7 @@ function M.panel(c, s)
 		end
 		K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex(c1), Color3.fromHex(c2)) }, card)
 		K.stroke(card, ready and Color3.fromHex("#ffe08a") or K.C.gold, ready and 3 or 1.5, 0.1)
-		local ic = K.new("TextLabel", { Position = UDim2.new(0, 10, 0, 6), Size = UDim2.fromOffset(48, 48), BackgroundTransparency = 1, Text = cup.ic, TextSize = 36 }, card)
+		local ic = K.icon(card, cup.ic, 48, ready and "events" or "gold", { Position = UDim2.new(0, 10, 0, 6) }, { ready = ready })
 		if ready then
 			K.pop(ic, 0.3, 0.4)
 		end

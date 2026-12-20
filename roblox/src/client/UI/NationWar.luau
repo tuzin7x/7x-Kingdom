@@ -99,9 +99,7 @@ local function chests(c, s, d)
 		local got = d.chests[tostring(i)]
 		local can = not got and d.pts >= ch.pts
 		local holder = K.frame(lane, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(f, 0, 0, 0), Size = UDim2.new(1 / NC, -10, 0, 96), BackgroundTransparency = 1 })
-		local ic = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(40, 40), BackgroundColor3 = Color3.fromHex(got and "#3a4a2a" or (can and "#e9b949" or "#3a3f33")), Font = K.HEAD, TextSize = 24, Text = got and "✔" or "🎁" }, holder)
-		K.round(ic)
-		K.stroke(ic, K.C.gold, 1.5, can and 0 or 0.6)
+		local ic = K.icon(holder, got and "✔" or "🎁", 40, got and "green" or (can and "events" or "navy"), { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0) }, { ready = can })
 		if can then
 			K.pop(ic, 0.1, 0.4)
 		end

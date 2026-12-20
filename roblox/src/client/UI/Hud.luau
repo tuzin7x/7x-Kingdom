@@ -152,6 +152,9 @@ local function navButton(parent: Instance, x: number, icon: string, text: string
 	-- luz redonda atrás do ícone (o "cenário" da aba)
 	local spot = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 16), Size = UDim2.fromOffset(44, 34), BackgroundColor3 = base:Lerp(Color3.new(1, 1, 1), 0.65), BackgroundTransparency = 0.55, BorderSizePixel = 0, Active = false }, face)
 	K.round(spot)
+	-- sombra oval sob o ícone que salta (dá volume)
+	local drop = K.new("Frame", { Name = "SombraIcone", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 24), Size = UDim2.fromOffset(38, 9), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.6, BorderSizePixel = 0, Active = false }, face)
+	K.round(drop)
 	gloss(face, 0.36, 1, 0.7)
 	for _, p in { { 0, 0 }, { 1, 0 } } do
 		local r = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(p[1], p[1] == 0 and 5 or -5, 0, 5), Size = UDim2.fromOffset(4, 4), BorderSizePixel = 0, ZIndex = 2, Active = false }, face)
@@ -776,7 +779,7 @@ function H.rewards(rew, title: string?)
 	for _, res in REW_ORDER do
 		local v = rew[res]
 		if type(v) == "number" and v > 0 then
-			table.insert(tiles, { icon = Data.RES_ICON[res], amt = v, gem = res == "gems" })
+			table.insert(tiles, { icon = Data.RES_ICON[res], amt = v, gem = res == "gems", theme = K.RES_THEME[res] })
 		end
 	end
 	if rew.items then
@@ -792,7 +795,7 @@ function H.rewards(rew, title: string?)
 		for _, k in keys do
 			local it = Data.ITEMS[k]
 			local cnt = rew.items[k]
-			table.insert(tiles, { icon = K.itemIcon(it), cap = K.shortItem(it), count = cnt > 1 and ("×" .. cnt) or nil })
+			table.insert(tiles, { icon = K.itemIcon(it), cap = K.shortItem(it), count = cnt > 1 and ("×" .. cnt) or nil, theme = K.itemTheme(it) })
 		end
 	end
 	local n = #tiles
@@ -813,7 +816,7 @@ function H.rewards(rew, title: string?)
 		-- reflexo de vidro na metade de cima
 		local gl = K.new("Frame", { Position = UDim2.fromOffset(3, 3), Size = UDim2.new(1, -6, 0.42, 0), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.88, BorderSizePixel = 0, ZIndex = 64 }, inner)
 		K.corner(gl, 9)
-		K.new("TextLabel", { Position = UDim2.fromOffset(0, 4), Size = UDim2.new(1, 0, 0, 50), BackgroundTransparency = 1, Text = t.icon, TextSize = 36, ZIndex = 65 }, inner)
+		K.icon(inner, t.icon, 54, t.theme, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 3), ZIndex = 65 }, { z = 65 })
 		local plate = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -4), Size = UDim2.new(1, -8, 0, 24), BackgroundColor3 = Color3.fromHex("#060b16"), BackgroundTransparency = 0.35, ZIndex = 65 }, inner)
 		K.corner(plate, 7)
 		local cap = K.new("TextLabel", { Position = UDim2.fromOffset(3, 0), Size = UDim2.new(1, -6, 1, 0), BackgroundTransparency = 1, Text = t.cap or "", Font = K.BOLD, TextSize = 15, TextColor3 = t.gem and K.C.gem or K.C.paper, TextScaled = true, TextStrokeColor3 = Color3.fromHex("#05080f"), TextStrokeTransparency = 0.2, ZIndex = 66 }, plate)
