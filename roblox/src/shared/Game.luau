@@ -65,6 +65,18 @@ function G.villages(seed: number)
 		local x, y = 4 + math.floor(r() * (N - 8)), 4 + math.floor(r() * (N - 8))
 		local dc = math.abs(x - N / 2) + math.abs(y - N / 2)
 		local ok = dc > Data.VIL_MIN_DC and t(x, y) == 0 and t(x + 1, y) == 0 and t(x, y + 1) == 0
+		-- casas e roças ocupam uns 5x5 quadrados: nada de lago, mar ou serra em volta (a margem
+		-- desenhada do lago entra nos quadrados vizinhos)
+		if ok then
+			for dy = -2, 2 do
+				for dx = -2, 2 do
+					local tt = t(x + dx, y + dy)
+					if tt == 3 or tt == 4 then
+						ok = false
+					end
+				end
+			end
+		end
 		if ok then
 			for _, v in list do
 				if math.abs(v.x - x) + math.abs(v.y - y) < 8 then

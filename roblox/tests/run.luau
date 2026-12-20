@@ -1297,6 +1297,11 @@ do
 	local st = G.newState("Libertador", 1944)
 	local all = G.villages(st.world.seed)
 	ok(#all == #Data.VILLAGES, "todos os vilarejos cabem no mapa (" .. #all .. ")")
+	local minN = 999
+	for sd = 1, 25 do
+		minN = math.min(minN, #G.villages(sd * 7919))
+	end
+	ok(minN == #Data.VILLAGES, "vilarejos cabem longe da água em várias sementes (mín " .. minN .. ")")
 	local same = G.villages(st.world.seed)
 	ok(same == all, "posições guardadas por semente")
 	local okTiles = true
