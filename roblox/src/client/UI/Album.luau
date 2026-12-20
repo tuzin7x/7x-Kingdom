@@ -24,8 +24,10 @@ local function face(parent: Instance, c: any, big: boolean)
 	local bot = c.r == 3 and "#e0a526" or (c.r == 2 and "#8a5ac0" or "#9aa9bf")
 	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex(top), Color3.fromHex(bot)) }, fr)
 	K.stroke(fr, Color3.fromHex(rar.col), big and 4 or 2.5, 0)
-	local ic = K.new("TextLabel", { Position = UDim2.new(0, 0, 0, big and 14 or 6), Size = UDim2.new(1, 0, 0.55, 0), BackgroundTransparency = 1, Text = c.ic, TextScaled = true }, fr)
-	K.new("UITextSizeConstraint", { MaxTextSize = big and 90 or 46 }, ic)
+	-- círculo claro atrás do desenho (efeito de figurinha brilhante)
+	local disc = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.34, 0), Size = UDim2.fromOffset(big and 120 or 76, big and 120 or 76), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.45 }, fr)
+	K.corner(disc, 60)
+	K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.34, 0), Size = UDim2.fromOffset(big and 110 or 70, big and 110 or 70), BackgroundTransparency = 1, Text = c.ic, TextSize = big and 78 or 48 }, fr)
 	local nm = K.new("TextLabel", { Position = UDim2.new(0, 4, 0.62, 0), Size = UDim2.new(1, -8, 0.2, 0), BackgroundTransparency = 1, Font = K.HEAD, TextScaled = true, TextColor3 = Color3.fromHex("#2a2216"), Text = c.name }, fr)
 	K.new("UITextSizeConstraint", { MaxTextSize = big and 24 or 15, MinTextSize = 8 }, nm)
 	local rl = K.new("TextLabel", { Position = UDim2.new(0, 4, 0.82, 0), Size = UDim2.new(1, -8, 0.14, 0), BackgroundTransparency = 1, Font = K.BOLD, TextScaled = true, TextColor3 = Color3.fromHex(c.r == 1 and "#3a4a62" or "#ffffff"),
@@ -146,7 +148,7 @@ function M.panel(c, s, st)
 	end
 	-- figurinhas da página
 	local grid = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
-	K.new("UIGridLayout", { CellSize = UDim2.new(0.25, -9, 0, 150), CellPadding = UDim2.fromOffset(12, 10), SortOrder = Enum.SortOrder.LayoutOrder }, grid)
+	K.new("UIGridLayout", { CellSize = UDim2.fromOffset(150, 196), CellPadding = UDim2.fromOffset(14, 12), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center }, grid)
 	local i = 0
 	for _, x in AL.CARDS do
 		if x.p == st.page then
@@ -163,8 +165,8 @@ function M.panel(c, s, st)
 				local sil = K.frame(cell, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromHex("#1c2333") })
 				K.corner(sil, 10)
 				K.stroke(sil, Color3.fromHex(AL.RAR[x.r].col), 1.5, 0.5)
-				K.new("TextLabel", { Position = UDim2.fromOffset(0, 6), Size = UDim2.new(1, 0, 0, 54), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 44, TextColor3 = Color3.fromHex("#3a4560"), Text = "?" }, sil)
-				K.new("TextLabel", { Position = UDim2.new(0, 4, 0, 60), Size = UDim2.new(1, -8, 0, 20), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 12, TextColor3 = Color3.fromHex("#8a96b0"), Text = string.rep("★", x.r) .. " " .. AL.RAR[x.r].name }, sil)
+				K.new("TextLabel", { Position = UDim2.fromOffset(0, 18), Size = UDim2.new(1, 0, 0, 70), BackgroundTransparency = 1, Font = K.HEAD, TextSize = 64, TextColor3 = Color3.fromHex("#3a4560"), Text = "?" }, sil)
+				K.new("TextLabel", { Position = UDim2.new(0, 4, 0, 96), Size = UDim2.new(1, -8, 0, 20), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 12, TextColor3 = Color3.fromHex("#8a96b0"), Text = string.rep("★", x.r) .. " " .. AL.RAR[x.r].name }, sil)
 				local cost = AL.RAR[x.r].cost
 				local tb = K.button(sil, string.format("Trocar · %d pts", cost), "blue", function()
 					Panels.act("albumTrade", { id = x.id })

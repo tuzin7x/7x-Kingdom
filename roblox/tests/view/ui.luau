@@ -1601,6 +1601,28 @@ do
 			push()
 			Hud.handlers.newyear()
 		end },
+		{ "album", function()
+			s.b.hq.lvl = math.max(s.b.hq.lvl, 10)
+			local d = G.albumState(s)
+			d.have = { t1 = 2, t2 = 1, t3 = 1, t5 = 1, t6 = 3, t8 = 1, a1 = 1, n3 = 1, l5 = 1 }
+			d.pts = 34
+			push()
+			Hud.handlers.album()
+		end },
+		{ "album_pacote", function()
+			s.b.hq.lvl = math.max(s.b.hq.lvl, 10)
+			local d = G.albumState(s)
+			d.next = 0
+			push()
+			Hud.handlers.album()
+			-- abre o pacote grátis (sorteio no servidor do teste)
+			math.randomseed(7)
+			for _, d2 in Hud.root:GetDescendants() do
+				if d2:IsA("TextButton") and string.find(d2.Text, "Pacote grátis", 1, true) then
+					d2.Activated:Fire()
+				end
+			end
+		end },
 		{ "festival_grande_final", function()
 			evTime()
 			local last = E.FEST_ROCKETS[#E.FEST_ROCKETS]
