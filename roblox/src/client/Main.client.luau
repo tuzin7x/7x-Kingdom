@@ -130,6 +130,7 @@ local HeraldHall = require(script.Parent:WaitForChild("HeraldHall"))
 local PipeWorks = require(script.Parent:WaitForChild("PipeWorks"))
 local CrateYard = require(script.Parent:WaitForChild("CrateYard"))
 local XmasTree = require(script.Parent:WaitForChild("XmasTree"))
+local ReversiHall = require(script.Parent:WaitForChild("ReversiHall"))
 local SpyUI = require(UI:WaitForChild("Spy"))
 local LiftUI = require(UI:WaitForChild("Lift"))
 local LabUI = require(UI:WaitForChild("Lab"))
@@ -146,6 +147,7 @@ local SudokuUI = require(UI:WaitForChild("Sudoku"))
 local PipeUI = require(UI:WaitForChild("Pipe"))
 local CratesUI = require(UI:WaitForChild("Crates"))
 local LightsUI = require(UI:WaitForChild("Lights"))
+local ReversiUI = require(UI:WaitForChild("Reversi"))
 local NewYearSky = require(script.Parent:WaitForChild("NewYearSky"))
 CityFest.init(City.root)
 
@@ -597,6 +599,14 @@ Hud.handlers.crates = CratesUI.open
 CrateYard.onTap = CratesUI.open
 Hud.handlers.lights = LightsUI.open
 XmasTree.onTap = LightsUI.open
+Hud.handlers.reversi = ReversiUI.open
+ReversiHall.onTap = ReversiUI.open
+ReversiUI.rootFn = function()
+	return Hud.root
+end
+ReversiUI.soundHook = function(n)
+	Sfx.play(n)
+end
 LightsUI.rootFn = function()
 	return Hud.root
 end
@@ -1005,6 +1015,7 @@ Net.on(function(s, events)
 	HeraldHall.update(if visiting then nil else City.root, G.castle(s))
 	PipeWorks.update(if visiting then nil else City.root, G.castle(s))
 	CrateYard.update(if visiting then nil else City.root, G.castle(s))
+	ReversiHall.update(if visiting then nil else City.root, G.castle(s))
 	do
 		local ld = G.lightsState(s)
 		XmasTree.update(if visiting then nil else City.root, G.castle(s), ld.hung, ld.star)

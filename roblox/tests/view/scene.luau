@@ -478,6 +478,14 @@ do
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(10, 6, 16), p + Vector3.new(0, 7, 0))
 	dump("arvore_3d_perto")
 end
+do
+	local RH = require(scripts["Client/ReversiHall"])
+	RH.update(workspace, 10)
+	frames(20)
+	local p = RH.POS
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(20, 22, 30), p + Vector3.new(0, 2, 0))
+	dump("cerco_3d")
+end
 -- visão de cima da cidade inteira (para achar lugar livre)
 workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(88, 420, 100), Vector3.new(88, 0, 99))
 dump("cidade_topo")

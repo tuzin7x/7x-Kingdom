@@ -112,6 +112,9 @@ return function(G: any)
 	-- Luzes da Árvore (Natal): acender a árvore de lâmpadas, mínimo de toques calculado no servidor
 	local Lights = if script then require(script.Parent.Lights) else require("./Lights")
 	Lights(G)
+	-- Cerco das Fichas: Reversi 8×8 contra 3 oficiais, jogadas do rival calculadas no servidor
+	local Reversi = if script then require(script.Parent.Reversi) else require("./Reversi")
+	Reversi(G)
 	G.EvData = if script then require(script.Parent.EvData) else require("./EvData")
 	local Dev = if script then require(script.Parent.Dev) else require("./Dev")
 	Dev(G)

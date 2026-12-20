@@ -7346,6 +7346,166 @@ do
 	T = keepT
 end
 
+-- Cerco das Fichas
+do
+	local RV = G.Reversi
+	local keepT = T
+	T = 1797768000
+	local sr = G.newState("Cercador")
+	sr.b.hq.lvl = 1
+	ok(G.act(sr, "reversiStart") ~= nil, "QG 1: cerco fechado")
+	sr.b.hq.lvl = RV.HQ
+	local b = RV.start()
+	local a0, z0 = RV.count(b)
+	ok(a0 == 2 and z0 == 2 and #RV.moves(b, 1) == 4 and #RV.moves(b, 2) == 4, "tabuleiro inicial: 4 jogadas para cada lado")
+	local m1 = RV.idx(2, 3)
+	ok(#RV.flips(b, m1, 1) == 1 and #RV.flips(b, RV.idx(0, 0), 1) == 0 and #RV.flips(b, RV.idx(3, 3), 1) == 0, "cercar vira fichas")
+	RV.apply(b, m1, 1)
+	local a1, z1 = RV.count(b)
+	ok(a1 == 4 and z1 == 1 and b[RV.idx(3, 3)] == 1, "jogada vira a ficha cercada")
+	-- vira em várias direções ao mesmo tempo
+	local b2 = table.create(64, 0)
+	b2[RV.idx(2, 3)], b2[RV.idx(4, 3)], b2[RV.idx(3, 2)], b2[RV.idx(3, 4)] = 2, 2, 2, 2
+	b2[RV.idx(1, 3)], b2[RV.idx(5, 3)], b2[RV.idx(3, 1)], b2[RV.idx(3, 5)] = 1, 1, 1, 1
+	ok(#RV.flips(b2, RV.idx(3, 3), 1) == 4 and #RV.flips(b2, RV.idx(3, 3), 2) == 0, "cerca em várias direções")
+	-- os três rivais sempre fazem jogadas válidas e as partidas aleatórias terminam
+	local aiOk, endOk = true, true
+	for lvl = 1, 3 do
+		for _ = 1, 3 do
+			local bb = RV.start()
+			local turn, passes, n = 1, 0, 0
+			while passes < 2 and n < 80 do
+				n += 1
+				local i
+				if turn == 1 then
+					local mv = RV.moves(bb, 1)
+					i = if #mv > 0 then mv[math.random(1, #mv)] else nil
+				else
+					i = RV.aiPick(bb, lvl, math.random)
+					if i and #RV.flips(bb, i, 2) == 0 then
+						aiOk = false
+					end
+				end
+				if i then
+					RV.apply(bb, i, turn)
+					passes = 0
+				else
+					passes += 1
+				end
+				turn = 3 - turn
+			end
+			endOk = endOk and passes == 2
+		end
+	end
+	ok(aiOk, "rivais só fazem jogadas válidas")
+	ok(endOk, "partidas terminam quando ninguém joga")
+	-- o Major e o General pegam o canto quando podem
+	local bc = table.create(64, 0)
+	bc[RV.idx(0, 1)], bc[RV.idx(0, 2)] = 1, 2
+	bc[RV.idx(4, 4)], bc[RV.idx(4, 5)] = 1, 2
+	ok(RV.aiPick(bc, 2, math.random) == RV.idx(0, 0) and RV.aiPick(bc, 3, math.random) == RV.idx(0, 0), "Major e General pegam o canto")
+	ok(RV.winReward(2, 3, false).gold == 4200 and RV.winReward(1, 1, true).gems == RV.WIN_GEMS + RV.BIG_GEMS, "prêmio de vitória")
+	local d = G.reversiState(sr)
+	ok(G.act(sr, "reversiPlay", { i = m1 }) ~= nil, "sem partida não joga")
+	ok(G.act(sr, "reversiStart") == nil and d.game and d.game.rival == 1 and G.reversiFree(sr) == RV.FREE_DAY - 1 and G.act(sr, "reversiStart") ~= nil, "começa partida (uma por vez)")
+	ok(G.act(sr, "reversiPlay", { i = 0 }) ~= nil and G.act(sr, "reversiPlay", { i = 65 }) ~= nil and G.act(sr, "reversiPlay", { i = 2.5 }) ~= nil and G.act(sr, "reversiPlay", { i = RV.idx(3, 3) }) ~= nil and G.act(sr, "reversiPlay", { i = RV.idx(0, 0) }) ~= nil, "jogada inválida")
+	local _, r1 = G.act(sr, "reversiPlay", { i = m1 })
+	ok(r1 and #r1.flipped == 1 and #r1.foeMoves == 1 and d.game and d.game.last == r1.foeMoves[1].i, "você joga e o rival responde")
+	-- jogar até o fim (sempre a primeira jogada válida)
+	local last = r1
+	local guard = 0
+	while d.game and guard < 70 do
+		guard += 1
+		local mv = RV.moves(d.game.board, 1)
+		_, last = G.act(sr, "reversiPlay", { i = mv[1] })
+	end
+	ok(last.done and (last.result == "win" or last.result == "draw" or last.result == "lose") and d.game == nil and d.games == 1 and last.you + last.foe <= 64, "partida completa termina com placar")
+	-- vitória forçada: tabuleiro quase cheio a seu favor
+	G.act(sr, "reversiStart")
+	local fb = table.create(64, 1)
+	fb[RV.idx(7, 7)] = 0
+	fb[RV.idx(7, 6)] = 2
+	d.game.board = fb
+	d.step = 1
+	local g0 = sr.res.gold
+	local _, rw = G.act(sr, "reversiPlay", { i = RV.idx(7, 7) })
+	ok(rw.done and rw.result == "win" and rw.you == 64 and rw.big and d.step == 2 and sr.stats.reversiWins >= 1, "vitória sobe um degrau")
+	ok(sr.res.gold - g0 == RV.winReward(1, G.castle(sr), true).gold, "prêmio da vitória")
+	-- campeão no último degrau
+	sr.gems = 100
+	d.step = #RV.RIVALS
+	G.act(sr, "reversiStart")
+	local fb2 = table.create(64, 1)
+	fb2[RV.idx(7, 7)] = 0
+	fb2[RV.idx(7, 6)] = 2
+	d.game.board = fb2
+	local gem0 = sr.gems
+	local _, rc = G.act(sr, "reversiPlay", { i = RV.idx(7, 7) })
+	ok(rc.champ and d.step == 1 and d.champs == 1 and sr.gems - gem0 == RV.winReward(#RV.RIVALS, 1, true).gems + RV.CHAMP.gems, "vence o General: campeão e volta ao começo")
+	ok(G.act(sr, "reversiStart") ~= nil, "sem grátis precisa pagar")
+	ok(G.act(sr, "reversiStart", { paid = true }) == nil and d.paid == 1 and G.act(sr, "reversiQuit") == nil and d.game == nil and G.act(sr, "reversiQuit") ~= nil, "partida extra paga e desistir")
+	G.act(sr, "reversiStart", { paid = true })
+	G.act(sr, "reversiQuit")
+	G.act(sr, "reversiStart", { paid = true })
+	G.act(sr, "reversiQuit")
+	ok(G.act(sr, "reversiStart", { paid = true }) ~= nil, "limite de partidas extras")
+	d.wins = 15
+	ok(G.reversiTrophies(sr) == 2 and G.act(sr, "reversiTrophy", { i = 2 }) == nil and G.act(sr, "reversiTrophy", { i = 2 }) ~= nil and G.act(sr, "reversiTrophy", { i = 3 }) ~= nil and G.act(sr, "reversiTrophy", { i = 9 }) ~= nil, "troféus")
+	T += 86400
+	ok(G.reversiFree(sr) == RV.FREE_DAY and G.reversiState(sr).paid == 0, "dia novo")
+	local found, unl = false, 0
+	for _, a in G.activities(sr) do
+		if a.id == "reversi" then
+			found = true
+		end
+	end
+	for _, u in G.Data.UNLOCKS do
+		if u.go == "reversi" then
+			unl += 1
+		end
+	end
+	ok(found and unl == 1 and G.Data.ACH_BY_ID.reversi ~= nil, "Cerco na Central, no aviso de novos recursos e conquista")
+	local all2 = {}
+	for kk = 1, 40 do
+		local okReq, dd = pcall(require, "../src/client/Locale/EN" .. kk)
+		if okReq and type(dd) == "table" then
+			for key in dd do
+				all2[key] = true
+			end
+		end
+	end
+	local en, es = require("../src/client/Locale/EN39"), require("../src/client/Locale/ES39")
+	local badT = 0
+	for pt, tr in en do
+		local _, a1 = string.gsub(pt, "{}", "")
+		local _, a2 = string.gsub(tr, "{}", "")
+		local _, a3 = string.gsub(es[pt] or "", "{}", "")
+		if a1 ~= a2 or a1 ~= a3 or es[pt] == nil then
+			badT += 1
+			print("tradução do cerco com problema: " .. pt)
+		end
+	end
+	local need = { "Cerco das Fichas" }
+	for _, x in RV.RIVALS do
+		table.insert(need, x.name)
+		table.insert(need, x.text)
+	end
+	for _, x in RV.TROPHIES do
+		table.insert(need, x.name)
+	end
+	for _, x in RV.TIPS do
+		table.insert(need, x)
+	end
+	for _, x in need do
+		if not all2[x] then
+			badT += 1
+			print("cerco sem tradução: " .. x)
+		end
+	end
+	ok(badT == 0, "Cerco das Fichas traduzido em inglês e espanhol")
+	T = keepT
+end
+
 -- ======================================================================
 -- todos os produtos válidos
 for _, p in P.list do

@@ -2633,6 +2633,30 @@ do
 			Hud.handlers.lights()
 			KT["btn:lights-9"].Activated:Fire()
 		end },
+		{ "cerco_inicio", function()
+			s.b.hq.lvl = math.max(s.b.hq.lvl, 10)
+			local d = G.reversiState(s)
+			d.game = nil
+			d.step, d.wins, d.used = 2, 4, 1
+			push()
+			Hud.handlers.reversi()
+		end },
+		{ "cerco_partida", function()
+			local KT = require(scripts["Client/UI/Kit"]).tags
+			local RV = G.Reversi
+			local d = G.reversiState(s)
+			d.game = nil
+			d.used = 0
+			G.act(s, "reversiStart")
+			for _ = 1, 6 do
+				local mv = RV.moves(d.game.board, 1)
+				G.act(s, "reversiPlay", { i = mv[#mv] })
+			end
+			push()
+			Hud.handlers.reversi()
+			local mv = RV.moves(d.game.board, 1)
+			KT["btn:reversi-" .. mv[1]].Activated:Fire()
+		end },
 		{ "atividades_minijogos", function()
 			Hud.handlers.hub()
 			local KT = require(scripts["Client/UI/Kit"]).tags
