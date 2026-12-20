@@ -9612,6 +9612,43 @@ do
 	end, { attempts = 3, wait = function() end })
 	ok(not okR and calls == 3, "teto de tentativas")
 end
+-- ---------- Envio do estado em partes (StateSync) ----------
+do
+	local SS = require("../src/shared/StateSync")
+	local sent = {}
+	local base = { a = 1, t = { x = 1, y = { 2, 3 } }, gone = "z" }
+	local p1 = SS.pack(base, sent, true)
+	ok(p1._d == nil and p1.a == 1 and p1.gone == "z", "StateSync: primeiro envio completo")
+	local c1 = SS.merge(nil, p1)
+	local nxt = { a = 1, t = { x = 1, y = { 2, 4 } }, novo = true }
+	local p2 = SS.pack(nxt, sent, false)
+	ok(p2._d == true and p2.a == nil and p2.t ~= nil and p2.novo == true, "StateSync: só as chaves mudadas")
+	ok(p2._del ~= nil and p2._del[1] == "gone", "StateSync: chave apagada vai em _del")
+	local c2 = SS.merge(c1, p2)
+	ok(c2.a == 1 and c2.t.y[2] == 4 and c2.novo == true and c2.gone == nil, "StateSync: junta ao estado anterior")
+	ok(c1.gone == "z" and c1.t.y[2] == 3, "StateSync: a cópia anterior não muda")
+	local p3 = SS.pack(nxt, sent, false)
+	local n = 0
+	for _ in p3 do
+		n += 1
+	end
+	ok(n == 1, "StateSync: nada mudou, pacote vazio")
+	-- estado real: depois de um passo do jogo, o pacote é bem menor que o estado
+	local s = G.newState("Sync", 1)
+	G.tick(s)
+	local snt = {}
+	SS.pack(s, snt, true)
+	adv(1)
+	G.tick(s)
+	local keys, total = 0, 0
+	for k in SS.pack(s, snt, false) do
+		keys += 1
+	end
+	for _ in s do
+		total += 1
+	end
+	ok(keys < total / 4, "StateSync: passo do jogo manda poucas chaves (" .. keys .. " de " .. total .. ")")
+end
 print(string.format("%d ok, %d falhas", passes, fails))
 if fails > 0 then
 	error("testes falharam")

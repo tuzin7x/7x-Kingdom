@@ -21,6 +21,7 @@ local Alliance = require(script.Parent:WaitForChild("Alliance"))
 local Chronicle = require(script.Parent:WaitForChild("Chronicle"))
 local Zeppelin = require(script.Parent:WaitForChild("Zeppelin"))
 local Models3D = require(script.Parent:WaitForChild("Models3D"))
+local StateSync = require(Shared:WaitForChild("StateSync"))
 task.spawn(Models3D.load)
 task.spawn(Chronicle.init)
 
@@ -49,7 +50,7 @@ AllyRE.Parent = remotes
 remotes.Parent = ReplicatedStorage
 
 -- ---------- Sessões ----------
-type Session = { s: any, dirty: boolean, lastSave: number, sentWorld: number, sentWorldAt: number, calls: number, callsAt: number, ready: boolean, lastSync: number, uid: number, sentBox: string?, chronBase: { [string]: number } }
+type Session = { s: any, dirty: boolean, lastSave: number, sentWorld: number, sentWorldAt: number, calls: number, callsAt: number, ready: boolean, lastSync: number, uid: number, sentBox: string?, sentSig: { [string]: string }?, chronBase: { [string]: number } }
 local sessions: { [Player]: Session } = {}
 
 local function sessionByUid(uid: number): (Player?, Session?)
@@ -91,7 +92,10 @@ local function snapshot(sess: Session, withWorld: boolean)
 	out.serverTime = workspace:GetServerTimeNow()
 	out.studio = RunService:IsStudio()
 	out.saving = Store.available
-	return out
+	-- só as chaves que mudaram vão a cada segundo; o retrato inteiro vai junto com o mapa
+	local sent = sess.sentSig or {}
+	sess.sentSig = sent
+	return StateSync.pack(out, sent, withWorld)
 end
 
 local function push(player: Player, force: boolean?)

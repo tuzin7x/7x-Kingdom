@@ -19,6 +19,7 @@ local BuyRF = remotes:WaitForChild("Buy") :: RemoteFunction
 local StateRE = remotes:WaitForChild("State") :: RemoteEvent
 local AllyRF = remotes:WaitForChild("Ally") :: RemoteFunction
 local AllyRE = remotes:WaitForChild("AllyEv") :: RemoteEvent
+local StateSync = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("StateSync"))
 Net.onAlly = nil :: ((string) -> ())?
 Net.onKChat = nil :: ((any) -> ())? -- mensagem nova no Chat do Reino
 AllyRE.OnClientEvent:Connect(function(kind, data)
@@ -37,7 +38,9 @@ function Net.on(fn: (any, any?) -> ())
 	table.insert(Net.listeners, fn)
 end
 
-StateRE.OnClientEvent:Connect(function(snap, events)
+StateRE.OnClientEvent:Connect(function(pk, events)
+	-- o servidor manda só o que mudou; junta à última cópia
+	local snap = StateSync.merge(Net.s, pk)
 	if snap.world and snap.world.objs then
 		Net.world = snap.world.objs
 	end

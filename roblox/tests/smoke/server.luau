@@ -54,6 +54,9 @@ local function netcopy(v, path)
 	return out
 end
 
+local StateSync = require(scripts["Shared/StateSync"])
+local sentSig: { [string]: string } = {}
+local pushes = 0
 local function push()
 	-- Títulos do Reino: no teste, você é o Marechal (a sua aliança domina a Capital)
 	if s._titles == nil then
@@ -73,15 +76,17 @@ local function push()
 			snap[k] = v
 		end
 	end
-	snap = netcopy(snap, "s")
 	snap.rank = snap.rank or { list = { { uid = 9, name = "Rival", power = 123456, tag = "ABC" }, { uid = 0, name = s.name, power = 1000, tag = "" } }, me = 2 }
 	snap.evRank = { wk = G.weekNum(), list = { { uid = 9, name = "Rival", pts = 5000 }, { uid = 0, name = s.name, pts = s.event and s.event.pts or 0 } }, me = 2 }
 	snap.serverTime = os.time()
 	snap.studio = true
 	snap.saving = false
+	-- como o servidor de verdade: só as chaves que mudaram; o retrato inteiro a cada 8 envios
+	pushes += 1
+	local pk = netcopy(StateSync.pack(snap, sentSig, pushes % 8 == 1), "s")
 	local ev = s._ev or {}
 	s._ev = nil
-	StateRE.OnClientEvent:Fire(snap, ev)
+	StateRE.OnClientEvent:Fire(pk, ev)
 end
 
 rawset(remotes:WaitForChild("Action"), "_invoke", function(name, args)
