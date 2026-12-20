@@ -154,6 +154,9 @@ return function(G: any)
 	-- camada premium: comandantes exclusivos, nível da habilidade, Despertar, pacotes diários e Ordens de batalha
 	local Premium = if script then require(script.Parent.Premium) else require("./Premium")
 	Premium(G)
+	-- interceptação: cruzar com uma ofensiva inimiga no caminho e lutar no campo aberto
+	local Intercept = if script then require(script.Parent.Intercept) else require("./Intercept")
+	Intercept(G)
 	-- portões por nível do QG e bandeiras do MVP: fica por último para embrulhar as ações de todos
 	local Gates = if script then require(script.Parent.Gates) else require("./Gates")
 	Gates(G)

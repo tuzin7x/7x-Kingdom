@@ -9612,6 +9612,93 @@ do
 	end, { attempts = 3, wait = function() end })
 	ok(not okR and calls == 3, "teto de tentativas")
 end
+-- ---------- Interceptação: cruzar com uma ofensiva no caminho ----------
+do
+	local function mk(seed)
+		local st = G.newState("Interceptor", seed)
+		st.troops.inf1 = 5000
+		st.troops.art1 = 2000
+		st.shield = 0
+		G.tick(st)
+		return st
+	end
+	local function raid(st, n, dx)
+		local h = st.world.home
+		local inc = { id = st.seq, ai = 1, name = "Milícia Teste", troops = { inf1 = n }, start = G.now(), arrive = G.now() + 30, x = h.x + dx, y = h.y }
+		st.seq += 1
+		table.insert(st.incoming, inc)
+		return inc
+	end
+	local st = mk(7171)
+	local hero = st.heroes[1].id
+	local inc = raid(st, 30, 20)
+	ok(act(st, "intercept", { inc = inc.id, hero = hero, troops = { inf1 = 999999 } }) ~= nil, "interceptar: tropas que não tem, recusado")
+	ok(act(st, "intercept", { inc = 424242, hero = hero, troops = { inf1 = 100 } }) ~= nil, "interceptar: ofensiva que não existe, recusado")
+	ok(act(st, "intercept", { inc = "x", hero = hero, troops = { inf1 = 100 } }) == "Inválido", "interceptar: pedido quebrado, recusado")
+	local lead = G.leadership(st, G.heroData(st, hero))
+	local army = { inf1 = math.floor(lead * 0.7), art1 = math.floor(lead * 0.3) }
+	local info = G.interceptInfo(st, inc.id, army, hero)
+	ok(info.ok and info.secs > 0 and info.secs < 30, "interceptar: prévia mostra o encontro antes da chegada")
+	local err = act(st, "intercept", { inc = inc.id, hero = hero, troops = army })
+	ok(err == nil, "interceptar: exército enviado (" .. tostring(err) .. ")")
+	local m = st.marches[#st.marches]
+	ok(m and m.type == "icpt" and m.arrive < inc.arrive and G.marchStatus(st, m).state == "Interceptando", "interceptar: marcha chega antes da ofensiva")
+	local rep0 = #st.reports
+	adv(math.ceil(m.arrive - G.now()) + 1)
+	G.tick(st)
+	local still = false
+	for _, x in st.incoming do
+		if x == inc then
+			still = true
+		end
+	end
+	ok(not still, "interceptar: vitória desfaz a ofensiva")
+	ok(m.phase == "back" and #st.reports == rep0 + 1 and st.reports[1].win == true, "interceptar: relatório de vitória e volta para a base")
+	ok(m.load and (m.load.food or 0) > 0, "interceptar: prêmio em recursos")
+	-- derrota: a ofensiva segue com menos gente
+	local st2 = mk(7272)
+	local hero2 = st2.heroes[1].id
+	local inc2 = raid(st2, 4000, 20)
+	ok(act(st2, "intercept", { inc = inc2.id, hero = hero2, troops = { inf1 = 40 } }) == nil, "interceptar: exército pequeno enviado")
+	local m2 = st2.marches[#st2.marches]
+	adv(math.ceil(m2.arrive - G.now()) + 1)
+	G.tick(st2)
+	local left = 0
+	for _, x in st2.incoming do
+		if x == inc2 then
+			left = x.troops.inf1 or 0
+		end
+	end
+	ok(left > 0 and left < 4000, "interceptar: derrota deixa a ofensiva mais fraca (" .. left .. ")")
+	ok(st2.reports[1].win == false, "interceptar: relatório de derrota")
+	-- tarde demais
+	local st3 = mk(7373)
+	local inc3 = raid(st3, 30, 20)
+	adv(29)
+	ok(act(st3, "intercept", { inc = inc3.id, hero = st3.heroes[1].id, troops = { inf1 = 100 } }) ~= nil, "interceptar: tarde demais, recusado")
+	ok(not G.interceptInfo(st3, inc3.id, { inf1 = 100 }, st3.heroes[1].id).ok, "interceptar: prévia avisa que não dá tempo")
+	-- exército já no campo desvia para interceptar
+	local st4 = mk(7474)
+	local h4 = st4.world.home
+	local fx, fy
+	for r = 1, 10 do
+		for dx = -r, r do
+			if not fx and G.walkable(st4.world.seed, h4.x + dx, h4.y + r) then
+				fx, fy = h4.x + dx, h4.y + r
+			end
+		end
+	end
+	ok(fx ~= nil and act(st4, "move", { x = fx, y = fy, hero = st4.heroes[1].id, troops = { inf1 = math.floor(G.leadership(st4, G.heroData(st4, st4.heroes[1].id)) * 0.9) } }) == nil, "interceptar: exército no campo")
+	local m4 = st4.marches[#st4.marches]
+	adv(31)
+	G.tick(st4)
+	ok(m4.phase == "camp", "interceptar: exército acampado")
+	local inc4 = raid(st4, 20, 18)
+	ok(act(st4, "intercept", { inc = inc4.id, id = m4.id }) == nil and m4.type == "icpt", "interceptar: exército acampado desvia para a ofensiva")
+	adv(math.ceil(m4.arrive - G.now()) + 1)
+	G.tick(st4)
+	ok(m4.phase == "back" and st4.reports[1].win == true, "interceptar: desvio luta e volta")
+end
 -- ---------- Envio do estado em partes (StateSync) ----------
 do
 	local SS = require("../src/shared/StateSync")
