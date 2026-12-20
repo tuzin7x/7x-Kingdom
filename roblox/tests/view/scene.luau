@@ -1466,6 +1466,34 @@ do
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(Q0 + Vector3.new(0, 6, 0) + dir * 120, Q0 + Vector3.new(0, 6, 0))
 	dump("predios_qg")
 end
+-- QG nos 5 estágios lado a lado (qg_estagios) e a cidadela do estágio 5 bem de perto (qg_perto, qg_perto_frente)
+do
+	local CB = require(scripts["Client/CityBuild"])
+	local pg = Instance.new("Folder")
+	pg.Parent = workspace
+	local Q0 = Vector3.new(-7000, 0, 7600)
+	local dg = Vector3.new(1, 0, -1).Unit
+	for j, lv in { 1, 5, 10, 15, 20 } do
+		local m = Instance.new("Model")
+		m.Parent = pg
+		local p = Q0 + dg * ((j - 3) * 36)
+		CB.hq(m, p.X, p.Z, 24, 24, lv)
+	end
+	frames(2)
+	local yaw, pitch = math.rad(45), math.rad(50)
+	local dir = Vector3.new(math.sin(yaw) * math.cos(pitch), math.sin(pitch), math.cos(yaw) * math.cos(pitch))
+	local camKeep, fovKeep = workspace.CurrentCamera.CFrame, workspace.CurrentCamera.FieldOfView
+	workspace.CurrentCamera.FieldOfView = 40
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(Q0 + Vector3.new(0, 8, 0) + dir * 175, Q0 + Vector3.new(0, 8, 0))
+	dump("qg_estagios")
+	local p5 = Q0 + dg * 72 + Vector3.new(0, 14, 0)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p5 + dir * 58, p5)
+	dump("qg_perto")
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p5 + Vector3.new(14, -2, 30), p5 + Vector3.new(0, -3, 0))
+	dump("qg_perto_frente")
+	workspace.CurrentCamera.CFrame, workspace.CurrentCamera.FieldOfView = camKeep, fovKeep
+	pg:Destroy()
+end
 -- galeria dos prédios da cidade por estágio (12 tipos, sem QG e fortificação): predios_t1 … predios_t5
 do
 	local CB = require(scripts["Client/CityBuild"])
