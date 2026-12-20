@@ -1360,6 +1360,29 @@ dump("herois_perto")
 workspace.CurrentCamera.CFrame = CFrame.lookAt(G0 + Vector3.new(-8, 7.5, 40), G0 + Vector3.new(-8, 3.4, 18))
 dump("herois_perto_b")
 workspace.CurrentCamera.FieldOfView = 40
+-- comandantes: uniformes das 3 épocas com o gesto no meio (continência, dedo apontando, aceno) e as raridades
+do
+	local E0 = Vector3.new(5000, 0, 5300)
+	Figure.forceGesture = 1
+	for i, id in { "pershing", "joffre", "montgomery", "patton", "macarthur", "ridgway", "churchill" } do
+		local f = Figure.build(gal, id)
+		f:PivotTo(CFrame.new(E0 + Vector3.new((i - 4) * 4.4, 0, 0)))
+	end
+	Figure.forceGesture = nil
+	workspace.CurrentCamera.FieldOfView = 30
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(E0 + Vector3.new(-6.6, 6.5, 22), E0 + Vector3.new(-6.6, 3.4, 0))
+	dump("herois_epocas")
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(E0 + Vector3.new(6.6, 6.5, 22), E0 + Vector3.new(6.6, 3.4, 0))
+	dump("herois_epocas_b")
+	local R0 = E0 + Vector3.new(0, 0, 40)
+	for i, id in { "haig", "foch", "zhukov", "stalin" } do
+		local f = Figure.build(gal, id)
+		f:PivotTo(CFrame.new(R0 + Vector3.new((i - 2.5) * 4.4, 0, 0)) * CFrame.Angles(0, math.rad(-25), 0))
+	end
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(R0 + Vector3.new(4, 7, 24), R0 + Vector3.new(0, 3.2, 0))
+	dump("herois_raridade")
+	workspace.CurrentCamera.FieldOfView = 40
+end
 
 -- blindados da Oficina (garagem longe do mapa)
 local Vehicles = require(scripts["Client/Vehicles"])
