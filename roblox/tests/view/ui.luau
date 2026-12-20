@@ -705,6 +705,11 @@ local screens = {
 		end
 	end },
 	{ "alianca", function() allyOpen() end },
+	{ "alianca_amigo", function()
+		s.friend = { uid = 99, name = "Rafa", tag = "LOBO", t = G.now() }
+		push()
+		allyOpen()
+	end },
 	{ "alianca_presentes", function()
 		local Net = require(scripts["Client/Net"])
 		if not G.realAlly(s) then
