@@ -122,6 +122,7 @@ local MergeFactory = require(script.Parent:WaitForChild("MergeFactory"))
 local BingoTent = require(script.Parent:WaitForChild("BingoTent"))
 local VaultBank = require(script.Parent:WaitForChild("VaultBank"))
 local GlideField = require(script.Parent:WaitForChild("GlideField"))
+local DerbyTrack = require(script.Parent:WaitForChild("DerbyTrack"))
 local SpyUI = require(UI:WaitForChild("Spy"))
 local LiftUI = require(UI:WaitForChild("Lift"))
 local LabUI = require(UI:WaitForChild("Lab"))
@@ -566,6 +567,7 @@ VaultBank.onTap = SafeUI.open
 Hud.handlers.glide = GlideUI.open
 GlideField.onTap = GlideUI.open
 Hud.handlers.derby = DerbyUI.open
+DerbyTrack.onTap = DerbyUI.open
 DerbyUI.rootFn = function()
 	return Hud.root
 end
@@ -917,6 +919,7 @@ Net.on(function(s, events)
 	BingoTent.update(if visiting then nil else City.root, G.castle(s))
 	VaultBank.update(if visiting then nil else City.root, G.castle(s))
 	GlideField.update(if visiting then nil else City.root, G.castle(s))
+	DerbyTrack.update(if visiting then nil else City.root, G.castle(s))
 	for _, e in events or {} do
 		if e.fx and e.fx.t == "pigeon" then
 			Sfx.play("fanfare")

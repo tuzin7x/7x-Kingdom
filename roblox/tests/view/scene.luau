@@ -388,6 +388,17 @@ do
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(14, 9, 28), p + Vector3.new(-2, 4, 12))
 	dump("aeromodelos_3d_perto")
 end
+-- Hipódromo, a oeste da muralha
+do
+	local DT = require(scripts["Client/DerbyTrack"])
+	DT.update(workspace, 10)
+	frames(30)
+	local p = DT.POS
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(30, 30, 42), p + Vector3.new(0, 1, 2))
+	dump("hipodromo_3d")
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(10, 6, 30), p + Vector3.new(-4, 3, 10))
+	dump("hipodromo_3d_perto")
+end
 -- visão de cima da cidade inteira (para achar lugar livre)
 workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(88, 420, 100), Vector3.new(88, 0, 99))
 dump("cidade_topo")
