@@ -9,7 +9,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from base import cilindro, esfera, juntar, malha  # noqa: E402
-from castelo import (_normais, ameias_lin, bandeira, blocos_face, bloco_pedra, bx, canteiro, chafariz,  # noqa: E402
+from castelo import (_normais, leve, ameias_lin, bandeira, blocos_face, bloco_pedra, bx, canteiro, chafariz,  # noqa: E402
                      cil, cx, duas_aguas, escadaria, estandarte, janela_arco, muralha, paleta, parapeito,
                      portao_arco, portaria, rng_de, telhado_conico, tocha, topiaria, torre_quadrada,
                      torre_redonda, tronco)
@@ -106,6 +106,7 @@ def mapa_fort(nome="mapa_fort"):
     """Forte de pedra: plataforma com talude, muralha com ameias, quatro torres redondas de telhado cônico
     (bandeiras nas da frente), torres quadradas no meio dos lados, portaria com torres de flanco, torreão
     com torre de menagem e torrinha, quartéis, canhões e pátio com canteiros."""
+    leve(True)
     P = paleta()
     rng = rng_de(nome)
     A, H, T = 18.5, 6.0, 2.2
@@ -154,6 +155,7 @@ def mapa_fort(nome="mapa_fort"):
         for k in range(2):
             cil("barril", sx * 10.0 + k * 0.9, 10.0, z0, 0.45, 1.0, P["madeira"], 8)
     chafariz(P, 0, -6.0, z0, 1.0)
+    leve(False)
     return juntar(nome)
 
 
@@ -162,6 +164,7 @@ def mapa_capital(nome="mapa_capital"):
     """Capital: grande cidadela com muralha alta, torres redondas e quadradas, portão monumental de
     passagem aberta e, no meio, o palácio-castelo com pórtico de colunas, alas, torrinhas, duas torres
     laterais de cúpula e a grande cúpula dourada com lanterna acesa."""
+    leve(True)
     P = paleta()
     rng = rng_de(nome)
     A, H, T = 31.0, 7.0, 3.0
@@ -264,6 +267,7 @@ def mapa_capital(nome="mapa_capital"):
         chafariz(P, sx * 22.0, -6.0, z0, 1.3)
         for k in range(4):
             topiaria(P, sx * (6.0 + k * 4.5), 21.5, z0, 1.2)
+    leve(False)
     return juntar(nome)
 
 

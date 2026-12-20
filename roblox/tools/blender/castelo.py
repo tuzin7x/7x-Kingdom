@@ -31,8 +31,18 @@ def paleta(telhado="#2f62b8"):
 
 
 # ---------------------------------------------------------------- utilidades
+# modo leve (objetos do mapa, vistos de longe): detalhes pequenos sem chanfro e metade dos blocos na fachada
+LEVE = {"on": False}
+
+
+def leve(on=True):
+    LEVE["on"] = on
+
+
 def cx(nome, pos, tam, m, bevel=0.04, rot=(0, 0, 0), seg=1):
     """Caixa com chanfro de um segmento (poupa triângulos nos detalhes repetidos)."""
+    if LEVE["on"] and max(tam) < 3.0:
+        bevel = 0
     o = caixa(nome, pos, tam, m, bevel, rot)
     for md in o.modifiers:
         md.segments = seg
