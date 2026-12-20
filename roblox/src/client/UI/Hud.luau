@@ -9,6 +9,7 @@ local G = require(Shared:WaitForChild("Game"))
 local K = require(script.Parent:WaitForChild("Kit"))
 local Flag = require(script.Parent.Parent:WaitForChild("Flag"))
 local Portrait = require(script.Parent:WaitForChild("Portrait"))
+local Fx = require(script.Parent:WaitForChild("Fx"))
 
 local H = {}
 H.handlers = {} :: { [string]: (...any) -> () } -- ações dos botões (definidas no Main)
@@ -626,9 +627,11 @@ function H.toast(msg: string, kind: string?)
 	end)
 end
 
--- janela de recompensas: raios girando, faixa com o título e os prêmios entrando um a um.
+-- janela de recompensas: raios de luz girando em duas camadas, faixa com o título que "salta",
+-- prêmios em medalhões entrando um a um com os números contando, faíscas e confete.
 -- Ao tocar, os recursos voam para os contadores do topo.
 local rewardView: GuiObject? = nil
+local REW_ORDER = { "gems", "food", "steel", "oil", "gold" }
 function H.rewards(rew, title: string?)
 	if not root or type(rew) ~= "table" or next(rew) == nil then
 		return
@@ -636,74 +639,94 @@ function H.rewards(rew, title: string?)
 	if rewardView then
 		rewardView:Destroy()
 	end
-	local ov = K.new("TextButton", { Name = "Recompensas", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, ZIndex = 60 }, root)
+	local ov = K.new("TextButton", { Name = "Recompensas", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromHex("#03060d"), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, ZIndex = 60 }, root)
 	rewardView = ov
-	K.tween(ov, 0.2, { BackgroundTransparency = 0.3 })
+	K.tween(ov, 0.2, { BackgroundTransparency = 0.28 })
+	Fx.vignette(ov, 60, 0.55)
 	local center = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(560, 300), BackgroundTransparency = 1, ZIndex = 61 }, ov)
-	-- raios de luz atrás dos prêmios
-	local burst = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 10), Size = UDim2.fromOffset(420, 420), BackgroundTransparency = 1, ZIndex = 61 }, center)
-	for k = 0, 5 do
-		local ray = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0, 46, 1, 0), Rotation = k * 30, BackgroundColor3 = Color3.fromHex("#ffd76a"), BorderSizePixel = 0, ZIndex = 61 }, burst)
-		K.new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.55), NumberSequenceKeypoint.new(1, 1) }) }, ray)
-	end
-	local glow = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(220, 220), BackgroundColor3 = Color3.fromHex("#fff0b0"), BackgroundTransparency = 0.82, ZIndex = 61 }, burst)
-	K.round(glow)
-	TweenService:Create(burst, TweenInfo.new(9, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1), { Rotation = 360 }):Play()
-	-- faixa do título
-	local ribbon = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.fromOffset(380, 56), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 63 }, center)
-	K.corner(ribbon, 8)
-	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#d8443a"), Color3.fromHex("#7a1c16")) }, ribbon)
-	K.stroke(ribbon, Color3.fromHex("#ffd76a"), 2.5, 0)
-	for _, side in { -1, 1 } do
-		local tail = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, side * 196, 0.5, 8), Size = UDim2.fromOffset(44, 40), BackgroundColor3 = Color3.fromHex("#8a2a24"), Rotation = side * 8, ZIndex = 62 }, ribbon)
-		K.corner(tail, 4)
-	end
-	K.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = title or "RECOMPENSAS", Font = K.HEAD, TextSize = 32, TextColor3 = Color3.fromHex("#ffe9a8"), TextStrokeTransparency = 0.4, ZIndex = 64 }, ribbon)
-	K.pop(ribbon, 0.4, 0.4)
-	-- prêmios
-	local n = 0
-	for r, v in rew do
-		if r == "items" then
-			for _ in v do
-				n += 1
-			end
-		elseif type(v) == "number" and v > 0 then
-			n += 1
-		end
-	end
-	local per = math.min(n, 5)
-	local tilesW = per * 84 - 8
-	local holder = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 74), Size = UDim2.fromOffset(tilesW, 170), BackgroundTransparency = 1, ZIndex = 63 }, center)
-	local tiles = K.rewardTiles(holder, rew, 76)
-	local grid = tiles:FindFirstChildOfClass("UIGridLayout")
-	if grid then
-		grid.CellPadding = UDim2.fromOffset(8, 8)
-		grid.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	end
-	local i = 0
-	for _, t in tiles:GetChildren() do
-		if t:IsA("Frame") then
-			i += 1
-			t.BackgroundColor3 = Color3.new(1, 1, 1) -- o degradê azul do medalhão dá a cor
-			t.BackgroundTransparency = 0
-			local st = t:FindFirstChildOfClass("UIStroke")
-			if st then
-				st.Color = Color3.fromHex("#ffd76a")
-				st.Transparency = 0.2
-				st.Thickness = 2
-			end
-			for _, d in t:GetDescendants() do
-				if d:IsA("GuiObject") then
-					d.ZIndex = math.max(d.ZIndex, 64)
+	-- luz atrás dos prêmios: brilho macio, leque largo dourado e leque fino claro girando ao contrário
+	local back = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 6), Size = UDim2.fromOffset(10, 10), BackgroundTransparency = 1, ZIndex = 61 }, center)
+	Fx.glow(back, 340, Color3.fromHex("#ffe9a0"), 61, 0.6)
+	Fx.rays(back, { n = 12, len = 560, width = 48, alpha = 0.5, period = 14, z = 61 })
+	Fx.rays(back, { n = 8, len = 400, width = 16, alpha = 0.55, period = 20, dir = -1, z = 61, color = Color3.fromHex("#fff8e0") })
+	Fx.sparkles(back, 10, 210, nil, 62)
+	-- faixa do título (pontas lisas: o fundo atrás muda o tempo todo)
+	local ribbon = K.ribbon(center, title or "RECOMPENSAS", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 4), Size = UDim2.fromOffset(0, 48), TextSize = 32, ZIndex = 64 })
+	for _, d in ribbon:GetChildren() do
+		if d.Name == "Ponta" then
+			for _, n in d:GetChildren() do
+				if n:IsA("Frame") then
+					n:Destroy()
 				end
 			end
-			t.ZIndex = 64
-			local sc = K.scale(t)
-			sc.Scale = 0
-			TweenService:Create(sc, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, 0.15 + i * 0.09), { Scale = 1 }):Play()
+			(d :: Frame).Size = UDim2.fromOffset(26, 36)
 		end
 	end
-	local hint = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 74 + math.ceil(n / 5) * 84 + 6), Size = UDim2.fromOffset(300, 24), BackgroundTransparency = 1, Text = "Toque para continuar", Font = K.BOLD, TextSize = 17, TextColor3 = K.C.paper, TextStrokeTransparency = 0.5, ZIndex = 63 }, center)
+	K.new("UISizeConstraint", { MaxSize = Vector2.new(460, 48) }, ribbon)
+	K.pop(ribbon, 1.5, 0.45)
+	-- prêmios em medalhões
+	local tiles = {}
+	for _, res in REW_ORDER do
+		local v = rew[res]
+		if type(v) == "number" and v > 0 then
+			table.insert(tiles, { icon = Data.RES_ICON[res], amt = v, gem = res == "gems" })
+		end
+	end
+	if rew.items then
+		local keys = {}
+		for k in rew.items do
+			if Data.ITEMS[k] then
+				table.insert(keys, k)
+			end
+		end
+		table.sort(keys, function(a, b)
+			return (Data.ITEMS[a].order or 0) < (Data.ITEMS[b].order or 0)
+		end)
+		for _, k in keys do
+			local it = Data.ITEMS[k]
+			local cnt = rew.items[k]
+			table.insert(tiles, { icon = K.itemIcon(it), cap = K.shortItem(it), count = cnt > 1 and ("×" .. cnt) or nil })
+		end
+	end
+	local n = #tiles
+	local per = math.min(math.max(n, 1), 5)
+	local TW, TH, GAP = 84, 92, 10 -- medalhão: largura, altura e espaço
+	local holder = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 70), Size = UDim2.fromOffset(per * (TW + GAP) - GAP, math.ceil(n / 5) * (TH + GAP)), BackgroundTransparency = 1, ZIndex = 63 }, center)
+	K.list(holder, GAP, false, Enum.HorizontalAlignment.Center)
+	local rowF: Frame? = nil
+	for i, t in tiles do
+		if (i - 1) % 5 == 0 then
+			rowF = K.new("Frame", { Size = UDim2.new(1, 0, 0, TH), BackgroundTransparency = 1, LayoutOrder = i, ZIndex = 63 }, holder)
+			K.list(rowF :: Frame, GAP, true, Enum.HorizontalAlignment.Center)
+		end
+		local cell = K.new("Frame", { Size = UDim2.fromOffset(TW, TH), LayoutOrder = i, BackgroundTransparency = 1, ZIndex = 64 }, rowF)
+		local tile = K.new("Frame", { Size = UDim2.fromScale(1, 1), ZIndex = 64 }, cell)
+		local inner = Fx.rarityFrame(tile, 2, 12, t.gem and Color3.fromHex("#2ea6cf") or nil, 3)
+		inner.ZIndex = 64
+		-- reflexo de vidro na metade de cima
+		local gl = K.new("Frame", { Position = UDim2.fromOffset(3, 3), Size = UDim2.new(1, -6, 0.42, 0), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.88, BorderSizePixel = 0, ZIndex = 64 }, inner)
+		K.corner(gl, 9)
+		K.new("TextLabel", { Position = UDim2.fromOffset(0, 4), Size = UDim2.new(1, 0, 0, 50), BackgroundTransparency = 1, Text = t.icon, TextSize = 36, ZIndex = 65 }, inner)
+		local plate = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -4), Size = UDim2.new(1, -8, 0, 24), BackgroundColor3 = Color3.fromHex("#060b16"), BackgroundTransparency = 0.35, ZIndex = 65 }, inner)
+		K.corner(plate, 7)
+		local cap = K.new("TextLabel", { Position = UDim2.fromOffset(3, 0), Size = UDim2.new(1, -6, 1, 0), BackgroundTransparency = 1, Text = t.cap or "", Font = K.BOLD, TextSize = 15, TextColor3 = t.gem and K.C.gem or K.C.paper, TextScaled = true, TextStrokeColor3 = Color3.fromHex("#05080f"), TextStrokeTransparency = 0.2, ZIndex = 66 }, plate)
+		K.new("UITextSizeConstraint", { MaxTextSize = 15, MinTextSize = 9 }, cap)
+		if t.amt then
+			Fx.countUp(cap, t.amt, 0.9, U.fmt, 0.25 + i * 0.09)
+		end
+		if t.count then
+			local c = K.new("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 4, 0, -5), Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = K.C.red, Text = t.count, Font = K.BOLD, TextSize = 13, TextColor3 = K.C.paper, ZIndex = 68 }, tile)
+			K.corner(c, 7)
+			K.stroke(c, Color3.fromHex("#ffe7a0"), 1.5, 0)
+			K.pad(c, 5, 0)
+		end
+		-- entra com mola, um depois do outro
+		local sc = K.scale(cell)
+		sc.Scale = 0
+		TweenService:Create(sc, TweenInfo.new(0.42, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, 0.15 + i * 0.09), { Scale = 1 }):Play()
+	end
+	Fx.confetti(center, 32, 67, 280)
+	local hint = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 70 + math.ceil(n / 5) * (TH + GAP) + 4), Size = UDim2.fromOffset(300, 24), BackgroundTransparency = 1, Text = "Toque para continuar", Font = K.BOLD, TextSize = 17, TextColor3 = Color3.fromHex("#fff1cf"), TextStrokeColor3 = Color3.fromHex("#05080f"), TextStrokeTransparency = 0.3, ZIndex = 63 }, center)
 	TweenService:Create(hint, TweenInfo.new(0.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { TextTransparency = 0.45 }):Play()
 	if H.onRewards then
 		H.onRewards()
@@ -758,17 +781,96 @@ function H.flyRes(res: string, from: Vector2)
 	end
 end
 
--- faixa grande no centro da tela para momentos importantes (vitória, derrota, nível, VIP, captura)
+-- comemoração no centro da tela para momentos importantes (vitória, derrota, nível, VIP, captura):
+-- medalhão com raios girando, fita com o título, número contando (nível/VIP) e confete. Não bloqueia toques.
 local BANNER = {
-	win = { title = "VITÓRIA", col = "#e9b949", bg = "#3b3212", icon = "🏆" },
-	lose = { title = "DERROTA", col = "#ff8a7a", bg = "#3a1512", icon = "💥" },
-	level = { title = "QG MELHORADO", col = "#9be36b", bg = "#1f3315", icon = "🏛️" },
-	vip = { title = "VIP AUMENTOU", col = "#ffd76a", bg = "#3a2c0c", icon = "👑" },
-	capture = { title = "FORTE CAPTURADO", col = "#7fd6ff", bg = "#132a3a", icon = "🚩" },
+	win = { title = "VITÓRIA", col = "#ffd76a", ray = "#ffd76a", medal = "#8a5a12", ribbon = "#c8382e", icon = "🏆", party = true },
+	lose = { title = "DERROTA", col = "#ff9a8a", ray = "#ff6a5a", medal = "#5a1a16", ribbon = "#4a4f5e", icon = "💥", party = false },
+	level = { title = "QG MELHORADO", col = "#b8f27a", ray = "#c8ff8a", medal = "#2f6a22", ribbon = "#2f7a3a", icon = "🏛️", party = true },
+	vip = { title = "VIP AUMENTOU", col = "#ffd76a", ray = "#ffe08a", medal = "#6a4a0c", ribbon = "#8a5a12", icon = "👑", party = true },
+	capture = { title = "FORTE CAPTURADO", col = "#9fe2ff", ray = "#9fe2ff", medal = "#14466a", ribbon = "#1f5f9a", icon = "🚩", party = true },
 }
 local bannerQ: { { big: string, msg: string } } = {}
 local bannerBusy = false
 H.onBanner = nil :: ((string) -> ())?
+-- monta a comemoração e devolve o quadro e quanto tempo ele fica na tela
+function H.celebrate(big: string, msg: string): (Frame?, number)
+	if not root then
+		return nil, 0
+	end
+	local st = BANNER[big] or BANNER.win
+	local col = Color3.fromHex(st.col)
+	local f = K.new("Frame", { Name = "Banner", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 60, Active = false }, root) :: Frame
+	local mid = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromOffset(10, 10), BackgroundTransparency = 1, ZIndex = 60, Active = false }, f)
+	-- faixa escura atravessando a tela, com filetes na cor do momento abrindo dos lados
+	local band = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.5, 6), Size = UDim2.fromOffset(880, 96), BackgroundColor3 = Color3.fromHex("#060b16"), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 60, Active = false }, mid)
+	K.new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0.25), NumberSequenceKeypoint.new(0.75, 0.25), NumberSequenceKeypoint.new(1, 1) }) }, band)
+	local lines = {}
+	for _, y in { 0, 1 } do
+		local ln = K.new("Frame", { AnchorPoint = Vector2.new(0.5, y), Position = UDim2.fromScale(0.5, y), Size = UDim2.new(0, 0, 0, 2), BackgroundColor3 = col, BorderSizePixel = 0, ZIndex = 61, Active = false }, band)
+		K.new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1) }) }, ln)
+		table.insert(lines, ln)
+	end
+	-- medalhão com raios atrás
+	local medal = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, -34), Size = UDim2.fromOffset(10, 10), BackgroundTransparency = 1, ZIndex = 62, Active = false }, mid)
+	if st.party then
+		Fx.glow(medal, 230, col, 61, 0.55)
+		Fx.rays(medal, { n = 12, len = 400, width = 40, alpha = 0.5, period = 12, z = 61, color = Color3.fromHex(st.ray) })
+		Fx.sparkles(medal, 8, 82, nil, 63)
+	else
+		Fx.rays(medal, { n = 8, len = 300, width = 30, alpha = 0.7, period = 30, z = 61, color = Color3.fromHex(st.ray) })
+	end
+	local m = K.medal(medal, st.icon, 86, st.medal, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 63 })
+	Fx.lift(m, 63)
+	-- nível / VIP: o número aparece grande e conta até o novo valor
+	local num = (big == "level" or big == "vip") and tonumber(string.match(msg, "(%d+)")) or nil
+	if num then
+		local core = m:FindFirstChild("Centro")
+		local icon = core and core:FindFirstChild("Icone")
+		if icon and icon:IsA("TextLabel") then
+			icon.Position = UDim2.fromOffset(0, -18)
+			icon.TextSize = 24
+			local nl = K.new("TextLabel", { Position = UDim2.fromScale(0, 0.3), Size = UDim2.fromScale(1, 0.62), BackgroundTransparency = 1, Text = tostring(num), Font = K.HEAD, TextSize = 40, TextColor3 = Color3.fromHex("#fff4d6"), TextStrokeColor3 = Color3.fromHex("#1a1206"), TextStrokeTransparency = 0.1, ZIndex = 66 }, icon.Parent)
+			Fx.countUp(nl, num, 0.8, function(v: number): string
+				return tostring(v)
+			end, 0.25)
+		end
+	end
+	local msc = K.scale(m)
+	msc.Scale = 0.2
+	K.tween(msc, 0.5, { Scale = 1 }, Enum.EasingStyle.Back)
+	-- fita com o título
+	local rib = K.ribbon(mid, st.title, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 30), Size = UDim2.fromOffset(0, 46), TextSize = 34, ZIndex = 64 }, st.ribbon)
+	for _, d in rib:GetChildren() do
+		if d.Name == "Ponta" then
+			for _, nn in d:GetChildren() do
+				if nn:IsA("Frame") then
+					nn:Destroy()
+				end
+			end
+			(d :: Frame).Size = UDim2.fromOffset(24, 34)
+		end
+	end
+	rib.TextColor3 = col:Lerp(Color3.new(1, 1, 1), 0.55)
+	K.pop(rib, 1.7, 0.42)
+	local sub = K.new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.5, 60), Size = UDim2.fromOffset(700, 26), BackgroundTransparency = 1, Font = K.BOLD, TextSize = 17, TextColor3 = K.C.paper, Text = msg, TextTransparency = 1, TextTruncate = Enum.TextTruncate.AtEnd, TextStrokeColor3 = Color3.fromHex("#05080f"), TextStrokeTransparency = 0.25, ZIndex = 64 }, mid)
+	K.tween(band, 0.25, { BackgroundTransparency = 0 })
+	for _, ln in lines do
+		K.tween(ln, 0.5, { Size = UDim2.new(0.8, 0, 0, 2) }, Enum.EasingStyle.Quart)
+	end
+	K.tween(sub, 0.4, { TextTransparency = 0 })
+	if st.party then
+		Fx.confetti(mid, 36, 65, 320)
+	else
+		-- derrota: tremidinha
+		local t0 = TweenService:Create(m, TweenInfo.new(0.06, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 5, true), { Rotation = 8 })
+		t0.Completed:Connect(function()
+			m.Rotation = 0
+		end)
+		t0:Play()
+	end
+	return f, 2.7
+end
 local function showNextBanner()
 	local item = table.remove(bannerQ, 1)
 	if not item or not root then
@@ -776,32 +878,25 @@ local function showNextBanner()
 		return
 	end
 	bannerBusy = true
-	local st = BANNER[item.big] or BANNER.win
-	local col = Color3.fromHex(st.col)
-	local f = K.new("Frame", { Name = "Banner", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.4), Size = UDim2.new(1, 0, 0, 96), BackgroundColor3 = Color3.fromHex(st.bg), BackgroundTransparency = 1, ZIndex = 60 }, root)
-	K.new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0.1), NumberSequenceKeypoint.new(0.75, 0.1), NumberSequenceKeypoint.new(1, 1) }) }, f)
-	local lineT = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.new(0, 0, 0, 3), BackgroundColor3 = col, BorderSizePixel = 0, ZIndex = 61 }, f)
-	local lineB = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.new(0, 0, 0, 3), BackgroundColor3 = col, BorderSizePixel = 0, ZIndex = 61 }, f)
-	local title = K.new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 8), Size = UDim2.new(1, 0, 0, 52), Font = K.HEAD, TextSize = 46, TextColor3 = col, Text = st.icon .. "  " .. st.title .. "  " .. st.icon, TextTransparency = 1, ZIndex = 62 }, f)
-	K.new("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 2, Transparency = 0.3 }, title)
-	local sub = K.new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 60), Size = UDim2.new(1, 0, 0, 26), Font = K.BOLD, TextSize = 17, TextColor3 = K.C.paper, Text = item.msg, TextTransparency = 1, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 62 }, f)
-	K.tween(f, 0.25, { BackgroundTransparency = 0 })
-	K.tween(lineT, 0.45, { Size = UDim2.new(0.8, 0, 0, 3) }, Enum.EasingStyle.Quart)
-	K.tween(lineB, 0.45, { Size = UDim2.new(0.8, 0, 0, 3) }, Enum.EasingStyle.Quart)
-	K.tween(title, 0.25, { TextTransparency = 0 })
-	K.pop(title, 1.6, 0.4)
-	K.tween(sub, 0.4, { TextTransparency = 0 })
+	local f, dur = H.celebrate(item.big, item.msg)
 	if H.onBanner then
 		H.onBanner(item.big)
 	end
-	task.delay(2.4, function()
-		K.tween(f, 0.35, { BackgroundTransparency = 1 })
-		K.tween(title, 0.3, { TextTransparency = 1 })
-		K.tween(sub, 0.3, { TextTransparency = 1 })
-		K.tween(lineT, 0.3, { Size = UDim2.new(0, 0, 0, 3) })
-		K.tween(lineB, 0.3, { Size = UDim2.new(0, 0, 0, 3) })
-		task.wait(0.4)
-		f:Destroy()
+	task.delay(dur, function()
+		if f then
+			-- some encolhendo e apagando
+			for _, d in f:GetDescendants() do
+				if d:IsA("TextLabel") then
+					K.tween(d, 0.3, { TextTransparency = 1, TextStrokeTransparency = 1, BackgroundTransparency = 1 })
+				elseif d:IsA("Frame") then
+					K.tween(d, 0.3, { BackgroundTransparency = 1 })
+				elseif d:IsA("UIStroke") then
+					K.tween(d, 0.3, { Transparency = 1 })
+				end
+			end
+			task.wait(0.35)
+			f:Destroy()
+		end
 		showNextBanner()
 	end)
 end

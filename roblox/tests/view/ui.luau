@@ -238,6 +238,16 @@ local screens = {
 		push()
 		Panels.open("nation", "Escolha sua nação", Panels.nationPanel)
 	end },
+	{ "nacao_escolhida", function()
+		s.nation = "su"
+		push()
+		Panels.open("nation", "Nação", Panels.nationPanel)
+		for _, d in Hud.root:GetDescendants() do
+			if rawget(d, "_c") == "ScrollingFrame" and d.Parent and d.Parent.Name == "Sheet" then
+				d.CanvasPosition = Vector2.new(0, 110)
+			end
+		end
+	end },
 	{ "perfil_nacao", function()
 		s.nation = "br"
 		push()
@@ -734,6 +744,16 @@ local screens = {
 	{ "roleta", function() H.wheel() end },
 	{ "recompensas", function()
 		Hud.rewards({ gems = 300, food = 20000, steel = 20000, items = { token = 2, sp480 = 1, xp5 = 3 } })
+	end },
+	-- comemorações no centro da tela (vitória, nível do QG, derrota)
+	{ "vitoria", function()
+		Hud.celebrate("win", "Vitória contra Colosso Blindado Nv 12!")
+	end },
+	{ "nivel", function()
+		Hud.celebrate("level", "QG Nv 10: novos terrenos e uma nova oferta especial!")
+	end },
+	{ "derrota", function()
+		Hud.celebrate("lose", "Seu ataque contra Forte do Norte falhou.")
 	end },
 	{ "abertura", function()
 		Hud.introTitle("Ferro", 3.6)
@@ -1439,7 +1459,7 @@ end
 for _, sc in screens do
 	if want(sc[1]) then
 		clean(true)
-		for _, nm in { "Revelacao", "Replay", "Intro", "LangPicker", "Overview", "Selos" } do
+		for _, nm in { "Revelacao", "Replay", "Intro", "LangPicker", "Overview", "Selos", "Recompensas" } do
 			local old = Hud.root:FindFirstChild(nm)
 			if old then
 				old:Destroy()

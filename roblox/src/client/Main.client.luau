@@ -35,70 +35,11 @@ end)
 playerGui.ScreenOrientation = Enum.ScreenOrientation.LandscapeSensor
 
 -- ---------- tela de carregamento (aparece antes de montar a base e o mapa) ----------
-local TweenService = game:GetService("TweenService")
-local loading = Instance.new("ScreenGui")
-loading.Name = "Carregando"
-loading.IgnoreGuiInset = true
-loading.DisplayOrder = 100
-loading.ResetOnSpawn = false
-local function inst(class: string, props: { [string]: any }, parent: Instance): any
-	local o = Instance.new(class)
-	for k, v in props do
-		(o :: any)[k] = v
-	end
-	o.Parent = parent
-	return o
-end
-local lbg = inst("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0 }, loading) -- branco: o gradiente dá a cor
-inst("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("#3d4630"), Color3.fromHex("#14170f")) }, lbg)
--- faixas diagonais discretas (camuflagem)
-for i = 0, 5 do
-	inst("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(i / 5, 0.5), Size = UDim2.new(0, 60, 2, 0), Rotation = 25, BackgroundColor3 = Color3.fromHex("#56603e"), BackgroundTransparency = 0.88, BorderSizePixel = 0 }, lbg)
-end
-local emblem = inst("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.3), Size = UDim2.fromOffset(90, 90), BackgroundColor3 = Color3.fromHex("#2a3122"), Text = "★", TextSize = 54, Font = Enum.Font.Oswald, TextColor3 = Color3.fromHex("#e9b949") }, lbg)
-inst("UICorner", { CornerRadius = UDim.new(0.5, 0) }, emblem)
-inst("UIStroke", { Color = Color3.fromHex("#e9b949"), Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, emblem)
-local ltitle = inst("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 0, 0, 70), BackgroundTransparency = 1, Text = "7x KINGDOM", TextSize = 64, Font = Enum.Font.Oswald, TextColor3 = Color3.fromHex("#e9b949") }, lbg)
-inst("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 2, Transparency = 0.4 }, ltitle)
-inst("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.5, 38), Size = UDim2.new(1, 0, 0, 24), BackgroundTransparency = 1, Text = "1914  ·  1945  ·  1991", TextSize = 18, Font = Enum.Font.BuilderSansBold, TextColor3 = Color3.fromHex("#d8c99b") }, lbg)
-local barBg = inst("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.72, 0), Size = UDim2.fromOffset(320, 8), BackgroundColor3 = Color3.fromHex("#0f120b"), ClipsDescendants = true, BorderSizePixel = 0 }, lbg)
-inst("UICorner", { CornerRadius = UDim.new(0.5, 0) }, barBg)
-local barFill = inst("Frame", { Position = UDim2.fromScale(-0.4, 0), Size = UDim2.fromScale(0.4, 1), BackgroundColor3 = Color3.fromHex("#e9b949"), BorderSizePixel = 0 }, barBg)
-inst("UICorner", { CornerRadius = UDim.new(0.5, 0) }, barFill)
-TweenService:Create(barFill, TweenInfo.new(1.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1), { Position = UDim2.fromScale(1, 0) }):Play()
-TweenService:Create(emblem, TweenInfo.new(1.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Rotation = 8 }):Play()
-local TIPS = {
-	"Toque nas bolhas sobre os edifícios para coletar recursos.",
-	"Espione antes de atacar: o relatório mostra tropas e recursos do alvo.",
-	"Blindados vencem infantaria, infantaria vence artilharia e artilharia vence blindados.",
-	"Entre numa aliança: os membros aceleram suas obras com ajuda.",
-	"Capture Fortes para ganhar bônus de território.",
-	"Toda semana há um evento diferente, com baús e ranking do reino.",
-	"Recursos guardados no Depósito ficam protegidos de saques.",
-	"Comandantes ganham estrelas, talentos e equipamentos de conjunto.",
-}
-local tip = inst("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.72, 18), Size = UDim2.new(0.8, 0, 0, 40), BackgroundTransparency = 1, TextWrapped = true, Text = "💡 " .. TIPS[math.random(1, #TIPS)], TextSize = 16, Font = Enum.Font.BuilderSans, TextColor3 = Color3.fromHex("#f3ecd6") }, lbg)
-task.spawn(function()
-	while loading.Parent do
-		task.wait(3.5)
-		tip.Text = "💡 " .. TIPS[math.random(1, #TIPS)]
-	end
-end)
-loading.Parent = playerGui
--- some com um fade quando o primeiro estado chega
+local Loading = require(script.Parent:WaitForChild("UI"):WaitForChild("Loading"))
+Loading.show(playerGui)
+-- completa a barra e some com um fade quando o primeiro estado chega
 local function hideLoading()
-	for _, d in loading:GetDescendants() do
-		if d:IsA("TextLabel") then
-			TweenService:Create(d, TweenInfo.new(0.5), { TextTransparency = 1, BackgroundTransparency = 1 }):Play()
-		elseif d:IsA("Frame") then
-			TweenService:Create(d, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
-		elseif d:IsA("UIStroke") then
-			TweenService:Create(d, TweenInfo.new(0.5), { Transparency = 1 }):Play()
-		end
-	end
-	task.delay(0.6, function()
-		loading:Destroy()
-	end)
+	Loading.hide()
 end
 
 local Net = require(script.Parent:WaitForChild("Net"))
