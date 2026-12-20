@@ -513,6 +513,16 @@ do
 	dump("damas_3d")
 end
 do
+	local CA = require(scripts["Client/CircuitArena"])
+	CA.update(workspace, 10)
+	frames(24)
+	local p = CA.POS
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(10, 16, 30), p + Vector3.new(0, 4, 0))
+	dump("circuito_3d")
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(4, 7, 15), p + Vector3.new(0, 4, 0))
+	dump("circuito_3d_perto")
+end
+do
 	local SF = require(scripts["Client/SleighFly"])
 	local keep = G.now
 	G.now = function()

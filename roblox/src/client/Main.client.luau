@@ -135,6 +135,7 @@ local ReversiHall = require(script.Parent:WaitForChild("ReversiHall"))
 local MosaicTower = require(script.Parent:WaitForChild("MosaicTower"))
 local JamYard = require(script.Parent:WaitForChild("JamYard"))
 local DamasCourt = require(script.Parent:WaitForChild("DamasCourt"))
+local CircuitArena = require(script.Parent:WaitForChild("CircuitArena"))
 local SpyUI = require(UI:WaitForChild("Spy"))
 local LiftUI = require(UI:WaitForChild("Lift"))
 local LabUI = require(UI:WaitForChild("Lab"))
@@ -643,6 +644,7 @@ DamasUI.soundHook = function(n)
 	Sfx.play(n)
 end
 Hud.handlers.circuit = CircuitUI.open
+CircuitArena.onTap = CircuitUI.open
 CircuitUI.rootFn = function()
 	return Hud.root
 end
@@ -1068,6 +1070,7 @@ Net.on(function(s, events)
 	MosaicTower.update(if visiting then nil else City.root, G.castle(s))
 	JamYard.update(if visiting then nil else City.root, G.castle(s))
 	DamasCourt.update(if visiting then nil else City.root, G.castle(s))
+	CircuitArena.update(if visiting then nil else City.root, G.castle(s))
 	do
 		local ld = G.lightsState(s)
 		XmasTree.update(if visiting then nil else City.root, G.castle(s), ld.hung, ld.star)
