@@ -111,8 +111,12 @@ function build(node, parentEl, parentLayout) {
       cols = kp.map(([t, c]) => `${mul(c)} ${t * 100}%`).join(',');
       el.style.background = `linear-gradient(${rot}deg, ${cols})`;
     }
+    // faixa de brilho fora da tela (Offset ±1): no Roblox ela passa de tempos em tempos; parada, não aparece
+    const off = grad.p.Offset;
+    if (T && T.a && off && Math.abs(off[0]) >= 1) el.style.opacity = '0';
     if (T && T.a) {
-      const kp = (T.a[0] || []).map(k => k.a ? [k.a[0], k.a[1]] : null).filter(Boolean);
+      const kp = typeof T.a[0] === 'number' ? [[0, T.a[0]], [1, T.a.length > 1 ? T.a[1] : T.a[0]]]
+        : (T.a[0] || []).map(k => k.a ? [k.a[0], k.a[1]] : null).filter(Boolean);
       if (kp.length) {
         const m = kp.map(([t, v]) => `rgba(0,0,0,${1 - v}) ${t * 100}%`).join(',');
         el.style.webkitMaskImage = `linear-gradient(${rot}deg, ${m})`;
@@ -189,6 +193,11 @@ function build(node, parentEl, parentLayout) {
     t.style.fontWeight = /Bold|Oswald|Grenze/.test(font) ? '700' : '400';
     if (font === 'Oswald') t.style.fontWeight = '600';
     t.style.color = rgba(p.TextColor3 || '#1b2a35', p.TextTransparency || 0);
+    // TextStrokeTransparency/TextStrokeColor3 (contorno nativo do texto, ~1px)
+    if (p.TextStrokeTransparency !== undefined && p.TextStrokeTransparency < 1) {
+      const sc = rgba(p.TextStrokeColor3 || '#000000', p.TextStrokeTransparency);
+      t.style.textShadow = [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -1], [0, 1], [-1, 0], [1, 0]].map(([x, y]) => `${x}px ${y}px 0 ${sc}`).join(',');
+    }
     if (el.dataset.tstroke) {
       const [th, col] = el.dataset.tstroke.split('|');
       t.style.webkitTextStroke = `${th * 0.8}px ${col}`;
