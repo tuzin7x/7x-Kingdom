@@ -36,6 +36,74 @@ local LEATHER = "#5a3720"
 local WHITE = "#f4f1ea"
 local CRIMSON = "#a51d2d"
 
+-- proporções realistas: pernas mais longas (o corpo acima do quadril sobe LEG_DL) e cabeça menor (HEAD_K, em volta
+-- do pescoço). As peças são desenhadas nas medidas antigas e deformadas na hora de criar (warpCF).
+local LEG_DL = 0.8
+local LEG_HX = 0.86 -- corpo mais esguio (largura e profundidade)
+local HEAD_K = 0.66
+local LEG_Y0, LEG_HIP = PT + 0.25, PT + 1.86
+local LEG_S = (LEG_HIP - LEG_Y0 + LEG_DL) / (LEG_HIP - LEG_Y0)
+local NECK_Y = 4.42 -- base do pescoço nas medidas antigas
+local function fy(y: number): number
+	if y <= LEG_Y0 then
+		return y
+	elseif y <= LEG_HIP then
+		return LEG_Y0 + (y - LEG_Y0) * LEG_S
+	end
+	return y + LEG_DL
+end
+-- deforma a peça: vertical seguindo fy (pernas longas) e horizontal × LEG_HX (corpo mais esguio). Bolas só mudam de
+-- lugar e de tamanho; cilindros mantêm o corte redondo; caixas e cunhas são reortogonalizadas a partir do eixo mais
+-- vertical.
+local function warpCF(size: Vector3, cf: CFrame, shape: Enum.PartType?): (Vector3, CFrame)
+	local x, y, z, r00, r01, r02, r10, r11, r12, r20, r21, r22 = cf:GetComponents()
+	local H = LEG_HX
+	local hy = 0.5 * (math.abs(r10) * size.X + math.abs(r11) * size.Y + math.abs(r12) * size.Z)
+	if shape == Enum.PartType.Ball then
+		return size * H, CFrame.new(x * H, fy(y), z * H, r00, r01, r02, r10, r11, r12, r20, r21, r22)
+	end
+	local k, ny = 1, fy(y)
+	if hy > 1e-4 then
+		local yb, yt = fy(y - hy), fy(y + hy)
+		ny = (yb + yt) / 2
+		k = (yt - yb) / (2 * hy)
+	end
+	local axes = { Vector3.new(r00, r10, r20), Vector3.new(r01, r11, r21), Vector3.new(r02, r12, r22) }
+	local L = { size.X, size.Y, size.Z }
+	local function deform(v: Vector3): Vector3
+		return Vector3.new(v.X * H, v.Y * k, v.Z * H)
+	end
+	local i = 1
+	if shape ~= Enum.PartType.Cylinder then
+		for j = 2, 3 do
+			if math.abs(axes[j].Y) > math.abs(axes[i].Y) then
+				i = j
+			end
+		end
+	end
+	local newL = { L[1], L[2], L[3] }
+	local dirs = {}
+	for j = 1, 3 do
+		local v = deform(axes[j])
+		local len = v.Magnitude
+		dirs[j] = v / len
+		newL[j] = L[j] * len
+	end
+	if shape == Enum.PartType.Cylinder then
+		-- corte redondo: o mesmo diâmetro nos dois eixos do corte
+		local d = math.min(newL[2], newL[3])
+		newL[2], newL[3] = d, d
+	end
+	local j1, j2 = (i % 3) + 1, ((i + 1) % 3) + 1
+	local a2 = dirs[i]
+	local b = (dirs[j1] - a2 * dirs[j1]:Dot(a2)).Unit
+	local c = (dirs[j2] - a2 * dirs[j2]:Dot(a2) - b * dirs[j2]:Dot(b)).Unit
+	local out = {}
+	out[i], out[j1], out[j2] = a2, b, c
+	local X, Y, Z = out[1], out[2], out[3]
+	return Vector3.new(newL[1], newL[2], newL[3]), CFrame.new(x * H, ny, z * H, X.X, Y.X, Z.X, X.Y, Y.Y, Z.Y, X.Z, Y.Z, Z.Z)
+end
+
 local function darker(hex: string, k: number): Color3
 	return Color3.fromHex(hex):Lerp(Color3.new(0, 0, 0), k)
 end
@@ -624,21 +692,26 @@ end
 local function gestureArm(m: Instance, c: Ctx)
 	local uni, skin = c.L.uniform, c.L.skin
 	local kind = c.gesture
-	local S = V(-0.8, 4.1, -0.02)
+	local S = V(-0.8 * LEG_HX, 4.1 + LEG_DL, -0.02)
 	local l1, l2 = 0.8, 0.72
+	local up = V(0, LEG_DL, 0)
+	local function sl(v: Vector3): Vector3
+		return V(v.X * LEG_HX, v.Y, v.Z * LEG_HX)
+	end
 	local cuff = (c.rar >= 2 and c.style ~= "suit" and c.style ~= "robe") and GOLD or darker(uni, 0.1)
 	local wristD = c.style == "robe" and 0.46 or 0.36
 	local restW, restPole, upW, upPole
 	if kind == "point" then
 		-- aponta para a frente e de lado; no gesto, estica o braço mais para a frente
-		restW, restPole = V(-1.42, 4.28, 0.84), V(-0.6, -0.6, -0.4)
-		upW, upPole = V(-1.2, 4.42, 1.22), V(-1, -0.4, -0.2)
+		restW, restPole = sl(V(-1.42, 4.28, 0.84)) + up, V(-0.6, -0.6, -0.4)
+		upW, upPole = sl(V(-1.2, 4.42, 1.22)) + up, V(-1, -0.4, -0.2)
 	elseif kind == "salute" then
-		restW, restPole = V(-0.98, 2.76, 0.14), V(-0.3, 0, -1)
-		upW, upPole = V(-0.5, 5.42, 0.5), V(-1, 0.1, 0.2)
+		-- a mão vai até a aba do quepe (a cabeça agora é menor)
+		restW, restPole = sl(V(-0.98, 2.76, 0.14)) + up, V(-0.3, 0, -1)
+		upW, upPole = V(-0.42, NECK_Y + (5.4 - NECK_Y) * HEAD_K, 0.4) + up, V(-1, 0.1, 0.2)
 	else -- aceno / V
-		restW, restPole = V(-0.98, 2.76, 0.14), V(-0.3, 0, -1)
-		upW, upPole = V(-1.28, 5.24, 0.42), V(-1, -0.6, 0)
+		restW, restPole = sl(V(-0.98, 2.76, 0.14)) + up, V(-0.3, 0, -1)
+		upW, upPole = sl(V(-1.28, 5.0, 0.42)) + up, V(-1, -0.6, 0)
 	end
 	local P = (kind == "point" and 6 or 9) + c.seed % 4
 	local ph = (c.seed * 1.7) % P
@@ -662,6 +735,9 @@ local function gestureArm(m: Instance, c: Ctx)
 	local fore = B.part(mk, V(l2, 0.36, 0.36), CFrame.new(), uni, M.Fabric, Enum.PartType.Cylinder)
 	local cf = B.part(mk, V(0.14, wristD + 0.04, wristD + 0.04), CFrame.new(), cuff, cuff == GOLD and M.Metal or M.Fabric, Enum.PartType.Cylinder)
 	local hand = B.part(mk, V(0.3, 0.3, 0.3), CFrame.new(), skin, M.SmoothPlastic, Enum.PartType.Ball)
+	-- o comprimento dos ossos é o do cálculo do braço (a deformação esguia só afina a grossura)
+	upper.Size = V(l1, upper.Size.Y, upper.Size.Z)
+	fore.Size = V(l2, fore.Size.Y, fore.Size.Z)
 	local fingers: { Part } = {}
 	if kind == "point" then
 		table.insert(fingers, B.part(mk, V(0.26, 0.09, 0.09), CFrame.new(), skin, M.SmoothPlastic, Enum.PartType.Cylinder))
@@ -783,24 +859,38 @@ local function head(m: Instance, c: Ctx)
 	local hy = 5.3
 	at(m, hd, hd, hd, 0, hy, 0, skin, M.SmoothPlastic, Enum.PartType.Ball)
 	ball(m, rnd and 1.0 or 0.9, 0, 5.0, 0.02, skin) -- queixo e bochechas
+	local skinC = Color3.fromHex(skin)
+	local shade = skinC:Lerp(Color3.new(0, 0, 0), 0.18)
+	local lipC = skinC:Lerp(Color3.fromHex("#9a4a40"), 0.55)
 	for _, sx in { -1, 1 } do
+		-- orelhas com a dobra interna
 		ball(m, 0.26, sx * hd * 0.49, 5.24, -0.04, skin)
-		-- bochecha rosada
-		ball(m, 0.2, sx * 0.31, 5.04, 0.38, Color3.fromHex(skin):Lerp(Color3.fromHex("#e0786a"), 0.35)).CastShadow = false
+		ball(m, 0.13, sx * hd * 0.5, 5.24, 0.02, shade).CastShadow = false
+		-- maçãs do rosto
+		ball(m, 0.22, sx * 0.25, 5.13, 0.33, skin).CastShadow = false
 	end
-	ball(m, 0.2, 0, 5.12, 0.56, skin) -- nariz
-	-- olhos com branco, pupila com brilho e sobrancelhas decididas
+	-- testa e arco das sobrancelhas (sombra leve sobre os olhos)
+	B.part(m, V(0.66, 0.1, 0.16), CFrame.new(0, 5.37, 0.47) * CFrame.Angles(-0.15, 0, 0), shade, M.SmoothPlastic).CastShadow = false
+	-- nariz: ponte, ponta e narinas
+	B.part(m, V(0.12, 0.3, 0.14), CFrame.new(0, 5.2, 0.55) * CFrame.Angles(0.32, 0, 0), skin, M.SmoothPlastic).CastShadow = false
+	ball(m, 0.17, 0, 5.07, 0.6, skin).CastShadow = false
 	for _, sx in { -1, 1 } do
-		B.part(m, V(0.22, 0.2, 0.12), CFrame.new(sx * 0.2, 5.27, 0.5), WHITE, M.SmoothPlastic, Enum.PartType.Ball).CastShadow = false
-		ball(m, 0.14, sx * 0.2, 5.26, 0.535, "#1b1b1b").CastShadow = false
-		ball(m, 0.05, sx * 0.2 - 0.03, 5.3, 0.6, "#ffffff").CastShadow = false
-		B.part(m, V(0.27, 0.07, 0.08), CFrame.new(sx * 0.2, 5.44, 0.5) * CFrame.Angles(0, 0, sx * 0.18), hair).CastShadow = false
+		ball(m, 0.08, sx * 0.06, 5.03, 0.6, shade).CastShadow = false
 	end
-	-- boca sorrindo
-	at(m, 0.16, 0.045, 0.05, 0, 4.92, 0.45, "#8a3a30")
+	-- olhos de proporção real: branco em amêndoa, íris escura e pálpebra de cima; sobrancelha fina
+	local iris = L.eyes or "#3a2a1e"
 	for _, sx in { -1, 1 } do
-		B.part(m, V(0.08, 0.04, 0.05), CFrame.new(sx * 0.1, 4.94, 0.44) * CFrame.Angles(0, 0, sx * 0.5), "#8a3a30")
+		B.part(m, V(0.2, 0.1, 0.08), CFrame.new(sx * 0.19, 5.26, 0.5), "#efe9e0", M.SmoothPlastic, Enum.PartType.Ball).CastShadow = false
+		ball(m, 0.085, sx * 0.19, 5.26, 0.535, iris).CastShadow = false
+		ball(m, 0.04, sx * 0.19, 5.26, 0.57, "#0e0e0e").CastShadow = false
+		B.part(m, V(0.23, 0.045, 0.07), CFrame.new(sx * 0.19, 5.31, 0.51) * CFrame.Angles(0, 0, -sx * 0.06), shade).CastShadow = false
+		B.part(m, V(0.27, 0.05, 0.07), CFrame.new(sx * 0.2, 5.41, 0.52) * CFrame.Angles(0, 0, sx * 0.12), hair).CastShadow = false
 	end
+	-- boca neutra e séria: lábio de cima fino, lábio de baixo um pouco mais cheio
+	at(m, 0.22, 0.03, 0.05, 0, 4.94, 0.47, lipC:Lerp(Color3.new(0, 0, 0), 0.25))
+	at(m, 0.18, 0.05, 0.05, 0, 4.905, 0.46, lipC)
+	-- covinha do queixo
+	ball(m, 0.07, 0, 4.82, 0.45, shade).CastShadow = false
 	-- bigode
 	if L.must == "small" then
 		at(m, 0.2, 0.08, 0.08, 0, 5.0, 0.49, hair)
@@ -941,18 +1031,19 @@ end
 local function banner(m: Instance, h: any)
 	local era = Data.ERA_COLOR[h.era] or "#56603e"
 	local px, pz = -1.2, -1.1
-	B.cyl(m, 0.12, 7.0, px, PT, pz, "#c9c9c9", M.Metal)
-	B.ball(m, 0.3, px, PT + 7.1, pz, GOLD, M.Metal)
+	local top = 7.0 + LEG_DL * 0.4
+	B.cyl(m, 0.12, top, px, PT, pz, "#c9c9c9", M.Metal)
+	B.ball(m, 0.3, px, PT + top + 0.1, pz, GOLD, M.Metal)
 	local nid = Flag.fromCountry(h.from)
 	if nid then
 		local fh = 2.3 / Flag.ratio(nid)
-		local fl = B.part(m, V(2.3, fh, 0.08), CFrame.new(px + 1.2, PT + 6.85 - fh / 2, pz), Flag.main(nid), M.Fabric)
+		local fl = B.part(m, V(2.3, fh, 0.08), CFrame.new(px + 1.2, PT + top - 0.15 - fh / 2, pz), Flag.main(nid), M.Fabric)
 		fl.CastShadow = false
 		Flag.cloth(fl, nid, 0, 1, true)
 	else
-		local fl = B.part(m, V(2.2, 1.5, 0.08), CFrame.new(px + 1.15, PT + 6.1, pz), era, M.Fabric)
+		local fl = B.part(m, V(2.2, 1.5, 0.08), CFrame.new(px + 1.15, PT + top - 0.9, pz), era, M.Fabric)
 		fl.CastShadow = false
-		B.part(m, V(0.5, 0.5, 0.1), CFrame.new(px + 1.15, PT + 6.1, pz + 0.05) * CFrame.Angles(0, 0, math.pi / 4), GOLD, M.Metal)
+		B.part(m, V(0.5, 0.5, 0.1), CFrame.new(px + 1.15, PT + top - 0.9, pz + 0.05) * CFrame.Angles(0, 0, math.pi / 4), GOLD, M.Metal)
 	end
 end
 
@@ -1013,21 +1104,45 @@ function Figure.build(parent: Instance, heroId: string, skinId: string?): Model
 			K = anchor.CFrame:Inverse() * fig0,
 			fig0 = fig0,
 		}
-		legs(m, c)
-		torso(m, c)
-		gear(m, c)
-		leftArm(m, c)
-		gestureArm(m, c)
-		if h.rarity >= 2 or sig.cape then
-			cape(m, c)
+		-- corpo montado nas medidas antigas e deformado na criação de cada peça (pernas longas)
+		local part0, wedge0 = B.part, B.wedge
+		B.part = function(parent: Instance, size: Vector3, cf: CFrame, color: Color3 | string, material: Enum.Material?, shape: Enum.PartType?): Part
+			local s2, c2 = warpCF(size, cf, shape)
+			return part0(parent, s2, c2, color, material, shape)
 		end
-		-- cabeça num modelo próprio: respira e olha devagar para os lados
+		B.wedge = function(parent: Instance, size: Vector3, cf: CFrame, color: Color3 | string, mat: Enum.Material?): WedgePart
+			local s2, c2 = warpCF(size, cf, nil)
+			return wedge0(parent, s2, c2, color, mat)
+		end
+		local okBuild, err = pcall(function()
+			legs(m, c)
+			torso(m, c)
+			gear(m, c)
+			leftArm(m, c)
+			gestureArm(m, c)
+			if h.rarity >= 2 or sig.cape then
+				cape(m, c)
+			end
+		end)
+		B.part, B.wedge = part0, wedge0
+		if not okBuild then
+			error(err)
+		end
+		-- cabeça num modelo próprio (tamanho realista, em volta do pescoço): respira e olha devagar para os lados
 		local hm = Instance.new("Model")
 		hm.Name = "Cabeca"
 		hm.Parent = m
 		head(hm, c)
+		local neck = fig0 * CFrame.new(0, NECK_Y, 0.02)
+		for _, p in hm:GetChildren() do
+			if p:IsA("BasePart") then
+				local rel = neck:ToObjectSpace(p.CFrame)
+				p.Size = p.Size * HEAD_K
+				p.CFrame = neck * CFrame.new(0, LEG_DL, 0) * CFrame.new(rel.Position * HEAD_K) * (CFrame.new(-rel.Position) * rel)
+			end
+		end
 		local ph = seed * 0.53
-		animGroup(c, hm:GetChildren(), CFrame.new(0, 4.5, 0), function(t: number)
+		animGroup(c, hm:GetChildren(), CFrame.new(0, NECK_Y + LEG_DL + 0.1, 0), function(t: number)
 			return CFrame.new(0, math.sin(t * 1.6 + ph) * 0.025, 0) * CFrame.Angles(math.sin(t * 0.7 + ph) * 0.03, math.sin(t * 0.37 + ph) * 0.16, 0)
 		end)
 	end

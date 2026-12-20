@@ -24,6 +24,10 @@ local SPEC = {
 	su = { w = 1200, h = 600, px = Vector2.new(1024, 512), main = "#cc0000" },
 	uk = { w = 60, h = 30, px = Vector2.new(1024, 512), main = "#012169" },
 	fr = { w = 3, h = 2, px = Vector2.new(1024, 683), main = "#002395" },
+	-- países de comandantes que não são nações jogáveis
+	ru = { w = 3, h = 2, px = Vector2.new(1024, 683), main = "#0039a6" },
+	tr = { w = 1200, h = 800, px = Vector2.new(1024, 683), main = "#e30a17" },
+	vn = { w = 900, h = 600, px = Vector2.new(1024, 683), main = "#da251d" },
 }
 Flag.SPEC = SPEC
 
@@ -31,8 +35,8 @@ function Flag.ratio(nid: string): number
 	local sp = SPEC[nid]
 	return sp and sp.w / sp.h or 1.5
 end
--- país do campo "from" de um comandante ("Brasil · 1883–1968") → nação jogável, se for uma delas
-local COUNTRY = { ["Brasil"] = "br", ["Estados Unidos"] = "us", ["União Soviética"] = "su", ["Reino Unido"] = "uk", ["França"] = "fr" }
+-- país do campo "from" de um comandante ("Brasil · 1883–1968") → bandeira (as 5 nações jogáveis e os demais países)
+local COUNTRY = { ["Brasil"] = "br", ["Estados Unidos"] = "us", ["União Soviética"] = "su", ["Reino Unido"] = "uk", ["França"] = "fr", ["Rússia"] = "ru", ["Turquia"] = "tr", ["Vietnã"] = "vn" }
 function Flag.fromCountry(from: string?): string?
 	if type(from) ~= "string" then
 		return nil
@@ -265,6 +269,28 @@ DRAW.su = function(D: Ctx)
 	-- martelo: cabo na diagonal (por cima da foice) e cabeça
 	band(D, 172, 172, 270, 254, 16, "#ffd700")
 	band(D, 140, 182, 192, 134, 27, "#ffd700")
+end
+
+-- Rússia (3:2): faixas horizontais branca, azul e vermelha (a bandeira da época de Brusilov)
+DRAW.ru = function(D: Ctx)
+	rect(D, 0, 0, 3, 2 / 3, "#ffffff")
+	rect(D, 0, 2 / 3, 3, 2 / 3, "#0039a6")
+	rect(D, 0, 4 / 3, 3, 2 / 3, "#d52b1e")
+end
+
+-- Turquia (3:2, desenho 1200×800): crescente (círculos de raio 200 e 160 com centros em 425 e 475) e estrela de
+-- raio 100 com centro em 683 e uma ponta virada para o mastro
+DRAW.tr = function(D: Ctx)
+	rect(D, 0, 0, 1200, 800, "#e30a17")
+	disc(D, 425, 400, 200, "#ffffff")
+	disc(D, 475, 400, 160, "#e30a17")
+	glyph(D, "★", 683.3, 404, 260, "#ffffff", -90, Enum.Font.Arial)
+end
+
+-- Vietnã (3:2, desenho 900×600): fundo vermelho e estrela amarela no centro (raio 0,3 da altura)
+DRAW.vn = function(D: Ctx)
+	rect(D, 0, 0, 900, 600, "#da251d")
+	glyph(D, "★", 450, 312, 470, "#ffff00", 0, Enum.Font.Arial)
 end
 
 -- Brasil (10:7, desenho 20×14 módulos, Lei 5.700): losango, círculo, faixa, lema e 27 estrelas

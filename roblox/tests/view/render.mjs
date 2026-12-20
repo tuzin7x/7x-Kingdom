@@ -9,7 +9,7 @@ const [scenePath, outDir, threeDir] = process.argv.slice(2);
 const here = path.dirname(new URL(import.meta.url).pathname);
 const threeFile = path.join(threeDir || path.join(here, 'node_modules/three'), 'build/three.module.js');
 const files = { '/render.html': path.join(here, 'render.html'), '/scene.json': scenePath, '/three.module.js': threeFile };
-for (const n of ['br', 'us', 'su', 'uk', 'fr']) files[`/bandeiras/${n}.png`] = path.join(here, '../../assets/bandeiras', `${n}.png`);
+for (const n of ['br', 'us', 'su', 'uk', 'fr', 'ru', 'tr', 'vn']) files[`/bandeiras/${n}.png`] = path.join(here, '../../assets/bandeiras', `${n}.png`);
 const server = http.createServer((req, res) => {
   const f = files[req.url.split('?')[0]];
   if (!f) { res.writeHead(404); return res.end(); }
