@@ -132,13 +132,13 @@ function shapeOf(n) {
   const s = n.p.Shape;
   return s === 'Ball' || s === 'Cylinder' ? s : 'Block';
 }
-function getBucket(key, shape, group) {
+function getBucket(key, shape, group, noShadow) {
   let b = buckets.get(key);
   if (!b) {
     const mat = (b = null, GROUPMAT[group]());
     const mesh = new THREE.InstancedMesh(GEO[shape], mat, 64);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    mesh.count = 0; mesh.castShadow = group !== 'neon'; mesh.receiveShadow = group !== 'neon';
+    mesh.count = 0; mesh.castShadow = group !== 'neon' && !noShadow; mesh.receiveShadow = group !== 'neon';
     mesh.setColorAt(0, new THREE.Color(1, 1, 1));
     b = { key, mesh, list: [], cap: 64, dirty: true, bounds: true };
     scene.add(mesh);
@@ -237,6 +237,7 @@ function partRemove(n) {
 const solo = new Set();
 function partAdd(n, world) {
   partRemove(n);
+  if (world !== 'ws' && !world._vf) return; // a janela 3D ainda não foi montada: ela mesma adiciona as peças depois
   const p = n.p;
   n._shape = shapeOf(n);
   const t = p.Transparency || 0;
@@ -246,8 +247,9 @@ function partAdd(n, world) {
   const g = matGroup(m);
   if (world === 'ws' && t < 0.02 && g !== 'glass' && !p._fl) {
     const c = p.CFrame || [0, 0, 0];
-    const key = n._shape + '|' + g + '|' + Math.floor(c[0] / CHUNK) + ',' + Math.floor(c[2] / CHUNK);
-    const b = getBucket(key, n._shape, g);
+    const ns = p.CastShadow === false;
+    const key = n._shape + '|' + g + '|' + Math.floor(c[0] / CHUNK) + ',' + Math.floor(c[2] / CHUNK) + (ns ? '|ns' : '');
+    const b = getBucket(key, n._shape, g, ns);
     if (b.list.length >= b.cap) growBucket(b);
     const i = b.list.length;
     b.list.push(n);
@@ -262,7 +264,7 @@ function partAdd(n, world) {
   const mesh = new THREE.Mesh(GEO[n._shape], p._fl && n._shape === 'Block' ? flagMaterials(n, mat) : mat);
   mesh.matrixAutoUpdate = false;
   writeMatrix(mesh.matrix.elements, 0, n);
-  mesh.castShadow = t < 0.5 && g !== 'neon';
+  mesh.castShadow = t < 0.5 && g !== 'neon' && p.CastShadow !== false;
   mesh.receiveShadow = true;
   (world === 'ws' ? scene : world._vf.scene).add(mesh);
   if (world !== 'ws') world._vf.dirty = true;
@@ -639,7 +641,15 @@ function styleGui(n) {
     el._inner = inner;
     if (n.c === 'ScrollingFrame') {
       el.classList.add('sc');
-      el.addEventListener('scroll', () => { el._userScroll = true; inputQ.push(`s ${n.id} ${Math.round(el.scrollLeft)} ${Math.round(el.scrollTop)}`); }, { passive: true });
+      scrollers.add(n);
+      el.addEventListener('scroll', () => {
+        // só conta como rolagem do jogador se ele estiver mexendo na interface agora (senão é o navegador ajustando)
+        if (!guiActive()) return;
+        el._userScroll = true;
+        el._want = [el.scrollLeft, el.scrollTop];
+        n.p.CanvasPosition = el._want;
+        inputQ.push(`s ${n.id} ${Math.round(el.scrollLeft)} ${Math.round(el.scrollTop)}`);
+      }, { passive: true });
     }
   }
   const pinner = par._el._inner;
@@ -721,7 +731,7 @@ function styleGui(n) {
     if (acs === 'Y' || acs === 'XY') ist.minHeight = '100%';
     if (cs[0] === 0 && cs[1] === 0 && acs === 'None') ist.width = '100%';
     const cp = p.CanvasPosition || [0, 0];
-    if (!el._userScroll && (Math.abs(el.scrollTop - cp[1]) > 1 || Math.abs(el.scrollLeft - cp[0]) > 1)) { el.scrollTop = cp[1]; el.scrollLeft = cp[0]; }
+    if (!el._userScroll && (!el._want || Math.abs(el._want[1] - cp[1]) > 1 || Math.abs(el._want[0] - cp[0]) > 1)) { el._want = [cp[0], cp[1]]; } // aplicada depois, com o conteúdo já montado
     el._userScroll = false;
   }
   if (list) {
@@ -909,6 +919,31 @@ function absReport(ids) {
     if (lastAbs.get(id) !== line) { lastAbs.set(id, line); inputQ.push(`a ${id} ${line}`); }
   }
 }
+// listas roláveis: quando o conteúdo é remontado, o navegador pode voltar a rolagem para o topo; aqui ela é mantida
+const scrollers = new Set();
+let guiTouchAt = 0;
+// o toque continua valendo durante a rolagem (o navegador cancela o ponteiro quando a lista começa a rolar)
+for (const ev of ['touchstart', 'touchmove', 'touchend']) document.addEventListener(ev, () => { guiTouchAt = performance.now(); }, { passive: true, capture: true });
+function guiActive() {
+  if (performance.now() - guiTouchAt < 1200) return true;
+  for (const p of ptrs.values()) if (p.gp) return true;
+  return false;
+}
+// mantém cada lista na rolagem que o jogador (ou o jogo) escolheu, mesmo quando o conteúdo é remontado
+function scrollKeep() {
+  if (guiActive()) return;
+  for (const n of scrollers) {
+    const el = n._el;
+    if (!nodes.has(n.id)) { scrollers.delete(n); continue; }
+    const w = el && el._want;
+    if (!w || !el.isConnected) continue;
+    if (Math.abs(el.scrollTop - w[1]) > 1 || Math.abs(el.scrollLeft - w[0]) > 1) {
+      const maxT = el.scrollHeight - el.clientHeight, maxL = el.scrollWidth - el.clientWidth;
+      if (w[1] <= maxT + 1 || el.scrollTop < maxT - 1) el.scrollTop = Math.min(w[1], maxT);
+      if (w[0] <= maxL + 1 || el.scrollLeft < maxL - 1) el.scrollLeft = Math.min(w[0], maxL);
+    }
+  }
+}
 function flushGui() {
   if (!guiDirty.size) return false;
   // pais antes dos filhos (o elemento do pai precisa existir)
@@ -1034,12 +1069,13 @@ function applyLighting() {
   const dusk = Math.max(0, 1 - Math.abs(elev - 0.12) * 5) * (elev > -0.1 ? 1 : 0);
   const bright = (L.bright ?? 2.6) / 2.6;
   const oamb = L.oamb ? new THREE.Color(L.oamb) : new THREE.Color(0.52, 0.52, 0.5);
-  const sky = new THREE.Color('#9cc3e6').lerp(new THREE.Color('#e8a35e'), dusk * 0.6).lerp(new THREE.Color('#1a2440'), 1 - day);
+  const sky = new THREE.Color('#9cc3e6').lerp(new THREE.Color('#e8a35e'), dusk * 0.6).lerp(new THREE.Color('#25345a'), 1 - day);
   scene.background = sky; scene.fog.color = sky;
-  hemi.color.set(0xdfefff).lerp(oamb.clone().multiplyScalar(1.6), 1 - day * 0.85);
-  hemi.intensity = 1.1 * (0.45 + 0.55 * day);
+  // noite de luar: azulada, mas sem apagar a cidade (no celular a tela escura some)
+  hemi.color.set(0xdfefff).lerp(oamb.clone().multiplyScalar(1.6).lerp(new THREE.Color(0x9fb3e6), 0.5), 1 - day * 0.85);
+  hemi.intensity = 1.1 * (0.78 + 0.22 * day);
   sun.color.set(0xfff1d6).lerp(new THREE.Color(0xffa95a), dusk).lerp(new THREE.Color(0x9fb4e0), 1 - day);
-  sun.intensity = 2.4 * Math.min(1.4, bright) * (0.25 + 0.75 * day);
+  sun.intensity = 2.4 * Math.min(1.4, bright) * (0.35 + 0.65 * day);
   L._az = (clock - 6) / 12 * Math.PI; L._up = Math.max(0.25, Math.abs(elev));
 }
 const focus = new THREE.Vector3();
@@ -1101,6 +1137,7 @@ app.addEventListener('pointerdown', (e) => {
   const btn = guiTarget(e.target);
   const x = e.clientX, y = e.clientY;
   ptrs.set(e.pointerId, { x, y, x0: x, y0: y, btn, gp, moved: 0 });
+  if (gp) guiTouchAt = performance.now();
   inputQ.push(`b ${e.pointerId} ${x} ${y} ${gp ? 1 : 0}`);
   if (btn) inputQ.push(`gd ${btn.id} ${x} ${y}`);
   if (!gp) { try { app.setPointerCapture(e.pointerId); } catch (er) {} }
@@ -1130,6 +1167,7 @@ function endPtr(e, cancel) {
   const p = ptrs.get(e.pointerId);
   if (!p) return;
   ptrs.delete(e.pointerId);
+  if (p.gp) guiTouchAt = performance.now(); // a rolagem continua deslizando um pouco depois de soltar
   inputQ.push(`e ${e.pointerId} ${e.clientX} ${e.clientY} ${p.gp ? 1 : 0}`);
   if (p.btn) {
     inputQ.push(`gu ${p.btn.id} ${e.clientX} ${e.clientY}`);
@@ -1141,7 +1179,7 @@ function endPtr(e, cancel) {
 app.addEventListener('pointerup', (e) => endPtr(e, false));
 app.addEventListener('pointercancel', (e) => endPtr(e, true));
 app.addEventListener('wheel', (e) => {
-  if (inGui(e.target)) return;
+  if (inGui(e.target)) { guiTouchAt = performance.now(); return; }
   e.preventDefault();
   inputQ.push(`w ${e.deltaY < 0 ? 1 : -1} ${e.clientX} ${e.clientY}`);
 }, { passive: false });
@@ -1242,6 +1280,7 @@ let last = performance.now(), acc = 0, slow = 0, fpsT = last, frames = 0, gameMs
 let STEP = 1 / 30, stepAt = last, stepLen = 33;
 function loop(now) {
   requestAnimationFrame(loop);
+  scrollKeep();
   let dt = (now - last) / 1000; last = now;
   if (dt > 0.25) dt = 0.25;
   acc += dt;
@@ -1258,6 +1297,7 @@ function loop(now) {
     if (r) {
       const d = handleResult(r);
       if (flushGui()) measurePass();
+      scrollKeep();
       if (d.abs && d.abs.length) absReport(d.abs);
     }
     gameMs = gameMs * 0.9 + (performance.now() - t0) * 0.1;

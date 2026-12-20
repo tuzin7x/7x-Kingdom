@@ -195,17 +195,20 @@ function Guide.init()
 		arrow.Visible = true
 		labelL.Text = t.text or "Toque aqui"
 		local vp = workspace.CurrentCamera.ViewportSize
-		x = math.clamp(x, 90, vp.X - 90)
+		-- a faixa de texto fica dentro da tela, mas a ponta da seta aponta para o alvo de verdade
+		local cx = math.clamp(x, 90, vp.X - 90)
+		local dx = math.clamp(x - cx, -80, 80)
+		x = cx
 		if up then
 			arrow.AnchorPoint = Vector2.new(0.5, 0)
 			tipL.Text = "▲"
-			tipL.Position = UDim2.fromOffset(0, -6)
+			tipL.Position = UDim2.fromOffset(dx, -6)
 			labelL.Position = UDim2.fromOffset(0, 34)
 			arrow.Position = UDim2.fromOffset(x, y + bob.Value)
 		else
 			arrow.AnchorPoint = Vector2.new(0.5, 1)
 			tipL.Text = "▼"
-			tipL.Position = UDim2.fromOffset(0, 28)
+			tipL.Position = UDim2.fromOffset(dx, 28)
 			labelL.Position = UDim2.fromOffset(0, 0)
 			arrow.Position = UDim2.fromOffset(x, math.clamp(y - bob.Value, 72, vp.Y))
 		end

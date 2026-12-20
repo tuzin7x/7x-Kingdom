@@ -518,7 +518,12 @@ Inst.__newindex = function(o, k, v)
 	end
 	local ch = rawget(pp, "Changed")
 	if ch and type(ch) == "table" and ch.Fire then
-		ch:Fire(k)
+		-- no Roblox, os *Value (NumberValue, IntValue…) disparam Changed com o valor novo
+		if k == "Value" and VALUEBASE[rawget(o, "_c")] then
+			ch:Fire(v)
+		elseif not VALUEBASE[rawget(o, "_c")] then
+			ch:Fire(k)
+		end
 	end
 end
 Inst.__tostring = function(o)
@@ -526,6 +531,7 @@ Inst.__tostring = function(o)
 end
 NEXTID = 0
 ALLINST = setmetatable({}, { __mode = "v" })
+VALUEBASE = { NumberValue = true, IntValue = true, StringValue = true, BoolValue = true, ObjectValue = true, Vector3Value = true, CFrameValue = true, Color3Value = true }
 CHG = {} -- instância → { propriedade = true } mudadas desde o último quadro enviado
 local function newInst(class, name)
 	NEXTID += 1
@@ -1205,10 +1211,34 @@ end
 runHandler = function(f, ...)
 	resumeCo(coroutine.create(f), ...)
 end
+-- como no Roblox: o adiado roda no fim do ciclo atual (não no próximo quadro)
+local DEFERQ = {}
 function task.defer(f, ...)
 	local tk = { t = CLOCK, f = f, args = table.pack(...) }
-	table.insert(timers, tk)
+	table.insert(DEFERQ, tk)
 	return tk
+end
+function runDeferred()
+	for _ = 1, 8 do
+		if #DEFERQ == 0 then
+			return
+		end
+		local q = DEFERQ
+		DEFERQ = {}
+		for _, tk in q do
+			if tk.cancel then
+				continue
+			end
+			if type(tk.f) == "thread" then
+				if coroutine.status(tk.f) == "suspended" then
+					resumeCo(tk.f, table.unpack(tk.args, 1, tk.args.n))
+				end
+			else
+				task.spawn(tk.f, table.unpack(tk.args, 1, tk.args.n))
+			end
+		end
+	end
+	-- sobrou (adiado que adia de novo sem parar): fica para o próximo quadro
 end
 function task.delay(n, f, ...)
 	local tk = { t = CLOCK + (tonumber(n) or 0), f = f, args = table.pack(...) }

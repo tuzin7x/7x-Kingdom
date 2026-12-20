@@ -826,6 +826,7 @@ function frame(arg: string): string
 			end
 		end
 	end
+	runDeferred()
 	CLOCK += dt
 	local t0 = realos.clock()
 	stepTimers()
@@ -833,6 +834,7 @@ function frame(arg: string): string
 	stepped:Fire(CLOCK, dt)
 	RunService.RenderStepped:Fire(dt)
 	RunService.Heartbeat:Fire(dt)
+	runDeferred()
 	local t1 = realos.clock()
 	local r = result()
 	PROF_GAME = (PROF_GAME or 0) + t1 - t0
