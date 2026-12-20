@@ -1571,11 +1571,16 @@ local function shipModel(parent: Instance, i: number, cargo: boolean): Model
 	m.Name = "Navio" .. i
 	m:SetAttribute("Tap", "convoy")
 	local M = Enum.Material
-	local hull, red, deck, white = "#4a4e52", "#8a2b22", "#8a7a5a", "#e8e4d8"
+	local hull, red, deck, white, gold = "#2f5a86", "#c0392b", "#b08a5a", "#f4f1e6", "#e2b33a"
 	local L, W = 18, 3.6
 	-- casco: corpo, proa em cunha e popa arredondada (proa para -Z)
 	B.part(m, Vector3.new(W, 2.6, L), CFrame.new(0, 0.5, 0), hull, M.Metal)
-	B.part(m, Vector3.new(W + 0.06, 0.5, L + 0.02), CFrame.new(0, -0.35, 0), red, M.SmoothPlastic)
+	B.part(m, Vector3.new(W + 0.06, 0.7, L + 0.02), CFrame.new(0, -0.35, 0), red, M.SmoothPlastic)
+	-- friso branco na borda do casco e nome dourado na proa
+	B.part(m, Vector3.new(W + 0.08, 0.3, L + 0.04), CFrame.new(0, 1.55, 0), white, M.SmoothPlastic).CastShadow = false
+	for _, sx in { -1, 1 } do
+		B.part(m, Vector3.new(0.06, 0.35, 2.4), CFrame.new(sx * (W / 2 + 0.05), 0.9, -L / 2 + 2.2), gold, M.Metal).CastShadow = false
+	end
 	for _, sx in { -1, 1 } do
 		B.part(m, Vector3.new(0.4, 2.6, 3.4), CFrame.new(sx * W * 0.27, 0.5, -L / 2 - 1.3) * CFrame.Angles(0, sx * 0.5, 0), hull, M.Metal)
 	end
@@ -1593,6 +1598,13 @@ local function shipModel(parent: Instance, i: number, cargo: boolean): Model
 	-- chaminé preta com faixa
 	B.cyl(m, 1.2, 2.2, 0, 3.8, 2.6, "#2a2a2a", M.Metal)
 	B.cyl(m, 1.24, 0.4, 0, 5.2, 2.6, "#c8322b", M.Metal)
+	B.cyl(m, 1.26, 0.18, 0, 5.0, 2.6, gold, M.Metal).CastShadow = false
+	-- botes salva-vidas laranja nos dois lados da ponte e boias
+	for _, sx in { -1, 1 } do
+		B.part(m, Vector3.new(0.7, 0.5, 2), CFrame.new(sx * (W / 2 - 0.3), 3.2, 2.4), "#ff8a2a", M.SmoothPlastic).CastShadow = false
+		local ring = B.part(m, Vector3.new(0.15, 0.7, 0.7), CFrame.new(sx * (W / 2 - 0.15), 2.6, 0.2), "#ff5a3a", M.SmoothPlastic, Enum.PartType.Cylinder)
+		ring.CastShadow = false
+	end
 	-- escotilhas de carga, mastros e paus de carga
 	for _, z in { -5.5, -2.6, 5.4 } do
 		B.box(m, 2.2, 0.35, 2, 0, 1.95, z, "#3e5230", M.Metal)
@@ -1603,10 +1615,10 @@ local function shipModel(parent: Instance, i: number, cargo: boolean): Model
 	end
 	-- carga no convés quando o comboio voltou
 	if cargo then
-		local cols = { "#8a6a3a", "#6b7a52", "#7a5a3a", "#4a5a7a" }
+		local cols = { "#d9443a", "#3a7fd9", "#e8b83a", "#4cae5a" }
 		for k, z in { -5.6, -2.6, 5.4 } do
 			for j = -1, 1, 2 do
-				B.box(m, 0.95, 0.9, 1.6, j * 0.55, 2.3, z, cols[(k + j + 4) % #cols + 1], M.WoodPlanks)
+				B.box(m, 0.95, 0.9, 1.6, j * 0.55, 2.3, z, cols[(k + j + 4) % #cols + 1], M.Metal)
 			end
 		end
 	end
