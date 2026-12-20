@@ -139,6 +139,7 @@ local CircuitArena = require(script.Parent:WaitForChild("CircuitArena"))
 local SnowmanGiant = require(script.Parent:WaitForChild("SnowmanGiant"))
 local AdventHouse = require(script.Parent:WaitForChild("AdventHouse"))
 local SnowFort = require(script.Parent:WaitForChild("SnowFort"))
+local HeroHall = require(script.Parent:WaitForChild("HeroHall"))
 local SpyUI = require(UI:WaitForChild("Spy"))
 local LiftUI = require(UI:WaitForChild("Lift"))
 local LabUI = require(UI:WaitForChild("Lab"))
@@ -669,6 +670,9 @@ SnowballUI.soundHook = function(n)
 	Sfx.play(n)
 end
 SnowFort.onTap = SnowballUI.open
+HeroHall.onTap = function()
+	Hud.handlers.heroes()
+end
 SnowUI.rootFn = function()
 	return Hud.root
 end
@@ -1108,6 +1112,7 @@ Net.on(function(s, events)
 		local _, adDay = G.Advent.today(G.now())
 		AdventHouse.update(if visiting then nil else City.root, G.castle(s), G.adventState(s), if G.adventReady(s) > 0 then adDay else 0)
 		SnowFort.update(if visiting then nil else City.root, G.castle(s), G.snowballState(s).wins)
+		HeroHall.update(if visiting then nil else City.root, s)
 	end
 	for _, e in events or {} do
 		if e.fx and e.fx.t == "pigeon" then

@@ -372,7 +372,7 @@ function H.init()
 	end)
 	arenaDot = ad
 	K.tag("side:arena", arB)
-	local _, _, _, ld = sideButton(side, "📅", "Login", "#2e6a8a", function()
+	local _, _, _, ld = sideButton(side, "🗓️", "Login", "#2e6a8a", function()
 		fire("login")
 	end)
 	loginDot = ld
@@ -410,7 +410,7 @@ function H.init()
 	end)
 	xmasBtn, xmasDot = xb, xd
 	xb.Visible = false
-	local hb, hic, _, hd = sideButton(side, "📅", "Data", "#8a6224", function()
+	local hb, hic, _, hd = sideButton(side, "📜", "Data", "#8a6224", function()
 		fire("hist")
 	end)
 	histBtn, histIcon, histDot = hb, hic, hd
@@ -1175,7 +1175,7 @@ function H.update(s)
 	local hday = G.histToday()
 	if histBtn and histIcon and histDot then
 		histBtn.Visible = hday ~= nil
-		histIcon.Text = hday and hday.ic or "📅"
+		histIcon.Text = hday and hday.ic or "📜"
 		histDot.Visible = G.histReady(s) > 0
 	end
 	if s.event then

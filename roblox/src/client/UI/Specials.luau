@@ -67,7 +67,7 @@ end
 function M.agenda(c, s)
 	local box = K.card(c, Color3.fromHex("#26301f"))
 	K.stroke(box, K.C.khaki, 1, 0.5)
-	K.label(box, "<b>📅 Agenda dos eventos especiais</b>  ·  horários iguais para todos", 15, { TextColor3 = K.C.gold })
+	K.label(box, "<b>🗓️ Agenda dos eventos especiais</b>  ·  horários iguais para todos", 15, { TextColor3 = K.C.gold })
 	local now = G.now()
 	for _, a in E.agenda(now) do
 		local when

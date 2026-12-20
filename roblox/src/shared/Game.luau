@@ -4659,7 +4659,7 @@ function G.awayList(s)
 		add("🎄", "Presente de Natal esperando", "xmas")
 	end
 	if G.histReady(s) > 0 then
-		add("📅", "Hoje é uma data histórica: presente e bônus", "hist")
+		add("📜", "Hoje é uma data histórica: presente e bônus", "hist")
 	end
 	return out
 end

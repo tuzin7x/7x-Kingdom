@@ -60,5 +60,7 @@ local T: { [string]: string } = {
 	["<b>🏅 Medalhas da temporada</b>"] = "<b>🏅 Medallas de la temporada</b>",
 	["🏅 Medalhas da temporada"] = "🏅 Medallas de la temporada",
 	["❄️ Guerra de Bolas de Neve · {} vitória(s)"] = "❄️ Guerra de Bolas de Nieve · {} victoria(s)",
+	["🎖️ Salão dos Heróis"] = "🎖️ Salón de los Héroes",
+	["Salão dos Heróis"] = "Salón de los Héroes",
 }
 return T

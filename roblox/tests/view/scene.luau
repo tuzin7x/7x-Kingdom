@@ -537,6 +537,28 @@ do
 	frames(12)
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(10, 16, 38), p + Vector3.new(0, 9, 0))
 	dump("boneco_neve_pronto")
+-- Salão dos Heróis: 4 comandantes nos pedestais (um vago)
+do
+	local HH = require(scripts["Client/HeroHall"])
+	local fake = { heroes = {
+		{ id = "pershing", stars = 3, lvl = 20 },
+		{ id = "haig", stars = 2, lvl = 12 },
+		{ id = "montgomery", stars = 4, lvl = 30 },
+	} }
+	local D = require(scripts["Shared/Data"])
+	for _, h in D.HEROES do
+		if h.rarity >= 2 and #fake.heroes < 4 then
+			table.insert(fake.heroes, { id = h.id, stars = 5, lvl = 40 })
+		end
+	end
+	HH.update(workspace, fake)
+	frames(10)
+	local p = HH.POS
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(6, 16, 44), p + Vector3.new(0, 5, -2))
+	dump("salao_herois")
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p + Vector3.new(3, 6, 14), p + Vector3.new(0, 5, -3))
+	dump("salao_herois_perto")
+end
 -- Guerra de Bolas de Neve: campo com os dois lados e bolas voando
 do
 	local G = require(scripts["Shared/Game"])
