@@ -1290,4 +1290,28 @@ do
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(Q0 + Vector3.new(0, 6, 0) + dir * 120, Q0 + Vector3.new(0, 6, 0))
 	dump("predios_qg")
 end
+-- galeria dos prédios da cidade por estágio (12 tipos, sem QG e fortificação): predios_t1 … predios_t5
+do
+	local CB = require(scripts["Client/CityBuild"])
+	local tipos = { "farm", "steelmill", "oilwell", "mint", "barracks", "artillery", "tankfactory", "command", "hospital", "lab", "depot", "embassy" }
+	local yaw, pitch = math.rad(45), math.rad(50)
+	local dir = Vector3.new(math.sin(yaw) * math.cos(pitch), math.sin(pitch), math.cos(yaw) * math.cos(pitch))
+	for t, lv in { 1, 5, 10, 15, 20 } do
+		local pg = Instance.new("Folder")
+		pg.Parent = workspace
+		local P0 = Vector3.new(-9000 - t * 400, 0, 9000)
+		for i, ty in tipos do
+			local c, r = (i - 1) % 4, (i - 1) // 4
+			local m = Instance.new("Model")
+			m.Parent = pg
+			CB[ty](m, P0.X + (c - 1.5) * 21, P0.Z + (r - 1) * 21, ty == "lab" and 14.4 or 16, 16, lv)
+		end
+		workspace.CurrentCamera.FieldOfView = 40
+		workspace.CurrentCamera.CFrame = CFrame.lookAt(P0 + Vector3.new(0, 3, 0) + dir * 132, P0 + Vector3.new(0, 3, 0))
+		dump("predios_t" .. t)
+		local Q = P0 + Vector3.new(-10.5, 3, 0)
+		workspace.CurrentCamera.CFrame = CFrame.lookAt(Q + dir * 62, Q)
+		dump("predios_t" .. t .. "_perto")
+	end
+end
 print("@@JSON@@{" .. table.concat(out, ",") .. "}")

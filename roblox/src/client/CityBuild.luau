@@ -31,11 +31,6 @@ local function pad(m, x, z, w, d, col: string?)
 	B.box(m, w * 0.95, 0.62, d * 0.95, x, 0.4, z, col or P.stone, M.Cobblestone)
 	B.box(m, w * 0.9, 0.1, d * 0.9, x, 1.0, z, P.pave, M.Pavement)
 end
--- chão de terra batida com meio-fio de pedra (prédios rurais/militares; topo em y = 0.9)
-local function yard(m, x, z, w, d, col: string)
-	B.box(m, w * 0.98, 0.45, d * 0.98, x, 0, z, P.stoneD, M.Slate)
-	B.box(m, w * 0.94, 0.5, d * 0.94, x, 0.4, z, col, M.Ground)
-end
 -- janela com moldura numa face: cf aponta para fora da parede (+Z local)
 local function win(m, cf: CFrame, w: number, h: number, frame: string?)
 	local f = B.part(m, Vector3.new(w + 0.4, h + 0.4, 0.16), cf, frame or P.white, M.SmoothPlastic)
@@ -484,74 +479,232 @@ BUILD.defense = function(m, x, z, w, d, lvl)
 	end
 end
 
+-- ===================== Estilo novo dos prédios da cidade (todos menos QG e fortificação) =====================
+-- Cada estágio troca o material e os remates: 1 madeira, 2 enxaimel (reboco e vigas), 3 tijolo com cantaria,
+-- 4 pedra clara com ouro, 5 pedra nobre com ornamentos dourados. Telhados com fileiras de telhas, pomos
+-- dourados, platô de pedra com quinas e vida em volta (fumaça, bandeirinhas, engrenagens, guindastes).
+local STY = {
+	{ wall = "#c99a5e", wallM = M.WoodPlanks, trim = "#74492b", trimM = M.Wood, stone = "#9a8f80", top = "#8f7a52", topM = M.Ground, roofM = M.WoodPlanks },
+	{ wall = "#f0e2c0", wallM = M.SmoothPlastic, trim = "#6a4227", trimM = M.Wood, stone = "#a39a8a", top = "#b9ab8c", topM = M.Cobblestone, roofM = M.Slate },
+	{ wall = "#b9583d", wallM = M.Brick, trim = "#eadfc4", trimM = M.SmoothPlastic, stone = "#a8a090", top = "#c4b89c", topM = M.Pavement, roofM = M.Slate },
+	{ wall = "#e7d9b8", wallM = M.Limestone, trim = "#fbf4e2", trimM = M.SmoothPlastic, stone = "#b3ab98", top = "#d2c7ad", topM = M.Pavement, roofM = M.Slate },
+	{ wall = "#f3ead4", wallM = M.Marble, trim = "#fffaf0", trimM = M.Marble, stone = "#bdb4a0", top = "#ddd3bb", topM = M.Pavement, roofM = M.Slate },
+}
+local function shade(c: string, f: number): Color3
+	return Color3.fromHex(c):Lerp(Color3.new(0, 0, 0), f)
+end
+-- platô do lote (topo em y = 1.1): pedra bruta e terra (1), calçamento (2), cantaria clara (3),
+-- quinas com capitéis (4) e bolas douradas nas quinas (5). top = cor do chão por cima (opcional)
+local function plinth(m, x, z, w, d, t: number, top: string?, topM: Enum.Material?)
+	local S = STY[t]
+	if t == 1 then
+		B.box(m, w * 0.98, 0.45, d * 0.98, x, 0, z, S.stone, M.Slate)
+		B.box(m, w * 0.94, 0.65, d * 0.94, x, 0.45, z, top or S.top, topM or M.Ground)
+		return 1.1
+	end
+	B.box(m, w * 0.98, 0.5, d * 0.98, x, 0, z, P.stoneD, M.Slate)
+	B.box(m, w * 0.95, 0.52, d * 0.95, x, 0.4, z, S.stone, M.Cobblestone)
+	if t >= 3 then
+		local band = B.box(m, w * 0.96, 0.14, d * 0.96, x, 0.84, z, S.trim, M.SmoothPlastic)
+		band.CastShadow = false
+	end
+	B.box(m, w * 0.91, 0.2, d * 0.91, x, 0.9, z, top or S.top, topM or S.topM)
+	if t >= 4 then
+		for _, c in { { -1, 1 }, { 1, 1 }, { 1, -1 } } do
+			local cx, cz = x + c[1] * w * 0.44, z + c[2] * d * 0.44
+			B.box(m, 1.1, 0.6, 1.1, cx, 0.9, cz, S.trim, M.SmoothPlastic)
+			if t >= 5 then
+				B.ball(m, 0.75, cx, 1.75, cz, P.gold, M.Foil).CastShadow = false
+			end
+		end
+	end
+	return 1.1
+end
+-- paredes com rodapé, quinas por estágio (toras, vigas, cantaria, pilastras com capitel dourado) e cornija;
+-- devolve a altura do topo da cornija
+local function walls(m, sx, sy, sz, x, y, z, t: number, col: string?, mat: Enum.Material?)
+	local S = STY[t]
+	B.box(m, sx, sy, sz, x, y, z, col or S.wall, mat or S.wallM)
+	B.box(m, sx + 0.3, 0.6, sz + 0.3, x, y, z, P.stoneD, M.Slate)
+	local qc = t == 1 and "#7a5232" or S.trim
+	for _, c in { { -1, 1 }, { 1, 1 }, { 1, -1 } } do
+		local q = B.box(m, t == 1 and 0.6 or 0.7, sy - 0.3, t == 1 and 0.6 or 0.7, x + c[1] * sx / 2, y + 0.3, z + c[2] * sz / 2, qc, t <= 2 and M.Wood or S.trimM)
+		q.CastShadow = false
+		if t >= 5 then
+			B.box(m, 0.95, 0.35, 0.95, x + c[1] * sx / 2, y + sy - 0.55, z + c[2] * sz / 2, P.gold, M.Foil).CastShadow = false
+		end
+	end
+	if t == 2 then
+		-- enxaimel: viga no meio da fachada da frente e da lateral
+		local b1 = B.box(m, sx + 0.05, 0.3, 0.15, x, y + sy * 0.55, z + sz / 2 + 0.02, S.trim, M.Wood)
+		b1.CastShadow = false
+		local b2 = B.box(m, 0.15, 0.3, sz + 0.05, x + sx / 2 + 0.02, y + sy * 0.55, z, S.trim, M.Wood)
+		b2.CastShadow = false
+	end
+	B.box(m, sx + 0.7, 0.5, sz + 0.7, x, y + sy, z, t == 1 and "#7a5232" or S.trim, t == 1 and M.Wood or S.trimM)
+	if t >= 5 then
+		local g = B.box(m, sx + 0.75, 0.14, sz + 0.75, x, y + sy + 0.12, z, P.gold, M.Foil)
+		g.CastShadow = false
+	end
+	return y + sy + 0.5
+end
+-- telhado de telhas: B.roof com duas fileiras salientes por água, cumeeira (dourada a partir do estágio 4)
+-- e pomos dourados nas pontas. Mesmos parâmetros do B.roof (cumeeira ao longo do X local girado por rotY)
+local function tiles(m, sx, sz, x, y, z, h, wall: string, roofCol: string, rotY: number?, t: number)
+	local S = STY[t]
+	B.roof(m, sx, sz, x, y, z, h, wall, roofCol, rotY, S.roofM, t >= 4 and P.gold or (t >= 3 and S.trim or roofCol))
+	local base = CFrame.new(x, y, z) * CFrame.Angles(0, rotY or 0, 0)
+	local half = sz / 2
+	local a = math.atan2(h, half)
+	local ov = math.min(0.9, sz * 0.09)
+	local row = shade(roofCol, 0.28)
+	for _, sgn in { -1, 1 } do
+		for _, f in (sz < 4.5 and { 0.55 } or { 0.35, 0.72 }) do
+			-- fileira: ponto da água a uma fração f da cumeeira até o beiral, um pouco por fora
+			local cf = base * CFrame.new(0, h * (1 - f), sgn * half * f) * CFrame.Angles(sgn * a, 0, 0) * CFrame.new(0, 0.48, 0)
+			local p = B.part(m, Vector3.new(sx + ov * 1.4, 0.16, 0.38), cf, row, S.roofM)
+			p.CastShadow = false
+		end
+	end
+	if t >= 4 then
+		for _, e in { -1, 1 } do
+			local tip = base * CFrame.new(e * (sx / 2 + ov * 0.6), h + 0.55, 0)
+			B.part(m, Vector3.new(0.6, 0.6, 0.6), tip, P.gold, M.Foil, Enum.PartType.Ball).CastShadow = false
+		end
+	end
+end
+-- chaminé com fumaça (pedra nos estágios 1–2, tijolo com capa depois)
+local function stack(m, x, y, z, h, t: number, dark: boolean?)
+	local c = B.box(m, 1, h, 1, x, y, z, t <= 2 and P.stoneD or P.brick, t <= 2 and M.Slate or M.Brick)
+	B.box(m, 1.3, 0.35, 1.3, x, y + h, z, t <= 2 and "#3a302a" or STY[t].trim, M.SmoothPlastic)
+	smoke(c, 1.4, dark)
+	return c
+end
+-- varal de bandeirinhas (losangos alternando duas cores) entre dois pontos na altura y
+local function bunting(m, x0, z0, x1, z1, y, n: number, c1: string, c2: string)
+	local a, b = Vector3.new(x0, y, z0), Vector3.new(x1, y, z1)
+	local cord = B.part(m, Vector3.new(0.08, 0.08, (b - a).Magnitude), CFrame.lookAt((a + b) / 2, b), "#3a3a36", M.SmoothPlastic)
+	cord.CastShadow = false
+	local rot = math.atan2(-(x1 - x0), -(z1 - z0))
+	for i = 1, n do
+		local f = (i - 0.5) / n
+		local p = a:Lerp(b, f) - Vector3.new(0, 0.25 + 0.5 * f * (1 - f), 0)
+		local fl = B.part(m, Vector3.new(0.08, 0.7, 0.7), CFrame.new(p) * CFrame.Angles(0, rot + math.pi / 2, 0) * CFrame.Angles(math.pi / 4, 0, 0), i % 2 == 0 and c1 or c2, M.Fabric)
+		fl.CastShadow = false
+		Anim.sway(fl, CFrame.new(p), 0.18, 1.3, i)
+	end
+end
+-- engrenagem dourada girando numa fachada (cf na face, +Z para fora)
+local function gear(m, cf: CFrame, dia: number, col: string?)
+	local c = col or P.gold
+	local hub = B.part(m, Vector3.new(0.3, dia, dia), cf * CFrame.Angles(0, math.pi / 2, 0), c, M.Metal, Enum.PartType.Cylinder)
+	local parts = { hub }
+	for i = 0, 3 do
+		local tooth = B.part(m, Vector3.new(dia * 1.35, dia * 0.22, 0.28), cf * CFrame.Angles(0, 0, i * math.pi / 4), c, M.Metal)
+		tooth.CastShadow = false
+		table.insert(parts, tooth)
+	end
+	local cfL = cf + Vector3.new(0, B.lift, 0)
+	for _, p in parts do
+		local off = cfL:ToObjectSpace(p.CFrame)
+		Anim.add(p, function(tt)
+			return cfL * CFrame.Angles(0, 0, tt * 0.8) * off
+		end)
+	end
+end
+-- árvore ou arbusto redondo (copa em duas bolas)
+local function bush(m, x, y, z, s: number, flower: string?)
+	B.ball(m, 1.6 * s, x, y + 0.6 * s, z, "#4f8a3c", M.Grass).CastShadow = false
+	if flower then
+		B.ball(m, 0.6 * s, x + 0.4 * s, y + 1.1 * s, z + 0.3 * s, flower, M.SmoothPlastic).CastShadow = false
+	end
+end
+
 -- ===================== Fazenda =====================
--- celeiro vermelho com arremates brancos, silos de cúpula, canteiros, cerca, fardos de feno
+-- celeiro vermelho (madeira crua no estágio 1), silos de cúpula, canteiros, cerca, fardos de feno,
+-- casinha com fumaça (1–2), trator (3+), moinho girando (4+), bandeirinhas da colheita (5)
 BUILD.farm = function(m, x, z, w, d, lvl)
 	local t = tier(lvl)
 	local k = grow(lvl)
-	yard(m, x, z, w, d, "#7a6a45")
+	local S = STY[t]
+	local y0 = plinth(m, x, z, w, d, t, "#7a6a45")
 	-- canteiros de trigo e verduras (fundo e esquerda)
 	local cols = { "#e2bf4a", "#7fb043", "#d9a93a", "#93b84a" }
 	for i = 0, 3 do
-		B.box(m, w * 0.46, 0.55 + (i % 2) * 0.3, d * 0.15, x - w * 0.22, 0.9, z - d * 0.36 + i * d * 0.2, cols[i % 4 + 1], M.Grass)
+		B.box(m, w * 0.46, 0.55 + (i % 2) * 0.3, d * 0.15, x - w * 0.22, y0 - 0.2, z - d * 0.36 + i * d * 0.2, cols[i % 4 + 1], M.Grass)
 	end
-	-- cerca branca na frente e no lado
+	-- cerca branca (1–2) ou mureta de pedra com capa clara (3+)
 	local fx, fz = x + w * 0.46, z + d * 0.46
-	local ra = B.box(m, w * 0.9, 0.5, 0.18, x, 1.5, fz, P.white, M.Wood)
-	ra.CastShadow = false
-	local rb = B.box(m, 0.18, 0.5, d * 0.9, fx, 1.5, z, P.white, M.Wood)
-	rb.CastShadow = false
-	B.box(m, 0.4, 1.6, 0.4, fx, 0.9, fz, P.white, M.Wood)
+	if t <= 2 then
+		local ra = B.box(m, w * 0.9, 0.5, 0.18, x, y0 + 0.4, fz, P.white, M.Wood)
+		ra.CastShadow = false
+		local rb = B.box(m, 0.18, 0.5, d * 0.9, fx, y0 + 0.4, z, P.white, M.Wood)
+		rb.CastShadow = false
+	else
+		B.box(m, w * 0.5, 0.7, 0.5, x - w * 0.2, y0, fz, S.stone, M.Cobblestone)
+		B.box(m, w * 0.52, 0.18, 0.62, x - w * 0.2, y0 + 0.7, fz, S.trim, M.SmoothPlastic).CastShadow = false
+	end
 	-- celeiro: oitão para a frente (+Z)
 	local bx, bz = x + w * 0.22, z + d * 0.14
 	local bw, bd, bh = 6, 7, 4.2 * k
-	B.box(m, bw, bh, bd, bx, 0.9, bz, "#b8392b", M.WoodPlanks)
-	B.box(m, bw + 0.3, 0.6, bd + 0.3, bx, 0.9, bz, P.stoneD, M.Slate)
-	pilasters(m, bw, bd, bh, bx, 0.9, bz, P.white)
-	B.box(m, bw + 0.4, 0.35, bd + 0.4, bx, 0.9 + bh, bz, P.white, M.SmoothPlastic)
-	B.roof(m, bd + 0.4, bw + 0.4, bx, 1.25 + bh, bz, 3.2, "#b8392b", "#4a5468", math.pi / 2, M.Slate, P.white)
-	-- portão com X branco, porta do feno e feno aparecendo
+	local wall = t == 1 and "#a8673a" or "#b8392b"
+	local top = walls(m, bw, bh, bd, bx, y0, bz, t, wall, M.WoodPlanks)
+	tiles(m, bd + 0.4, bw + 0.4, bx, top, bz, 3.2, wall, t == 1 and "#8a5a36" or "#4a5468", math.pi / 2, t)
+	-- portão com X, porta do feno com luz e feno aparecendo
 	local fz2 = bz + bd / 2 + 0.1
-	door(m, CFrame.new(bx, 0.9, fz2), 2.8, 3, "#7a2219", P.white)
+	door(m, CFrame.new(bx, y0, fz2), 2.8, 3, "#7a2219", P.white)
 	for _, r in { 0.83, -0.83 } do
-		local xb = B.part(m, Vector3.new(0.22, 3.8, 0.1), CFrame.new(bx, 2.4, fz2 + 0.2) * CFrame.Angles(0, 0, r), P.white, M.SmoothPlastic)
+		local xb = B.part(m, Vector3.new(0.22, 3.8, 0.1), CFrame.new(bx, y0 + 1.5, fz2 + 0.2) * CFrame.Angles(0, 0, r), P.white, M.SmoothPlastic)
 		xb.CastShadow = false
 	end
-	win(m, CFrame.new(bx, 1.25 + bh + 1, fz2 + 0.05), 1.2, 1.1, P.white)
-	B.cylH(m, 1.7, 1.5, CFrame.new(bx + bw / 2 + 0.6, 1.75, bz + 1) * CFrame.Angles(0, math.pi / 2, 0), "#e8c55a", M.Grass)
-	-- silo com faixa e cúpula
+	win(m, CFrame.new(bx, top + 1, fz2 + 0.05), 1.2, 1.1, S.trim)
+	B.cylH(m, 1.7, 1.5, CFrame.new(bx + bw / 2 + 0.6, y0 + 0.85, bz + 1) * CFrame.Angles(0, math.pi / 2, 0), "#e8c55a", M.Grass)
+	-- casinha da família com fumaça (estágios 1–2) ou silo de cúpula (2+)
 	local sx, sz = x + w * 0.31, z - d * 0.3
-	local sh = 7.5 * k
-	B.cyl(m, 3.4, sh, sx, 0.9, sz, "#d8d4c8", M.Metal)
-	B.cyl(m, 3.55, 0.5, sx, 0.9 + sh * 0.55, sz, P.red, M.SmoothPlastic)
-	B.part(m, Vector3.new(3.5, 3.5, 3.5), CFrame.new(sx, 0.9 + sh, sz), "#3f8f7a", M.Metal, Enum.PartType.Ball)
+	if t <= 2 then
+		local hx = x - w * 0.02
+		local htop = walls(m, 3.6, 2.6, 3, hx, y0, sz, t)
+		tiles(m, 3.8, 3.2, hx, htop, sz, 1.5, S.wall, P.terra, 0, t)
+		stack(m, hx - 1, htop, sz - 0.6, 2.2, t)
+		win(m, CFrame.new(hx, y0 + 1.5, sz + 1.6), 0.9, 0.9, S.trim)
+	end
 	if t >= 2 then
+		local sh = 7.5 * k
+		B.cyl(m, 3.4, sh, sx, y0, sz, t == 2 and "#9a6a3e" or "#d8d4c8", t == 2 and M.WoodPlanks or M.Metal)
+		B.cyl(m, 3.55, 0.5, sx, y0 + sh * 0.55, sz, t >= 4 and P.gold or P.red, t >= 4 and M.Foil or M.SmoothPlastic)
+		B.part(m, Vector3.new(3.5, 3.5, 3.5), CFrame.new(sx, y0 + sh, sz), t >= 5 and P.gold or "#3f8f7a", t >= 5 and M.Foil or M.Metal, Enum.PartType.Ball)
+		if t >= 4 then
+			B.ball(m, 0.6, sx, y0 + sh + 1.9, sz, P.gold, M.Foil)
+		end
+	end
+	if t >= 3 then
 		local sh2 = 6 * k
-		B.cyl(m, 3, sh2, sx - 3.3, 0.9, sz, "#d8d4c8", M.Metal)
-		B.cyl(m, 3.15, 0.5, sx - 3.3, 0.9 + sh2 * 0.55, sz, P.red, M.SmoothPlastic)
-		B.part(m, Vector3.new(3.1, 3.1, 3.1), CFrame.new(sx - 3.3, 0.9 + sh2, sz), "#3f8f7a", M.Metal, Enum.PartType.Ball)
+		B.cyl(m, 3, sh2, sx - 3.3, y0, sz, "#d8d4c8", M.Metal)
+		B.cyl(m, 3.15, 0.5, sx - 3.3, y0 + sh2 * 0.55, sz, t >= 4 and P.gold or P.red, t >= 4 and M.Foil or M.SmoothPlastic)
+		B.part(m, Vector3.new(3.1, 3.1, 3.1), CFrame.new(sx - 3.3, y0 + sh2, sz), t >= 5 and P.gold or "#3f8f7a", t >= 5 and M.Foil or M.Metal, Enum.PartType.Ball)
 	end
 	-- fardos de feno
 	for i = 0, (t >= 2 and 1 or 0) do
-		B.cylH(m, 1.5, 1.3, CFrame.new(x - w * 0.36 + i * 1.7, 1.65, z + d * 0.36), "#e8c55a", M.Grass)
+		B.cylH(m, 1.5, 1.3, CFrame.new(x - w * 0.36 + i * 1.7, y0 + 0.75, z + d * 0.36), "#e8c55a", M.Grass)
 	end
 	-- trator (estágio 3+)
 	if t >= 3 then
 		local tx, tz = x - w * 0.02, z + d * 0.34
-		B.box(m, 1.8, 1.2, 2.6, tx, 1.3, tz, P.red, M.Metal)
-		B.box(m, 1.4, 1.2, 1.2, tx, 2.5, tz + 0.5, P.red, M.Metal)
-		B.cylH(m, 1.8, 0.5, CFrame.new(tx + 1, 1.8, tz + 0.7), "#1e1e1e")
-		B.cylH(m, 1.8, 0.5, CFrame.new(tx - 1, 1.8, tz + 0.7), "#1e1e1e")
-		B.cyl(m, 0.3, 1.2, tx + 0.5, 2.5, tz - 0.8, "#2a2a2a", M.Metal)
+		B.box(m, 1.8, 1.2, 2.6, tx, y0 + 0.2, tz, P.red, M.Metal)
+		B.box(m, 1.4, 1.2, 1.2, tx, y0 + 1.4, tz + 0.5, P.red, M.Metal)
+		B.cylH(m, 1.8, 0.5, CFrame.new(tx + 1, y0 + 0.7, tz + 0.7), "#1e1e1e")
+		B.cylH(m, 1.8, 0.5, CFrame.new(tx - 1, y0 + 0.7, tz + 0.7), "#1e1e1e")
+		local ex = B.cyl(m, 0.3, 1.2, tx + 0.5, y0 + 1.4, tz - 0.8, "#2a2a2a", M.Metal)
+		smoke(ex, 0.6, true)
 	end
 	-- moinho com pás girando (estágio 4+)
 	if t >= 4 then
 		local mx, mz = x - w * 0.4, z + d * 0.06
 		for i = 0, 2 do
-			B.box(m, 2.2 - i * 0.5, 3.4, 2.2 - i * 0.5, mx, 0.9 + i * 3.4, mz, P.white, M.WoodPlanks)
+			B.box(m, 2.2 - i * 0.5, 3.4, 2.2 - i * 0.5, mx, y0 - 0.2 + i * 3.4, mz, S.wall, S.wallM)
 		end
-		B.roof(m, 1.6, 1.6, mx, 11.1, mz, 1.1, P.white, P.red, 0, M.Slate)
-		local hub = CFrame.new(mx + 1.1, 10.4, mz)
+		B.roof(m, 1.6, 1.6, mx, y0 + 10, mz, 1.1, S.wall, P.red, 0, M.Slate, P.gold)
+		local hub = CFrame.new(mx + 1.1, y0 + 9.3, mz)
 		for i = 0, 3 do
 			local blade = B.part(m, Vector3.new(0.15, 5, 0.9), hub * CFrame.Angles(i * math.pi / 2, 0, 0) * CFrame.new(0, 2.5, 0), "#f2efe6", M.WoodPlanks)
 			local hubL = hub + Vector3.new(0, B.lift, 0)
@@ -562,82 +715,120 @@ BUILD.farm = function(m, x, z, w, d, lvl)
 		end
 	end
 	if t >= 5 then
-		for i = 0, 3 do
-			B.box(m, 1.3, 1.1, 1.3, x - w * 0.42 + i * 1.5, 0.9, z - d * 0.47, i % 2 == 0 and "#e07a3a" or "#c8322b", M.Grass)
+		bunting(m, x - w * 0.46, z + d * 0.47, x + w * 0.1, z + d * 0.47, y0 + 3, 6, P.red, P.gold)
+		for i = 0, 2 do
+			B.box(m, 1.3, 1.1, 1.3, x - w * 0.42 + i * 1.5, y0 - 0.2, z - d * 0.47, i % 2 == 0 and "#e07a3a" or "#c8322b", M.Grass)
 		end
 	end
 end
 
 -- ===================== Siderúrgica =====================
--- galpão de tijolo com telhado em dente de serra envidraçado, forno em brasa, chaminés listradas
+-- oficina de pedra com forja (1), galpão de tijolo com dentes de serra envidraçados (2+), forno em brasa,
+-- chaminés com fumaça, alto-forno (3+), lingotes em brasa (4+), ponte rolante dourada (5)
 BUILD.steelmill = function(m, x, z, w, d, lvl)
 	local t = tier(lvl)
 	local k = grow(lvl)
-	pad(m, x, z, w, d, "#8a8478")
+	local S = STY[t]
+	local y0 = plinth(m, x, z, w, d, t, "#8a8478", M.Concrete)
 	local hw, hd, hh = w * 0.74, d * 0.5, 5.2 * k
-	local hx, hz = x - w * 0.05, z + d * 0.1
-	local top = body(m, hw, hh, hd, hx, 1.1, hz, P.brick, M.Brick, "#e0cfa8", P.stoneD, "#4a4e55")
-	-- dentes de serra: rampa descendo para -X, face envidraçada para +X (acende de noite)
-	for i = 0, 3 do
-		local px = hx - hw / 2 + hw / 8 + i * hw / 4
-		B.wedge(m, Vector3.new(hd + 0.4, 2.4, hw / 4), CFrame.new(px, top + 1.2, hz) * CFrame.Angles(0, math.pi / 2, 0), "#56657a", M.CorrodedMetal)
-		local g = B.part(m, Vector3.new(0.15, 1.7, hd * 0.85), CFrame.new(px + hw / 8 + 0.05, top + 1.1, hz), "#2b3a4c", M.Glass)
-		g.CastShadow = false
-		B.lit(g)
+	if t == 1 then
+		hw, hh = w * 0.5, 3.6
 	end
-	windowRow(m, hx, hz, hd / 2 + 0.08, hw * 0.86, 1.1 + hh * 0.58, 5, 0, 1.5, 1.6, "#e0cfa8")
+	local hx, hz = x - w * 0.05 - (t == 1 and w * 0.12 or 0), z + d * 0.1
+	local top = walls(m, hw, hh, hd, hx, y0, hz, t, t >= 3 and P.brick or nil, t >= 3 and M.Brick or nil)
+	if t == 1 then
+		tiles(m, hw + 0.3, hd + 0.3, hx, top, hz, 2.4, S.wall, "#6f5a4a", 0, t)
+		stack(m, hx - hw / 2 + 1, top, hz - 1, 3.5, t, true)
+	else
+		-- dentes de serra: rampa descendo para -X, face envidraçada para +X (acende de noite)
+		local n = t >= 4 and 4 or 3
+		for i = 0, n - 1 do
+			local px = hx - hw / 2 + hw / (2 * n) + i * hw / n
+			B.wedge(m, Vector3.new(hd + 0.4, 2.4, hw / n), CFrame.new(px, top + 1.2, hz) * CFrame.Angles(0, math.pi / 2, 0), "#56657a", M.Slate)
+			local g = B.part(m, Vector3.new(0.15, 1.7, hd * 0.85), CFrame.new(px + hw / (2 * n) + 0.05, top + 1.1, hz), "#2b3a4c", M.Glass)
+			g.CastShadow = false
+			B.lit(g)
+		end
+		if t >= 4 then
+			local rid = B.box(m, hw, 0.25, 0.3, hx, top + 2.4, hz + hd / 2 + 0.15, P.gold, M.Foil)
+			rid.CastShadow = false
+		end
+	end
+	windowRow(m, hx, hz, hd / 2 + 0.08, hw * 0.86, y0 + hh * 0.58, t == 1 and 2 or 5, 0, 1.5, 1.6, S.trim)
 	-- porta do forno em brasa com moldura de ferro
-	local fx = x + w * 0.2
-	B.part(m, Vector3.new(3.6, 3, 0.3), CFrame.new(fx, 2.6, hz + hd / 2 + 0.05), "#2a2a2a", M.Metal)
-	local fire = B.part(m, Vector3.new(2.8, 2.3, 0.3), CFrame.new(fx, 2.4, hz + hd / 2 + 0.15), "#ff8a2a", M.Neon)
+	local fx = x + w * 0.2 - (t == 1 and w * 0.12 or 0)
+	B.part(m, Vector3.new(3.6, 3, 0.3), CFrame.new(fx, y0 + 1.5, hz + hd / 2 + 0.05), "#2a2a2a", M.Metal)
+	local fire = B.part(m, Vector3.new(2.8, 2.3, 0.3), CFrame.new(fx, y0 + 1.3, hz + hd / 2 + 0.15), "#ff8a2a", M.Neon)
 	fire.CastShadow = false
 	local l = Instance.new("PointLight")
 	l.Color = Color3.fromHex("#ff9a40")
 	l.Range = 10
 	l.Brightness = 1
 	l.Parent = fire
-	-- chaminés
-	chimney(m, x - w * 0.32, 1.1, z - d * 0.3, 13 * k, 2.2)
+	-- forja e bigorna ao ar livre (estágio 1)
+	if t == 1 then
+		local ox, oz = x + w * 0.3, z + d * 0.05
+		B.box(m, 2, 1.2, 1.6, ox, y0, oz, P.stoneD, M.Slate)
+		local br = B.box(m, 1.4, 0.2, 1, ox, y0 + 1.2, oz, "#ff7a2a", M.Neon)
+		br.CastShadow = false
+		B.box(m, 1.2, 0.5, 0.6, ox, y0, oz + 1.6, "#3a3a3a", M.Metal)
+		B.roof(m, 3, 2.8, ox, y0 + 3, oz + 0.5, 0.8, "#7a5232", "#6f5a4a", 0, M.WoodPlanks)
+		for _, c in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
+			B.box(m, 0.25, 3, 0.25, ox + c[1] * 1.3, y0, oz + 0.5 + c[2] * 1.2, "#6b4a2a", M.Wood)
+		end
+	end
+	-- chaminés listradas com fumaça
 	if t >= 2 then
-		chimney(m, x - w * 0.12, 1.1, z - d * 0.3, 15 * k, 2.4)
+		chimney(m, x - w * 0.32, y0, z - d * 0.3, 13 * k, 2.2)
+	end
+	if t >= 3 then
+		chimney(m, x - w * 0.12, y0, z - d * 0.3, 15 * k, 2.4)
 	end
 	-- alto-forno (estágio 3+)
 	if t >= 3 then
 		local ax, az = x + w * 0.3, z - d * 0.28
-		B.cyl(m, 4, 8 * k, ax, 1.1, az, "#4a4e52", M.CorrodedMetal)
-		B.cyl(m, 4.3, 0.5, ax, 1.1 + 3 * k, az, "#e07a2a", M.Neon)
-		B.cyl(m, 4.3, 0.4, ax, 1.1 + 6 * k, az, "#2f3236", M.Metal)
-		B.cyl(m, 2.6, 2.6, ax, 1.1 + 8 * k, az, "#3a3e42", M.Metal)
+		B.cyl(m, 4, 8 * k, ax, y0, az, "#4a4e52", M.CorrodedMetal)
+		B.cyl(m, 4.3, 0.5, ax, y0 + 3 * k, az, "#e07a2a", M.Neon)
+		B.cyl(m, 4.3, 0.4, ax, y0 + 6 * k, az, t >= 4 and P.gold or "#2f3236", t >= 4 and M.Foil or M.Metal)
+		B.cyl(m, 2.6, 2.6, ax, y0 + 8 * k, az, "#3a3e42", M.Metal)
 		B.cylH(m, 0.8, 5, CFrame.new(x + w * 0.1, 6.5 * k, az), "#5b5f63", M.Metal)
 	end
 	-- monte de carvão
 	for i = 0, 2 do
-		B.ball(m, 2.2 - i * 0.4, x + w * 0.37 + i * 0.6, 1.2, z + d * 0.42 - i * 0.5, "#1e1e20", M.Slate)
+		B.ball(m, 2.2 - i * 0.4, x + w * 0.37 + i * 0.6, y0 + 0.1, z + d * 0.42 - i * 0.5, "#1e1e20", M.Slate)
 	end
 	-- lingotes ainda em brasa (estágio 4+)
 	if t >= 4 then
 		for i = 0, 3 do
-			local ig = B.box(m, 2, 0.5, 0.8, x - w * 0.35, 1.1 + i * 0.5, z + d * 0.42, i == 3 and "#ff9a3a" or "#9aa0a6", i == 3 and M.Neon or M.Metal, (i % 2) * 0.2)
+			local ig = B.box(m, 2, 0.5, 0.8, x - w * 0.35, y0 + i * 0.5, z + d * 0.42, i == 3 and "#ff9a3a" or "#9aa0a6", i == 3 and M.Neon or M.Metal, (i % 2) * 0.2)
 			ig.CastShadow = false
 		end
 	end
+	-- ponte rolante dourada com o carro indo e voltando (estágio 5)
 	if t >= 5 then
-		local cr = B.box(m, 0.6, 0.6, d * 0.9, x + w * 0.45, 9, z, P.gold, M.Metal)
+		local gx = x + w * 0.45
+		local cr = B.box(m, 0.6, 0.6, d * 0.9, gx, 9, z, P.gold, M.Metal)
 		cr.CastShadow = false
-		B.box(m, 0.6, 8, 0.6, x + w * 0.45, 1.1, z - d * 0.44, P.gold, M.Metal)
-		B.box(m, 0.6, 8, 0.6, x + w * 0.45, 1.1, z + d * 0.44, P.gold, M.Metal)
-		B.box(m, 1.2, 0.8, 1.2, x + w * 0.45, 8.2, z + d * 0.1, "#2a2a2a", M.Metal)
+		B.box(m, 0.6, 8, 0.6, gx, y0, z - d * 0.44, P.gold, M.Metal)
+		B.box(m, 0.6, 8, 0.6, gx, y0, z + d * 0.44, P.gold, M.Metal)
+		local cab = B.box(m, 1.2, 0.8, 1.2, gx, 8.2, z, "#2a2a2a", M.Metal)
+		local hook = B.box(m, 0.15, 3, 0.15, gx, 5.2, z, "#2a2a2a", M.Metal)
+		local load = B.box(m, 1.4, 0.6, 0.8, gx, 4.6, z, "#ff9a3a", M.Neon)
+		for _, p in { cab, hook, load } do
+			local c0 = p.CFrame
+			Anim.add(p, function(tt)
+				return c0 * CFrame.new(0, 0, math.sin(tt * 0.5) * d * 0.3)
+			end)
+		end
 	end
 end
 
 -- ===================== Poço de petróleo =====================
-local function pumpjack(m, x, z, s)
-	B.pumpjack(m, x, z, s, 0.9)
-end
--- tanque branco com faixa vermelha, teto e escada
-local function oilTank(m, x, z, dia, h, y)
+-- torre de madeira (1–2) ou de aço listrada (3+), cavalos de bomba balançando, tanques brancos com faixa
+-- (dourada no 5), casa de bombas com telhado de telhas, dutos, tambores e refinaria (4+)
+local function oilTank(m, x, z, dia, h, y, band: string?)
 	B.cyl(m, dia, h, x, y, z, "#e6e2d6", M.Metal)
-	B.cyl(m, dia + 0.15, h * 0.18, x, y + h * 0.55, z, P.red, M.SmoothPlastic)
+	B.cyl(m, dia + 0.15, h * 0.18, x, y + h * 0.55, z, band or P.red, band and M.Foil or M.SmoothPlastic)
 	B.cyl(m, dia + 0.3, 0.4, x, y + h, z, "#a7a398", M.Metal)
 	B.cyl(m, dia * 0.6, 0.5, x, y + h + 0.4, z, "#bdb9ae", M.Metal)
 	local lad = B.box(m, 0.5, h, 0.15, x + dia * 0.36, y, z + dia * 0.36, "#4a4a4a", M.Metal, -math.pi / 4)
@@ -646,125 +837,176 @@ end
 BUILD.oilwell = function(m, x, z, w, d, lvl)
 	local t = tier(lvl)
 	local k = grow(lvl)
-	yard(m, x, z, w, d, "#7d7258")
+	local S = STY[t]
+	local y0 = plinth(m, x, z, w, d, t, "#7d7258")
 	-- poça de óleo
-	B.cyl(m, 4.5, 0.12, x - w * 0.1, 0.88, z - d * 0.02, "#121214", M.Glass)
-	pumpjack(m, x - w * 0.12, z + d * 0.27, 1)
+	B.cyl(m, 4.5, 0.12, x - w * 0.1, y0 - 0.02, z - d * 0.02, "#121214", M.Glass)
+	B.pumpjack(m, x - w * 0.12, z + d * 0.27, 1, y0)
 	if t >= 2 then
-		pumpjack(m, x - w * 0.15, z - d * 0.16, 0.85)
+		B.pumpjack(m, x - w * 0.15, z - d * 0.16, 0.85, y0)
 	end
 	-- tanques
-	local n = t >= 4 and 3 or t >= 3 and 2 or 1
+	local n = t >= 4 and 3 or t >= 2 and 2 or 1
 	for i = 1, n do
-		oilTank(m, x + w * 0.3, z + d * 0.32 - (i - 1) * d * 0.3, 4.2, 3.8 * k, 0.9)
+		oilTank(m, x + w * 0.3, z + d * 0.32 - (i - 1) * d * 0.3, 4.2, 3.8 * k, y0, t >= 5 and P.gold or nil)
 	end
-	-- casa de bombas (tijolo com telhado vermelho)
+	-- casa de bombas com telhado de telhas
 	local px, pz = x - w * 0.36, z + d * 0.04
-	B.box(m, 3, 2.6, 3.4, px, 0.9, pz, "#c9b48a", M.Brick)
-	B.roof(m, 3.4, 3.4, px, 3.5, pz, 1.3, "#c9b48a", P.terra, math.pi / 2)
-	door(m, CFrame.new(px + 1.52, 0.9, pz) * CFrame.Angles(0, math.pi / 2, 0), 1.2, 1.9, "#5a3a22")
-	-- torre de perfuração vermelha e branca (estágio 3+)
-	if t >= 3 then
-		local th = 15 * k
-		local bx, bz = x - w * 0.33, z - d * 0.36
-		for _, c in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
-			local base = Vector3.new(bx + c[1] * 2, 0.9, bz + c[2] * 2)
-			local top = Vector3.new(bx + c[1] * 0.4, th, bz + c[2] * 0.4)
-			B.part(m, Vector3.new(0.35, (top - base).Magnitude, 0.35), CFrame.lookAt((base + top) / 2, top) * CFrame.Angles(math.pi / 2, 0, 0), "#b8322b", M.Metal)
-		end
-		for i = 1, 4 do
-			local sz = 4 - i * 0.75
-			B.box(m, sz, 0.3, sz, bx, i * th / 5, bz, i % 2 == 0 and P.red or P.white, M.Metal)
-		end
-		B.ball(m, 0.6, bx, th + 0.3, bz, "#ff3b2f", M.Neon)
+	local ptop = walls(m, 3, 2.6, 3.4, px, y0, pz, t)
+	tiles(m, 3.4, 3.4, px, ptop, pz, 1.3, S.wall, P.terra, math.pi / 2, t)
+	door(m, CFrame.new(px + 1.52, y0, pz) * CFrame.Angles(0, math.pi / 2, 0), 1.2, 1.9, "#5a3a22")
+	-- torre de perfuração: madeira (1–2) ou aço vermelho e branco (3+), luz piscando no topo
+	local th = (t <= 2 and 11 or 15) * k
+	local bx, bz = x - w * 0.33, z - d * 0.36
+	local leg = t <= 2 and "#7a5532" or "#b8322b"
+	for _, c in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
+		local base = Vector3.new(bx + c[1] * 2, y0, bz + c[2] * 2)
+		local top = Vector3.new(bx + c[1] * 0.4, th, bz + c[2] * 0.4)
+		B.part(m, Vector3.new(0.35, (top - base).Magnitude, 0.35), CFrame.lookAt((base + top) / 2, top) * CFrame.Angles(math.pi / 2, 0, 0), leg, t <= 2 and M.Wood or M.Metal)
 	end
-	-- dutos amarelos
-	B.cylH(m, 0.6, w * 0.5, CFrame.new(x + w * 0.05, 1.2, z - d * 0.43), P.gold, M.Metal)
-	B.barrels(m, x + w * 0.05, z + d * 0.42, 2, "#2f4f7a")
+	for i = 1, (t <= 2 and 2 or 4) do
+		local sz = 4 - i * 0.75 * (t <= 2 and 1.5 or 1)
+		B.box(m, sz, 0.3, sz, bx, i * th / (t <= 2 and 3 or 5), bz, t <= 2 and "#7a5532" or (i % 2 == 0 and P.red or P.white), t <= 2 and M.Wood or M.Metal)
+	end
+	local beacon = B.ball(m, 0.6, bx, th + 0.3, bz, t >= 4 and P.gold or "#ff3b2f", M.Neon)
+	beacon.CastShadow = false
+	-- refinaria: coluna de destilação com plataformas e luz (estágio 4+)
+	if t >= 4 then
+		local rx, rz = x + w * 0.02, z - d * 0.4
+		B.cyl(m, 1.4, 9 * k, rx, y0, rz, "#e6e2d6", M.Metal)
+		for _, f in { 0.35, 0.7 } do
+			B.cyl(m, 2.2, 0.25, rx, y0 + 9 * k * f, rz, "#4a4a4a", M.Metal)
+		end
+		local fl = B.ball(m, 0.8, rx, y0 + 9 * k + 0.5, rz, "#ff9a3a", M.Neon)
+		fl.CastShadow = false
+		local f = Instance.new("Fire")
+		f.Size = 2
+		f.Heat = 4
+		f.Parent = fl
+	end
+	-- dutos amarelos (dourados no 5) e tambores
+	B.cylH(m, 0.6, w * 0.5, CFrame.new(x + w * 0.05, y0 + 0.3, z - d * 0.43), P.gold, t >= 5 and M.Foil or M.Metal)
+	B.barrels(m, x + w * 0.05, z + d * 0.42, t >= 3 and 3 or 2, "#2f4f7a")
+	if t >= 5 then
+		bunting(m, x - w * 0.46, z + d * 0.47, x + w * 0.2, z + d * 0.47, y0 + 3, 6, P.red, P.gold)
+	end
 end
 
 -- ===================== Casa da Moeda =====================
--- templo de mármore com telhado vermelho, frontão com moeda de ouro, barras de ouro e guaritas
+-- casinha-cofre de madeira com baús (1–2) e templo de mármore com colunata, frontão com moeda de ouro,
+-- barras de ouro e guaritas (3+); cúpula dourada (5)
 BUILD.mint = function(m, x, z, w, d, lvl)
 	local t = tier(lvl)
 	local k = grow(lvl)
-	pad(m, x, z, w, d, "#b0a994")
+	local S = STY[t]
+	local y0 = plinth(m, x, z, w, d, t)
+	if t <= 2 then
+		local hx, hz = x - w * 0.04, z - d * 0.1
+		local top = walls(m, w * 0.6, 3.6 * k, d * 0.42, hx, y0, hz, t)
+		tiles(m, w * 0.6 + 0.3, d * 0.42 + 0.3, hx, top, hz, 2.4, S.wall, t == 1 and "#8c5a34" or "#a8463a", 0, t)
+		windowRow(m, hx, hz, d * 0.21 + 0.08, w * 0.45, y0 + 2.1, 2, 0, 1, 1.2, S.trim)
+		door(m, CFrame.new(hx, y0, hz + d * 0.21 + 0.1), 1.6, 2.4, "#4a3420", "#3a3a36")
+		-- placa com moeda de ouro e toldo
+		B.part(m, Vector3.new(0.3, 1.6, 1.6), CFrame.new(hx, y0 + 3.2, hz + d * 0.21 + 0.25) * CFrame.Angles(0, math.pi / 2, 0), P.gold, M.Foil, Enum.PartType.Cylinder)
+		if t == 2 then
+			B.awning(m, CFrame.new(hx + w * 0.18, y0 + 2.6, hz + d * 0.21 + 0.1), 2.6, 1.2, 4, "#2f6a5a", P.white)
+		end
+		stack(m, hx + w * 0.22, top, hz - 1, 2.4, t)
+		-- baús de moedas na frente
+		for _, sx in { -1, 1 } do
+			local cx2, cz2 = x + sx * w * 0.3, z + d * 0.36
+			B.box(m, 1.6, 1, 1.1, cx2, y0, cz2, "#7a5232", M.WoodPlanks)
+			B.box(m, 1.4, 0.3, 0.9, cx2, y0 + 1, cz2, P.gold, M.Foil).CastShadow = false
+		end
+		bush(m, x - w * 0.4, y0, z - d * 0.4, 1)
+		return
+	end
 	-- pódio com degraus
-	local py = 2.0
-	B.box(m, w * 0.8, py - 1.1, d * 0.66, x, 1.1, z - d * 0.04, "#ddd5c0", M.Marble)
+	local py = y0 + 0.9
+	B.box(m, w * 0.8, py - y0, d * 0.66, x, y0, z - d * 0.04, "#ddd5c0", M.Marble)
 	local fz = z - d * 0.04 + d * 0.33
 	for i = 0, 1 do
-		B.box(m, w * 0.56, 0.3 * (i + 1), 0.9, x, 1.1, fz + 1.4 - i * 0.9, "#ece6d6", M.Marble)
+		B.box(m, w * 0.56, 0.3 * (i + 1), 0.9, x, y0, fz + 1.4 - i * 0.9, "#ece6d6", M.Marble)
 	end
 	-- cela (corpo) e colunata
 	local cw, cd, chh = w * 0.62, d * 0.4, 5.6 * k
 	local cz = z - d * 0.12
-	local top = body(m, cw, chh, cd, x, py, cz, "#f3eddd", M.Marble, P.gold, "#c9c0a8")
+	local top = walls(m, cw, chh, cd, x, py, cz, t, t == 3 and "#e6dcc6" or "#f3eddd", M.Marble)
 	windowRow(m, x, cz, cw / 2 + 0.08, cd * 0.7, py + chh * 0.5, 2, math.pi / 2, 1, 2.2, P.gold)
 	door(m, CFrame.new(x, py, cz + cd / 2 + 0.1), 2.2, 3.4, "#7a5a32", P.gold)
 	local colZ = cz + cd / 2 + 2.2
-	for i = 0, 5 do
-		local cx = x - cw / 2 + 0.6 + i * (cw - 1.2) / 5
+	local nc = t >= 4 and 5 or 3
+	for i = 0, nc do
+		local cx = x - cw / 2 + 0.6 + i * (cw - 1.2) / nc
 		B.cyl(m, 0.9, chh, cx, py, colZ, "#fbf8ee", M.Marble)
+		if t >= 5 then
+			B.box(m, 1.2, 0.35, 1.2, cx, py + chh - 0.35, colZ, P.gold, M.Foil).CastShadow = false
+		end
 	end
-	-- entablamento e telhado vermelho com o frontão virado para +Z
+	-- entablamento e telhado de telhas com o frontão virado para +Z
 	B.box(m, cw + 0.8, 0.7, cd + 3.2, x, top - 0.5, cz + 1.1, "#e8e0cc", M.Marble)
 	B.box(m, cw + 0.9, 0.2, 0.2, x, top - 0.1, colZ + 0.75, P.gold, M.Metal)
-	B.roof(m, cd + 3.4, cw + 1, x, top + 0.2, cz + 1.1, 2.6, "#f3eddd", P.red, math.pi / 2, M.Slate, P.gold)
+	tiles(m, cd + 3.4, cw + 1, x, top + 0.2, cz + 1.1, 2.6, "#f3eddd", t == 3 and "#2f6a5a" or "#2a5f8a", math.pi / 2, t)
 	-- moeda de ouro no frontão
 	B.part(m, Vector3.new(0.35, 1.9, 1.9), CFrame.new(x, top + 1.1, colZ + 0.75) * CFrame.Angles(0, math.pi / 2, 0), P.gold, M.Foil, Enum.PartType.Cylinder)
-	-- barras de ouro empilhadas (estágio 2+)
-	if t >= 2 then
-		for i = 0, 2 do
-			local gb = B.box(m, 1.4, 0.5, 0.7, x + w * 0.38, py + i * 0.5, fz - 0.6 - (i % 2) * 0.3, P.gold, M.Foil, i * 0.3)
-			gb.CastShadow = false
-		end
+	-- barras de ouro empilhadas
+	for i = 0, (t >= 4 and 3 or 2) do
+		local gb = B.box(m, 1.4, 0.5, 0.7, x + w * 0.38, py + i * 0.5, fz - 0.6 - (i % 2) * 0.3, P.gold, M.Foil, i * 0.3)
+		gb.CastShadow = false
 	end
-	-- guaritas listradas (estágio 3+)
-	if t >= 3 then
-		for _, sx in { -1, 1 } do
-			local gx, gz = x + sx * w * 0.42, z + d * 0.42
-			B.box(m, 1.6, 2.4, 1.6, gx, 1.1, gz, P.white, M.WoodPlanks)
-			B.roof(m, 2, 2, gx, 3.5, gz, 0.8, P.white, P.red, 0)
-		end
+	-- guaritas listradas com telhado vermelho
+	for _, sx in { -1, 1 } do
+		local gx, gz = x + sx * w * 0.42, z + d * 0.42
+		B.box(m, 1.6, 2.4, 1.6, gx, y0, gz, P.white, M.WoodPlanks)
+		B.roof(m, 2, 2, gx, y0 + 2.4, gz, 0.8, P.white, P.red, 0, M.Slate, t >= 4 and P.gold or nil)
 	end
 	if t >= 4 then
 		local tr = B.truck(m, "#3d4630")
-		tr:PivotTo(CFrame.new(x - w * 0.3, 1.1 + B.lift, z + d * 0.4) * CFrame.Angles(0, math.pi / 2, 0))
+		tr:PivotTo(CFrame.new(x - w * 0.3, y0 + B.lift, z + d * 0.4) * CFrame.Angles(0, math.pi / 2, 0))
 	end
 	-- cúpula dourada atrás do frontão (estágio 5)
 	if t >= 5 then
-		B.cyl(m, 4.2, 1.2, x, top, cz - 1.2, "#f3eddd", M.Marble)
-		B.part(m, Vector3.new(3.8, 3.8, 3.8), CFrame.new(x, top + 1.2, cz - 1.2), P.gold, M.Foil, Enum.PartType.Ball)
-		B.spire(m, x, top + 3, cz - 1.2, 1.6)
+		B.cyl(m, 4.2, 1.2, x, top + 1, cz - 1.2, "#f3eddd", M.Marble)
+		B.part(m, Vector3.new(3.8, 3.8, 3.8), CFrame.new(x, top + 2.2, cz - 1.2), P.gold, M.Foil, Enum.PartType.Ball)
+		B.spire(m, x, top + 4, cz - 1.2, 1.6)
 	end
 end
 
 -- ===================== Quartel (infantaria) =====================
--- alojamentos de madeira com telhado verde, pátio de formatura, torre de vigia, soldados marchando
+-- barracas de lona e cabana (1), alojamentos com telhado de telhas verdes (2+), pátio de formatura,
+-- torre de vigia (2+), soldados marchando, palanque com estandarte (4+), torre do relógio dourada (5)
 BUILD.barracks = function(m, x, z, w, d, lvl)
 	local t = tier(lvl)
-	yard(m, x, z, w, d, "#a08a5c")
-	-- alojamentos: oitão para +X
-	local n = t >= 3 and 3 or 2
-	for i = 1, n do
-		local hx, hz = x - w * 0.2, z - d * 0.36 + (i - 1) * 4.9
-		local lw, ld = w * 0.52, 3.8
-		B.box(m, lw, 2.8, ld, hx, 0.9, hz, "#8a6a42", M.WoodPlanks)
-		B.box(m, lw + 0.3, 0.55, ld + 0.3, hx, 0.9, hz, P.stoneD, M.Slate)
-		B.roof(m, lw + 0.3, ld + 0.3, hx, 3.7, hz, 1.6, "#8a6a42", "#56703e", 0, M.Slate, "#e9dfc2")
-		windowRow(m, hx, hz, ld / 2 + 0.08, lw * 0.7, 2.3, 2, 0, 0.9, 1, P.white)
-		door(m, CFrame.new(hx + lw / 2 + 0.05, 0.9, hz) * CFrame.Angles(0, math.pi / 2, 0), 1.2, 2, "#4a3420", P.white)
+	local S = STY[t]
+	local y0 = plinth(m, x, z, w, d, t, "#a08a5c")
+	if t == 1 then
+		B.tent(m, x - w * 0.3, z - d * 0.28, 0)
+		B.tent(m, x - w * 0.02, z - d * 0.3, 0.1)
+		B.campfire(m, x - w * 0.2, z + d * 0.05)
+		local htop = walls(m, 4.4, 2.6, 3.6, x - w * 0.3, y0, z + d * 0.3, t)
+		tiles(m, 4.6, 3.8, x - w * 0.3, htop, z + d * 0.3, 1.5, S.wall, "#56703e", 0, t)
+		stack(m, x - w * 0.3 - 1.4, htop, z + d * 0.3 - 0.8, 2, t)
+	else
+		-- alojamentos: oitão para +X
+		local n = t >= 3 and 3 or 2
+		for i = 1, n do
+			local hx, hz = x - w * 0.2, z - d * 0.36 + (i - 1) * 4.9
+			local lw, ld = w * 0.52, 3.8
+			local htop = walls(m, lw, 2.8, ld, hx, y0, hz, t)
+			tiles(m, lw + 0.3, ld + 0.3, hx, htop, hz, 1.6, S.wall, "#56703e", 0, t)
+			windowRow(m, hx, hz, ld / 2 + 0.08, lw * 0.7, y0 + 1.4, 2, 0, 0.9, 1, S.trim)
+			door(m, CFrame.new(hx + lw / 2 + 0.05, y0, hz) * CFrame.Angles(0, math.pi / 2, 0), 1.2, 2, "#4a3420", S.trim)
+		end
 	end
 	-- pátio de formatura com faixa branca, mastro e soldados treinando
-	B.box(m, w * 0.36, 0.12, d * 0.62, x + w * 0.29, 0.9, z + d * 0.1, "#c9b483", M.Sand)
-	local ln = B.box(m, w * 0.36, 0.14, 0.25, x + w * 0.29, 0.9, z - d * 0.21, P.white, M.SmoothPlastic)
+	B.box(m, w * 0.36, 0.12, d * 0.62, x + w * 0.29, y0 - 0.2, z + d * 0.1, "#c9b483", M.Sand)
+	local ln = B.box(m, w * 0.36, 0.14, 0.25, x + w * 0.29, y0 - 0.2, z - d * 0.21, P.white, M.SmoothPlastic)
 	ln.CastShadow = false
-	B.natFlag(m, x + w * 0.42, 0.9, z - d * 0.32, 10 + t, "#56603e")
+	B.natFlag(m, x + w * 0.42, y0 - 0.2, z - d * 0.32, 10 + t, "#56603e")
 	local rows = t >= 2 and 3 or 2
 	for r = 0, rows - 1 do
 		for c = 0, 2 do
-			local s = B.soldier(m, CFrame.new(x + w * 0.2 + c * 2, 0.9, z + d * 0.38 - r * 2.2) * CFrame.Angles(0, math.pi / 2, 0), "#5e6b45")
+			local s = B.soldier(m, CFrame.new(x + w * 0.2 + c * 2, y0 - 0.2, z + d * 0.38 - r * 2.2) * CFrame.Angles(0, math.pi / 2, 0), "#5e6b45")
 			-- marcando passo
 			for _, p in s:GetChildren() do
 				if p:IsA("BasePart") and p.Transparency < 1 then
@@ -773,205 +1015,292 @@ BUILD.barracks = function(m, x, z, w, d, lvl)
 			end
 		end
 	end
-	-- torre de vigia de madeira (estágio 2+)
+	-- torre de vigia: madeira (2–3) ou pedra com telhado cônico de telhas (4+)
 	if t >= 2 then
 		local vx, vz = x - w * 0.4, z + d * 0.4
-		for _, c in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
-			B.box(m, 0.35, 6, 0.35, vx + c[1] * 0.9, 0.9, vz + c[2] * 0.9, "#6b4a2a", M.Wood)
+		if t <= 3 then
+			for _, c in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
+				B.box(m, 0.35, 6, 0.35, vx + c[1] * 0.9, y0 - 0.2, vz + c[2] * 0.9, "#6b4a2a", M.Wood)
+			end
+			B.box(m, 2.6, 0.9, 2.6, vx, y0 + 5.8, vz, "#8a6a42", M.WoodPlanks)
+			tiles(m, 2.8, 2.8, vx, y0 + 7.7, vz, 1.1, "#8a6a42", "#56703e", 0, t)
+		else
+			B.cyl(m, 2.8, 7, vx, y0 - 0.2, vz, S.wall, S.wallM)
+			B.cyl(m, 3.4, 0.6, vx, y0 + 6.8, vz, S.trim, M.SmoothPlastic)
+			B.part(m, Vector3.new(3.6, 3.2, 3.6), CFrame.new(vx, y0 + 7.4 + 0.9, vz), "#56703e", M.Slate, Enum.PartType.Ball)
+			B.ball(m, 0.6, vx, y0 + 10.4, vz, P.gold, M.Foil)
 		end
-		B.box(m, 2.6, 0.9, 2.6, vx, 6.9, vz, "#8a6a42", M.WoodPlanks)
-		B.roof(m, 2.8, 2.8, vx, 8.8, vz, 1.1, "#8a6a42", "#56703e", 0)
 	end
 	-- palanque do comandante com estandarte (estágio 4+)
 	if t >= 4 then
 		local px, pz = x + w * 0.45, z + d * 0.1
-		B.box(m, 1.4, 1.2, 3, px, 0.9, pz, "#8a6a42", M.WoodPlanks)
-		B.box(m, 0.2, 0.9, 3, px - 0.6, 2.1, pz, "#6b4a2a", M.Wood)
-		B.banner(m, CFrame.new(px + 0.72, 2, pz) * CFrame.Angles(0, math.pi / 2, 0), 1.2, 0.9, "#b8322b", P.gold, true)
+		B.box(m, 1.4, 1.2, 3, px, y0 - 0.2, pz, "#8a6a42", M.WoodPlanks)
+		B.box(m, 0.2, 0.9, 3, px - 0.6, y0 + 1, pz, P.gold, M.Foil)
+		B.banner(m, CFrame.new(px + 0.72, y0 + 0.9, pz) * CFrame.Angles(0, math.pi / 2, 0), 1.2, 0.9, "#b8322b", P.gold, true)
 	end
 	if t >= 5 then
-		for i = 0, 2 do
-			B.box(m, 0.4, 1.6, 2.4, x + w * 0.05 + i * 0.1, 0.9, z - d * 0.1 + i * 1.6, "#6b4a2a", M.Wood)
-		end
+		bunting(m, x + w * 0.1, z - d * 0.46, x + w * 0.46, z - d * 0.46, y0 + 3.4, 5, "#56703e", P.gold)
 	end
 end
 
 -- ===================== Base de artilharia =====================
--- casamata circular de concreto e sacos de areia, obuseiro girando, munição e bunker
+-- casamata circular de concreto e sacos de areia, obuseiro virando, munição e bunker; abrigo de madeira (1),
+-- bunker com rede (3+), segundo canhão (4+), anel de cantaria com remates dourados (5)
 BUILD.artillery = function(m, x, z, w, d, lvl)
 	local t = tier(lvl)
+	local S = STY[t]
 	local k = 1 + math.min(lvl, 25) * 0.02
-	yard(m, x, z, w, d, "#8f7a52")
-	-- anel de concreto, chão de areia e sacos de areia
-	B.cyl(m, 13.4, 0.5, x, 0.9, z, "#8a877a", M.Concrete)
-	B.cyl(m, 10.6, 0.55, x, 0.9, z, "#c2a878", M.Sand)
+	local y0 = plinth(m, x, z, w, d, t, "#8f7a52")
+	-- anel de concreto (cantaria no 4+), chão de areia e sacos de areia
+	B.cyl(m, 13.4, 0.5, x, y0 - 0.2, z, t >= 4 and S.trim or "#8a877a", t >= 4 and M.Limestone or M.Concrete)
+	B.cyl(m, 10.6, 0.55, x, y0 - 0.2, z, "#c2a878", M.Sand)
 	for i = 0, 9 do
 		local a = i / 10 * math.pi * 2
-		B.box(m, 3.4, 1.5, 1.4, x + math.cos(a) * 6, 1.4, z + math.sin(a) * 6, i % 2 == 0 and "#b9a77a" or "#a8966a", M.Fabric, -a + math.pi / 2)
+		B.box(m, 3.4, 1.5, 1.4, x + math.cos(a) * 6, y0 + 0.3, z + math.sin(a) * 6, i % 2 == 0 and "#b9a77a" or "#a8966a", M.Fabric, -a + math.pi / 2)
+	end
+	if t >= 5 then
+		for i = 0, 3 do
+			local a = i / 4 * math.pi * 2 + math.pi / 4
+			B.ball(m, 0.8, x + math.cos(a) * 6.7, y0 + 0.7, z + math.sin(a) * 6.7, P.gold, M.Foil).CastShadow = false
+		end
 	end
 	-- obuseiro que vira de um lado para o outro
-	local piv = CFrame.new(x, 2.2, z)
+	local piv = CFrame.new(x, y0 + 1.1, z)
 	local parts = {
-		B.box(m, 3.4, 1.4, 3, x, 1.5, z, "#56603e", M.Metal),
-		B.cylH(m, 1 * k, 7.5 * k, CFrame.new(x + 3 * k, 3.6, z) * CFrame.Angles(0, 0, math.rad(22)), "#4a5238", M.Metal),
-		B.cylH(m, 1.4 * k, 1.2, CFrame.new(x + 6.4 * k, 3.6 + 2.65 * k, z) * CFrame.Angles(0, 0, math.rad(22)), "#3a4028", M.Metal),
-		B.box(m, 0.2, 2, 3.4, x + 1.6, 2.6, z, "#4f5a3a", M.Metal),
-		B.box(m, 4, 0.5, 0.5, x - 2.4, 1.4, z - 0.8, "#4a5238", M.Metal, -0.25),
-		B.box(m, 4, 0.5, 0.5, x - 2.4, 1.4, z + 0.8, "#4a5238", M.Metal, 0.25),
+		B.box(m, 3.4, 1.4, 3, x, y0 + 0.4, z, "#56603e", M.Metal),
+		B.cylH(m, 1 * k, 7.5 * k, CFrame.new(x + 3 * k, y0 + 2.5, z) * CFrame.Angles(0, 0, math.rad(22)), "#4a5238", M.Metal),
+		B.cylH(m, 1.4 * k, 1.2, CFrame.new(x + 6.4 * k, y0 + 2.5 + 2.65 * k, z) * CFrame.Angles(0, 0, math.rad(22)), t >= 4 and P.gold or "#3a4028", M.Metal),
+		B.box(m, 0.2, 2, 3.4, x + 1.6, y0 + 1.5, z, "#4f5a3a", M.Metal),
+		B.box(m, 4, 0.5, 0.5, x - 2.4, y0 + 0.3, z - 0.8, "#4a5238", M.Metal, -0.25),
+		B.box(m, 4, 0.5, 0.5, x - 2.4, y0 + 0.3, z + 0.8, "#4a5238", M.Metal, 0.25),
 	}
 	for _, sgn in { -1, 1 } do
-		table.insert(parts, B.cylH(m, 2.2, 0.5, CFrame.new(x, 2.2, z + sgn * 1.75) * CFrame.Angles(0, math.pi / 2, 0), "#2a2a2a"))
+		table.insert(parts, B.cylH(m, 2.2, 0.5, CFrame.new(x, y0 + 1.1, z + sgn * 1.75) * CFrame.Angles(0, math.pi / 2, 0), "#2a2a2a"))
 	end
 	for _, p in parts do
 		Anim.sway(p, piv, 0.7, 0.25)
 	end
-	B.crates(m, x - w * 0.42, z + d * 0.3, 3, 4)
+	B.crates(m, x - w * 0.42, z + d * 0.3, t >= 2 and 3 or 2, 4)
 	-- cápsulas de munição de latão (estágio 2+)
 	if t >= 2 then
 		for i = 0, 3 do
-			B.cylH(m, 0.7, 2, CFrame.new(x + w * 0.36, 1.25 + (i % 2) * 0.7, z - d * 0.4 + i * 0.75), "#d4a73a", M.Metal)
+			B.cylH(m, 0.7, 2, CFrame.new(x + w * 0.36, y0 + 0.15 + (i % 2) * 0.7, z - d * 0.4 + i * 0.75), "#d4a73a", M.Metal)
 		end
 	end
-	-- bunker com teto de camuflagem (estágio 3+)
-	if t >= 3 then
-		local ux, uz = x - w * 0.32, z - d * 0.34
-		B.box(m, 4, 2.4, 3, ux, 0.9, uz, "#7a776a", M.Concrete)
-		B.box(m, 4.6, 0.35, 3.6, ux, 3.3, uz, "#5d6b3e", M.Fabric)
-		B.box(m, 2.4, 0.4, 0.1, ux, 2.4, uz + 1.52, "#16181a", M.SmoothPlastic)
+	-- abrigo de toras com telhado de telhas (1–2) ou bunker com rede de camuflagem (3+)
+	local ux, uz = x - w * 0.32, z - d * 0.34
+	if t <= 2 then
+		local atop = walls(m, 4, 2.2, 3, ux, y0, uz, t)
+		tiles(m, 4.2, 3.2, ux, atop, uz, 1.2, S.wall, "#5d6640", 0, t)
+	else
+		B.box(m, 4, 2.4, 3, ux, y0 - 0.2, uz, t >= 4 and S.wall or "#7a776a", t >= 4 and S.wallM or M.Concrete)
+		B.box(m, 4.6, 0.35, 3.6, ux, y0 + 2.2, uz, "#5d6b3e", M.Fabric)
+		B.box(m, 2.4, 0.4, 0.1, ux, y0 + 1.3, uz + 1.52, "#16181a", M.SmoothPlastic)
 	end
 	-- segundo canhão e bandeira (estágio 4+)
 	if t >= 4 then
-		local p2 = CFrame.new(x + w * 0.3, 1.5, z + d * 0.36)
-		B.box(m, 1.6, 0.8, 1.4, x + w * 0.3, 0.9, z + d * 0.36, "#4f5a3a", M.Metal)
+		local p2 = CFrame.new(x + w * 0.3, y0 + 0.4, z + d * 0.36)
+		B.box(m, 1.6, 0.8, 1.4, x + w * 0.3, y0 - 0.2, z + d * 0.36, "#4f5a3a", M.Metal)
 		B.cylH(m, 0.6, 4, p2 * CFrame.Angles(0, -math.pi / 2, math.rad(30)) * CFrame.new(1.6, 0, 0), "#3a3a36", M.Metal)
-		B.natFlag(m, x - w * 0.44, 0.9, z - d * 0.05, 8, "#56603e")
+		B.natFlag(m, x - w * 0.44, y0 - 0.2, z - d * 0.05, 8, "#56603e")
 	end
 end
 
 -- ===================== Fábrica de tanques =====================
--- hangar em arco com fachada de tijolo, portão listrado de amarelo, escritório de telhado vermelho
+-- oficina de tábuas (1) e hangar em arco com fachada de tijolo (2+), portão listrado, engrenagem girando,
+-- escritório de telhas, tanques prontos, pórtico rolante dourado com o carro andando (4+)
 BUILD.tankfactory = function(m, x, z, w, d, lvl)
 	local t = tier(lvl)
 	local k = grow(lvl)
-	pad(m, x, z, w, d, "#8a8478")
+	local S = STY[t]
+	local y0 = plinth(m, x, z, w, d, t, "#8a8478", M.Concrete)
 	local hx, hz = x - w * 0.08, z - d * 0.14
-	local hw, hl = w * 0.6 * k, d * 0.56
-	hw = math.min(hw, w * 0.78)
-	B.part(m, Vector3.new(hl, hw, hw), CFrame.new(hx, 1.1, hz) * CFrame.Angles(0, math.pi / 2, 0), "#62738a", M.CorrodedMetal, Enum.PartType.Cylinder)
-	B.box(m, hw, 1, hl, hx, 0.9, hz, "#8a8478", M.Concrete)
-	for i = 0, 2 do
-		local rib = B.part(m, Vector3.new(0.4, hw + 0.25, hw + 0.25), CFrame.new(hx, 1.1, hz - hl / 2 + 0.4 + i * (hl - 0.8) / 2) * CFrame.Angles(0, math.pi / 2, 0), "#4a5668", M.Metal, Enum.PartType.Cylinder)
-		rib.CastShadow = false
+	if t == 1 then
+		-- oficina de tábuas com portão aberto
+		local ow, od = w * 0.55, d * 0.5
+		local top = walls(m, ow, 4, od, hx, y0, hz, t)
+		tiles(m, ow + 0.3, od + 0.3, hx, top, hz, 2.2, S.wall, "#6a5a4a", 0, t)
+		B.box(m, ow * 0.6, 3.2, 0.2, hx, y0, hz + od / 2 + 0.05, "#1e1e20", M.SmoothPlastic)
+	else
+		local hw, hl = w * 0.6 * k, d * 0.56
+		hw = math.min(hw, w * 0.78)
+		B.part(m, Vector3.new(hl, hw, hw), CFrame.new(hx, y0, hz) * CFrame.Angles(0, math.pi / 2, 0), "#62738a", M.CorrodedMetal, Enum.PartType.Cylinder)
+		B.box(m, hw, 1, hl, hx, y0 - 0.2, hz, "#8a8478", M.Concrete)
+		for i = 0, 2 do
+			local rib = B.part(m, Vector3.new(0.4, hw + 0.25, hw + 0.25), CFrame.new(hx, y0, hz - hl / 2 + 0.4 + i * (hl - 0.8) / 2) * CFrame.Angles(0, math.pi / 2, 0), t >= 4 and P.gold or "#4a5668", M.Metal, Enum.PartType.Cylinder)
+			rib.CastShadow = false
+		end
+		-- fachada em arco de tijolo (pedra no 4+) com moldura clara, portão listrado e engrenagem girando
+		local fz = hz + hl / 2
+		B.part(m, Vector3.new(0.5, hw + 1, hw + 1), CFrame.new(hx, y0, fz) * CFrame.Angles(0, math.pi / 2, 0), S.trim, M.SmoothPlastic, Enum.PartType.Cylinder)
+		B.part(m, Vector3.new(0.6, hw + 0.2, hw + 0.2), CFrame.new(hx, y0, fz + 0.1) * CFrame.Angles(0, math.pi / 2, 0), t >= 4 and S.wall or P.brick, t >= 4 and S.wallM or M.Brick, Enum.PartType.Cylinder)
+		B.box(m, hw * 0.62, hw * 0.36 + 0.4, 0.2, hx, y0, fz + 0.45, P.gold, M.Metal)
+		B.box(m, hw * 0.5, hw * 0.36, 0.2, hx, y0, fz + 0.55, "#2a3038", M.DiamondPlate)
+		gear(m, CFrame.new(hx, y0 + hw * 0.36 + 1.6, fz + 0.5), 1.8)
 	end
-	-- fachada em arco de tijolo com moldura clara, portão listrado e engrenagem dourada
-	local fz = hz + hl / 2
-	B.part(m, Vector3.new(0.5, hw + 1, hw + 1), CFrame.new(hx, 1.1, fz) * CFrame.Angles(0, math.pi / 2, 0), "#e0cfa8", M.SmoothPlastic, Enum.PartType.Cylinder)
-	B.part(m, Vector3.new(0.6, hw + 0.2, hw + 0.2), CFrame.new(hx, 1.1, fz + 0.1) * CFrame.Angles(0, math.pi / 2, 0), P.brick, M.Brick, Enum.PartType.Cylinder)
-	B.box(m, hw * 0.62, hw * 0.36 + 0.4, 0.2, hx, 1.1, fz + 0.45, P.gold, M.Metal)
-	B.box(m, hw * 0.5, hw * 0.36, 0.2, hx, 1.1, fz + 0.55, "#2a3038", M.DiamondPlate)
-	B.part(m, Vector3.new(0.3, 1.8, 1.8), CFrame.new(hx, 1.1 + hw * 0.36 + 1.6, fz + 0.45) * CFrame.Angles(0, math.pi / 2, 0), P.gold, M.Metal, Enum.PartType.Cylinder)
-	-- escritório com telhado vermelho (lado +X)
+	-- escritório com telhado de telhas (lado +X)
 	local ox, oz = x + w * 0.34, z - d * 0.22
-	B.box(m, 4, 3.4, 5, ox, 1.1, oz, "#d9cfb6", M.Concrete)
-	B.roof(m, 5.4, 4.4, ox, 4.5, oz, 1.6, "#d9cfb6", P.terra, math.pi / 2)
-	windowRow(m, ox, oz, 2.05, 4, 2.8, 2, math.pi / 2, 1, 1.2, P.white)
-	-- tanque pronto na frente
-	B.tank(m, CFrame.new(x + w * 0.2, 1.1, z + d * 0.34) * CFrame.Angles(0, math.rad(-70), 0), t >= 3 and "#5c6b4a" or "#6b6a4a", 0.85)
+	local otop = walls(m, 4, 3.4, 5, ox, y0, oz, t)
+	tiles(m, 5.4, 4.4, ox, otop, oz, 1.6, S.wall, P.terra, math.pi / 2, t)
+	windowRow(m, ox, oz, 2.05, 4, y0 + 1.7, 2, math.pi / 2, 1, 1.2, S.trim)
+	-- tanques prontos na frente
+	B.tank(m, CFrame.new(x + w * 0.2, y0, z + d * 0.34) * CFrame.Angles(0, math.rad(-70), 0), t >= 3 and "#5c6b4a" or "#6b6a4a", 0.85)
 	if t >= 2 then
-		B.tank(m, CFrame.new(x - w * 0.28, 1.1, z + d * 0.36) * CFrame.Angles(0, math.rad(-100), 0), "#56603e", 0.75)
+		B.tank(m, CFrame.new(x - w * 0.28, y0, z + d * 0.36) * CFrame.Angles(0, math.rad(-100), 0), "#56603e", 0.75)
 	end
-	-- pórtico rolante (estágio 4+)
+	-- pórtico rolante com o carro andando (estágio 4+)
 	if t >= 4 then
 		for _, sx in { -1, 1 } do
-			B.box(m, 0.6, 9, 0.6, x + sx * w * 0.44, 1.1, z + d * 0.44, P.gold, M.Metal)
+			B.box(m, 0.6, 9, 0.6, x + sx * w * 0.44, y0, z + d * 0.44, P.gold, M.Metal)
 		end
-		B.box(m, w * 0.9, 0.6, 0.8, x, 10, z + d * 0.44, P.gold, M.Metal)
-		B.box(m, 1.2, 0.8, 1.2, x - w * 0.1, 9.2, z + d * 0.44, "#2a2a2a", M.Metal)
+		B.box(m, w * 0.9, 0.6, 0.8, x, y0 + 8.9, z + d * 0.44, P.gold, M.Metal)
+		local cab = B.box(m, 1.2, 0.8, 1.2, x - w * 0.1, y0 + 8.1, z + d * 0.44, "#2a2a2a", M.Metal)
+		local hook = B.box(m, 0.15, 3, 0.15, x - w * 0.1, y0 + 5.1, z + d * 0.44, "#2a2a2a", M.Metal)
+		for _, p in { cab, hook } do
+			local c0 = p.CFrame
+			Anim.add(p, function(tt)
+				return c0 * CFrame.new(math.sin(tt * 0.45) * w * 0.3, 0, 0)
+			end)
+		end
 	end
-	chimney(m, x + w * 0.4, 1.1, z - d * 0.42, 9 * k, 1.6, "#5b5f63")
+	if t >= 2 then
+		chimney(m, x + w * 0.4, y0, z - d * 0.42, 9 * k, 1.6, "#5b5f63")
+	end
+	if t >= 5 then
+		bunting(m, x - w * 0.46, z + d * 0.47, x + w * 0.0, z + d * 0.47, y0 + 3, 5, P.red, P.gold)
+	end
 end
 
 -- ===================== Hospital =====================
--- bloco branco de vários andares, pavilhão de entrada com telhado vermelho e cruz, ambulância
+-- clínica de madeira (1) e bloco branco de vários andares (2+), pavilhão de entrada com telhado de telhas e
+-- cruz verde, ambulância com sirene, jardim, círculo branco no terraço (4+) e cúpula dourada (5)
 BUILD.hospital = function(m, x, z, w, d, lvl)
 	local t = tier(lvl)
 	local k = grow(lvl)
-	pad(m, x, z, w, d)
-	local floors = t >= 3 and 3 or 2
+	local S = STY[t]
+	local y0 = plinth(m, x, z, w, d, t)
+	local floors = t >= 3 and 3 or t == 2 and 2 or 1
 	local fh = 2.7 * k
 	local hh = floors * fh
 	local bw, bd = w * 0.72, d * 0.46
 	local bz = z - d * 0.1
-	local top = body(m, bw, hh, bd, x, 1.1, bz, "#f4f2ec", M.Concrete, "#d0ccc0", "#9a978c", "#a9adb2")
+	local wallC = t == 1 and S.wall or (t >= 4 and S.wall or "#f4f2ec")
+	local top = walls(m, bw, hh, bd, x, y0, bz, t, wallC, t == 1 and M.WoodPlanks or (t >= 4 and S.wallM or M.Concrete))
 	for f = 0, floors - 1 do
-		local y = 1.1 + 1.4 + f * fh
-		B.box(m, bw + 0.15, 0.3, bd + 0.15, x, 1.1 + (f + 1) * fh - 0.25, bz, "#7fb7c9", M.SmoothPlastic)
-		windowRow(m, x - bw * 0.22, bz, bd / 2 + 0.08, bw * 0.4, y, 2, 0, 1.1, 1.3, "#d0ccc0")
-		windowRow(m, x + bw * 0.3, bz, bd / 2 + 0.08, bw * 0.3, y, 2, 0, 1.1, 1.3, "#d0ccc0")
-		windowRow(m, x, bz, bw / 2 + 0.08, bd * 0.75, y, 3, math.pi / 2, 1.1, 1.3, "#d0ccc0")
+		local y = y0 + 1.4 + f * fh
+		if f < floors - 1 then
+			B.box(m, bw + 0.15, 0.3, bd + 0.15, x, y0 + (f + 1) * fh - 0.25, bz, t >= 4 and P.gold or "#7fb7c9", t >= 4 and M.Foil or M.SmoothPlastic).CastShadow = false
+		end
+		windowRow(m, x - bw * 0.22, bz, bd / 2 + 0.08, bw * 0.4, y, 2, 0, 1.1, 1.3, S.trim)
+		windowRow(m, x + bw * 0.3, bz, bd / 2 + 0.08, bw * 0.3, y, 2, 0, 1.1, 1.3, S.trim)
+		windowRow(m, x, bz, bw / 2 + 0.08, bd * 0.75, y, 3, math.pi / 2, 1.1, 1.3, S.trim)
 	end
-	-- cruz verde de saúde no telhado (a cruz vermelha é símbolo protegido), sobre círculo branco a partir do estágio 4
-	if t >= 4 then
-		B.cyl(m, 7, 0.2, x, top, bz, "#fbfbf8", M.SmoothPlastic)
+	if t <= 2 then
+		tiles(m, bw + 0.3, bd + 0.3, x, top, bz, 2.4, wallC, P.red, 0, t)
+		stack(m, x - bw * 0.36, top, bz - 1, 2.6, t)
+	else
+		-- terraço com cruz verde (a cruz vermelha é símbolo protegido), sobre círculo branco a partir do 4
+		local dk = B.box(m, bw - 0.5, 0.12, bd - 0.5, x, top - 0.05, bz, "#a9adb2", M.Concrete)
+		dk.CastShadow = false
+		if t >= 4 then
+			B.cyl(m, 7, 0.2, x, top, bz, "#fbfbf8", M.SmoothPlastic)
+		end
+		for _, sz in { Vector3.new(5, 0.3, 1.5), Vector3.new(1.5, 0.3, 5) } do
+			local p = B.part(m, sz, CFrame.new(x, top + 0.2, bz), "#2f9a4c", M.SmoothPlastic)
+			p.CastShadow = false
+		end
 	end
-	for _, sz in { Vector3.new(5, 0.3, 1.5), Vector3.new(1.5, 0.3, 5) } do
-		local p = B.part(m, sz, CFrame.new(x, top + 0.2, bz), "#2f9a4c", M.SmoothPlastic)
-		p.CastShadow = false
-	end
-	-- pavilhão de entrada com oitão vermelho e cruz verde
+	-- pavilhão de entrada com oitão de telhas e cruz verde
 	local ex, ez = x - bw * 0.02, bz + bd / 2 + 1.4
 	local eh = fh + 1
-	B.box(m, 4.4, eh, 2.8, ex, 1.1, ez, "#f4f2ec", M.Concrete)
-	B.roof(m, 3.2, 5, ex, 1.1 + eh, ez, 1.8, "#f4f2ec", P.red, math.pi / 2)
+	local etop = walls(m, 4.4, eh, 2.8, ex, y0, ez, t, wallC, t == 1 and M.WoodPlanks or M.Concrete)
+	tiles(m, 3.2, 5, ex, etop - 0.4, ez, 1.8, wallC, P.red, math.pi / 2, t)
 	for _, sz in { Vector3.new(1.6, 0.5, 0.15), Vector3.new(0.5, 1.6, 0.15) } do
-		local p = B.part(m, sz, CFrame.new(ex, 1.1 + eh + 0.7, ez + 1.62), "#2f9a4c", M.SmoothPlastic)
+		local p = B.part(m, sz, CFrame.new(ex, etop + 0.3, ez + 1.62), "#2f9a4c", M.Neon)
 		p.CastShadow = false
 	end
-	door(m, CFrame.new(ex, 1.1, ez + 1.42), 2, 2.4, "#8fb3c9", P.white)
-	B.awning(m, CFrame.new(ex, 1.1 + eh - 0.5, ez + 1.45), 4.4, 1.4, 4, "#2f8f6f", P.white)
-	-- ambulância
-	local amb = Instance.new("Model")
-	B.root(amb)
-	B.box(amb, 2.4, 2.2, 4.2, 0, 0.6, 0, "#f1efe8", M.Metal)
-	B.box(amb, 2.45, 0.4, 4.25, 0, 1.4, 0, "#d9332b", M.SmoothPlastic)
-	B.box(amb, 0.8, 0.3, 0.8, 0, 2.8, -1, "#d9332b", M.Neon)
-	for _, wv in { { 1.2, 1.3 }, { -1.2, 1.3 }, { 1.2, -1.3 }, { -1.2, -1.3 } } do
-		B.cylH(amb, 1, 0.4, CFrame.new(wv[1], 0.5, wv[2]), "#1e1e1e")
+	door(m, CFrame.new(ex, y0, ez + 1.42), 2, 2.4, "#8fb3c9", P.white)
+	B.awning(m, CFrame.new(ex, y0 + eh - 0.5, ez + 1.45), 4.4, 1.4, 4, "#2f8f6f", P.white)
+	-- ambulância com sirene piscando (estágio 2+); carroça de maca no 1
+	if t >= 2 then
+		local amb = Instance.new("Model")
+		B.root(amb)
+		B.box(amb, 2.4, 2.2, 4.2, 0, 0.6, 0, "#f1efe8", M.Metal)
+		B.box(amb, 2.45, 0.4, 4.25, 0, 1.4, 0, "#d9332b", M.SmoothPlastic)
+		local siren = B.box(amb, 0.8, 0.3, 0.8, 0, 2.8, -1, "#d9332b", M.Neon)
+		for _, wv in { { 1.2, 1.3 }, { -1.2, 1.3 }, { 1.2, -1.3 }, { -1.2, -1.3 } } do
+			B.cylH(amb, 1, 0.4, CFrame.new(wv[1], 0.5, wv[2]), "#1e1e1e")
+		end
+		amb:PivotTo(CFrame.new(x + w * 0.3, y0 + B.lift, z + d * 0.36) * CFrame.Angles(0, math.pi / 2, 0))
+		amb.Parent = m
+		Anim.spin(siren, 3)
+	else
+		B.box(m, 1.2, 0.5, 2.6, x + w * 0.3, y0 + 0.4, z + d * 0.36, "#f2efe6", M.Fabric)
 	end
-	amb:PivotTo(CFrame.new(x + w * 0.3, 1.1 + B.lift, z + d * 0.36) * CFrame.Angles(0, math.pi / 2, 0))
-	amb.Parent = m
 	-- canteiro com sebe e bandeira branca (estágio 2+)
 	if t >= 2 then
-		B.box(m, 3.6, 0.8, 1.6, x - w * 0.34, 1.1, z + d * 0.4, P.green, M.Grass)
-		B.ball(m, 1.2, x - w * 0.42, 2.3, z + d * 0.4, "#3f6f3a", M.Grass)
-		B.flag(m, x - w * 0.42, 1.1, z + d * 0.2, 7, "#fbfbf8")
+		B.box(m, 3.6, 0.8, 1.6, x - w * 0.34, y0, z + d * 0.4, P.green, M.Grass)
+		bush(m, x - w * 0.42, y0 + 0.6, z + d * 0.4, 0.8, "#f2c6d8")
+		B.flag(m, x - w * 0.42, y0, z + d * 0.2, 7, "#fbfbf8")
+	end
+	-- cúpula dourada sobre o terraço (estágio 5)
+	if t >= 5 then
+		B.cyl(m, 3.6, 1, x - bw * 0.3, top, bz - bd * 0.15, S.trim, M.Marble)
+		B.part(m, Vector3.new(3.2, 3.2, 3.2), CFrame.new(x - bw * 0.3, top + 1, bz - bd * 0.15), P.gold, M.Foil, Enum.PartType.Ball)
 	end
 end
 
 -- ===================== Centro de Pesquisa =====================
--- prédio moderno branco com faixa de vidro azul, radar girando, tanques verdes brilhando, observatório
+-- oficina de madeira com luneta (1) e prédio moderno com faixa de vidro (2+), antena parabólica girando,
+-- tanques de líquido verde brilhando, observatório (3+), claraboias (4+) e cúpula dourada (5)
 BUILD.lab = function(m, x, z, w, d, lvl)
 	local t = tier(lvl)
 	local k = grow(lvl)
-	pad(m, x, z, w, d, "#9a9a96")
+	local S = STY[t]
+	local y0 = plinth(m, x, z, w, d, t, "#9a9a96", M.Concrete)
 	local hh = 6.2 * k
 	local bw, bd = w * 0.68, d * 0.55
 	local bx, bz = x - w * 0.05, z - d * 0.05
-	local top = body(m, bw, hh, bd, bx, 1.1, bz, "#e8edf0", M.Concrete, "#5a7896", "#6a7680", "#9aa3ab")
-	-- faixas de vidro azul (frente e lado)
-	local g1 = B.box(m, bw * 0.9, hh * 0.32, 0.3, bx, 1.1 + hh * 0.5, bz + bd / 2, "#3f7fb8", M.Glass)
-	B.lit(g1)
-	local g2 = B.box(m, 0.3, hh * 0.32, bd * 0.8, bx + bw / 2, 1.1 + hh * 0.5, bz, "#3f7fb8", M.Glass)
-	B.lit(g2)
-	B.box(m, bw + 0.1, 0.3, bd + 0.1, bx, 1.1 + hh * 0.5 - 0.3, bz, "#5a7896", M.SmoothPlastic)
-	door(m, CFrame.new(bx - bw * 0.25, 1.1, bz + bd / 2 + 0.05), 2, 2.6, "#2b3440", "#5a7896")
-	-- antena parabólica girando
+	local top
+	if t == 1 then
+		hh = 3.6
+		top = walls(m, bw, hh, bd, bx, y0, bz, t)
+		tiles(m, bw + 0.3, bd + 0.3, bx, top, bz, 2.2, S.wall, "#6a5a48", 0, t)
+		windowRow(m, bx, bz, bd / 2 + 0.08, bw * 0.7, y0 + 2, 2, 0, 1, 1.2, S.trim)
+		door(m, CFrame.new(bx - bw * 0.25, y0, bz + bd / 2 + 0.05), 1.6, 2.4, "#4a3420", S.trim)
+		stack(m, bx + bw * 0.3, top, bz - 1, 2.2, t)
+		-- luneta no tripé
+		local tx, tz = x + w * 0.34, z + d * 0.33
+		for i = 0, 2 do
+			local a = i / 3 * math.pi * 2
+			B.part(m, Vector3.new(0.2, 2.6, 0.2), CFrame.new(tx + math.cos(a) * 0.5, y0 + 1.2, tz + math.sin(a) * 0.5) * CFrame.Angles(math.sin(a) * 0.3, 0, -math.cos(a) * 0.3), "#6b4a2a", M.Wood).CastShadow = false
+		end
+		B.cylH(m, 0.6, 2.4, CFrame.new(tx, y0 + 2.7, tz) * CFrame.Angles(0, 0.6, math.rad(35)), "#3a3a3a", M.Metal)
+	else
+		top = walls(m, bw, hh, bd, bx, y0, bz, t, t >= 4 and S.wall or "#e8edf0", t >= 4 and S.wallM or M.Concrete)
+		local dk = B.box(m, bw - 0.5, 0.12, bd - 0.5, bx, top - 0.05, bz, "#9aa3ab", M.Concrete)
+		dk.CastShadow = false
+		-- faixas de vidro azul (frente e lado)
+		local g1 = B.box(m, bw * 0.9, hh * 0.32, 0.3, bx, y0 + hh * 0.5, bz + bd / 2, "#3f7fb8", M.Glass)
+		B.lit(g1)
+		local g2 = B.box(m, 0.3, hh * 0.32, bd * 0.8, bx + bw / 2, y0 + hh * 0.5, bz, "#3f7fb8", M.Glass)
+		B.lit(g2)
+		B.box(m, bw + 0.1, 0.3, bd + 0.1, bx, y0 + hh * 0.5 - 0.3, bz, t >= 4 and P.gold or "#5a7896", t >= 4 and M.Foil or M.SmoothPlastic)
+		door(m, CFrame.new(bx - bw * 0.25, y0, bz + bd / 2 + 0.05), 2, 2.6, "#2b3440", S.trim)
+	end
+	-- antena parabólica girando (no telhado; no 1, num poste ao lado)
 	local dx, dz = bx + bw * 0.15, bz - bd * 0.12
-	B.cyl(m, 0.9, 3, dx, top, dz, "#c0c0c0", M.Metal)
-	local dish = B.part(m, Vector3.new(0.5, 6.4, 6.4), CFrame.new(dx, top + 4.2, dz) * CFrame.Angles(0, 0, math.rad(55)), "#eef0f2", M.Metal, Enum.PartType.Cylinder)
-	local feed = B.part(m, Vector3.new(0.3, 0.3, 2.8), CFrame.new(dx, top + 4.2, dz) * CFrame.Angles(0, 0, math.rad(55)) * CFrame.new(-1.4, 0, 0) * CFrame.Angles(0, math.pi / 2, 0), "#9a9a9a", M.Metal)
-	local tip = B.ball(m, 0.6, dx, top + 4.2, dz, P.red, M.SmoothPlastic)
-	local tipCF = CFrame.new(dx, top + 4.2, dz) * CFrame.Angles(0, 0, math.rad(55)) * CFrame.new(-2.8, 0, 0)
+	local dy = t == 1 and y0 + 6 or top
+	if t == 1 then
+		dx, dz = x - w * 0.36, z + d * 0.34
+		B.cyl(m, 0.5, 6, dx, y0, dz, "#6b4a2a", M.Wood)
+	end
+	B.cyl(m, 0.9, 3, dx, dy, dz, "#c0c0c0", M.Metal)
+	local dsz = t == 1 and 4 or 6.4
+	local dish = B.part(m, Vector3.new(0.5, dsz, dsz), CFrame.new(dx, dy + 4.2, dz) * CFrame.Angles(0, 0, math.rad(55)), "#eef0f2", M.Metal, Enum.PartType.Cylinder)
+	local feed = B.part(m, Vector3.new(0.3, 0.3, 2.8), CFrame.new(dx, dy + 4.2, dz) * CFrame.Angles(0, 0, math.rad(55)) * CFrame.new(-1.4, 0, 0) * CFrame.Angles(0, math.pi / 2, 0), "#9a9a9a", M.Metal)
+	local tip = B.ball(m, 0.6, dx, dy + 4.2, dz, t >= 4 and P.gold or P.red, M.SmoothPlastic)
+	local tipCF = CFrame.new(dx, dy + 4.2, dz) * CFrame.Angles(0, 0, math.rad(55)) * CFrame.new(-2.8, 0, 0)
 	tip.CFrame = tipCF + Vector3.new(0, B.lift, 0)
 	for _, p in { dish, feed, tip } do
 		Anim.orbit(p, CFrame.new(dx, 0, dz), 0.6)
@@ -979,13 +1308,13 @@ BUILD.lab = function(m, x, z, w, d, lvl)
 	-- tanques de vidro com líquido verde brilhando
 	local tz2 = z + d * 0.38
 	for i = 0, (t >= 2 and 1 or 0) do
-		local tx = x - w * 0.36 + i * 2.2
-		B.cyl(m, 1.7, 0.4, tx, 1.1, tz2, "#5a6672", M.Metal)
-		local liq = B.cyl(m, 1.2, 2.2, tx, 1.5, tz2, "#5cff7a", M.Neon)
+		local tx = x - w * 0.36 + i * 2.2 + (t == 1 and w * 0.3 or 0)
+		B.cyl(m, 1.7, 0.4, tx, y0, tz2, t >= 4 and P.gold or "#5a6672", M.Metal)
+		local liq = B.cyl(m, 1.2, 2.2, tx, y0 + 0.4, tz2, "#5cff7a", M.Neon)
 		liq.CastShadow = false
-		local gl = B.cyl(m, 1.6, 2.6, tx, 1.5, tz2, "#bfe6ff", M.Glass)
+		local gl = B.cyl(m, 1.6, 2.6, tx, y0 + 0.4, tz2, "#bfe6ff", M.Glass)
 		gl.Transparency = 0.6
-		B.cyl(m, 1.7, 0.35, tx, 4.1, tz2, "#5a6672", M.Metal)
+		B.cyl(m, 1.7, 0.35, tx, y0 + 3, tz2, t >= 4 and P.gold or "#5a6672", M.Metal)
 	end
 	-- mastro com luz piscando (estágio 2+)
 	if t >= 2 then
@@ -994,61 +1323,75 @@ BUILD.lab = function(m, x, z, w, d, lvl)
 		end
 		B.ball(m, 0.6, bx - bw * 0.32, top + 9.3, bz - bd * 0.25, "#ff3b2f", M.Neon)
 	end
-	-- observatório com cúpula branca (estágio 3+)
+	-- observatório com cúpula (dourada no 5) e fenda (estágio 3+)
 	if t >= 3 then
 		local ox, oz = x + w * 0.34, z + d * 0.33
-		B.cyl(m, 3.4, 2.6, ox, 1.1, oz, "#d9dde0", M.Concrete)
-		B.part(m, Vector3.new(3.4, 3.4, 3.4), CFrame.new(ox, 3.7, oz), "#f4f6f8", M.Metal, Enum.PartType.Ball)
-		B.box(m, 0.7, 1.8, 0.2, ox + 0.6, 3.6, oz + 1.55, "#20262e", M.SmoothPlastic, 0.4)
+		B.cyl(m, 3.4, 2.6, ox, y0, oz, S.wall, S.wallM)
+		B.cyl(m, 3.7, 0.3, ox, y0 + 2.5, oz, t >= 4 and P.gold or S.trim, t >= 4 and M.Foil or M.SmoothPlastic)
+		B.part(m, Vector3.new(3.4, 3.4, 3.4), CFrame.new(ox, y0 + 2.6, oz), t >= 5 and P.gold or "#f4f6f8", t >= 5 and M.Foil or M.Metal, Enum.PartType.Ball)
+		B.box(m, 0.7, 1.8, 0.2, ox + 0.6, y0 + 2.5, oz + 1.55, "#20262e", M.SmoothPlastic, 0.4)
 	end
 	-- claraboias no telhado (estágio 4+)
 	if t >= 4 then
 		for i = 0, 2 do
-			B.box(m, 1.6, 0.2, 2.6, bx - bw * 0.15 + i * 2, top, bz + bd * 0.15, "#2b3a5a", M.Glass, 0)
+			local g = B.box(m, 1.6, 0.2, 2.6, bx - bw * 0.15 + i * 2, top, bz + bd * 0.15, "#2b3a5a", M.Glass, 0)
+			B.lit(g)
 		end
 	end
 end
 
 -- ===================== Gabinete de Guerra (recrutamento) =====================
--- sobrado de tijolo e verde-oliva, toldo listrado, cartazes, placa com estrela, antenas de rádio
+-- barraca de comando com mesa de mapas (1), sobrado de tijolo e verde-oliva (2+) com toldo listrado,
+-- cartazes, placa com estrela, antenas de rádio, sacos de areia, jipe (3+), mural (4+), telhado dourado (5)
 BUILD.command = function(m, x, z, w, d, lvl)
 	local t = tier(lvl)
 	local k = grow(lvl)
-	pad(m, x, z, w, d, "#8f8a7c")
+	local S = STY[t]
+	local y0 = plinth(m, x, z, w, d, t)
 	local bw, bd = w * 0.7, d * 0.52
 	local bz = z - d * 0.07
+	if t == 1 then
+		B.tent(m, x - w * 0.1, bz, math.pi / 2)
+		-- mesa de mapas e rádio
+		B.box(m, 3, 1, 1.8, x + w * 0.22, y0, z + d * 0.3, "#7a5532", M.WoodPlanks)
+		B.box(m, 2.6, 0.08, 1.4, x + w * 0.22, y0 + 1, z + d * 0.3, "#efe6c8", M.SmoothPlastic).CastShadow = false
+		B.box(m, 1.4, 1.2, 1, x - w * 0.34, y0, z + d * 0.34, "#4a4f57", M.Metal)
+		B.cyl(m, 0.3, 9, x + w * 0.38, y0, z - d * 0.38, "#7a5532", M.Wood)
+		B.ball(m, 0.5, x + w * 0.38, y0 + 9, z - d * 0.38, "#ff3b2f", M.Neon)
+		B.flag(m, x - w * 0.4, y0, z - d * 0.4, 7, "#56603e")
+		B.sandbags(m, 4, x + w * 0.1, y0, z + d * 0.44, 0)
+		return
+	end
 	local h1, h2 = 3.2 * k, 3 * k
-	-- térreo de tijolo, andar de cima verde-oliva
-	B.box(m, bw, h1, bd, x, 1.1, bz, P.brick, M.Brick)
-	B.box(m, bw + 0.3, 0.6, bd + 0.3, x, 1.1, bz, P.stoneD, M.Slate)
-	B.box(m, bw + 0.4, 0.35, bd + 0.4, x, 1.1 + h1, bz, "#e9dfc2", M.SmoothPlastic)
-	local top = body(m, bw, h2, bd, x, 1.45 + h1, bz, P.olive, M.Concrete, "#e9dfc2", "#e9dfc2", "#5b6250")
-	windowRow(m, x, bz, bd / 2 + 0.08, bw * 0.84, 1.45 + h1 + h2 * 0.5, 4, 0, 1.1, 1.3, "#e9dfc2")
-	windowRow(m, x, bz, bw / 2 + 0.08, bd * 0.7, 1.45 + h1 + h2 * 0.5, 3, math.pi / 2, 1.1, 1.3, "#e9dfc2")
-	windowRow(m, x, bz, bw / 2 + 0.08, bd * 0.7, 1.1 + h1 * 0.5, 3, math.pi / 2, 1.1, 1.3, "#e9dfc2")
+	-- térreo de tijolo (madeira no 2), andar de cima verde-oliva (pedra no 4+)
+	B.box(m, bw, h1, bd, x, y0, bz, t == 2 and S.wall or P.brick, t == 2 and S.wallM or M.Brick)
+	B.box(m, bw + 0.3, 0.6, bd + 0.3, x, y0, bz, P.stoneD, M.Slate)
+	B.box(m, bw + 0.4, 0.35, bd + 0.4, x, y0 + h1, bz, t >= 5 and P.gold or S.trim, t >= 5 and M.Foil or M.SmoothPlastic)
+	local top = walls(m, bw, h2, bd, x, y0 + 0.35 + h1, bz, t, t >= 4 and S.wall or P.olive, t >= 4 and S.wallM or M.Concrete)
+	windowRow(m, x, bz, bd / 2 + 0.08, bw * 0.84, y0 + 0.35 + h1 + h2 * 0.5, 4, 0, 1.1, 1.3, S.trim)
+	windowRow(m, x, bz, bw / 2 + 0.08, bd * 0.7, y0 + 0.35 + h1 + h2 * 0.5, 3, math.pi / 2, 1.1, 1.3, S.trim)
+	windowRow(m, x, bz, bw / 2 + 0.08, bd * 0.7, y0 + h1 * 0.5, 3, math.pi / 2, 1.1, 1.3, S.trim)
+	tiles(m, bw + 0.3, bd + 0.3, x, top - 0.1, bz, 2.6, t >= 4 and S.wall or P.olive, t >= 3 and "#2f5a7a" or "#5a6448", 0, t)
 	local fz = bz + bd / 2 + 0.08
-	door(m, CFrame.new(x, 1.1, fz), 2.2, 2.6, "#3a2a1e", P.white)
+	door(m, CFrame.new(x, y0, fz), 2.2, 2.6, "#3a2a1e", S.trim)
 	-- toldo listrado sobre a porta e cartazes de recrutamento
-	B.awning(m, CFrame.new(x, 1.1 + h1 - 0.3, fz), 4.4, 1.6, 5, P.red, P.white)
+	B.awning(m, CFrame.new(x, y0 + h1 - 0.3, fz), 4.4, 1.6, 5, P.red, P.white)
 	for i, c in { "#e9b949", "#3a6cb5" } do
-		local ps = B.part(m, Vector3.new(1.2, 1.6, 0.1), CFrame.new(x + (i == 1 and -1 or 1) * bw * 0.32, 1.1 + h1 * 0.5, fz + 0.05), c, M.SmoothPlastic)
+		local ps = B.part(m, Vector3.new(1.2, 1.6, 0.1), CFrame.new(x + (i == 1 and -1 or 1) * bw * 0.32, y0 + h1 * 0.5, fz + 0.05), c, M.SmoothPlastic)
 		ps.CastShadow = false
 	end
-	-- placa no topo com estrela dourada
-	B.box(m, 5, 1.4, 0.3, x, top, bz + bd / 2 - 0.4, "#2c3b2a", M.Wood)
-	local st = B.part(m, Vector3.new(0.9, 0.9, 0.1), CFrame.new(x, top + 0.7, bz + bd / 2 - 0.2) * CFrame.Angles(0, 0, math.pi / 4), P.gold, M.Metal)
+	-- placa com estrela dourada sobre o beiral
+	B.box(m, 5, 1.4, 0.3, x, top - 0.5, bz + bd / 2 + 0.5, "#2c3b2a", M.Wood)
+	local st = B.part(m, Vector3.new(0.9, 0.9, 0.1), CFrame.new(x, top + 0.2, bz + bd / 2 + 0.7) * CFrame.Angles(0, 0, math.pi / 4), P.gold, M.Metal)
 	st.CastShadow = false
-	B.banner(m, CFrame.new(x + bw * 0.36, top - 0.7, fz), 1.2, h2 * 0.6, "#b8322b", P.gold, true)
+	B.banner(m, CFrame.new(x + bw * 0.36, top - 0.9, fz), 1.2, h2 * 0.6, "#b8322b", P.gold, true)
 	-- antenas de rádio
 	B.cyl(m, 0.3, 9, x - w * 0.22, top, bz - bd * 0.2, "#c0c0c0", M.Metal)
 	B.cyl(m, 0.3, 6 + t, x - w * 0.12, top, bz - bd * 0.3, "#c0c0c0", M.Metal)
 	B.ball(m, 0.5, x - w * 0.22, top + 9, bz - bd * 0.2, "#ff3b2f", M.Neon)
-	B.flag(m, x + w * 0.25, top, bz - bd * 0.25, 6, P.gold)
-	-- sacos de areia na porta (estágio 2+)
-	if t >= 2 then
-		for _, sx in { -1, 1 } do
-			B.sandbags(m, 2.2, x + sx * 3.2, 1.1, fz + 1.4, 0)
-		end
+	-- sacos de areia na porta
+	for _, sx in { -1, 1 } do
+		B.sandbags(m, 2.2, x + sx * 3.2, y0, fz + 1.4, 0)
 	end
 	if t >= 3 then
 		local jeep = Instance.new("Model")
@@ -1058,97 +1401,130 @@ BUILD.command = function(m, x, z, w, d, lvl)
 		for _, wv in { { 1.3, 1.3 }, { -1.3, 1.3 }, { 1.3, -1.3 }, { -1.3, -1.3 } } do
 			B.cylH(jeep, 1.2, 0.5, CFrame.new(wv[1], 0.6, wv[2]), "#1e1e1e")
 		end
-		jeep:PivotTo(CFrame.new(x + w * 0.34, 1.1 + B.lift, z + d * 0.36) * CFrame.Angles(0, 0.4, 0))
+		jeep:PivotTo(CFrame.new(x + w * 0.34, y0 + B.lift, z + d * 0.36) * CFrame.Angles(0, 0.4, 0))
 		jeep.Parent = m
 	end
 	if t >= 4 then
-		B.box(m, w * 0.34, 2.4, 0.3, x - w * 0.24, 1.1, z + d * 0.44, "#2c3b2a", M.Wood)
-		B.box(m, w * 0.3, 1.6, 0.1, x - w * 0.24, 1.5, z + d * 0.44 + 0.2, "#e9dfc2", M.SmoothPlastic)
+		B.box(m, w * 0.34, 2.4, 0.3, x - w * 0.24, y0, z + d * 0.44, "#2c3b2a", M.Wood)
+		B.box(m, w * 0.3, 1.6, 0.1, x - w * 0.24, y0 + 0.4, z + d * 0.44 + 0.2, "#e9dfc2", M.SmoothPlastic)
+	end
+	if t >= 5 then
+		bunting(m, x - w * 0.42, z + d * 0.47, x + w * 0.2, z + d * 0.47, y0 + 3.2, 5, P.red, P.gold)
 	end
 end
 
 -- ===================== Armazém =====================
--- galpão de madeira com telhado de zinco vermelho, plataforma de carga, portões e caixotes
+-- galpão de madeira (1–2), tijolo (3) e pedra (4+) com telhado de telhas, plataforma de carga, portões,
+-- caixotes, barris, empilhadeira (3+), guindaste girando com carga (4+), puxadinho (4+)
 BUILD.depot = function(m, x, z, w, d, lvl)
 	local t = tier(lvl)
 	local k = grow(lvl)
-	pad(m, x, z, w, d, "#8f8a7c")
+	local S = STY[t]
+	local y0 = plinth(m, x, z, w, d, t)
 	local hh = 4.4 * k
 	local bw, bd = w * 0.76, d * 0.52
 	local bz = z - d * 0.1
-	B.box(m, bw, hh, bd, x, 1.1, bz, "#a8875a", M.WoodPlanks)
-	B.box(m, bw + 0.3, 0.7, bd + 0.3, x, 1.1, bz, P.stoneD, M.Slate)
-	B.box(m, bw + 0.3, 0.35, bd + 0.3, x, 1.1 + hh, bz, "#6b4a2a", M.Wood)
-	B.roof(m, bw + 0.3, bd + 0.3, x, 1.45 + hh, bz, 2.8, "#a8875a", "#b5452f", 0, M.CorrodedMetal, "#7a2f20")
+	local top = walls(m, bw, hh, bd, x, y0, bz, t, t <= 2 and "#a8875a" or nil, t <= 2 and M.WoodPlanks or nil)
+	tiles(m, bw + 0.3, bd + 0.3, x, top - 0.1, bz, 2.8, t <= 2 and "#a8875a" or S.wall, "#b5452f", 0, t)
 	-- plataforma de carga e portões com moldura amarela
 	local fz = bz + bd / 2
-	B.box(m, bw * 0.9, 0.7, 2, x, 1.1, fz + 1, "#9a968a", M.Concrete)
+	B.box(m, bw * 0.9, 0.7, 2, x, y0, fz + 1, "#9a968a", M.Concrete)
 	for i = -1, 1, 2 do
-		B.part(m, Vector3.new(3.5, 3.6, 0.2), CFrame.new(x + i * w * 0.2, 1.8 + 1.8, fz + 0.06), P.gold, M.Metal)
-		B.part(m, Vector3.new(3, 3.3, 0.25), CFrame.new(x + i * w * 0.2, 1.8 + 1.65, fz + 0.12), "#5b5f63", M.DiamondPlate)
+		B.part(m, Vector3.new(3.5, 3.6, 0.2), CFrame.new(x + i * w * 0.2, y0 + 2.5, fz + 0.06), P.gold, M.Metal)
+		B.part(m, Vector3.new(3, 3.3, 0.25), CFrame.new(x + i * w * 0.2, y0 + 2.35, fz + 0.12), t <= 2 and "#6b4a2a" or "#5b5f63", t <= 2 and M.WoodPlanks or M.DiamondPlate)
 	end
-	windowRow(m, x, bz, bw / 2 + 0.08, bd * 0.6, 1.1 + hh * 0.65, 2, math.pi / 2, 1.2, 1, P.white)
+	windowRow(m, x, bz, bw / 2 + 0.08, bd * 0.6, y0 + hh * 0.65, 2, math.pi / 2, 1.2, 1, S.trim)
 	B.crates(m, x - w * 0.42, z + d * 0.33, t >= 3 and 6 or 3, 5)
 	B.barrels(m, x + w * 0.12, z + d * 0.4, t >= 2 and 6 or 3, "#3d4630")
 	if t >= 3 then
 		-- empilhadeira
-		B.box(m, 1.4, 1.2, 2, x + w * 0.4, 1.1, z + d * 0.34, P.gold, M.Metal)
-		B.box(m, 1.2, 0.15, 1.2, x + w * 0.4, 2.9, z + d * 0.34 + 0.2, "#3a3a36", M.Metal)
-		B.box(m, 0.2, 2.6, 0.2, x + w * 0.4 - 0.5, 1.1, z + d * 0.34 - 1.1, "#3a3a36", M.Metal)
-		B.box(m, 0.2, 2.6, 0.2, x + w * 0.4 + 0.5, 1.1, z + d * 0.34 - 1.1, "#3a3a36", M.Metal)
+		B.box(m, 1.4, 1.2, 2, x + w * 0.4, y0, z + d * 0.34, P.gold, M.Metal)
+		B.box(m, 1.2, 0.15, 1.2, x + w * 0.4, y0 + 1.8, z + d * 0.34 + 0.2, "#3a3a36", M.Metal)
+		B.box(m, 0.2, 2.6, 0.2, x + w * 0.4 - 0.5, y0, z + d * 0.34 - 1.1, "#3a3a36", M.Metal)
+		B.box(m, 0.2, 2.6, 0.2, x + w * 0.4 + 0.5, y0, z + d * 0.34 - 1.1, "#3a3a36", M.Metal)
 	end
 	if t >= 4 then
-		-- puxadinho com telhado
+		-- puxadinho com telhado de telhas
 		local ax, az = x - w * 0.3, z - d * 0.4
-		B.box(m, w * 0.3, hh * 0.7, d * 0.18, ax, 1.1, az, "#977a52", M.WoodPlanks)
-		B.roof(m, w * 0.32, d * 0.2, ax, 1.1 + hh * 0.7, az, 1, "#977a52", "#b5452f", 0, M.CorrodedMetal)
+		B.box(m, w * 0.3, hh * 0.7, d * 0.18, ax, y0, az, S.wall, S.wallM)
+		B.roof(m, w * 0.32, d * 0.2, ax, y0 + hh * 0.7, az, 1, S.wall, "#b5452f", 0, M.Slate, P.gold)
+		-- guindaste girando devagar com um caixote no gancho
+		local gx, gz = x + w * 0.42, z - d * 0.38
+		B.box(m, 0.8, 11, 0.8, gx, y0, gz, P.gold, M.Metal)
+		local piv = CFrame.new(gx, y0 + 11, gz)
+		local jib = B.box(m, 8, 0.6, 0.6, gx - 3, y0 + 11, gz, P.gold, M.Metal)
+		local cw = B.box(m, 1.6, 1.2, 1.2, gx + 1.4, y0 + 10.4, gz, "#5b5f63", M.Concrete)
+		local hook = B.box(m, 0.12, 4, 0.12, gx - 6.4, y0 + 7, gz, "#2a2a2a", M.Metal)
+		local load = B.box(m, 1.6, 1.2, 1.6, gx - 6.4, y0 + 5.8, gz, "#8a6a3a", M.WoodPlanks)
+		for _, p in { jib, cw, hook, load } do
+			Anim.sway(p, piv, 0.9, 0.35, 0.5)
+		end
+	end
+	if t >= 5 then
+		bunting(m, x - w * 0.46, z + d * 0.47, x + w * 0.0, z + d * 0.47, y0 + 3, 5, "#b5452f", P.gold)
 	end
 end
 
 -- ===================== Embaixada (aliança) =====================
--- palacete com pórtico, cúpula sobre tambor, jardim e fileira de bandeiras das nações amigas
+-- chalé de madeira (1), palacete com pórtico e frontão de telhas (2+), cúpula sobre tambor (3+, dourada no
+-- 4+), jardim com sebes (3+) e fileira de bandeiras das nações amigas balançando
 BUILD.embassy = function(m, x, z, w, d, lvl)
 	local t = tier(lvl)
 	local k = grow(lvl)
-	pad(m, x, z, w, d, "#b0a994")
+	local S = STY[t]
+	local y0 = plinth(m, x, z, w, d, t)
 	local hh = 5.2 * k
 	local bw, bd = w * 0.7, d * 0.44
 	local bz = z - d * 0.1
-	local top = body(m, bw, hh, bd, x, 1.1, bz, "#efe3c6", M.Limestone, P.white, "#c4b58f")
-	B.roof(m, bw + 0.2, bd + 0.2, x, top, bz, 2.4, "#efe3c6", "#3f8f7a", 0)
-	windowRow(m, x - bw * 0.3, bz, bd / 2 + 0.08, bw * 0.3, 1.1 + hh * 0.5, 2, 0, 0.9, 1.8)
-	windowRow(m, x + bw * 0.3, bz, bd / 2 + 0.08, bw * 0.3, 1.1 + hh * 0.5, 2, 0, 0.9, 1.8)
-	windowRow(m, x, bz, bw / 2 + 0.08, bd * 0.7, 1.1 + hh * 0.5, 3, math.pi / 2, 0.9, 1.8)
-	-- pórtico com frontão verde
-	local pz = bz + bd / 2 + 1.3
-	for i = 0, 3 do
-		B.cyl(m, 0.8, hh - 0.3, x - 1.8 + i * 1.2, 1.1, pz, P.white, M.Marble)
+	if t == 1 then
+		hh = 3.4
 	end
-	B.box(m, 5, 0.7, 2.6, x, 0.8 + hh, pz - 0.7, "#ece5d2", M.Marble)
-	B.roof(m, 2.8, 5.4, x, 1.5 + hh, pz - 0.7, 1.6, P.white, "#3f8f7a", math.pi / 2)
-	door(m, CFrame.new(x, 1.1, bz + bd / 2 + 0.1), 1.8, 3, "#4a3420", P.gold)
-	-- cúpula sobre tambor com anel de janelas
-	local dz = bz - 0.4
-	local dy = top + 1.6
-	B.cyl(m, 4.6, 3.4, x, top, dz, "#efe3c6", M.Limestone)
-	local g = B.cyl(m, 4.7, 0.8, x, dy + 0.6, dz, "#2b3a4c", M.Glass)
-	B.lit(g)
-	B.cyl(m, 5.1, 0.4, x, dy + 1.8, dz, P.white, M.SmoothPlastic)
-	local gold = t >= 4
-	B.part(m, Vector3.new(4.4, 4.4, 4.4), CFrame.new(x, dy + 2.2, dz), gold and P.gold or "#3f8f7a", gold and M.Foil or M.Metal, Enum.PartType.Ball)
-	B.spire(m, x, dy + 4.2, dz, 1.6)
+	local top = walls(m, bw, hh, bd, x, y0, bz, t, t >= 3 and S.wall or nil, t >= 3 and S.wallM or nil)
+	tiles(m, bw + 0.2, bd + 0.2, x, top - 0.1, bz, 2.4, S.wall, "#3f8f7a", 0, t)
+	windowRow(m, x - bw * 0.3, bz, bd / 2 + 0.08, bw * 0.3, y0 + hh * 0.5, 2, 0, 0.9, math.min(1.8, hh * 0.4), S.trim)
+	windowRow(m, x + bw * 0.3, bz, bd / 2 + 0.08, bw * 0.3, y0 + hh * 0.5, 2, 0, 0.9, math.min(1.8, hh * 0.4), S.trim)
+	windowRow(m, x, bz, bw / 2 + 0.08, bd * 0.7, y0 + hh * 0.5, 3, math.pi / 2, 0.9, math.min(1.8, hh * 0.4), S.trim)
+	door(m, CFrame.new(x, y0, bz + bd / 2 + 0.1), 1.8, math.min(3, hh - 0.6), "#4a3420", t >= 3 and P.gold or S.trim)
+	if t == 1 then
+		stack(m, x - bw * 0.3, top, bz - 1, 2.2, t)
+	else
+		-- pórtico com frontão de telhas
+		local pz = bz + bd / 2 + 1.3
+		for i = 0, 3 do
+			B.cyl(m, 0.8, hh - 0.3, x - 1.8 + i * 1.2, y0, pz, t >= 3 and P.white or "#8a6a42", t >= 3 and M.Marble or M.Wood)
+		end
+		B.box(m, 5, 0.7, 2.6, x, y0 - 0.3 + hh, pz - 0.7, S.trim, M.Marble)
+		tiles(m, 2.8, 5.4, x, y0 + 0.4 + hh, pz - 0.7, 1.6, S.trim, "#3f8f7a", math.pi / 2, t)
+	end
+	-- cúpula sobre tambor com anel de janelas (estágio 3+)
+	if t >= 3 then
+		local dz = bz - 0.4
+		local dy = top + 1.6
+		B.cyl(m, 4.6, 3.4, x, top, dz, S.wall, S.wallM)
+		local g = B.cyl(m, 4.7, 0.8, x, dy + 0.6, dz, "#2b3a4c", M.Glass)
+		B.lit(g)
+		B.cyl(m, 5.1, 0.4, x, dy + 1.8, dz, t >= 4 and P.gold or P.white, t >= 4 and M.Foil or M.SmoothPlastic)
+		local gold = t >= 4
+		B.part(m, Vector3.new(4.4, 4.4, 4.4), CFrame.new(x, dy + 2.2, dz), gold and P.gold or "#3f8f7a", gold and M.Foil or M.Metal, Enum.PartType.Ball)
+		B.spire(m, x, dy + 4.2, dz, 1.6)
+	end
 	-- fileira de bandeiras das nações amigas
 	local cols = { "#3d5a80", "#c8322b", "#e9b949", "#56603e", "#f2efe6" }
 	local n = math.min(5, 2 + t)
 	for i = 1, n do
-		B.flag(m, x - w * 0.4 + (i - 1) * w * 0.2, 1.1, z + d * 0.42, 7.5, cols[i])
+		B.flag(m, x - w * 0.4 + (i - 1) * w * 0.2, y0, z + d * 0.42, 7.5, cols[i])
 	end
-	-- jardim com sebes (estágio 3+)
+	-- jardim com sebes floridas (estágio 3+), canteiro simples antes
 	if t >= 3 then
 		for _, sx in { -1, 1 } do
-			B.box(m, w * 0.22, 0.9, 1.4, x + sx * w * 0.26, 1.1, z + d * 0.26, P.green, M.Grass)
-			B.ball(m, 1.3, x + sx * w * 0.38, 2.4, z + d * 0.26, "#3f6f3a", M.Grass)
+			B.box(m, w * 0.22, 0.9, 1.4, x + sx * w * 0.26, y0, z + d * 0.26, P.green, M.Grass)
+			bush(m, x + sx * w * 0.38, y0 + 0.7, z + d * 0.26, 0.8, t >= 4 and "#f2c6d8" or nil)
 		end
+	else
+		bush(m, x + w * 0.38, y0, z + d * 0.22, 0.9, "#f2c6d8")
+	end
+	if t >= 5 then
+		bunting(m, x - w * 0.45, z + d * 0.33, x + w * 0.45, z + d * 0.33, y0 + 4.2, 8, "#3d5a80", P.gold)
 	end
 end
 
