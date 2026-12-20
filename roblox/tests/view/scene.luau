@@ -278,6 +278,33 @@ do
 	dump("marcos")
 	f:Destroy()
 end
+-- cenários da cidade (visual novo): as 8 decorações compráveis lado a lado, uma rua com poste e banco, e a estação
+do
+	local Decor = require(scripts["Client/Decor"])
+	local f = Instance.new("Folder")
+	f.Parent = workspace
+	local chao = Instance.new("Part")
+	chao.Size = Vector3.new(130, 1, 60)
+	chao.CFrame = CFrame.new(636, -0.5, 704)
+	chao.Color = Color3.fromHex("#7fa84a")
+	chao.Material = Enum.Material.Grass
+	chao.Parent = f
+	for i, id in { "flags", "garden", "fountain", "obelisk", "search", "tankmon", "planemon", "arch" } do
+		Decor.build(f, id, 600 + (i - 1) * 10, 700, nil)
+	end
+	frames(2)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(635, 24, 754), Vector3.new(635, 3, 702))
+	dump("decor_fila")
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(617, 12, 722), Vector3.new(617, 3, 700))
+	dump("decor_perto")
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(657, 12, 722), Vector3.new(657, 3, 700))
+	dump("decor_perto_b")
+	f:Destroy()
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(30, 9, 76), Vector3.new(50, 2, 62))
+	dump("rua")
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(84, 17, 238), Vector3.new(112, 3, 204))
+	dump("estacao")
+end
 -- bandeiras nas cores da nação (portão e torres)
 s.nation = "br"
 push()
