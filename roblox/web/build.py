@@ -75,7 +75,7 @@ for d in [os.path.join(root, 'tools', 'arte', 'png'), os.path.join(root, 'tools'
         os.makedirs(os.path.join(out_dir, 'arte'), exist_ok=True)
         shutil.copyfile(f, os.path.join(out_dir, 'arte', n + '.png'))
         arte.append(n)
-for n in ['br', 'us', 'su', 'uk', 'fr', 'ru', 'tr', 'vn']:
+for n in ['br', 'us', 'su', 'uk', 'fr', 'ru', 'tr', 'vn', 'fi']:
     f = os.path.join(root, 'assets', 'bandeiras', n + '.png')
     if os.path.exists(f):
         os.makedirs(os.path.join(out_dir, 'bandeiras'), exist_ok=True)
