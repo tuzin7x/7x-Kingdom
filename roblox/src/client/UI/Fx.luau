@@ -200,7 +200,7 @@ function Fx.rarityFrame(o: GuiObject, tier: number, radius: number?, tint: Color
 	Fx.metal(o, t, 135)
 	K.corner(o, r)
 	K.new("UIStroke", { Name = "Borda", Color = Color3.fromHex("#120a02"), Thickness = 1, Transparency = 0.35, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, o)
-	local base = tint and Color3.fromHex("#1e3050"):Lerp(tint, 0.14) or Color3.fromHex("#1e3050")
+	local base = tint and Color3.fromHex("#1b3d52"):Lerp(tint, 0.14) or Color3.fromHex("#1b3d52")
 	local inner = K.new("Frame", { Name = "Miolo", Position = UDim2.fromOffset(th, th), Size = UDim2.new(1, -th * 2, 1, -th * 2), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = o.ZIndex, Active = false }, o)
 	K.corner(inner, math.max(2, r - th + 1))
 	K.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(base:Lerp(Color3.new(1, 1, 1), 0.12), base:Lerp(Color3.new(0, 0, 0), 0.55)) }, inner)

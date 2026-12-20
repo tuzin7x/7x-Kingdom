@@ -280,22 +280,35 @@ local function rebuild(s, sl, v: SlotView, lvl: number, inQueue: boolean, unlock
 	B.setLift(0)
 	m.Parent = slotsFolder
 	v.model = m
-	-- cadeado só nos terrenos do próximo nível do QG (tela limpa)
+	-- placas da base em camadas (de baixo para cima na tela): cadeado rente ao chão, "+" no meio do lote,
+	-- selo de nível no pé do prédio e a bolha de coleta logo acima do telhado (só a bolha e o "+" ficam por cima de tudo)
+	-- cadeado só nos terrenos do próximo nível do QG (tela limpa): pequeno, discreto e no chão do lote
 	if not unlocked and sl.unlock <= G.castle(s) + 1 then
-		local b = bill("Lock_" .. sl.id, anchor, UDim2.fromOffset(70, 26), 0)
+		local b = bill("Lock_" .. sl.id, anchor, UDim2.fromOffset(58, 20), -3)
 		local l = Instance.new("TextLabel")
 		l.Size = UDim2.fromScale(1, 1)
-		l.BackgroundColor3 = Color3.fromHex("#1d2117")
-		l.BackgroundTransparency = 0.25
+		l.BackgroundColor3 = Color3.fromHex("#0d1a24")
+		l.BackgroundTransparency = 0.35
 		l.Text = "🔒 QG " .. sl.unlock
-		l.TextColor3 = Color3.fromHex("#d8c99b")
+		l.TextColor3 = Color3.fromHex("#e9d9a6")
+		l.TextStrokeColor3 = Color3.fromHex("#05080f")
+		l.TextStrokeTransparency = 0.5
 		l.Font = Enum.Font.BuilderSansBold
-		l.TextSize = 14
+		l.TextSize = 12
+		l.ZIndex = 1
 		l.Parent = b
-		Instance.new("UICorner").Parent = l
+		local lc = Instance.new("UICorner")
+		lc.CornerRadius = UDim.new(0, 6)
+		lc.Parent = l
+		local ls = Instance.new("UIStroke")
+		ls.Color = Color3.fromHex("#b8862b")
+		ls.Thickness = 1
+		ls.Transparency = 0.45
+		ls.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		ls.Parent = l
 		v.sign = b
 	elseif lvl == 0 and not inQueue then
-		local b = bill("Plus_" .. sl.id, anchor, UDim2.fromOffset(34, 34), 0, true)
+		local b = bill("Plus_" .. sl.id, anchor, UDim2.fromOffset(34, 34), -1.5, true)
 		local btn = Instance.new("TextButton")
 		btn.Size = UDim2.fromScale(1, 1)
 		btn.BackgroundColor3 = Color3.fromHex("#e9b949")
@@ -365,7 +378,21 @@ local function updateBubble(s, sl, v: SlotView)
 	local res = Data.BUILDINGS[sl.type].prod
 	local show = res ~= nil and b ~= nil and (b.acc or 0) >= 1 and v.anchor ~= nil
 	if show and not v.bubble then
-		local bb = bill("Bubble_" .. sl.id, v.anchor :: Part, UDim2.fromOffset(58, 58), 14, true)
+		-- bolha logo acima do telhado (altura do prédio), não lá no alto: não cobre os lotes de trás nem as placas
+		local anchorP = v.anchor :: Part
+		local offY = 9
+		local mdl = v.model
+		if mdl then
+			local okB, bcf, bsz = pcall(function()
+				return mdl:GetBoundingBox()
+			end)
+			if okB and bcf and bsz then
+				offY = math.clamp(bcf.Position.Y + bsz.Y / 2 - anchorP.Position.Y + 3, 7, 12)
+			end
+		end
+		local bb = bill("Bubble_" .. sl.id, anchorP, UDim2.fromOffset(50, 50), offY, true)
+		-- um pouco à esquerda: o selo de nível fica no pé do prédio, à direita
+		bb.StudsOffset = Vector3.new(-math.min(sl.w, sl.d) * C * 0.14, 0, 0)
 		local btn = Instance.new("TextButton")
 		btn.Name = "Btn"
 		btn.Size = UDim2.fromScale(1, 1)
@@ -383,14 +410,14 @@ local function updateBubble(s, sl, v: SlotView)
 		icon.BackgroundTransparency = 1
 		icon.Size = UDim2.new(1, 0, 0.62, 0)
 		icon.Text = Data.RES_ICON[res]
-		icon.TextSize = 24
+		icon.TextSize = 21
 		icon.Parent = btn
 		local amt = Instance.new("TextLabel")
 		amt.BackgroundTransparency = 1
 		amt.Position = UDim2.fromScale(0, 0.55)
 		amt.Size = UDim2.new(1, 0, 0.4, 0)
 		amt.Font = Enum.Font.BuilderSansBold
-		amt.TextSize = 13
+		amt.TextSize = 12
 		amt.TextColor3 = Color3.fromHex("#1d2117")
 		amt.Parent = btn
 		btn.Activated:Connect(function()
@@ -402,7 +429,7 @@ local function updateBubble(s, sl, v: SlotView)
 		v.bubble = bb
 		v.bubbleAmt = amt
 		-- balança de leve
-		TweenService:Create(bb, TweenInfo.new(0.9, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { StudsOffsetWorldSpace = Vector3.new(0, 15.5, 0) }):Play()
+		TweenService:Create(bb, TweenInfo.new(0.9, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { StudsOffsetWorldSpace = Vector3.new(0, offY + 1.2, 0) }):Play()
 	elseif not show and v.bubble then
 		v.bubble:Destroy()
 		v.bubble = nil

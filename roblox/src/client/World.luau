@@ -790,19 +790,28 @@ local function label(adornee: BasePart, text: string, color: string, offY: numbe
 	b.LightInfluence = 0
 	b.MaxDistance = 500
 	b.ResetOnSpawn = false
+	-- plaquinha escura translúcida com fio dourado e texto claro com contorno: lê bem sobre a grama e a água
 	local l = Instance.new("TextLabel")
 	l.Size = UDim2.fromScale(1, 1)
-	l.BackgroundColor3 = Color3.fromHex("#1d2117")
-	l.BackgroundTransparency = 0.3
+	l.BackgroundColor3 = Color3.fromHex("#0d1a24")
+	l.BackgroundTransparency = 0.35
 	l.Text = text
 	l.TextColor3 = Color3.fromHex(color)
+	l.TextStrokeColor3 = Color3.fromHex("#05080f")
+	l.TextStrokeTransparency = 0.35
 	l.Font = Enum.Font.BuilderSansBold
 	l.TextSize = 13
 	l.TextScaled = false
 	l.Parent = b
 	local cr = Instance.new("UICorner")
-	cr.CornerRadius = UDim.new(0, 6)
+	cr.CornerRadius = UDim.new(0, 8)
 	cr.Parent = l
+	local st = Instance.new("UIStroke")
+	st.Color = Color3.fromHex("#e9b949")
+	st.Thickness = 1
+	st.Transparency = 0.55
+	st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	st.Parent = l
 	b.Parent = gui
 	return b, l
 end

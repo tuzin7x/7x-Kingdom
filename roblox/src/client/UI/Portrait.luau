@@ -296,7 +296,8 @@ function P.make(parent: Instance, heroId: string, skinId: string?): Frame
 	-- imagem do Blender só sem uniforme vestido (o uniforme muda as cores do desenho)
 	local sk = skinId or Data.equippedSkins[heroId]
 	local skinned = sk ~= nil and sk ~= "" and Data.SKIN_BY_ID[sk] ~= nil and not h.look.suit
-	local img = ImageIds["retrato_" .. heroId]
+	-- retrato do Blender: "retrato_<id>" no Roblox; na versão web a mesma imagem vem como "<id>" (arte/<id>.png)
+	local img = ImageIds["retrato_" .. heroId] or ImageIds[heroId]
 	if img and not skinned then
 		local il = Instance.new("ImageLabel")
 		il.Name = "Imagem"

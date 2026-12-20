@@ -8,11 +8,11 @@ local Art = require(script.Parent:WaitForChild("Art"))
 
 local K = {}
 
--- paleta "azul profundo e latão": painéis azul-marinho, molduras douradas e pergaminho
+-- paleta "azul-petróleo e latão" (Rise of Kingdoms + Lords Mobile): painéis azul-petróleo, frisos dourados e pergaminho
 K.C = {
-	olive = Color3.fromHex("#16223a"), -- fundo das janelas (nome antigo mantido: todo o jogo usa)
-	olive2 = Color3.fromHex("#213353"), -- cartões
-	olive3 = Color3.fromHex("#3b5684"), -- botões neutros / destaque
+	olive = Color3.fromHex("#0f2b3b"), -- fundo das janelas (nome antigo mantido: todo o jogo usa)
+	olive2 = Color3.fromHex("#183f54"), -- cartões
+	olive3 = Color3.fromHex("#2c5d78"), -- botões neutros / destaque
 	khaki = Color3.fromHex("#ecd8a4"),
 	paper = Color3.fromHex("#f7f0de"),
 	ink = Color3.fromHex("#0c1220"),
@@ -60,8 +60,25 @@ for old, new in {
 } do
 	THEME[old] = Color3.fromHex(new)
 end
+-- azul-petróleo (Rise of Kingdoms): azuis-marinho escuros (matiz 205°–245°) giram para ~200°, mesma claridade e
+-- saturação. Botões e selos azuis claros (brilho > 50%) ficam como estão.
+local function petrol(c: Color3): Color3
+	local r, g, b = c.R, c.G, c.B
+	local mx = math.max(r, g, b)
+	local mn = math.min(r, g, b)
+	local d = mx - mn
+	if mx <= 0 or mx > 0.5 or b < mx or d / mx < 0.25 then
+		return c
+	end
+	local hue = 60 * ((r - g) / d + 4)
+	if hue < 205 or hue > 245 then
+		return c
+	end
+	return Color3.new(mn, mn + d * (2 / 3), mx)
+end
+K.petrol = petrol
 function K.theme(c: Color3): Color3
-	return THEME[string.lower(c:ToHex())] or c
+	return petrol(THEME[string.lower(c:ToHex())] or c)
 end
 local THEMED = { Frame = true, TextLabel = true, TextButton = true, TextBox = true, ScrollingFrame = true, CanvasGroup = true, ViewportFrame = true, ImageLabel = true, ImageButton = true }
 
@@ -166,10 +183,10 @@ end
 
 -- botões: cor base, cor do texto e da borda (o degradê de "vidro" escurece a metade de baixo)
 K.STYLES = {
-	gold = { bg = Color3.fromHex("#ffcf5a"), fg = Color3.fromHex("#3a2406"), edge = Color3.fromHex("#8a5410") },
+	gold = { bg = Color3.fromHex("#ffd25e"), fg = Color3.fromHex("#3a2406"), edge = Color3.fromHex("#8a5410") },
 	red = { bg = Color3.fromHex("#e44c3e"), fg = K.C.paper, edge = Color3.fromHex("#6a140f") },
 	green = { bg = Color3.fromHex("#5cb847"), fg = K.C.paper, edge = Color3.fromHex("#1f4f16") },
-	ghost = { bg = Color3.fromHex("#4a6898"), fg = K.C.paper, edge = Color3.fromHex("#14223c") },
+	ghost = { bg = Color3.fromHex("#4f74a6"), fg = K.C.paper, edge = Color3.fromHex("#14223c") },
 	blue = { bg = Color3.fromHex("#3d8ee0"), fg = K.C.paper, edge = Color3.fromHex("#123a6a") },
 	gem = { bg = Color3.fromHex("#2ea6cf"), fg = K.C.paper, edge = Color3.fromHex("#0d4760") },
 }
@@ -178,6 +195,17 @@ K.GLASS = ColorSequence.new({
 	ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)), ColorSequenceKeypoint.new(0.46, Color3.fromRGB(232, 232, 232)),
 	ColorSequenceKeypoint.new(0.54, Color3.fromRGB(196, 196, 196)), ColorSequenceKeypoint.new(1, Color3.fromRGB(150, 150, 150)),
 })
+-- botão principal: ouro em degradê vertical (claro em cima, âmbar queimado embaixo)
+K.GLASS_GOLD = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 252, 240)), ColorSequenceKeypoint.new(0.45, Color3.fromRGB(252, 236, 205)),
+	ColorSequenceKeypoint.new(0.55, Color3.fromRGB(238, 204, 150)), ColorSequenceKeypoint.new(1, Color3.fromRGB(206, 150, 92)),
+})
+-- botão secundário: azul metálico (reflexo claro no alto, corte e base escura)
+K.GLASS_METAL = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)), ColorSequenceKeypoint.new(0.4, Color3.fromRGB(222, 232, 242)),
+	ColorSequenceKeypoint.new(0.52, Color3.fromRGB(178, 190, 206)), ColorSequenceKeypoint.new(1, Color3.fromRGB(132, 144, 166)),
+})
+K.BUTTON_GRAD = { gold = K.GLASS_GOLD, ghost = K.GLASS_METAL, blue = K.GLASS_METAL, gem = K.GLASS_METAL } :: { [string]: ColorSequence }
 -- metal dourado (molduras, aros e medalhões): fundo branco + este degradê
 K.GOLD = ColorSequence.new({
 	ColorSequenceKeypoint.new(0, Color3.fromHex("#fff1b8")), ColorSequenceKeypoint.new(0.35, Color3.fromHex("#f2c14e")),
@@ -188,10 +216,10 @@ function K.gold(o: Instance, rot: number?)
 	K.new("UIGradient", { Name = "Metal", Rotation = rot or 90, Color = K.GOLD }, o)
 	return o
 end
--- painel azul-marinho com degradê vertical (claro em cima)
+-- painel azul-petróleo com degradê vertical (claro em cima); cores azul-marinho antigas passam pelo tema
 function K.navy(o: Instance, top: string?, bottom: string?)
 	(o :: any).BackgroundColor3 = Color3.new(1, 1, 1)
-	K.new("UIGradient", { Name = "Fundo", Rotation = 90, Color = ColorSequence.new(Color3.fromHex(top or "#2b4370"), Color3.fromHex(bottom or "#111c31")) }, o)
+	K.new("UIGradient", { Name = "Fundo", Rotation = 90, Color = ColorSequence.new(petrol(Color3.fromHex(top or "#1d4a62")), petrol(Color3.fromHex(bottom or "#0b2230"))) }, o)
 	return o
 end
 -- texto com contorno (números do topo, rótulos sobre a cidade)
@@ -246,7 +274,7 @@ function K.button(parent: Instance?, text: string, style: string?, onClick: (() 
 	K.pad(b, 12, 4)
 	-- borda escura da mesma cor (relevo) + degradê de vidro; trocar a cor depois continua funcionando
 	K.new("UIStroke", { Name = "Borda", Color = st.edge or Color3.new(0, 0, 0), Thickness = 2, Transparency = 0.1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
-	K.new("UIGradient", { Name = "Volume", Rotation = 90, Color = K.GLASS }, b)
+	K.new("UIGradient", { Name = "Volume", Rotation = 90, Color = K.BUTTON_GRAD[style or "gold"] or K.GLASS }, b)
 	if st.fg == K.C.paper then
 		b.TextStrokeColor3 = st.edge or Color3.new(0, 0, 0)
 		b.TextStrokeTransparency = 0.35
@@ -295,6 +323,10 @@ function K.disable(b: GuiButton, why: string?)
 	-- cinza-azulado apagado (o degradê de vidro continua dando volume)
 	b.BackgroundColor3 = Color3.fromHex("#5d6a80")
 	b.BackgroundTransparency = 0.25
+	local vol = b:FindFirstChild("Volume")
+	if vol and vol:IsA("UIGradient") then
+		vol.Color = K.GLASS
+	end
 	if b:IsA("TextButton") then
 		b.TextColor3 = Color3.fromHex("#d6dbe4")
 		b.TextStrokeTransparency = 0.6
