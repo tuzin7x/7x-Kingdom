@@ -6065,6 +6065,153 @@ do
 end
 
 -- ======================================================================
+-- Duelo Tático
+-- ======================================================================
+do
+	local DU = G.Duel
+	local keepT = T
+	T = 1797768000
+	local sb = G.newState("Tatico")
+	sb.b.hq.lvl = 1
+	ok(G.act(sb, "duelStart") ~= nil, "QG 1: duelo fechado")
+	sb.b.hq.lvl = DU.HQ
+	ok(DU.round("cav", "art") == 1 and DU.round("art", "inf") == 1 and DU.round("inf", "cav") == 1 and DU.round("art", "cav") == -1 and DU.round("inf", "inf") == 0, "triângulo das tropas")
+	local allSum = true
+	for _, r in DU.RIVALS do
+		local t = 0
+		for _, p in r.pref do
+			t += p
+		end
+		allSum = allSum and t == 100 and #r.pref == #DU.UNITS
+	end
+	ok(allSum, "preferências dos rivais somam 100%")
+	ok(DU.pick({ 50, 25, 25 }, 0) == "inf" and DU.pick({ 50, 25, 25 }, 0.6) == "cav" and DU.pick({ 50, 25, 25 }, 0.99) == "art", "sorteio da tropa do rival")
+	ok(DU.winChance({ 50, 25, 25 }, "art") == 50 and DU.winChance({ 50, 25, 25 }, "inf") == 25 and DU.winChance({ 20, 60, 20 }, "inf") == 60, "chance de vencer a rodada")
+	ok(G.act(sb, "duelPlay", { u = "inf" }) ~= nil, "sem partida não joga")
+	local d = G.duelState(sb)
+	ok(G.act(sb, "duelStart") == nil and d.match and d.match.rival == 1 and G.duelFree(sb) == DU.FREE_DAY - 1 and G.act(sb, "duelStart") ~= nil, "começa partida (uma por vez)")
+	ok(G.act(sb, "duelPlay", { u = "xx" }) ~= nil and #d.match.rounds == 0, "tropa inválida não conta")
+	-- joga até acabar e confere placar e prêmio
+	local g0 = sb.res.gold
+	local res
+	for _ = 1, DU.MAX_ROUNDS do
+		local e, r = G.act(sb, "duelPlay", { u = "art" })
+		ok(e == nil and DU.round(r.me, r.foe) == r.r, "rodada coerente")
+		res = r
+		if r.done then
+			break
+		end
+	end
+	ok(res.done and d.match == nil and d.last ~= nil and (d.last.me >= DU.TARGET or d.last.foe >= DU.TARGET or #d.last.rounds == DU.MAX_ROUNDS), "partida termina")
+	if res.win then
+		ok(d.step == 2 and d.wins == 1 and sb.stats.duelWins == 1 and sb.res.gold - g0 == DU.WIN.gold * 1 * G.castle(sb), "vitória sobe um degrau e paga")
+	else
+		ok(d.step == 1 and sb.res.gold == g0 and res.rew.food == DU.LOSE.food * G.castle(sb), "derrota paga consolo e fica no degrau")
+	end
+	-- frequência do sorteio bate com a preferência
+	local cnt = { inf = 0, cav = 0, art = 0 }
+	for _ = 1, 4000 do
+		local u = DU.pick(DU.RIVALS[2].pref, math.random())
+		cnt[u] += 1
+	end
+	ok(math.abs(cnt.cav / 4000 - 0.60) < 0.04 and math.abs(cnt.inf / 4000 - 0.20) < 0.04, "rival escolhe com a preferência mostrada")
+	-- campeão: força o último degrau e vitória
+	d.step = #DU.RIVALS
+	d.match = { rival = #DU.RIVALS, me = DU.TARGET - 1, foe = 0, rounds = {} }
+	local champ = false
+	for _ = 1, 40 do
+		if not d.match then
+			break
+		end
+		d.match.foe = 0
+		local _, r = G.act(sb, "duelPlay", { u = "cav" })
+		if r.done then
+			champ = r.champ == true
+		end
+	end
+	ok(champ and d.champs == 1 and d.step == 1, "vencer o 5º rival dá o título e recomeça a escada")
+	-- empates demais: vence quem tem mais pontos
+	d.match = { rival = 1, me = 1, foe = 1, rounds = {} }
+	for _ = 1, DU.MAX_ROUNDS - 1 do
+		table.insert(d.match.rounds, { m = "inf", f = "inf", r = 0 })
+	end
+	local _, rLast = G.act(sb, "duelPlay", { u = "inf" })
+	ok(rLast.done and #d.last.rounds == DU.MAX_ROUNDS, "limite de rodadas encerra a partida")
+	-- partidas pagas
+	while G.duelFree(sb) > 0 do
+		G.act(sb, "duelStart")
+		d.match = nil
+	end
+	ok(G.act(sb, "duelStart") ~= nil, "sem partida grátis")
+	sb.gems = 0
+	ok(G.act(sb, "duelStart", { paid = true }) ~= nil, "partida paga sem diamantes")
+	sb.gems = 100
+	for _ = 1, DU.MAX_EXTRA do
+		ok(G.act(sb, "duelStart", { paid = true }) == nil, "partida paga")
+		d.match = nil
+	end
+	ok(sb.gems == 100 - DU.EXTRA_GEMS * DU.MAX_EXTRA and G.act(sb, "duelStart", { paid = true }) ~= nil, "limite de partidas pagas")
+	-- troféus
+	d.champs = 3
+	ok(G.duelTrophies(sb) == 2 and G.act(sb, "duelTrophy", { i = 2 }) == nil and G.act(sb, "duelTrophy", { i = 2 }) ~= nil and G.act(sb, "duelTrophy", { i = 3 }) ~= nil and G.act(sb, "duelTrophy", { i = 9 }) ~= nil, "troféus")
+	T += 86400
+	ok(G.duelFree(sb) == DU.FREE_DAY and G.duelState(sb).paid == 0 and G.duelState(sb).champs == 3, "dia novo")
+	local found, unl = false, 0
+	for _, a in G.activities(sb) do
+		if a.id == "duel" then
+			found = true
+		end
+	end
+	for _, u in G.Data.UNLOCKS do
+		if u.go == "duel" then
+			unl += 1
+		end
+	end
+	ok(found and unl == 1 and G.Data.ACH_BY_ID.duel ~= nil, "Duelo na Central, no aviso de novos recursos e conquista")
+	local all2 = {}
+	for kk = 1, 32 do
+		local okReq, dd = pcall(require, "../src/client/Locale/EN" .. kk)
+		if okReq and type(dd) == "table" then
+			for key in dd do
+				all2[key] = true
+			end
+		end
+	end
+	local en, es = require("../src/client/Locale/EN31"), require("../src/client/Locale/ES31")
+	local badT = 0
+	for pt, tr in en do
+		local _, a1 = string.gsub(pt, "{}", "")
+		local _, a2 = string.gsub(tr, "{}", "")
+		local _, a3 = string.gsub(es[pt] or "", "{}", "")
+		if a1 ~= a2 or a1 ~= a3 or es[pt] == nil then
+			badT += 1
+			print("tradução do duelo com problema: " .. pt)
+		end
+	end
+	local need = { "Duelo Tático" }
+	for _, x in DU.UNITS do
+		table.insert(need, x.name)
+	end
+	for _, x in DU.RIVALS do
+		table.insert(need, x.name)
+	end
+	for _, t in DU.TROPHIES do
+		table.insert(need, t.name)
+	end
+	for _, x in DU.TIPS do
+		table.insert(need, x)
+	end
+	for _, x in need do
+		if not all2[x] then
+			badT += 1
+			print("duelo sem tradução: " .. x)
+		end
+	end
+	ok(badT == 0, "Duelo Tático traduzido em inglês e espanhol")
+	T = keepT
+end
+
+-- ======================================================================
 -- todos os produtos válidos
 for _, p in P.list do
 	ok(p.robux > 0 and p.name ~= nil, "produto " .. p.key)

@@ -2257,6 +2257,22 @@ do
 				end
 			end
 		end },
+		{ "duelo", function()
+			s.b.hq.lvl = math.max(s.b.hq.lvl, 8)
+			local d = G.duelState(s)
+			d.step, d.wins, d.champs, d.used = 2, 4, 0, 1
+			d.match = { rival = 2, me = 1, foe = 1, rounds = { { m = "inf", f = "cav", r = 1 }, { m = "cav", f = "inf", r = -1 } } }
+			push()
+			Hud.handlers.duel()
+		end },
+		{ "duelo_fim", function()
+			local d = G.duelState(s)
+			d.match = nil
+			d.step = 3
+			d.last = { rival = 2, me = 3, foe = 1, win = true, rounds = {} }
+			push()
+			Hud.handlers.duel()
+		end },
 		{ "hud_pombo_reveillon", function()
 			local t = math.floor(1798718400 / G.Pigeon.EVERY) * G.Pigeon.EVERY + 30
 			G.now = function()

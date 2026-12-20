@@ -88,6 +88,9 @@ return function(G: any)
 	-- Grande Prêmio da Cavalaria: vencedor e ordem de chegada sorteados no servidor, com as chances à mostra
 	local Derby = if script then require(script.Parent.Derby) else require("./Derby")
 	Derby(G)
+	-- Duelo Tático: a tropa do rival é sorteada no servidor com a preferência mostrada no painel
+	local Duel = if script then require(script.Parent.Duel) else require("./Duel")
+	Duel(G)
 	G.EvData = if script then require(script.Parent.EvData) else require("./EvData")
 	local Dev = if script then require(script.Parent.Dev) else require("./Dev")
 	Dev(G)
