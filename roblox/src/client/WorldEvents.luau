@@ -21,46 +21,90 @@ local FALL_H = 46 -- altura de onde a caixa começa a cair
 -- props: hélices que o chamador anima
 function Ev.buildZeppelin(m: Model): { BasePart }
 	local root = B.root(m)
-	local hull, hullDark, red, cream = "#c9c2ae", "#9d977f", "#b3261e", "#efe6cc"
+	local hull, hullDark, red, cream, gold = "#d8d0b8", "#a8a089", "#b3261e", "#f3ead2", "#e0b030"
 	local along = CFrame.Angles(0, math.pi / 2, 0) -- cilindro deitado ao longo de Z
-	-- casco em cápsula: cilindro longo com bolas nas pontas (afunila na cauda)
-	B.cylH(m, 14, 34, CFrame.new(0, 0, 0) * along, hull, M.Fabric)
-	B.ball(m, 14, 0, 0, -17, hull, M.Fabric)
-	B.ball(m, 6, 0, 0, -21.8, red, M.SmoothPlastic)
-	B.ball(m, 14, 0, 0, 17, hull, M.Fabric)
-	B.ball(m, 10.5, 0, 0, 21.5, hullDark, M.Fabric)
-	B.ball(m, 6.5, 0, 0, 25, hullDark, M.Fabric)
-	-- faixas vermelhas e creme no casco
-	for _, z in { -11, 11 } do
-		B.cylH(m, 14.4, 1.6, CFrame.new(0, 0, z) * along, red, M.SmoothPlastic)
+	-- casco em gota: perfil elíptico, nariz curto na frente (-Z) e cauda longa afinando (+Z).
+	-- fatias de cilindro com uma bola em cada junta para arredondar os degraus
+	local NOSE, TAIL, R = 21, 29, 7.6
+	local function rad(z: number): number
+		local L = if z < 0 then NOSE else TAIL
+		local k = math.clamp(z / L, -1, 1)
+		return R * math.sqrt(math.max(0, 1 - k * k))
 	end
-	B.cylH(m, 14.3, 0.6, CFrame.new(0, 0, -12.3) * along, cream, M.SmoothPlastic)
-	B.cylH(m, 14.3, 0.6, CFrame.new(0, 0, 12.3) * along, cream, M.SmoothPlastic)
-	-- lemes em cruz, listrados
-	B.part(m, Vector3.new(0.6, 7, 7), CFrame.new(0, 6.5, 25), red, M.SmoothPlastic)
-	B.part(m, Vector3.new(0.6, 6, 7), CFrame.new(0, -6, 25), red, M.SmoothPlastic)
-	B.part(m, Vector3.new(7, 0.6, 7), CFrame.new(6.5, 0, 25), red, M.SmoothPlastic)
-	B.part(m, Vector3.new(7, 0.6, 7), CFrame.new(-6.5, 0, 25), red, M.SmoothPlastic)
-	B.part(m, Vector3.new(0.7, 2.2, 7.2), CFrame.new(0, 8.6, 25), cream, M.SmoothPlastic)
-	B.part(m, Vector3.new(2.2, 0.7, 7.2), CFrame.new(8.6, 0, 25), cream, M.SmoothPlastic)
-	B.part(m, Vector3.new(2.2, 0.7, 7.2), CFrame.new(-8.6, 0, 25), cream, M.SmoothPlastic)
-	-- gôndola com janelas acesas e o farol embaixo
-	B.part(m, Vector3.new(4, 2.8, 12), CFrame.new(0, -8.4, -3), "#4a4636", M.Metal)
-	B.part(m, Vector3.new(3.4, 0.8, 11), CFrame.new(0, -6.8, -3), "#3a3628", M.Metal)
-	local win = B.part(m, Vector3.new(4.15, 0.7, 9), CFrame.new(0, -8.1, -3.4), "#ffd86a", M.Neon)
+	local z = -NOSE + 3
+	while z < TAIL - 4 do
+		local z2 = math.min(z + 3.5, TAIL - 4)
+		local r = rad((z + z2) / 2)
+		B.cylH(m, r * 2, z2 - z, CFrame.new(0, 0, (z + z2) / 2) * along, hull, M.Fabric)
+		B.ball(m, rad(z) * 2, 0, 0, z, hull, M.Fabric)
+		z = z2
+	end
+	B.ball(m, rad(TAIL - 4) * 2, 0, 0, TAIL - 4, hullDark, M.Fabric)
+	-- nariz: tampa vermelha com anel dourado
+	B.ball(m, 5.2, 0, 0, -NOSE + 1.6, red, M.SmoothPlastic)
+	B.cylH(m, rad(-NOSE + 3.4) * 2 + 0.25, 0.5, CFrame.new(0, 0, -NOSE + 3.4) * along, gold, M.Metal)
+	-- costuras de painel (anéis finos) e duas faixas vermelhas largas
+	for _, zz in { -12, -4, 4, 12, 19 } do
+		B.cylH(m, rad(zz) * 2 + 0.12, 0.25, CFrame.new(0, 0, zz) * along, hullDark, M.Fabric)
+	end
+	for _, zz in { -9, 9 } do
+		B.cylH(m, math.max(rad(zz - 1.1), rad(zz + 1.1)) * 2 + 0.4, 1.8, CFrame.new(0, 0, zz) * along, red, M.SmoothPlastic)
+		B.cylH(m, math.max(rad(zz - 1.1), rad(zz + 1.1)) * 2 + 0.5, 0.4, CFrame.new(0, 0, zz - 1.1) * along, cream, M.SmoothPlastic)
+		B.cylH(m, math.max(rad(zz - 1.1), rad(zz + 1.1)) * 2 + 0.5, 0.4, CFrame.new(0, 0, zz + 1.1) * along, cream, M.SmoothPlastic)
+	end
+	-- emblema nas laterais: roseta dourada com estrela clara
+	for _, sx in { -1, 1 } do
+		local x = sx * (R + 0.05)
+		B.part(m, Vector3.new(0.4, 6.4, 6.4), CFrame.new(x, 0.6, 0), gold, M.Metal, Enum.PartType.Cylinder)
+		B.part(m, Vector3.new(0.5, 5.2, 5.2), CFrame.new(x + sx * 0.06, 0.6, 0), red, M.SmoothPlastic, Enum.PartType.Cylinder)
+		for k = 0, 4 do
+			local a = k / 5 * math.pi * 2
+			B.wedge(m, Vector3.new(0.3, 2.3, 1.1), CFrame.new(x + sx * 0.2, 0.6, 0) * CFrame.Angles(a, 0, 0) * CFrame.new(0, 1.1, 0), cream, M.SmoothPlastic)
+		end
+	end
+	-- lemes em cruz, em cunha (borda de ataque inclinada) com a raiz creme
+	local tz = TAIL - 8
+	for k = 0, 3 do
+		local a = k * math.pi / 2
+		local rot = CFrame.new(0, 0, tz) * CFrame.Angles(0, 0, a)
+		local base = rad(tz) - 0.6
+		B.wedge(m, Vector3.new(0.6, 6.5, 9), rot * CFrame.new(0, base + 3.25, 0) * CFrame.Angles(0, math.pi, 0), red, M.SmoothPlastic)
+		B.wedge(m, Vector3.new(0.7, 2, 2.8), rot * CFrame.new(0, base + 1, -1.6) * CFrame.Angles(0, math.pi, 0), cream, M.SmoothPlastic)
+	end
+	-- gôndola: casco arredondado, janelas acesas, proa envidraçada e farol embaixo
+	local gy, gz = -R - 1.6, -4
+	B.part(m, Vector3.new(4.2, 2.6, 11), CFrame.new(0, gy, gz), "#4a4636", M.Metal)
+	B.cylH(m, 2.6, 4.2, CFrame.new(0, gy, gz - 5.5) * CFrame.Angles(0, 0, 0), "#4a4636", M.Metal)
+	B.cylH(m, 2.6, 4.2, CFrame.new(0, gy, gz + 5.5), "#4a4636", M.Metal)
+	B.part(m, Vector3.new(3.4, 1, 10.5), CFrame.new(0, gy + 1.6, gz), "#3a3628", M.Metal)
+	local win = B.part(m, Vector3.new(4.3, 0.75, 9.6), CFrame.new(0, gy + 0.3, gz), "#ffd86a", M.Neon)
 	win.CastShadow = false
-	B.wedge(m, Vector3.new(4, 2.8, 2.4), CFrame.new(0, -8.4, -10.2) * CFrame.Angles(0, math.pi, 0), "#4a4636", M.Metal)
-	local lamp = B.part(m, Vector3.new(1.2, 1.2, 1.2), CFrame.new(0, -10, -7), "#fff6c8", M.Neon, Enum.PartType.Ball)
+	for i = -4, 4 do
+		B.part(m, Vector3.new(4.4, 0.8, 0.22), CFrame.new(0, gy + 0.3, gz + i * 1.1), "#3a3628", M.Metal).CastShadow = false
+	end
+	B.part(m, Vector3.new(4.4, 0.25, 11.5), CFrame.new(0, gy - 1.35, gz), gold, M.Metal).CastShadow = false
+	local lamp = B.part(m, Vector3.new(1.3, 1.3, 1.3), CFrame.new(0, gy - 1.6, gz - 6.4), "#fff6c8", M.Neon, Enum.PartType.Ball)
 	lamp.CastShadow = false
-	-- dois motores com hélice
+	-- luzes de navegação: verde à direita, vermelha à esquerda, branca na cauda
+	for _, d in { { 1, "#5dff7a" }, { -1, "#ff4a3a" } } do
+		local l = B.part(m, Vector3.new(0.8, 0.8, 0.8), CFrame.new(d[1] * (rad(-2) + 0.2), -1.5, -2), d[2], M.Neon, Enum.PartType.Ball)
+		l.CastShadow = false
+	end
+	B.part(m, Vector3.new(0.8, 0.8, 0.8), CFrame.new(0, 0, TAIL - 2.2), "#ffffff", M.Neon, Enum.PartType.Ball).CastShadow = false
+	-- flâmula comprida pendurada da cauda
+	B.part(m, Vector3.new(0.12, 1.2, 7), CFrame.new(0, -3.6, TAIL + 1.2) * CFrame.Angles(0.35, 0, 0), red, M.Fabric).CastShadow = false
+	-- dois motores carenados com hélice
 	local props = {}
 	for _, sx in { -1, 1 } do
-		B.part(m, Vector3.new(0.5, 3.2, 0.5), CFrame.new(sx * 5.4, -5.6, 6) * CFrame.Angles(0, 0, sx * 0.5), "#3a3628", M.Metal)
-		B.cylH(m, 2.4, 4, CFrame.new(sx * 6.6, -7, 6) * along, "#5a5444", M.Metal)
-		local hub = B.part(m, Vector3.new(0.9, 0.9, 0.9), CFrame.new(sx * 6.6, -7, 8.3), "#2a2a2a", M.Metal, Enum.PartType.Ball)
+		local ex, ey, ez = sx * (R + 1.4), -4.4, 5
+		B.part(m, Vector3.new(2.6, 0.5, 1.4), CFrame.new(sx * (R - 0.2), ey + 0.9, ez) * CFrame.Angles(0, 0, sx * -0.45), "#3a3628", M.Metal)
+		B.cylH(m, 2.5, 4.2, CFrame.new(ex, ey, ez) * along, "#6a6452", M.Metal)
+		B.ball(m, 2.5, ex, ey, ez - 2.1, "#6a6452", M.Metal)
+		B.cylH(m, 2.7, 0.4, CFrame.new(ex, ey, ez - 0.6) * along, gold, M.Metal)
+		local hub = B.part(m, Vector3.new(1, 1, 1), CFrame.new(ex, ey, ez + 2.3), red, M.SmoothPlastic, Enum.PartType.Ball)
 		hub.CastShadow = false
 		for k = 0, 1 do
-			local blade = B.part(m, Vector3.new(0.4, 5.2, 0.25), CFrame.new(sx * 6.6, -7, 8.5) * CFrame.Angles(0, 0, k * math.pi / 2), "#2e2a22", M.Wood)
+			local blade = B.part(m, Vector3.new(0.5, 5.4, 0.25), CFrame.new(ex, ey, ez + 2.5) * CFrame.Angles(0, 0, k * math.pi / 2), "#2e2a22", M.Wood)
 			blade.CastShadow = false
 			table.insert(props, blade)
 		end
