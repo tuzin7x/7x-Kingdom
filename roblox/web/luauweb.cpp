@@ -19,25 +19,18 @@ static int traceback(lua_State* L) {
 }
 
 extern "C" {
-EMSCRIPTEN_KEEPALIVE const char* lw_init(const char* src) {
+static const char* run(const char* bc, size_t len) {
     if (!L) {
         L = luaL_newstate();
         luaL_openlibs(L);
     }
-    size_t len = 0;
-    lua_CompileOptions opts = {};
-    opts.optimizationLevel = 1;
-    opts.debugLevel = 1;
-    char* bc = luau_compile(src, strlen(src), &opts, &len);
     int top = lua_gettop(L);
     lua_pushcfunction(L, traceback, "traceback");
     if (luau_load(L, "=jogo", bc, len, 0) != 0) {
-        free(bc);
         out = std::string("!erro: ") + lua_tostring(L, -1);
         lua_settop(L, top);
         return out.c_str();
     }
-    free(bc);
     if (lua_pcall(L, 0, 0, -2) != 0) {
         out = std::string("!erro: ") + (lua_tostring(L, -1) ? lua_tostring(L, -1) : "?");
         lua_settop(L, top);
@@ -46,6 +39,31 @@ EMSCRIPTEN_KEEPALIVE const char* lw_init(const char* src) {
     lua_settop(L, top);
     out = "ok";
     return out.c_str();
+}
+static char* compile(const char* src, size_t* len) {
+    lua_CompileOptions opts = {};
+    opts.optimizationLevel = 1;
+    opts.debugLevel = 1;
+    return luau_compile(src, strlen(src), &opts, len);
+}
+// fonte: compila e roda
+EMSCRIPTEN_KEEPALIVE const char* lw_init(const char* src) {
+    size_t len = 0;
+    char* bc = compile(src, &len);
+    const char* r = run(bc, len);
+    free(bc);
+    return r;
+}
+// bytecode já compilado (gerado na montagem com lw_compile): roda direto, sem compilar no aparelho
+EMSCRIPTEN_KEEPALIVE const char* lw_load(const char* bc, int len) {
+    return run(bc, (size_t)len);
+}
+// compila e devolve o bytecode (o tamanho vai em *outLen); quem chama libera com free
+EMSCRIPTEN_KEEPALIVE char* lw_compile(const char* src, int* outLen) {
+    size_t len = 0;
+    char* bc = compile(src, &len);
+    *outLen = (int)len;
+    return bc;
 }
 EMSCRIPTEN_KEEPALIVE const char* lw_call(const char* fn, const char* arg) {
     int top = lua_gettop(L);

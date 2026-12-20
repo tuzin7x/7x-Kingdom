@@ -17,20 +17,24 @@ window.addEventListener('error', (e) => { lerr.textContent += (e.message || e) +
 window.addEventListener('unhandledrejection', (e) => { lerr.textContent += String(e.reason && e.reason.stack || e.reason) + '\n'; });
 
 // ---------------------------------------------------------------- carga
-async function fetchText(url, onp) {
+async function fetchBytes(url, onp) {
   const r = await fetch(url);
   if (!r.ok) throw new Error('não achei ' + url);
   const total = +r.headers.get('content-length') || 0;
-  if (!r.body || !total) return r.text();
+  if (!r.body || !total) return new Uint8Array(await r.arrayBuffer());
   const rd = r.body.getReader(); const parts = []; let got = 0;
-  for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; onp(got / total); }
+  for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; onp(Math.min(1, got / total)); }
   const all = new Uint8Array(got); let o = 0; for (const p of parts) { all.set(p, o); o += p.length; }
-  return new TextDecoder().decode(all);
+  return all;
+}
+// o jogo vem como fonte Luau (jogo.txt) e é compilado aqui
+async function fetchGame(onp) {
+  return { src: new TextDecoder().decode(await fetchBytes('jogo.txt', onp)) };
 }
 say('Baixando o jogo…', 0.05);
 const [M, src, arteList] = await Promise.all([
   LuauModule({ print: (t) => console.log(t), printErr: (t) => console.warn(t) }),
-  fetchText('jogo.txt', (p) => say('Baixando o jogo… ' + Math.round(p * 100) + '%', 0.05 + p * 0.45)),
+  fetchGame((p) => say('Baixando o jogo… ' + Math.round(p * 100) + '%', 0.05 + p * 0.45)),
   fetch('arte.json').then((r) => r.json()).catch(() => []),
 ]);
 const cstr = (s) => { const n = M.lengthBytesUTF8(s) + 1; const p = M._malloc(n); M.stringToUTF8(s, p, n); return p; };
@@ -46,9 +50,17 @@ function lw(fn, arg) {
 say('Preparando o motor…', 0.55);
 await new Promise((r) => setTimeout(r, 30));
 {
-  const p = cstr(src);
-  const r = M.UTF8ToString(M._lw_init(p));
-  M._free(p);
+  let r;
+  if (src.bc) {
+    const p = M._malloc(src.bc.length);
+    M.HEAPU8.set(src.bc, p);
+    r = M.UTF8ToString(M._lw_load(p, src.bc.length));
+    M._free(p);
+  } else {
+    const p = cstr(src.src);
+    r = M.UTF8ToString(M._lw_init(p));
+    M._free(p);
+  }
   if (r !== 'ok') { lerr.textContent = r; throw new Error(r); }
 }
 const ARTE = {};
