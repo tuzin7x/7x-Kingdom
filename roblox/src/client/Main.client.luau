@@ -100,8 +100,10 @@ local Sea = require(script.Parent:WaitForChild("Sea"))
 -- ---------- tela de carregamento ----------
 
 -- ---------- interface ----------
+Loading.setProgress(0.7)
 Hud.init()
 Panels.init(Hud.root)
+Loading.setProgress(0.85)
 Guide.init()
 Net.onToast = Hud.toast
 Net.onAct = Sfx.onAct

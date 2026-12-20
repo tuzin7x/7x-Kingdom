@@ -264,9 +264,9 @@ function L.show(playerGui: Instance)
 		end
 	end)
 
-	-- progresso: anda sozinho rumo a 92% (desacelerando) e completa no hide()
+	-- progresso: corre até a etapa marcada (setProgress), depois segue devagarinho até 95%; completa no hide()
 	local prog = 0.08
-	local target = 0.92
+	local target = 0.55
 	local conn: RBXScriptConnection? = nil
 	local function setP(p: number)
 		prog = math.clamp(p, 0, 1)
@@ -282,7 +282,10 @@ function L.show(playerGui: Instance)
 			end
 			return
 		end
-		setP(prog + (target - prog) * math.min(1, dt * 0.45))
+		if target - prog < 0.02 then
+			target = math.min(0.95, target + dt * 0.012)
+		end
+		setP(prog + (target - prog) * math.min(1, dt * 1.5))
 	end)
 	L.gui = sg
 	L.setProgress = function(p: number)

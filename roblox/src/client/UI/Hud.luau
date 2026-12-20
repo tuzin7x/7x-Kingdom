@@ -813,6 +813,8 @@ function H.celebrate(big: string, msg: string): (Frame?, number)
 	end
 	-- medalhão com raios atrás
 	local medal = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, -34), Size = UDim2.fromOffset(10, 10), BackgroundTransparency = 1, ZIndex = 62, Active = false }, mid)
+	-- sombra redonda atrás dos raios: destaca a luz mesmo sobre a cidade clara
+	Fx.glow(medal, 360, Color3.fromHex("#05080f"), 60, 0.35)
 	if st.party then
 		Fx.glow(medal, 230, col, 61, 0.55)
 		Fx.rays(medal, { n = 12, len = 400, width = 40, alpha = 0.5, period = 12, z = 61, color = Color3.fromHex(st.ray) })

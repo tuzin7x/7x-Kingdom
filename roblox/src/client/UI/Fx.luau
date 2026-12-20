@@ -69,12 +69,12 @@ function Fx.rays(parent: Instance, opts: RayOpts?)
 	return holder
 end
 
--- brilho redondo e macio (três discos sobrepostos)
+-- brilho redondo e macio (cinco discos sobrepostos: a borda some aos poucos)
 function Fx.glow(parent: Instance, size: number, color: Color3?, z: number?, alpha: number?)
 	local a = alpha or 0.7
 	local g = K.new("Frame", { Name = "Brilho", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(size, size), BackgroundTransparency = 1, ZIndex = z or 1, Active = false }, parent)
-	for i, k in { 1, 0.7, 0.42 } do
-		local tr = math.clamp(({ 0.9, 0.82, 0.68 })[i] + (a - 0.7) * 0.3, 0, 0.97)
+	for i, k in { 1, 0.8, 0.62, 0.46, 0.32 } do
+		local tr = math.clamp(({ 0.95, 0.92, 0.88, 0.82, 0.74 })[i] + (a - 0.7) * 0.3, 0, 0.98)
 		local d = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(k, k), BackgroundColor3 = color or Color3.fromHex("#fff0b0"), BackgroundTransparency = tr, BorderSizePixel = 0, ZIndex = z or 1, Active = false }, g)
 		K.round(d)
 	end

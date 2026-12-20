@@ -244,7 +244,7 @@ local screens = {
 		Panels.open("nation", "Nação", Panels.nationPanel)
 		for _, d in Hud.root:GetDescendants() do
 			if rawget(d, "_c") == "ScrollingFrame" and d.Parent and d.Parent.Name == "Sheet" then
-				d.CanvasPosition = Vector2.new(0, 110)
+				d.CanvasPosition = Vector2.new(0, 62)
 			end
 		end
 	end },

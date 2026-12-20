@@ -2054,9 +2054,35 @@ end
 -- recursos novos ao subir o QG
 function P.unlockPanel(c, s, st, hq: number?)
 	local lv = hq or G.castle(s)
-	local head = K.card(c, Color3.fromHex("#2e3326"))
-	K.stroke(head, K.C.gold, 2, 0.1)
-	K.label(head, string.format("<b>🏰 QG nível %d!</b>  Novos recursos liberados:", lv), 18, { TextColor3 = K.C.gold })
+	-- cabeçalho de comemoração: medalhão com o nível contando, raios girando atrás e brilho passando
+	local head = K.frame(c, { Size = UDim2.new(1, 0, 0, 84), ClipsDescendants = true })
+	K.corner(head, 12)
+	K.new("UIGradient", { Rotation = 0, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromHex("#3a5a2a")), ColorSequenceKeypoint.new(0.45, Color3.fromHex("#1d3352")), ColorSequenceKeypoint.new(1, Color3.fromHex("#101b30")) }) }, head)
+	head.BackgroundColor3 = Color3.new(1, 1, 1)
+	K.new("UIStroke", { Name = "Borda", Color = Color3.fromHex("#f2c14e"), Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, head)
+	local spot = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(48, 42), Size = UDim2.fromOffset(10, 10), BackgroundTransparency = 1 }, head)
+	Fx.glow(spot, 150, Color3.fromHex("#d8ff9a"), 1, 0.6)
+	Fx.rays(spot, { n = 10, len = 260, width = 26, alpha = 0.55, period = 16, color = Color3.fromHex("#e8ffb0") })
+	local m = K.medal(spot, "", 64, "#2f6a22", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 3 })
+	local core = m:FindFirstChild("Centro")
+	local icon = core and core:FindFirstChild("Icone")
+	if icon and icon:IsA("TextLabel") then
+		icon.Font = K.HEAD
+		icon.TextSize = 32
+		icon.TextStrokeColor3 = Color3.fromHex("#0a1406")
+		icon.TextStrokeTransparency = 0.2
+		if not st.counted then
+			st.counted = true
+			Fx.countUp(icon, lv, 0.8, function(v: number): string
+				return tostring(v)
+			end, 0.2)
+			K.pop(m, 0.3, 0.5)
+		else
+			icon.Text = tostring(lv)
+		end
+	end
+	K.label(head, string.format("<b>🏰 QG nível %d!</b>  Novos recursos liberados:", lv), 20, { Position = UDim2.fromOffset(96, 0), Size = UDim2.new(1, -108, 1, 0), AutomaticSize = Enum.AutomaticSize.None, TextColor3 = K.C.gold, TextStrokeColor3 = Color3.fromHex("#0a0f1a"), TextStrokeTransparency = 0.4, ZIndex = 3 })
+	Fx.sweep(head, 4, 2.8)
 	for _, u in Data.UNLOCKS do
 		if u.hq == lv then
 			local card = K.card(c, Color3.fromHex("#30352a"))
