@@ -754,7 +754,8 @@ do
 	local City = require(scripts["Client/City"])
 	City.siege(false, 3)
 	frames(95)
-	workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(232, 26, 104), Vector3.new(196, 3, 62))
+	-- (alto o bastante para passar por cima do telhado da arena, que fica logo atrás)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(222, 40, 96), Vector3.new(196, 3, 62))
 	dump("cerco")
 	frames(120)
 	-- incêndio na base depois da defesa perdida
