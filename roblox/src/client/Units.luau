@@ -191,7 +191,7 @@ end
 
 -- largura (maior medida no chão) de cada unidade, igual às montadas por peças
 local WIDTH = {
-	inf = { 4.0, 4.0, 4.2 },
+	inf = { 4.0, 4.0, 5.2 },
 	art = { 5.2, 6.8, 7.4 },
 	tnk = { 5.0, 6.4, 7.9 },
 }

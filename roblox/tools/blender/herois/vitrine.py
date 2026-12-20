@@ -2,6 +2,7 @@
 # (luz principal quente, contraluz e céu), como a tela de um comandante nos jogos do gênero. Serve para conferir o
 # visual antes de enviar os modelos ao Roblox.
 # Uso:  python herois/vitrine.py <pasta> <id> [<id> ...]   (grava vitrine_<id>.png para cada um)
+#       python herois/vitrine.py <pasta> soldados            (os soldados dos 3 níveis e o porta-estandarte)
 import math
 import os
 import sys
@@ -21,7 +22,19 @@ def main():
     pasta, ids = sys.argv[1], sys.argv[2:]
     por_id = {h["id"]: h for h in herois()}
     for hid in ids:
-        um(por_id[hid], os.path.join(pasta, "vitrine_" + hid + ".png"))
+        if hid == "soldados":
+            soldados(os.path.join(pasta, "vitrine_soldados.png"))
+        else:
+            um(por_id[hid], os.path.join(pasta, "vitrine_" + hid + ".png"))
+
+
+def soldados(saida):
+    from soldados import soldado
+    limpar()
+    passo = 3.4
+    for i, (nivel, porta) in enumerate(((1, False), (2, False), (3, False), (3, True))):
+        soldado(nivel, (i - 1.5) * passo, 0, 0, 1.0, var=i, porta=porta)
+    fotografar(saida, 4, passo, alvo_z=3.6, dist=15.0)
 
 
 def um(h, saida):
@@ -31,6 +44,11 @@ def um(h, saida):
     b = Boneco(h)
     b.montar()
     heroico((mat("capa", "#8e1d24", 0.55), b.m_ouro) if h["rarity"] >= 2 and not b.terno and not b.arabe else None)
+    fotografar(saida, len(ids), passo)
+
+
+def fotografar(saida, n, passo, alvo_z=3.7, dist=11.0):
+    ids = range(n)
     cena = bpy.context.scene
     cena.render.engine = "CYCLES"
     cena.cycles.device = "CPU"
@@ -71,9 +89,9 @@ def um(h, saida):
     a.rotation_euler = (Vector((0, 0, 3.5)) - a.location).to_track_quat("-Z", "Y").to_euler()
     # câmera na altura do peito, levemente de baixo (herói imponente)
     largura = passo * (len(ids) - 1)
-    bpy.ops.object.camera_add(location=(largura * 0.05 + 2.0, -11.0 - largura * 1.05, 4.3))
+    bpy.ops.object.camera_add(location=(largura * 0.05 + 2.0, -dist - largura * 1.05, alvo_z + 0.6))
     cam = bpy.context.object
-    alvo = Vector((0, 0, 3.7))
+    alvo = Vector((0, 0, alvo_z))
     cam.rotation_euler = (alvo - cam.location).to_track_quat("-Z", "Y").to_euler()
     cam.data.lens = 45
     cena.camera = cam

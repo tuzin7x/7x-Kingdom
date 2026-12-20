@@ -1,6 +1,7 @@
 -- 7x Kingdom — peças 3D reutilizáveis (caixas, cilindros, telhados, tanques, soldados, bandeiras)
 local Anim = require(script.Parent:WaitForChild("Anim"))
 local Flag = require(script.Parent:WaitForChild("Flag"))
+local Models3D = require(script.Parent:WaitForChild("Models3D"))
 local B = {}
 -- altura extra somada a toda peça criada (prédios da cidade em cima dos platôs)
 B.lift = 0
@@ -265,10 +266,31 @@ function B.tank(m: Instance, cf: CFrame, color: Color3 | string, s: number?)
 	B.part(m, Vector3.new(0.4, 0.56, 0.56) * k, cf * CFrame.new(4.1 * k, 2.2 * k, 0), col:Lerp(Color3.new(0, 0, 0), 0.45), Mt, CY)
 	B.part(m, Vector3.new(0.06, 0.6, 0.6) * k, cf * CFrame.new(-0.35 * k, 2.2 * k, 1.11 * k) * CFrame.Angles(0, math.pi / 2, 0), "#f2efe4", Enum.Material.SmoothPlastic, CY)
 end
-function B.soldier(m: Instance, cf: CFrame, uniform: Color3 | string): Model
+-- pecas = true: sempre o soldado por peças (para quem troca chapéu ou braço depois)
+function B.soldier(m: Instance, cf: CFrame, uniform: Color3 | string, pecas: boolean?): Model
 	local s = Instance.new("Model")
 	s.Name = "Soldier"
 	B.root(s, cf)
+	-- modelo do Blender ("soldado"), quando enviado: corpo de herói, fuzil com baioneta, mochila e perneiras;
+	-- a peça do uniforme ganha a cor pedida. No Blender a frente é -Y (chega aqui como +Z): gira meia volta.
+	local mesh = if pecas then nil else Models3D.get("soldado", 2.5)
+	if mesh then
+		local bcf, ext = mesh:GetBoundingBox()
+		local fundo = bcf.Position - Vector3.new(0, ext.Y / 2, 0)
+		mesh:PivotTo(cf * CFrame.Angles(0, math.pi, 0) * CFrame.new(mesh:GetPivot().Position - fundo) + Vector3.new(0, B.lift, 0))
+		local tint = if typeof(uniform) == "string" then Color3.fromHex(uniform) else uniform
+		for _, d in mesh:GetDescendants() do
+			if d:IsA("BasePart") then
+				if string.find(d.Name, "uniforme", 1, true) then
+					d.Color = tint
+				end
+				d.Parent = s
+			end
+		end
+		mesh:Destroy()
+		s.Parent = m
+		return s
+	end
 	-- soldado com proporção de adulto (frente para -Z): botas, pernas, túnica com cinto, braços, cabeça com rosto
 	-- e quepe com pala
 	local col = if typeof(uniform) == "string" then Color3.fromHex(uniform) else uniform

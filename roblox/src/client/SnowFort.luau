@@ -53,7 +53,7 @@ end
 
 -- soldado de inverno: casaco, cachecol listrado e gorro com pompom; braço erguido para lançar
 local function kid(m: Model, cf: CFrame, coat: string, scarf: string, throwPhase: number)
-	local s = B.soldier(m, cf, coat)
+	local s = B.soldier(m, cf, coat, true)
 	-- troca o quepe por gorro de lã com pompom
 	-- tira o quepe e o braço direito parado (o braço de arremesso entra no lugar)
 	for _, p in s:GetChildren() do

@@ -215,4 +215,5 @@ def _fazer(tipo, nivel):
     return lambda: {"inf": inf, "art": art, "tnk": tnk}[tipo](nivel)
 
 
-MODELOS = {"tropa_%s_%d" % (t, n): _fazer(t, n) for t in ("inf", "art", "tnk") for n in (1, 2, 3)}
+# a infantaria (tropa_inf_N) agora vem de herois/soldados.py, com o corpo dos comandantes
+MODELOS = {"tropa_%s_%d" % (t, n): _fazer(t, n) for t in ("art", "tnk") for n in (1, 2, 3)}

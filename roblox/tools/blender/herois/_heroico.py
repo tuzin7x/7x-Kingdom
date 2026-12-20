@@ -69,8 +69,9 @@ def _corpo(p):
     return Vector((x, p.y * (1 + (w - 1) * 0.5), _tz(p.z)))
 
 
-def heroico(capa=None):
-    objs = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+def heroico(capa=None, objs=None):
+    # objs: só essas malhas (para montar vários bonecos na mesma cena); sem ele, todas as da cena
+    objs = [o for o in (objs if objs is not None else bpy.context.scene.objects) if o.type == "MESH"]
     # aplica os chanfros antes de deformar (a deformação vale para a malha final)
     for o in objs:
         bpy.context.view_layer.objects.active = o

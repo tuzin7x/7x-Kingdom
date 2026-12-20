@@ -138,7 +138,7 @@ local function build(parent: Instance): Model
 	end
 	-- arauto com corneta e dois visitantes olhando o quadro
 	local hcf = CFrame.new(c.X + 4.5, 1.1, c.Z + 1) * CFrame.Angles(0, math.pi - 0.35, 0)
-	local herald = B.soldier(m, hcf, PURPLE)
+	local herald = B.soldier(m, hcf, PURPLE, true)
 	-- corneta na boca (cabeça em proporção de adulto) segurada pelo braço direito dobrado
 	for _, p in herald:GetChildren() do
 		if p:IsA("BasePart") then
