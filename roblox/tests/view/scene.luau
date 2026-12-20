@@ -169,6 +169,21 @@ do
 	end
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(O + Vector3.new(0.5, 6, 17), O + Vector3.new(0.5, 1.2, 0))
 	dump("mascotes")
+	-- mascotes de perto (cães e gato; cavalo e urso; um rosto bem de perto)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(O + Vector3.new(-4.2, 2.6, 7.5), O + Vector3.new(-4.2, 0.7, 0))
+	dump("mascotes_perto_a")
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(O + Vector3.new(7.5, 3.6, 10), O + Vector3.new(7.5, 1.4, 0))
+	dump("mascotes_perto_b")
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(O + Vector3.new(-8.2, 1.5, 3.2), O + Vector3.new(-8.9, 0.9, 0))
+	dump("mascote_rosto")
+	-- cada mascote de perto (mascote_<id>)
+	local SZ = { smoky = 0.7, simon = 0.75, reckless = 2.4, wojtek = 1.9 }
+	for _, mk in G.Data.MASCOTS do
+		local k = SZ[mk.id] or 1
+		local x = xs[mk.id] or 0
+		workspace.CurrentCamera.CFrame = CFrame.lookAt(O + Vector3.new(x + 1.1 * k, 0.9 * k + 0.5, 3.3 * k), O + Vector3.new(x, 0.75 * k, 0))
+		dump("mascote_" .. mk.id)
+	end
 	lineup:Destroy()
 	workspace.CurrentCamera.CFrame = camSave
 end
@@ -1084,6 +1099,24 @@ local only = Vehicles.build(gar, "t34", 1, 1)
 only:PivotTo(CFrame.new(V0 + Vector3.new(0, 0, 14)) * CFrame.Angles(0, math.rad(-120), 0))
 workspace.CurrentCamera.CFrame = CFrame.lookAt(V0 + Vector3.new(-6, 5, 22), V0 + Vector3.new(0, 1.5, 14))
 dump("blindado_t34")
+-- blindados de perto: nível 3 na frente e nível máximo (dourado) atrás, um de cada vez
+do
+	local B0 = V0 + Vector3.new(0, 0, -40)
+	local g2 = ground:Clone()
+	g2.CFrame = CFrame.new(B0 + Vector3.new(0, -0.2, 0))
+	g2.Parent = gar
+	for _, v in AR.VEHICLES do
+		local a = Vehicles.build(gar, v.id, 1, 3)
+		a:PivotTo(CFrame.new(B0 + Vector3.new(-4.5, 0, 2)) * CFrame.Angles(0, math.rad(-135), 0))
+		local b = Vehicles.build(gar, v.id, 1, AR.WS_MAX)
+		b:PivotTo(CFrame.new(B0 + Vector3.new(5.5, 0, -2)) * CFrame.Angles(0, math.rad(-135), 0))
+		local L = Vehicles.len(v.id)
+		workspace.CurrentCamera.CFrame = CFrame.lookAt(B0 + Vector3.new(-2 - L * 0.6, 3 + L * 0.55, 8 + L * 1.25), B0 + Vector3.new(0.5, 1.2, 0))
+		dump("blindado_perto_" .. v.id)
+		a:Destroy()
+		b:Destroy()
+	end
+end
 workspace.CurrentCamera.CFrame = CFrame.lookAt(G0 + Vector3.new(-14.7 + 4, 5, 9 + 7), G0 + Vector3.new(-14.7, 4, 9))
 dump("heroi")
 -- galeria das tropas (3 tipos × 3 níveis)
