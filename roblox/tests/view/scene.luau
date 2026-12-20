@@ -1602,13 +1602,27 @@ do
 	dump("batalha_campo")
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(O + Vector3.new(-4, 6.5, 17), O + Vector3.new(-12, 2, 0))
 	dump("batalha_perto")
-	workspace.CurrentCamera.CFrame, workspace.CurrentCamera.FieldOfView = camKeep, fovKeep
-	-- efeitos do replay (tiros, baixas, vitória) rodam sem erro
-	f.volley(true, false)
-	f.hit(2)
+	-- tropas vermelhas de frente (silhuetas, capacetes, tanques) e a contagem de peças do campo (celular)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(O + Vector3.new(6.5, 6.5, 13), O + Vector3.new(16, 1.8, -0.5))
+	dump("batalha_tropas")
+	local nPecas = 0
+	for _, d in f.model:GetDescendants() do
+		if d:IsA("BasePart") then
+			nPecas += 1
+		end
+	end
+	print("campo de batalha: peças", nPecas)
+	-- baixas e vitória (bandeira subindo, confete, pulos), depois os efeitos de tiro rodam sem erro
 	f.setAlive(2, 0.4)
 	f.finish(true)
 	frames(3)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(O + Vector3.new(-3, 9, 27), O + Vector3.new(-11, 3, -1))
+	dump("batalha_fim")
+	f.volley(true, true)
+	f.hit(1)
+	f.hit(2)
+	frames(2)
+	workspace.CurrentCamera.CFrame, workspace.CurrentCamera.FieldOfView = camKeep, fovKeep
 	f.model:Destroy()
 end
 -- galeria dos prédios da cidade no nível 20 (grade 5 × 3) e o QG nos níveis 1, 10 e 20, longe do mapa
