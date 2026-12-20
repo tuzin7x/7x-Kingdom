@@ -3,6 +3,7 @@
 -- Cada edifício muda de visual em 5 estágios (níveis 1-4, 5-9, 10-14, 15-19, 20+).
 local B = require(script.Parent:WaitForChild("Build3D"))
 local Anim = require(script.Parent:WaitForChild("Anim"))
+local Castle = require(script.Parent:WaitForChild("Castle"))
 local M = Enum.Material
 
 local BUILD = {}
@@ -87,15 +88,6 @@ local function pilasters(m, sx, sz, sy, x, y, z, col)
 		B.box(m, 0.7, sy, 0.7, x + c[1] * sx / 2, y, z + c[2] * sz / 2, col, M.SmoothPlastic)
 	end
 end
--- relógio na fachada (cf na face, +Z para fora)
-local function clock(m, cf: CFrame, dia: number)
-	B.part(m, Vector3.new(0.2, dia + 0.5, dia + 0.5), cf * CFrame.Angles(0, math.pi / 2, 0), P.gold, M.Metal, Enum.PartType.Cylinder)
-	B.part(m, Vector3.new(0.2, dia, dia), cf * CFrame.new(0, 0, 0.08) * CFrame.Angles(0, math.pi / 2, 0), "#fbf8ee", M.SmoothPlastic, Enum.PartType.Cylinder)
-	local h1 = B.part(m, Vector3.new(0.22, dia * 0.4, 0.1), cf * CFrame.new(0, dia * 0.17, 0.22), "#1d1d1d", M.SmoothPlastic)
-	h1.CastShadow = false
-	local h2 = B.part(m, Vector3.new(dia * 0.3, 0.22, 0.1), cf * CFrame.new(dia * 0.13, 0, 0.23), "#1d1d1d", M.SmoothPlastic)
-	h2.CastShadow = false
-end
 local function smoke(p: BasePart, size: number, dark: boolean?)
 	local s = Instance.new("Smoke")
 	s.Color = dark and Color3.fromRGB(70, 70, 72) or Color3.fromRGB(200, 200, 200)
@@ -114,135 +106,322 @@ local function chimney(m, x, y, z, h, d, col: string?)
 	return c
 end
 
--- ===================== Quartel-General =====================
--- palácio de governo: terraço com escadaria, pórtico de colunas com frontão, torre do relógio
--- com telhado em cruz, alas com oitão para a frente (2+), torreões de cúpula azul (3+),
--- emblema dourado e holofotes (4+), cúpula dourada e antena de rádio (5)
+-- ===================== Quartel-General (castelo) =====================
+-- evolui de um fortim de madeira e pedra (1-4) para castelinho de pedra (5-9), castelo com quatro torres e
+-- portaria (10-14), grande castelo com palácio e torre de menagem redonda (15-19) e cidadela com torre
+-- central alta e cúpula dourada (20+). Pedra em blocos, telhados cônicos azuis, frisos dourados,
+-- estandartes da nação, janelas que acendem de noite, tochas e um guarda na ronda.
+local K = Castle
+local HQ_BANNER = "#b8322b"
+
+-- lance reto de muralha de (x0, z0) a (x1, z1) (alinhado a X ou a Z), face de fora no sentido "out"
+local function hqWall(m, x0: number, z0: number, x1: number, z1: number, y: number, h: number, out: Vector3, seed: number)
+	local alongX = math.abs(x1 - x0) > math.abs(z1 - z0)
+	local len = alongX and math.abs(x1 - x0) or math.abs(z1 - z0)
+	local cxm, czm = (x0 + x1) / 2, (z0 + z1) / 2
+	local t = 1.2
+	local sx, sz = alongX and len or t, alongX and t or len
+	B.box(m, sx, h, sz, cxm, y, czm, K.STONE, M.Limestone)
+	B.box(m, alongX and sx or sx + 0.5, 0.8, alongX and sz + 0.5 or sz, cxm, y, czm, K.STONE_DK, M.Cobblestone)
+	B.box(m, alongX and sx or sx + 0.5, 0.35, alongX and sz + 0.5 or sz, cxm, y + h - 0.1, czm, K.STONE_LT, M.Limestone)
+	if out.X > 0 or out.Z > 0 then
+		local f = B.box(m, alongX and len or 0.1, 0.2, alongX and 0.1 or len, cxm + out.X * (t / 2 + 0.28), y + h - 0.45, czm + out.Z * (t / 2 + 0.28), K.GOLD, M.Metal)
+		f.CastShadow = false
+		local face = CFrame.new(cxm + out.X * t / 2, y + 0.8 + (h - 1.3) / 2, czm + out.Z * t / 2) * CFrame.Angles(0, alongX and 0 or math.pi / 2, 0)
+		K.blocks(m, face, len - 1, h - 1.4, math.max(1, math.floor(len / 4)), seed)
+	end
+	local n = math.max(2, math.floor(len / 2.6))
+	for i = 0, n - 1 do
+		local f = (i + 0.5) / n
+		local p = B.box(m, alongX and 0.9 or 0.5, 0.75, alongX and 0.5 or 0.9, x0 + (x1 - x0) * f + out.X * 0.35, y + h + 0.25, z0 + (z1 - z0) * f + out.Z * 0.35, K.STONE, M.Limestone)
+		p.CastShadow = false
+	end
+end
+
+-- muralha retangular com portão na frente (+Z): meia largura X, frente em vf, fundo em vb, vão gw
+local function hqCurtain(m, x: number, z: number, y: number, X: number, vf: number, vb: number, h: number, gw: number)
+	hqWall(m, x - X, z + vf, x - gw / 2, z + vf, y, h, Vector3.new(0, 0, 1), 11)
+	hqWall(m, x + gw / 2, z + vf, x + X, z + vf, y, h, Vector3.new(0, 0, 1), 12)
+	hqWall(m, x - X, z + vb, x + X, z + vb, y, h, Vector3.new(0, 0, -1), 13)
+	hqWall(m, x - X, z + vb, x - X, z + vf, y, h, Vector3.new(-1, 0, 0), 14)
+	hqWall(m, x + X, z + vb, x + X, z + vf, y, h, Vector3.new(1, 0, 0), 15)
+end
+
+-- portaria: bloco de pedra com portão em arco, ameias e (estágio 3+) duas torrinhas de flanco
+local function hqGatehouse(m, x: number, z: number, y: number, gw: number, h: number, turrets: boolean)
+	local bw, bd = gw + 2.2, 2.6
+	local top = K.body(m, bw, h, bd, x, y, z, 21, 2)
+	K.gate(m, CFrame.new(x, y + 0.1, z + bd / 2 + 0.05), gw * 0.62, h * 0.42, false, 5)
+	K.crenel(m, bw, bd, x, top, z, 1.6)
+	if turrets then
+		for _, s in { -1, 1 } do
+			K.tower(m, x + s * (bw / 2 + 0.6), z + 0.5, y, 2.4, h + 1.6, { roof = K.ROOF, cone = 2.8, n = 6, lite = true })
+		end
+	end
+	for _, s in { -1, 1 } do
+		K.torch(m, x + s * (gw * 0.31 + 1.1), y, z + bd / 2 + 0.9, 1.5)
+	end
+	return top
+end
+
+-- janelas acesas numa fachada +Z (n em fileira) e na fachada +X
+local function hqWindowsZ(m, x: number, zFace: number, y: number, span: number, n: number, w: number, h: number)
+	for i = 1, n do
+		K.window(m, CFrame.new(x - span / 2 + (i - 0.5) * span / n, y, zFace + 0.07), w, h)
+	end
+end
+local function hqWindowsX(m, xFace: number, z: number, y: number, span: number, n: number, w: number, h: number)
+	for i = 1, n do
+		K.window(m, CFrame.new(xFace + 0.07, y, z - span / 2 + (i - 0.5) * span / n) * CFrame.Angles(0, math.pi / 2, 0), w, h)
+	end
+end
+
+-- jardim: sebes, canteiros floridos, topiarias e (estágio 4+) chafariz com taça dourada
+local function hqGarden(m, x: number, z: number, y: number, fountain: boolean)
+	for _, s in { -1, 1 } do
+		local hb = B.box(m, 3.6, 0.6, 1.4, x + s * 3.8, y, z, "#4f8a35", M.Grass)
+		hb.CastShadow = false
+		local fl = B.box(m, 3.0, 0.2, 0.8, x + s * 3.8, y + 0.6, z, s < 0 and "#e8524a" or "#f2c94c", M.Grass)
+		fl.CastShadow = false
+		B.box(m, 0.7, 0.5, 0.7, x + s * 1.7, y, z + 0.8, K.STONE_LT, M.Limestone).CastShadow = false
+		B.ball(m, 1.1, x + s * 1.7, y + 1.0, z + 0.8, "#4f8a35", M.Grass).CastShadow = false
+	end
+	if fountain then
+		B.cyl(m, 3.2, 0.6, x, y, z - 0.4, K.STONE_LT, M.Marble)
+		local wtr = B.cyl(m, 2.6, 0.62, x, y + 0.05, z - 0.4, "#5fa8d8", M.Glass)
+		wtr.CastShadow = false
+		B.cyl(m, 0.4, 1.4, x, y, z - 0.4, K.STONE_LT, M.Marble).CastShadow = false
+		B.cyl(m, 1.1, 0.3, x, y + 1.4, z - 0.4, K.GOLD, M.Metal).CastShadow = false
+		B.ball(m, 0.45, x, y + 1.85, z - 0.4, K.GOLD, M.Metal).CastShadow = false
+	end
+end
+
+-- estágio 1: fortim de madeira e pedra (paliçada de toras, casa-forte, torre de vigia e fogueira)
+local function hqFort(m, x: number, z: number, y: number)
+	local yard = B.box(m, 21.4, 0.2, 19.4, x, y - 0.1, z, "#a88457", M.Ground)
+	yard.CastShadow = false
+	local TORA, TORA2 = "#9a6a3c", "#86592f"
+	local function logs(x0: number, z0: number, x1: number, z1: number)
+		local len = math.max(math.abs(x1 - x0), math.abs(z1 - z0))
+		local n = math.floor(len / 1.1)
+		for i = 0, n - 1 do
+			local f = (i + 0.5) / n
+			local hh = 3.0 + ((i * 7) % 3) * 0.25
+			B.cyl(m, 1.05, hh, x0 + (x1 - x0) * f, y, z0 + (z1 - z0) * f, i % 2 == 0 and TORA or TORA2, M.Wood)
+		end
+	end
+	local X, VB, VF = 10, -9, 8.6
+	logs(x - X, z + VB, x + X, z + VB)
+	logs(x - X, z + VB, x - X, z + VF)
+	logs(x + X, z + VB, x + X, z + VF)
+	logs(x - X, z + VF, x - 2.2, z + VF)
+	logs(x + 2.2, z + VF, x + X, z + VF)
+	-- portão: postes, verga, telhadinho, estandarte e tochas
+	for _, s in { -1, 1 } do
+		B.cyl(m, 1.4, 4.8, x + s * 2.0, y, z + VF, TORA2, M.Wood)
+		K.torch(m, x + s * 2.9, y, z + VF + 1.0, 1.5)
+	end
+	B.box(m, 5.2, 0.7, 0.8, x, y + 4.0, z + VF, K.WOOD, M.Wood)
+	B.gable(m, 5.2, 1.8, x, y + 4.7, z + VF, K.ROOF, M.Slate)
+	B.banner(m, CFrame.new(x, y + 3.9, z + VF + 0.45), 1.6, 2.0, HQ_BANNER, K.GOLD, true)
+	-- torre de vigia de madeira (frente, à direita) com telhadinho e tocha
+	local tx, tz = x + 7.2, z + 5.8
+	for _, c in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
+		B.box(m, 0.45, 6.2, 0.45, tx + c[1] * 1.1, y, tz + c[2] * 1.1, TORA2, M.Wood)
+	end
+	B.box(m, 3.0, 0.3, 3.0, tx, y + 5.0, tz, K.WOOD, M.WoodPlanks)
+	B.box(m, 3.0, 0.8, 0.2, tx, y + 5.3, tz + 1.4, TORA, M.WoodPlanks).CastShadow = false
+	B.box(m, 0.2, 0.8, 3.0, tx + 1.4, y + 5.3, tz, TORA, M.WoodPlanks).CastShadow = false
+	K.cone(m, 2.4, 1.8, tx, y + 6.2, tz, K.ROOF, 4, nil, math.pi / 4)
+	K.torch(m, tx - 0.9, y + 5.3, tz + 0.9, 0.8)
+	-- casa-forte: térreo de pedra em blocos, sobrado de madeira, telhado em pirâmide e a bandeira
+	local kx, kz = x - 1, z - 2.2
+	local top = K.body(m, 7.4, 4.2, 6.4, kx, y, kz, 31, 3)
+	B.box(m, 8.2, 2.8, 7.2, kx, top, kz, "#a0703f", M.WoodPlanks)
+	for _, u in { -3.6, -1.2, 1.2, 3.6 } do
+		B.box(m, 0.3, 2.8, 0.2, kx + u, top, kz + 3.65, K.WOOD, M.Wood).CastShadow = false
+	end
+	hqWindowsZ(m, kx, kz + 3.6, top + 1.4, 6.6, 3, 0.8, 0.9)
+	hqWindowsX(m, kx + 4.1, kz, top + 1.4, 4.6, 2, 0.8, 0.9)
+	local rt = K.cone(m, 6.0, 3.4, kx, top + 2.8, kz, K.ROOF, 4, nil, math.pi / 4)
+	K.finial(m, kx, rt - 0.2, kz)
+	B.natFlag(m, kx, rt + 0.6, kz, 4, "#8b3a2b")
+	K.gate(m, CFrame.new(kx, y + 0.1, kz + 3.25), 1.7, 1.7)
+	B.banner(m, CFrame.new(kx - 2.4, y + 3.6, kz + 3.25), 1.2, 2.0, HQ_BANNER, K.GOLD, true)
+	B.banner(m, CFrame.new(kx + 2.4, y + 3.6, kz + 3.25), 1.2, 2.0, HQ_BANNER, K.GOLD, true)
+	-- alpendre de lenha, fogueira (fogo de verdade) e caixotes
+	B.box(m, 3.4, 2.2, 3.6, x - 7.2, y, z + 3.0, TORA, M.WoodPlanks)
+	B.gable(m, 3.6, 3.8, x - 7.2, y + 2.2, z + 3.0, K.ROOF, M.Slate, math.pi / 2)
+	local keep = B.lift
+	B.setLift(keep + y)
+	B.campfire(m, x + 3.4, z + 4.2)
+	B.setLift(keep)
+	for i, c in { { 6.6, -4.6 }, { 7.6, -3.6 }, { 6.8, -3.4 } } do
+		B.box(m, 1.1, 1.1, 1.1, x + c[1], y + (i == 3 and 1.1 or 0), z + c[2], "#8a6a3a", M.WoodPlanks, i * 0.4)
+	end
+end
+
 BUILD.hq = function(m, x, z, w, d, lvl)
 	local t = tier(lvl)
-	local k = grow(lvl)
 	pad(m, x, z, w, d)
-	-- terraço de pedra clara e escadaria para +Z
-	local ty0 = 2.0
-	B.box(m, w * 0.88, ty0 - 1.1, d * 0.66, x, 1.1, z - d * 0.07, "#cfc6ae", M.Limestone)
-	local front = z - d * 0.07 + d * 0.33
-	for i = 0, 2 do
-		B.box(m, 7.6 - i * 0.4, 0.3 * (i + 1), 0.95, x, 1.1, front + 2.4 - i * 0.95, "#ece5d2", M.Marble)
+	local y = 1.1
+	if t == 1 then
+		hqFort(m, x, z, y)
+		return
 	end
-	for _, sx in { -1, 1 } do
-		B.box(m, 1.3, 1.5, 2.8, x + sx * 4.5, 1.1, front + 1.3, "#cfc6ae", M.Limestone)
-		if t >= 2 then
-			B.ball(m, 1.1, x + sx * 4.5, 3.1, front + 1.3, P.gold, M.Metal)
-		end
-	end
-	-- bloco principal
-	local bw, bd, bh = 12, 8, 6.4 * k
-	local zc = z - 2.2
-	local top = body(m, bw, bh, bd, x, ty0, zc, P.cream, M.Limestone, P.white, P.creamD)
-	B.box(m, bw + 0.2, 0.35, bd + 0.2, x, ty0 + bh * 0.52, zc, P.white, M.SmoothPlastic)
-	pilasters(m, bw, bd, bh, x, ty0, zc, P.white)
-	B.roof(m, bw + 0.2, bd + 0.2, x, top, zc, 3, P.cream, P.blue, 0, M.Slate, P.white)
-	for _, sx in { -1, 1 } do
-		windowRow(m, x + sx * 4.1, zc, bd / 2 + 0.08, 3.2, ty0 + bh * 0.28, 2, 0, 1.1, 1.7)
-		windowRow(m, x + sx * 4.1, zc, bd / 2 + 0.08, 3.2, ty0 + bh * 0.76, 2, 0, 1.1, 1.7)
-	end
-	windowRow(m, x, zc, bw / 2 + 0.08, bd * 0.75, ty0 + bh * 0.28, 3, math.pi / 2, 1.1, 1.7)
-	windowRow(m, x, zc, bw / 2 + 0.08, bd * 0.75, ty0 + bh * 0.76, 3, math.pi / 2, 1.1, 1.7)
-	door(m, CFrame.new(x, ty0, zc + bd / 2 + 0.1), 2.2, 3.4, "#5a3a22", P.gold)
-	-- pórtico: 4 colunas, entablamento e frontão triangular virado para +Z
-	local pz = zc + bd / 2 + 1.5
-	for i = 0, 3 do
-		B.cyl(m, 0.95, bh - 0.5, x - 2.55 + i * 1.7, ty0, pz, P.white, M.Marble)
-	end
-	B.box(m, 7, 0.9, 3.4, x, ty0 + bh - 0.5, pz - 0.9, "#ece5d2", M.Marble)
-	B.roof(m, 3.6, 7.4, x, ty0 + bh + 0.4, pz - 0.9, 2.3, P.white, P.blue, math.pi / 2, M.Slate, P.white)
-	if t >= 4 then
-		B.part(m, Vector3.new(0.3, 1.5, 1.5), CFrame.new(x, ty0 + bh + 1.2, pz + 0.95) * CFrame.Angles(0, math.pi / 2, 0), P.gold, M.Foil, Enum.PartType.Cylinder)
-	end
-	-- torre do relógio (atravessa o telhado)
-	local ts = 5
-	local tz = zc - 0.6
-	local th = 6 * k + t * 1
-	local tTop = body(m, ts, th, ts, x, top, tz, P.cream, M.Limestone, P.white, P.creamD)
-	pilasters(m, ts, ts, th, x, top, tz, P.white)
-	for _, f in { { 0, ts / 2 + 0.1, 0 }, { ts / 2 + 0.1, 0, math.pi / 2 } } do
-		local cf = CFrame.new(x + f[1], 0, tz + f[2]) * CFrame.Angles(0, f[3], 0)
-		clock(m, cf + Vector3.new(0, tTop - 2.4, 0), 2.8)
-		B.banner(m, cf + Vector3.new(0, tTop - 4.4, 0.05), 1.7, math.max(2.4, th - 7.2), "#b8322b", P.gold, true)
-	end
-	local peak
-	if t >= 5 then
-		-- cúpula dourada sobre tambor
-		B.cyl(m, ts + 0.2, 1.2, x, tTop, tz, P.white, M.Marble)
-		B.part(m, Vector3.new(ts, ts, ts), CFrame.new(x, tTop + 1.2, tz), P.gold, M.Foil, Enum.PartType.Ball)
-		peak = tTop + 1.2 + ts / 2 - 0.2
-		B.spire(m, x, peak, tz, 2)
-		peak += 2
-	else
-		B.crossRoof(m, ts + 0.6, x, tTop, tz, 3.4, P.cream, P.blue, M.Slate, P.white)
-		peak = tTop + 3.6
-	end
-	B.natFlag(m, x, peak, tz, 5, "#8b3a2b")
-	-- alas laterais com oitão para a frente (estágio 2+)
-	if t >= 2 then
-		local ww, wd, wh = 4.6, 6.6, bh * 0.8
-		for _, sx in { -1, 1 } do
-			local wx = x + sx * (bw / 2 + ww / 2)
-			local wz = zc + 0.5
-			local wTop = body(m, ww, wh, wd, wx, ty0, wz, P.cream, M.Limestone, P.white, P.creamD)
-			B.roof(m, wd + 0.2, ww + 0.2, wx, wTop, wz, 2.4, P.cream, P.blue, math.pi / 2, M.Slate, P.white)
-			windowRow(m, wx, wz, wd / 2 + 0.08, 3, ty0 + wh * 0.3, 2, 0, 1, 1.6)
-			B.banner(m, CFrame.new(wx, wTop - 0.6, wz + wd / 2 + 0.08), 1.3, wh * 0.38, "#b8322b", P.gold, true)
-			if sx > 0 then
-				windowRow(m, wx, wz, ww / 2 + 0.08, wd * 0.6, ty0 + wh * 0.3, 2, math.pi / 2, 1, 1.6)
-			end
-			if t >= 4 then
-				B.part(m, Vector3.new(0.3, 1.2, 1.2), CFrame.new(wx, wTop + 0.8, wz + wd / 2 + 0.25) * CFrame.Angles(0, math.pi / 2, 0), P.gold, M.Foil, Enum.PartType.Cylinder)
-			end
-			-- torreão redondo com cúpula azul (estágio 3+)
-			if t >= 3 then
-				local rx, rz = wx + sx * (ww / 2), wz + wd / 2
-				B.cyl(m, 2.6, wh + 2.4, rx, ty0, rz, P.cream, M.Limestone)
-				B.cyl(m, 3.1, 0.6, rx, ty0 + wh + 2, rz, P.white, M.SmoothPlastic)
-				B.part(m, Vector3.new(2.8, 2.8, 2.8), CFrame.new(rx, ty0 + wh + 2.7, rz), P.blue, M.Metal, Enum.PartType.Ball)
-				B.cyl(m, 0.3, 1.6, rx, ty0 + wh + 3.9, rz, P.gold, M.Metal)
-			end
-		end
-	end
-	-- mastros na frente
-	for _, sx in { -1, 1 } do
-		B.flag(m, x + sx * 9.6, 1.1, z + d * 0.4, 9 + t, sx < 0 and "#b8322b" or "#2f5d9a")
-	end
-	-- estágio 3+: canteiros floridos e canhões cerimoniais no terraço
+	-- terraço de pedra com escadaria (estágio 3+)
 	if t >= 3 then
-		for _, sx in { -1, 1 } do
-			B.box(m, 3.4, 0.7, 2, x + sx * 6.6, 1.1, front + 1.6, P.green, M.Grass)
-			B.box(m, 2.8, 0.25, 1.4, x + sx * 6.6, 1.8, front + 1.6, "#e0566a", M.Grass)
-			B.cylH(m, 0.6, 2.8, CFrame.new(x + sx * 6.2, ty0 + 0.7, front - 1) * CFrame.Angles(0, -math.pi / 2, math.rad(15)), "#3a3a36", M.Metal)
+		local tz = z - 0.4
+		B.box(m, 21.6, 0.9, 19, x, y, tz, K.STONE_DK, M.Cobblestone)
+		B.box(m, 21.2, 0.15, 18.6, x, y + 0.85, tz, K.STONE_LT, M.Limestone).CastShadow = false
+		for i = 0, 2 do
+			B.box(m, 5.4 - i * 0.3, 0.3 * (3 - i), 0.8, x, y, z + 9.1 + 0.8 - i * 0.8 + 0.4, K.STONE_LT, M.Marble)
+		end
+		y += 0.9
+	end
+	local yard = B.box(m, 18.6, 0.12, 15.6, x, y, z - 0.4, "#cbbd9c", M.Pavement)
+	yard.CastShadow = false
+	-- muralha, torres de canto e portaria
+	local X, VF, VB = 9.6, 7.8, -8.4
+	local wh = ({ 0, 2.8, 3.2, 3.4, 3.6 })[t]
+	local gw = t >= 3 and 4.2 or 3.6
+	hqCurtain(m, x, z, y, X, VF, VB, wh, gw + 2.2)
+	local tdF = ({ 0, 3.4, 3.8, 4.0, 4.2 })[t]
+	for _, s in { -1, 1 } do
+		K.tower(m, x + s * X, z + VF, y, tdF, wh + 2.6 + t * 0.3, { roof = K.ROOF, cone = tdF * 1.2, n = 6, wins = 1, flag = s > 0 and 3 or nil, flagCol = HQ_BANNER })
+		if t >= 3 then
+			K.tower(m, x + s * X, z + VB, y, tdF - 0.6, wh + 2.4, { roof = K.ROOF, cone = (tdF - 0.6) * 1.2, n = 6, lite = true })
 		end
 	end
-	-- estágio 4+: holofotes nos cantos do terraço
-	if t >= 4 then
-		for _, sx in { -1, 1 } do
-			local hx, hz = x + sx * 9.8, front - 0.6
-			B.cyl(m, 0.4, 3.2, hx, ty0, hz, "#3a3a36", M.Metal)
-			local lamp = B.part(m, Vector3.new(1.1, 1.1, 1.5), CFrame.new(hx, ty0 + 3.6, hz), "#fff2c2", M.Neon)
-			Anim.sway(lamp, CFrame.new(hx, ty0 + 3.6, hz), 1.2, 0.4)
-		end
+	hqGatehouse(m, x, z + VF, y, gw, wh + 1.6, t >= 3)
+	-- guarda fazendo a ronda na muralha da frente
+	if t >= 3 then
+		K.patrol(m, Vector3.new(x - X + 2.2, 0, z + VF - 0.1), Vector3.new(x - gw / 2 - 2.0, 0, z + VF - 0.1), y + wh, "#3f5a8a", lvl)
 	end
-	-- estágio 5: antena de rádio no telhado
+	if t == 2 then
+		-- torre de menagem de três andares com telhado de duas águas, guaritas e estandartes
+		local kx, kz = x, z - 2.6
+		local top = K.body(m, 9, 7, 6.4, kx, y, kz, 41, 4)
+		hqWindowsZ(m, kx, kz + 3.2, y + 5.0, 6.4, 3, 0.8, 1.2)
+		hqWindowsZ(m, kx, kz + 3.2, y + 2.4, 6.4, 2, 0.8, 1.1)
+		hqWindowsX(m, kx + 4.5, kz, y + 5.0, 4, 2, 0.8, 1.2)
+		K.gate(m, CFrame.new(kx, y + 0.1, kz + 3.25), 1.6, 1.8)
+		B.banner(m, CFrame.new(kx - 1.9, top - 1.4, kz + 3.25), 1.1, 2.2, HQ_BANNER, K.GOLD, true)
+		B.banner(m, CFrame.new(kx + 1.9, top - 1.4, kz + 3.25), 1.1, 2.2, HQ_BANNER, K.GOLD, true)
+		K.crenel(m, 9, 6.4, kx, top, kz)
+		B.roof(m, 7.4, 5, kx, top, kz, 2.6, K.STONE, K.ROOF, 0, M.Slate, K.GOLD)
+		for _, s in { -1, 1 } do
+			K.tower(m, kx + s * 4.6, kz + 3.3, top - 2.2, 1.6, 2.0, { roof = K.ROOF, cone = 2.2, n = 6, lite = true })
+		end
+		B.natFlag(m, kx, top + 2.8, kz, 4, "#8b3a2b")
+		local ch = B.box(m, 0.9, 2.6, 0.9, kx - 2.6, top, kz - 1.4, K.STONE_DK, M.Cobblestone)
+		smoke(ch, 1.2)
+		hqGarden(m, x, z + 4.0, y, false)
+		return
+	end
+	if t == 3 then
+		-- castelo: menagem larga com torre quadrada central de telhado em pirâmide
+		local kx, kz = x, z - 2.8
+		local top = K.body(m, 11.4, 7.2, 6.6, kx, y, kz, 51, 4)
+		hqWindowsZ(m, kx, kz + 3.3, y + 5.2, 9, 4, 0.8, 1.3)
+		hqWindowsZ(m, kx, kz + 3.3, y + 2.5, 9, 2, 0.8, 1.1)
+		hqWindowsX(m, kx + 5.7, kz, y + 5.2, 4, 2, 0.8, 1.3)
+		K.gate(m, CFrame.new(kx, y + 0.1, kz + 3.35), 1.8, 2.0)
+		for _, s in { -1, 1 } do
+			B.banner(m, CFrame.new(kx + s * 2.2, top - 1.4, kz + 3.35), 1.2, 2.4, HQ_BANNER, K.GOLD, true)
+			K.tower(m, kx + s * 5.8, kz + 3.4, top - 2.2, 1.7, 2.1, { roof = K.ROOF, cone = 2.4, n = 6, lite = true })
+		end
+		K.crenel(m, 11.4, 6.6, kx, top, kz)
+		local ts = 4.6
+		local t2 = K.body(m, ts, 5.0, ts, kx, top - 0.35, kz - 0.2, 52, 2)
+		K.window(m, CFrame.new(kx, top + 2.3, kz - 0.2 + ts / 2 + 0.07), 1.0, 1.5)
+		K.window(m, CFrame.new(kx + ts / 2 + 0.07, top + 2.3, kz - 0.2) * CFrame.Angles(0, math.pi / 2, 0), 1.0, 1.5)
+		K.crenel(m, ts, ts, kx, t2, kz - 0.2, 1.5)
+		local rt = K.cone(m, ts / math.sqrt(2) + 0.3, 4.0, kx, t2 + 0.2, kz - 0.2, K.ROOF, 4, nil, math.pi / 4)
+		K.finial(m, kx, rt - 0.2, kz - 0.2)
+		B.natFlag(m, kx, rt + 0.6, kz - 0.2, 4.5, "#8b3a2b")
+		hqGarden(m, x, z + 4.0, y, false)
+		return
+	end
+	-- palácio (estágios 4 e 5): corpo central, alas com telhado de duas águas e guaritas
+	local kx, kz = x, z - 2.8
+	local yp = y
 	if t >= 5 then
-		for i = 0, 3 do
-			B.box(m, 0.8 - i * 0.15, 3, 0.8 - i * 0.15, x + 4.4, top + 1 + i * 3, zc - 2.2, "#b0b0aa", M.Metal)
+		-- segundo terraço com escadinha
+		B.box(m, 16.4, 0.8, 8.2, kx, y, kz - 0.4, K.STONE_DK, M.Cobblestone)
+		B.box(m, 16.2, 0.12, 8.0, kx, y + 0.75, kz - 0.4, K.STONE_LT, M.Limestone).CastShadow = false
+		for i = 0, 1 do
+			B.box(m, 3.4, 0.4 * (2 - i), 0.7, kx, y, kz + 3.9 + 0.7 - i * 0.7 + 0.35, K.STONE_LT, M.Marble)
 		end
-		B.ball(m, 0.7, x + 4.4, top + 13.3, zc - 2.2, "#ff3b2f", M.Neon)
+		yp = y + 0.8
+	end
+	local ph = t >= 5 and 8.4 or 8.0
+	local top = K.body(m, 8, ph, 6.4, kx, yp, kz, 61, 3)
+	hqWindowsZ(m, kx, kz + 3.2, yp + ph * 0.7, 6, 3, 0.85, 1.4)
+	hqWindowsZ(m, kx, kz + 3.2, yp + ph * 0.36, 6, 2, 0.85, 1.2)
+	hqWindowsX(m, kx + 4.0, kz, yp + ph * 0.7, 4, 2, 0.85, 1.4)
+	K.gate(m, CFrame.new(kx, yp + 0.1, kz + 3.25), 2.0, 2.2)
+	K.crenel(m, 8, 6.4, kx, top, kz)
+	for _, s in { -1, 1 } do
+		local ax = kx + s * 6.2
+		local ah = ph - 1.6
+		local at = K.body(m, 4.4, ah, 5.4, ax, yp, kz + 0.4, 62 + s, 1)
+		hqWindowsZ(m, ax, kz + 0.4 + 2.7, yp + ah * 0.62, 2.6, 2, 0.75, 1.2)
+		B.roof(m, 5.6, 4.6, ax, at, kz + 0.4, 2.4, K.STONE, K.ROOF, math.pi / 2, M.Slate, K.GOLD)
+		B.banner(m, CFrame.new(ax, at - 1.1, kz + 3.15), 1.2, 2.2, HQ_BANNER, K.GOLD, true)
+		K.tower(m, kx + s * 4.1, kz + 3.3, top - 2.3, 1.7, 2.2, { roof = K.ROOF, cone = 2.6, n = 6, lite = true })
+	end
+	if t == 4 then
+		-- torre de menagem redonda, alta, com cone pontudo e a bandeira da nação
+		K.tower(m, kx, kz - 0.4, top - 0.3, 4.8, 6.6, { roof = K.ROOF, cone = 6.0, n = 8, wins = 2, flag = 5, nat = true, flagCol = "#8b3a2b" })
+		hqGarden(m, x, z + 4.2, y, true)
+		return
+	end
+	-- estágio 5: torre central alta — base quadrada, tambor com colunas douradas, cúpula dourada e lanterna
+	local cz = kz - 0.2
+	local ts = 5.2
+	local t1 = K.body(m, ts, 6.6, ts, kx, top - 0.35, cz, 71, 2)
+	K.window(m, CFrame.new(kx, top + 3.0, cz + ts / 2 + 0.07), 1.1, 1.8)
+	K.window(m, CFrame.new(kx + ts / 2 + 0.07, top + 3.0, cz) * CFrame.Angles(0, math.pi / 2, 0), 1.1, 1.8)
+	B.banner(m, CFrame.new(kx, t1 - 0.9, cz + ts / 2 + 0.1), 1.6, 1.9, HQ_BANNER, K.GOLD, true)
+	for _, s in { -1, 1 } do
+		K.tower(m, kx + s * (ts / 2 + 0.1), cz + ts / 2 + 0.1, t1 - 2.0, 1.4, 1.9, { roof = K.ROOF, cone = 2.2, n = 6, lite = true })
+	end
+	B.cyl(m, 5.0, 0.5, kx, t1, cz, K.STONE_LT, M.Limestone)
+	B.cyl(m, 4.2, 2.4, kx, t1 + 0.5, cz, K.STONE, M.Limestone)
+	for i = 0, 7 do
+		local a = i / 8 * math.pi * 2
+		local c = B.cyl(m, 0.4, 2.4, kx + math.cos(a) * 2.15, t1 + 0.5, cz + math.sin(a) * 2.15, K.GOLD, M.Metal)
+		c.CastShadow = false
+	end
+	for _, a in { math.rad(25), math.rad(65) } do
+		K.window(m, CFrame.new(kx + math.sin(a) * 2.05, t1 + 1.7, cz + math.cos(a) * 2.05) * CFrame.Angles(0, a, 0), 0.6, 1.0)
+	end
+	B.cyl(m, 4.9, 0.35, kx, t1 + 2.9, cz, K.STONE_LT, M.Limestone)
+	B.cyl(m, 4.6, 0.2, kx, t1 + 2.8, cz, K.GOLD, M.Metal).CastShadow = false
+	B.part(m, Vector3.new(4.5, 4.5, 4.5), CFrame.new(kx, t1 + 3.25, cz), K.GOLD, M.Foil, Enum.PartType.Ball)
+	local lt = t1 + 3.25 + 2.1
+	B.cyl(m, 1.1, 1.0, kx, lt, cz, K.STONE_LT, M.Limestone)
+	local glow = B.cyl(m, 0.8, 0.8, kx, lt + 0.1, cz, "#ffcf7a", M.Neon)
+	glow.CastShadow = false
+	B.cyl(m, 1.3, 0.25, kx, lt + 1.0, cz, K.GOLD, M.Metal)
+	K.finial(m, kx, lt + 1.25, cz, 1.2)
+	B.natFlag(m, kx, lt + 2.2, cz, 4.5, "#8b3a2b")
+	hqGarden(m, x, z + 4.6, y, true)
+	-- holofotes dourados nos cantos do terraço
+	for _, s in { -1, 1 } do
+		local hx, hz = x + s * 6.6, z + 6.0
+		B.cyl(m, 0.4, 2.6, hx, y, hz, "#3a3a36", M.Metal)
+		local lamp = B.part(m, Vector3.new(0.9, 0.9, 1.3), CFrame.new(hx, y + 3.0, hz), "#fff2c2", M.Neon)
+		lamp.CastShadow = false
+		Anim.sway(lamp, CFrame.new(hx, y + 3.0, hz), 1.2, 0.4)
 	end
 end
 
 -- ===================== Fortificação (muralha) =====================
--- baluarte de arenito igual à muralha (ameias, estandarte azul), torre de canhão girando no topo,
+-- baluarte de pedra clara igual à muralha (ameias, estandarte azul), torre de canhão girando no topo,
 -- sacos de areia e arame farpado; holofote (2+), torreão redondo (3+), antiaéreo (4+)
-local SAND, SAND_DK, SAND_BASE = "#d9b382", "#c39a66", "#a8946f"
+local SAND, SAND_DK, SAND_BASE = Castle.STONE, "#c4ad86", Castle.STONE_DK
 BUILD.defense = function(m, x, z, w, d, lvl)
 	local t = tier(lvl)
 	pad(m, x, z, w, d, "#8f8a7c")

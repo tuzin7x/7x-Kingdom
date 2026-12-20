@@ -3,6 +3,7 @@
 -- Poucas peças grandes e bem pintadas (o mapa tem muitos objetos e roda no celular).
 local B = require(script.Parent:WaitForChild("Build3D"))
 local Anim = require(script.Parent:WaitForChild("Anim"))
+local Castle = require(script.Parent:WaitForChild("Castle"))
 
 local A = {}
 local M = Enum.Material
@@ -301,50 +302,178 @@ function A.shield(m: Instance, p: Vector3, size: number)
 	end
 end
 
--- ---------- Fortes e Capital: muralha alta com ameias, torres pontudas e portaria ----------
+-- ---------- Fortes e Capital: fortaleza de castelo (pedra em blocos, talude, friso dourado, torres redondas
+-- com telhado cônico na cor do dono, portaria em arco com brasão, estandartes) ----------
+local KS, KS_DK, KS_LT = Castle.STONE, Castle.STONE_DK, Castle.STONE_LT
+-- brasão: escudo dourado com o miolo na cor do dono e uma estrela clara (cf na parede, +Z para fora)
+local function crest(m: Instance, cf: CFrame, s: number, col: string)
+	local a = B.part(m, Vector3.new(0.3, s * 1.2, s * 1.2), cf * CFrame.Angles(0, math.pi / 2, 0), GOLD, M.Metal, Enum.PartType.Cylinder)
+	a.CastShadow = false
+	local b = B.part(m, Vector3.new(0.34, s * 0.9, s * 0.9), cf * CFrame.new(0, 0, 0.05) * CFrame.Angles(0, math.pi / 2, 0), col, M.SmoothPlastic, Enum.PartType.Cylinder)
+	b.CastShadow = false
+	local c = B.part(m, Vector3.new(s * 0.36, s * 0.36, 0.2), cf * CFrame.new(0, 0, 0.24) * CFrame.Angles(0, 0, math.pi / 4), KS_LT, M.SmoothPlastic)
+	c.CastShadow = false
+end
+-- lance de muralha alinhado a X (alongX) ou a Z, com talude, friso dourado, cornija e ameias
+local function fortRun(m: Instance, x: number, z: number, len: number, alongX: boolean, h: number, t: number, nm: number, face: number)
+	local sx, sz = alongX and len or t, alongX and t or len
+	B.box(m, sx, h, sz, x, 0, z, KS, M.Limestone)
+	B.box(m, alongX and len or t + 1.2, 1.2, alongX and t + 1.2 or len, x, 0, z, KS_DK, M.Cobblestone)
+	B.box(m, alongX and len or t + 0.5, 0.5, alongX and t + 0.5 or len, x, h - 0.2, z, KS_LT, M.Limestone)
+	if face > 0 then
+		local g = B.box(m, alongX and len or 0.12, 0.25, alongX and 0.12 or len, x + (alongX and 0 or face * (t / 2 + 0.28)), h - 0.6, z + (alongX and face * (t / 2 + 0.28) or 0), GOLD, M.Metal)
+		g.CastShadow = false
+	end
+	for i = 1, nm do
+		local o = -len / 2 + (i - 0.5) * len / nm
+		local mm = B.box(m, alongX and 1.4 or 0.8, 1.1, alongX and 0.8 or 1.4, alongX and x + o or x + face * (t / 2 - 0.4), h + 0.3, alongX and z + face * (t / 2 - 0.4) or z + o, KS, M.Limestone)
+		mm.CastShadow = false
+	end
+end
 function A.fortWalls(m: Instance, p: Vector3, size: number, h: number, col: string, capital: boolean)
 	local half = size / 2
 	local t = capital and 3 or 2.4
 	local gw = capital and 12 or 9
-	ring4(m, p.X, p.Z, half, h, t, STONE, gw, capital and 7 or 5)
+	local nm = capital and 8 or 4
+	local X, Z = p.X, p.Z
+	fortRun(m, X, Z - half, size, true, h, t, nm, -1)
+	fortRun(m, X - half, Z, size, false, h, t, nm, -1)
+	fortRun(m, X + half, Z, size, false, h, t, nm, 1)
+	local seg = half - gw / 2
+	for _, sx in { -1, 1 } do
+		fortRun(m, X + sx * (gw / 2 + seg / 2), Z + half, seg, true, h, t, math.max(2, math.floor(nm / 2)), 1)
+	end
+	-- torres dos cantos com telhado cônico na cor do dono (bandeiras nas da frente)
 	local td = capital and 9 or 7
 	for _, c in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
-		local top = tower(m, p.X + c[1] * half, p.Z + c[2] * half, 0, td, h * 1.6, col, "cone")
-		if c[2] == 1 then
-			B.flag(m, p.X + c[1] * half, top - td * 0.2, p.Z + c[2] * half, 5, col)
+		local front = c[2] == 1
+		Castle.tower(m, X + c[1] * half, Z + c[2] * half, 0, td, h * 1.75, { roof = col, cone = td * 1.15, n = capital and 8 or 6, wins = (capital and front) and 1 or 0, flag = (front and (capital or c[1] == 1)) and 5 or nil, flagCol = col, lite = not front })
+	end
+	-- torres no meio dos lances laterais (só na Capital)
+	if capital then
+		for _, sx in { -1, 1 } do
+			Castle.tower(m, X + sx * half, Z, 0, 6, h * 1.5, { roof = col, cone = 6.6, n = 6, lite = true })
 		end
 	end
-	gatehouse(m, p.X, p.Z + half, gw, h + 3, t + 2.4, col, capital, not capital)
+	-- portaria: bloco com portão em arco, brasão, ameias e duas torres de flanco
+	local bw, bd, bh = gw + 2, t + 2.6, h + 3.4
+	local gz = Z + half
+	B.box(m, bw, bh, bd, X, 0, gz, KS, M.Limestone)
+	B.box(m, bw + 1, 1.2, bd + 1, X, 0, gz, KS_DK, M.Cobblestone)
+	local gg = B.box(m, bw + 0.1, 0.3, bd + 0.1, X, bh - 0.7, gz, GOLD, M.Metal)
+	gg.CastShadow = false
+	B.box(m, bw + 0.6, 0.6, bd + 0.6, X, bh - 0.2, gz, KS_LT, M.Limestone)
+	for i = 0, 2 do
+		local mm = B.box(m, 1.4, 1.1, 0.8, X - bw / 2 + 1 + i * (bw - 2) / 2, bh + 0.4, gz + bd / 2 - 0.4, KS, M.Limestone)
+		mm.CastShadow = false
+	end
+	Castle.gate(m, CFrame.new(X, 0.1, gz + bd / 2 + 0.05), gw * 0.5, bh * 0.42, capital, 5)
+	crest(m, CFrame.new(X, bh * 0.42 + gw * 0.25 + 1.6, gz + bd / 2 + 0.2), capital and 2.4 or 2, col)
 	for _, sx in { -1, 1 } do
-		for k = 0, 1 do
-			banner(m, p.X + sx * (gw / 2 + 4 + k * (half - gw / 2 - 8) * 0.8), h - 0.3, p.Z + half + t / 2 + 0.1, col, h * 0.75, capital and 2.6 or 2.2)
+		Castle.tower(m, X + sx * (bw / 2 + 0.8), gz + 0.6, 0, capital and 4.4 or 3.6, bh + 2.2, { roof = col, cone = capital and 4.6 or 3.8, n = 6, lite = true })
+		if capital then
+			Castle.torch(m, X + sx * (gw * 0.25 + 1.4), 0, gz + bd / 2 + 1.2, 2)
+		end
+	end
+	-- estandartes na cor do dono pendurados na frente da muralha
+	for _, sx in { -1, 1 } do
+		for k = 0, capital and 1 or 0 do
+			local bx = X + sx * (gw / 2 + 5 + k * (half - gw / 2 - 9) * 0.8)
+			B.banner(m, CFrame.new(bx, h - 0.6, Z + half + t / 2 + 0.05), capital and 2.6 or 2.2, h * 0.62, col, GOLD)
 		end
 	end
 end
--- interior do Forte: pátio de pedra, torre de menagem com torrinhas, quartéis e canhões
+-- interior do Forte: pátio, torre de menagem de pedra em blocos com torrinhas cônicas, quartéis e canhões
 function A.fortKeep(m: Instance, p: Vector3, size: number, col: string)
 	local X, Z = p.X, p.Z
-	local yard = B.box(m, size - 3, 0.12, size - 3, X, 0, Z, "#b3a284", M.Cobblestone)
+	local yard = B.box(m, size - 3, 0.12, size - 3, X, 0, Z, "#c4b28c", M.Pavement)
 	yard.CastShadow = false
-	B.box(m, 15, 1, 15, X, 0, Z - 2, STONE2, M.Cobblestone)
-	B.box(m, 12, 9, 12, X, 1, Z - 2, "#cbbd9c", M.Limestone)
-	B.box(m, 13, 0.8, 13, X, 10, Z - 2, TRIM, M.Limestone)
-	B.gable(m, 12.4, 12.4, X, 10.8, Z - 2, col, M.Slate, math.pi / 2)
-	A.cone(m, 4, 5, X, 13.6, Z - 2, col, M.Slate)
-	B.box(m, 3, 4.4, 0.3, X, 1, Z + 4.1, DOOR, M.WoodPlanks)
-	B.box(m, 5, 0.25, 0.4, X, 6, Z + 4.1, "#1b1d1f", M.SmoothPlastic)
-	for _, c in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
-		local tx, tz = X + c[1] * 6, Z - 2 + c[2] * 6
-		B.cyl(m, 2.6, 12.6, tx, 0, tz, STONE2, M.Cobblestone)
-		B.ball(m, 2.8, tx, 12.6, tz, col, M.Slate)
-	end
-	B.flag(m, X, 18.4, Z - 2, 6, col)
-	-- quartéis dos dois lados do pátio
+	B.box(m, 16, 1, 16, X, 0, Z - 2, KS_DK, M.Cobblestone)
+	local top = Castle.body(m, 12, 9, 12, X, 1, Z - 2, 81, 2)
+	B.merlons(m, 12.2, 12.2, X, top, Z - 2, KS, M.Limestone, 2.6)
+	-- janelas acesas, portão em arco e estandarte na frente
+	Castle.window(m, CFrame.new(X + 3.2, 7.2, Z + 4.08), 1.1, 1.7)
+	Castle.window(m, CFrame.new(X + 6.08, 7.2, Z - 2) * CFrame.Angles(0, math.pi / 2, 0), 1.1, 1.7)
+	Castle.gate(m, CFrame.new(X, 1.1, Z + 4.05), 2.6, 2.6, false, 5)
+	B.banner(m, CFrame.new(X - 3.2, top - 1.2, Z + 4.1), 1.4, 3, col, GOLD)
+	-- torre central quadrada com telhado em pirâmide e a bandeira do dono
+	local tt = Castle.body(m, 6, 4.4, 6, X, top - 0.35, Z - 2.5, 82, 1)
+	local rt = Castle.cone(m, 4.8, 5.2, X, tt + 0.2, Z - 2.5, col, 4, nil, math.pi / 4)
+	Castle.finial(m, X, rt - 0.2, Z - 2.5)
+	B.flag(m, X, rt + 0.6, Z - 2.5, 5, col)
+	-- torrinha na quina da frente da menagem (lado que a câmera vê)
+	Castle.tower(m, X + 6, Z + 4, 1, 2.8, 11.6, { roof = col, cone = 3.4, n = 6, lite = true })
+	-- quartéis de pedra dos dois lados do pátio e canhões apontados para o portão
 	for _, sx in { -1, 1 } do
-		house(m, X + sx * 13, Z + 6, 4, 9, 3, "#d8c9a0", "#5a5a52", 0)
-		-- canhão no pátio, apontado para o portão
+		B.box(m, 4.4, 3.2, 9, X + sx * 13, 0, Z + 6, KS, M.Limestone)
+		B.box(m, 4.8, 0.6, 9.4, X + sx * 13, 0, Z + 6, KS_DK, M.Cobblestone)
+		B.gable(m, 9.4, 4.8, X + sx * 13, 3.2, Z + 6, col, M.Slate, math.pi / 2)
 		B.cylH(m, 0.8, 4, CFrame.new(X + sx * 8, 1.4, Z + 14.6) * CFrame.Angles(0, math.pi / 2, 0) * CFrame.Angles(0, 0, 0.18), "#2e3236", M.Metal)
 	end
+end
+-- palácio da Capital: terraço, corpo de pedra com ameias e friso, pórtico de colunas (os estandartes do
+-- Marechal ficam pendurados nele), alas com torres cônicas, torres laterais com cúpula (os holofotes
+-- do Marechal ficam no alto delas) e a grande cúpula dourada com colunata e lanterna
+function A.capitalPalace(m: Instance, p: Vector3, col: string)
+	local X, Z = p.X, p.Z
+	B.box(m, 32, 1.2, 26, X, 0, Z, KS_DK, M.Cobblestone)
+	B.box(m, 31.4, 0.15, 25.4, X, 1.1, Z, KS_LT, M.Limestone).CastShadow = false
+	for i = 0, 2 do
+		B.box(m, 12 - i * 0.6, 0.4 * (3 - i), 1, X, 0, Z + 13.5 + (2 - i) * 1 - 0.5, KS_LT, M.Marble)
+	end
+	local top = Castle.body(m, 22, 11, 16, X, 1.2, Z - 1, 91, 5)
+	Castle.crenel(m, 22, 16, X, top, Z - 1, 2.2)
+	for i = 0, 3 do
+		Castle.window(m, CFrame.new(X - 7.5 + i * 5, 9.4, Z + 7.08), 1.4, 2.2)
+		Castle.window(m, CFrame.new(X + 11.08, 8, Z - 6 + i * 3.4) * CFrame.Angles(0, math.pi / 2, 0), 1.2, 2)
+	end
+	-- pórtico: colunas, entablamento com friso dourado e frontão na cor do dono
+	for i = 0, 7 do
+		B.cyl(m, 1.6, 11, X - 10.5 + i * 3, 1.2, Z + 8.5, "#f8f4ea", M.Marble)
+	end
+	B.box(m, 25, 1.2, 3, X, 12.2, Z + 8.5, KS_LT, M.Marble)
+	B.box(m, 25.2, 0.3, 3.2, X, 12.5, Z + 8.5, GOLD, M.Metal).CastShadow = false
+	B.roof(m, 25, 3.4, X, 13.4, Z + 8.5, 2.6, KS_LT, col, 0, M.Slate, GOLD)
+	crest(m, CFrame.new(X, 14.4, Z + 10.25), 1.8, col)
+	-- alas com telhado de duas águas e torre cônica na quina da frente
+	for _, sx in { -1, 1 } do
+		local ax = X + sx * 13.5
+		local at = Castle.body(m, 5, 8, 12, ax, 1.2, Z + 0.5, 92 + sx, 2)
+		B.roof(m, 12.4, 5.4, ax, at, Z + 0.5, 2.6, KS, col, math.pi / 2, M.Slate, GOLD)
+		Castle.window(m, CFrame.new(ax, 6.2, Z + 6.58), 1.1, 1.8)
+		Castle.tower(m, X + sx * 15.6, Z + 6.6, 1.2, 3.6, 10.5, { roof = col, cone = 4.4, n = 6, wins = 1 })
+	end
+	-- torres laterais altas com cúpula (topo em 24: os holofotes do Marechal ficam ali)
+	for _, sx in { -1, 1 } do
+		local tx, tz = X + sx * 13, Z - 7
+		B.cyl(m, 5.6, 1.2, tx, 1.2, tz, KS_DK, M.Cobblestone)
+		B.cyl(m, 5, 20, tx, 1.2, tz, KS, M.Limestone)
+		for _, fy in { 8, 14 } do
+			B.cyl(m, 5.2, 0.35, tx, fy, tz, KS_DK, M.Limestone).CastShadow = false
+		end
+		B.cyl(m, 6, 0.9, tx, 20.3, tz, KS_LT, M.Limestone)
+		B.cyl(m, 6.05, 0.22, tx, 20.4, tz, GOLD, M.Metal).CastShadow = false
+		Castle.window(m, CFrame.new(tx + sx * 0.0, 16, tz + 2.48), 0.9, 1.6)
+		B.part(m, Vector3.new(5.6, 5.6, 5.6), CFrame.new(tx, 21.2, tz), col, M.Metal, Enum.PartType.Ball)
+	end
+	-- grande cúpula dourada: tambor com colunas douradas, cúpula, lanterna e a bandeira
+	B.cyl(m, 13, 1, X, top - 0.3, Z - 1, KS_LT, M.Limestone)
+	B.cyl(m, 12, 5, X, top + 0.7, Z - 1, KS, M.Limestone)
+	for i = 0, 9 do
+		local a = i / 10 * math.pi * 2
+		B.cyl(m, 0.7, 5, X + math.cos(a) * 6.1, top + 0.7, Z - 1 + math.sin(a) * 6.1, GOLD, M.Metal).CastShadow = false
+	end
+	for _, a in { math.rad(20), math.rad(60) } do
+		Castle.window(m, CFrame.new(X + math.sin(a) * 6, top + 3, Z - 1 + math.cos(a) * 6) * CFrame.Angles(0, a, 0), 1, 1.8)
+	end
+	B.cyl(m, 13, 0.5, X, top + 5.7, Z - 1, KS_LT, M.Limestone)
+	B.part(m, Vector3.new(12, 12, 12), CFrame.new(X, top + 6.2, Z - 1), GOLD, M.Foil, Enum.PartType.Ball)
+	B.cyl(m, 2.2, 1.6, X, top + 12, Z - 1, KS_LT, M.Limestone)
+	local glow = B.cyl(m, 1.6, 1.2, X, top + 12.2, Z - 1, "#ffcf7a", M.Neon)
+	glow.CastShadow = false
+	B.cyl(m, 2.6, 0.4, X, top + 13.6, Z - 1, GOLD, M.Metal)
+	Castle.finial(m, X, top + 14, Z - 1, 1.4)
+	return top + 15
 end
 
 -- ---------- pontos de recurso: um disco de chão na cor do recurso e uma silhueta marcante ----------
