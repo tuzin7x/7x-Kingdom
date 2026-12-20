@@ -16,6 +16,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local G = require(Shared:WaitForChild("Game"))
 local Data = require(Shared:WaitForChild("Data"))
 local U = require(Shared:WaitForChild("Util"))
+local Retry = require(script.Parent:WaitForChild("Retry"))
 
 local A = {}
 local ctx: any = nil -- funções do Main (sessões, push, entrega)
@@ -47,9 +48,9 @@ local function dsUpdate(key: string, fn: (any) -> any)
 		return memDocs[key]
 	end
 	local out
-	local ok, err = pcall(function()
+	local ok, err = Retry.call(function()
 		out = allyDS:UpdateAsync(key, fn)
-	end)
+	end, { attempts = 3 })
 	if not ok then
 		warn("[7x] aliança: " .. tostring(err))
 		error("O servidor de alianças não respondeu. Tente de novo.", 0)
@@ -60,9 +61,9 @@ local function dsGet(key: string)
 	if not DS_OK then
 		return memDocs[key]
 	end
-	local ok, res = pcall(function()
+	local ok, res = Retry.call(function()
 		return allyDS:GetAsync(key)
-	end)
+	end, { attempts = 3 })
 	return ok and res or nil
 end
 local function dsRemove(key: string)
@@ -217,9 +218,9 @@ local function updateIndex(d, removedTag: string?)
 		memIndex = fn(memIndex)
 		return
 	end
-	pcall(function()
+	Retry.call(function()
 		allyDS:UpdateAsync("index", fn)
-	end)
+	end, { attempts = 3, label = "índice das alianças" })
 end
 local function getIndex()
 	if not DS_OK then
@@ -241,9 +242,9 @@ local function loadForts(force: boolean?)
 		forts = memForts
 		return
 	end
-	local ok, res = pcall(function()
+	local ok, res = Retry.call(function()
 		return fortsDS:GetAsync("forts")
-	end)
+	end, { attempts = 3 })
 	if ok and type(res) == "table" then
 		forts = res
 	end
@@ -263,14 +264,14 @@ function A.fortTaken(fid: string, tag: string, garrison, byName: string)
 		memForts[fid] = rec
 		forts = memForts
 	else
-		pcall(function()
+		Retry.call(function()
 			fortsDS:UpdateAsync("forts", function(old)
 				old = type(old) == "table" and old or {}
 				old[fid] = rec
 				forts = old
 				return old
 			end)
-		end)
+		end, { attempts = 4, label = "Forte capturado" })
 	end
 	applyForts()
 	if ctx then

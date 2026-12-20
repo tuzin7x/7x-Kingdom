@@ -6,7 +6,8 @@ local Products = if script then require(script.Parent.Products) else require("./
 local U = if script then require(script.Parent.Util) else require("./Util")
 
 local G = {}
-G.Data, G.Products, G.U = Data, Products, U
+-- "any" aqui: o tipo de G não carrega o catálogo inteiro (o verificador de tipos tem limite por arquivo)
+G.Data, G.Products, G.U = Data :: any, Products :: any, U
 
 -- relógio em segundos (o servidor troca por workspace:GetServerTimeNow())
 G.now = function(): number
@@ -1204,7 +1205,7 @@ function G.gearFree(s, setId: string, slotId: string): number
 end
 
 -- ======================================================================
--- Combate (rodadas simultâneas, triângulo de tropas, habilidade a cada 3 rodadas)
+-- Combate (rodadas simultâneas, triângulo de tropas, fúria e habilidade ativa: Combat.luau)
 -- ======================================================================
 -- composição de um exército para o replay 3D: total por tipo e o maior nível presente
 function G.armyMix(troops)
@@ -1218,116 +1219,9 @@ function G.armyMix(troops)
 	end
 	return mix
 end
-function G.battle(A, D)
-	local sides = {}
-	for si, sd in { A, D } do
-		local stacks = {}
-		local m = sd.mods or {}
-		for _, k in Data.TROOP_KEYS do
-			local n = sd.troops[k] or 0
-			if n > 0 then
-				local d = Data.troopDef(k)
-				local ty = Data.troopType(k)
-				table.insert(stacks, {
-					k = k, ty = ty, n = n, n0 = n,
-					atk = d.atk * (1 + (m.atk or 0) + heroB(sd.hero, "atk", ty) + Data.VICE_SHARE * heroB(sd.hero2, "atk", ty)),
-					def = d.def * (1 + (m.def or 0) + heroB(sd.hero, "def", ty) + Data.VICE_SHARE * heroB(sd.hero2, "def", ty)),
-					hp = d.hp * (1 + (m.hp or 0) + heroB(sd.hero, "hp", ty) + Data.VICE_SHARE * heroB(sd.hero2, "hp", ty)),
-				})
-			end
-		end
-		local tot = 0
-		for _, x in stacks do
-			tot += x.n
-		end
-		sides[si] = { sd = sd, stacks = stacks, total0 = tot }
-	end
-	local function alive(side)
-		local n = 0
-		for _, x in side.stacks do
-			n += x.n
-		end
-		return n
-	end
-	local round, log = 0, {}
-	local K = 0.11
-	-- linha do tempo para o replay: { vivos do atacante, vivos do defensor, habilidade (1 você, 2 inimigo, 3 ambos) }
-	local tl = { { math.floor(alive(sides[1]) + 0.5), math.floor(alive(sides[2]) + 0.5), 0 } }
-	while round < (A.maxRounds or 40) do
-		round += 1
-		local kills = { {}, {} }
-		local skillFlag = 0
-		for si = 1, 2 do
-			local me, foe = sides[si], sides[3 - si]
-			local foeN = alive(foe)
-			if foeN > 0 then
-				local heroDef = me.sd.hero and Data.heroById(me.sd.hero.id)
-				local skill = (heroDef and round % 3 == 0) and heroDef.skill.mult or 1
-				if skill > 1 then
-					skillFlag += si
-				end
-				if skill > 1 and round <= 9 then
-					table.insert(log, (si == 1 and "Você" or "Inimigo") .. ": " .. heroDef.skill.name .. " (rodada " .. round .. ")")
-				end
-				-- vice-comandante: a própria habilidade, num ritmo mais lento
-				local viceDef = me.sd.hero2 and Data.heroById(me.sd.hero2.id)
-				if viceDef and round % Data.VICE_SKILL_EVERY == 0 then
-					skill *= viceDef.skill.mult
-					if skillFlag < si then
-						skillFlag += si
-					end
-					if round <= 12 then
-						table.insert(log, (si == 1 and "Você" or "Inimigo") .. " (vice): " .. viceDef.skill.name .. " (rodada " .. round .. ")")
-					end
-				end
-				for _, a in me.stacks do
-					if a.n > 0 then
-						for bi, b in foe.stacks do
-							if b.n > 0 then
-								local share = b.n / foeN
-								local ctr = (Data.COUNTER[a.ty] == b.ty and 1.3) or (Data.COUNTER[b.ty] == a.ty and 0.8) or 1
-								local dmg = a.n * a.atk * share * ctr * skill * (a.atk / (a.atk + b.def)) * K
-								kills[3 - si][bi] = (kills[3 - si][bi] or 0) + dmg / b.hp
-							end
-						end
-					end
-				end
-			end
-		end
-		for si = 1, 2 do
-			for bi, k in kills[si] do
-				local b = sides[si].stacks[bi]
-				b.n = math.max(0, b.n - k)
-			end
-		end
-		table.insert(tl, { math.floor(alive(sides[1]) + 0.5), math.floor(alive(sides[2]) + 0.5), skillFlag })
-		local fa = alive(sides[1]) / math.max(1, sides[1].total0)
-		local fd = alive(sides[2]) / math.max(1, sides[2].total0)
-		if fa < 0.3 or fd < 0.3 then
-			break
-		end
-	end
-	local fa = alive(sides[1]) / math.max(1, sides[1].total0)
-	local fd = alive(sides[2]) / math.max(1, sides[2].total0)
-	local win
-	if sides[2].total0 == 0 then
-		win = true
-	elseif sides[1].total0 == 0 then
-		win = false
-	else
-		win = fa >= fd
-	end
-	local res = {}
-	for i, side in sides do
-		local left, lost = {}, {}
-		for _, x in side.stacks do
-			local l = math.floor(x.n + 0.5)
-			left[x.k] = l
-			lost[x.k] = x.n0 - l
-		end
-		res[i] = { left = left, lost = lost }
-	end
-	return { win = win, rounds = round, att = res[1], def = res[2], log = log, tl = tl, mix = { G.armyMix(A.troops), G.armyMix(D.troops) } }
+-- a batalha (rodadas simultâneas, triângulo de tropas, fúria e habilidades) fica em Combat.luau
+function G.battle(_A: any, _D: any): any
+	error("Combat.luau não carregado")
 end
 
 -- ======================================================================
@@ -1760,6 +1654,10 @@ local function splitCasualties(lost, deadShare: number)
 	end
 	return dead, wounded
 end
+-- perdas em campo aberto (inimigos do mapa): Combat.luau troca por "feridos primeiro" (Hospital)
+G.fieldLoss = function(_s, lost)
+	return splitCasualties(lost, 0.3)
+end
 local function toHospital(s, wounded): number
 	local room = G.hospitalCapS(s) - G.sumTroops(s.wounded) - (s.healQ and G.sumTroops(s.healQ.troops) or 0)
 	local extra = 0
@@ -1874,12 +1772,12 @@ local function arrive(s, m)
 		end
 		G.track(s, "kill")
 		emit(s, "Trem Blindado atingido: " .. U.fmt(dmg) .. " de dano!", "good", "win")
-		report(s, { title = "Trem Blindado · " .. U.fmt(dmg) .. " de dano", win = true, lines = lines, loot = m.load, tl = r.tl, mix = r.mix, me = m.hero, me2 = m.hero2, foe = Data.BOSS_NAME })
+		report(s, { title = "Trem Blindado · " .. U.fmt(dmg) .. " de dano", win = true, lines = lines, loot = m.load, tl = r.tl, ev = r.ev, mix = r.mix, me = m.hero, me2 = m.hero2, foe = Data.BOSS_NAME })
 	elseif o.k == "mon" then
 		local lvl = o.lvl
 		local kind = Data.monsterKind(lvl)
 		local r = G.battle({ troops = m.troops, hero = hd, hero2 = hd2, mods = mods }, { troops = G.monFoe(s, o, lvl), hero = nil, mods = { atk = lvl * 0.03, def = lvl * 0.03, hp = kind.kind == "colossus" and 0.5 or 0 } })
-		local dead, wounded = splitCasualties(r.att.lost, 0.3)
+		local dead, wounded = G.fieldLoss(s, r.att.lost)
 		m.troops, m.wounded = r.att.left, wounded
 		local lines = { "Comandante: " .. heroName, "Suas perdas: " .. fmtT(dead) .. " mortos, " .. fmtT(wounded) .. " feridos", "Rodadas: " .. r.rounds }
 		for _, l in r.log do
@@ -1917,7 +1815,7 @@ local function arrive(s, m)
 			xpBoth(s, hd, 30 * lvl)
 			emit(s, "Derrota contra " .. kind.name .. " Nv " .. lvl .. ".", "bad", "lose")
 		end
-		report(s, { title = (r.win and "Vitória" or "Derrota") .. " · " .. kind.name .. " Nv " .. lvl, win = r.win, lines = lines, loot = m.load, tl = r.tl, mix = r.mix, me = m.hero, me2 = m.hero2, foe = kind.name .. " Nv " .. lvl })
+		report(s, { title = (r.win and "Vitória" or "Derrota") .. " · " .. kind.name .. " Nv " .. lvl, win = r.win, lines = lines, loot = m.load, tl = r.tl, ev = r.ev, mix = r.mix, me = m.hero, me2 = m.hero2, foe = kind.name .. " Nv " .. lvl })
 	elseif o.k == "pl" then
 		-- base de outro jogador (cópia pública dele: tropas, comandante, bônus e recursos saqueáveis)
 		if (o.shield or 0) > G.now() then
@@ -1960,7 +1858,7 @@ local function arrive(s, m)
 		-- avisa o defensor (o servidor entrega na caixa de entrada dele, em qualquer servidor)
 		s._out = s._out or {}
 		table.insert(s._out, { kind = "attacked", to = o.uid, from = s.uid, fromName = s.name, fromTag = s.alliance or "", win = r.win, loot = loot, lost = r.def.lost, killed = r.att.lost, at = G.now() })
-		report(s, { title = (r.win and "Vitória" or "Derrota") .. " · " .. o.name, win = r.win, lines = lines, loot = m.load, tl = r.tl, mix = r.mix, me = m.hero, me2 = m.hero2, foe = o.name, foeHero = o.hero and o.hero.id or nil })
+		report(s, { title = (r.win and "Vitória" or "Derrota") .. " · " .. o.name, win = r.win, lines = lines, loot = m.load, tl = r.tl, ev = r.ev, mix = r.mix, me = m.hero, me2 = m.hero2, foe = o.name, foeHero = o.hero and o.hero.id or nil })
 		s.worldVer = (s.worldVer or 0) + 1
 	elseif o.k == "ai" or o.k == "fort" then
 		local isFort = o.k == "fort"
@@ -2042,7 +1940,7 @@ local function arrive(s, m)
 		else
 			emit(s, "Seu ataque contra " .. name .. " falhou.", "bad", "lose")
 		end
-		report(s, { title = (r.win and "Vitória" or "Derrota") .. " · " .. name, win = r.win, lines = lines, loot = m.load, tl = r.tl, mix = r.mix, me = m.hero, me2 = m.hero2, foe = name, foeHero = enemyHero.id })
+		report(s, { title = (r.win and "Vitória" or "Derrota") .. " · " .. name, win = r.win, lines = lines, loot = m.load, tl = r.tl, ev = r.ev, mix = r.mix, me = m.hero, me2 = m.hero2, foe = name, foeHero = enemyHero.id })
 	end
 	goBack()
 end
@@ -2154,7 +2052,7 @@ local function resolveRaid(s, inc)
 		end
 		emit(s, "Sua base repeliu o ataque de " .. inc.name .. "!", "good", "win", { t = "siege", def = true, tier = tierOf(inc.troops), foe = inc.name })
 	end
-	report(s, { title = (r.win and "Defesa falhou" or "Defesa vitoriosa") .. " · " .. inc.name, win = not r.win, lines = lines, loot = {}, tl = r.tl, mix = r.mix, swap = true, me = idle and idle.id or nil, foe = inc.name })
+	report(s, { title = (r.win and "Defesa falhou" or "Defesa vitoriosa") .. " · " .. inc.name, win = not r.win, lines = lines, loot = {}, tl = r.tl, ev = r.ev, mix = r.mix, swap = true, me = idle and idle.id or nil, foe = inc.name })
 end
 
 -- ======================================================================
@@ -2510,7 +2408,7 @@ function G.campaignFight(s, pathIdx: number, stage: number, heroId: string)
 	local enemy, g = Data.campEnemy(pathIdx, stage)
 	local foeId = pick(Data.HEROES).id
 	local r = G.battle({ troops = G.campArmy(s, hd), hero = hd, mods = battleMods(s) }, { troops = enemy, hero = { id = foeId, lvl = g * 2, stars = math.floor(g / 8), talents = {}, gear = {} }, mods = { def = g * 0.01 } })
-	local out = { win = r.win, rounds = r.rounds, log = r.log, rewards = {}, tl = r.tl, mix = r.mix, foeHero = foeId }
+	local out = { win = r.win, rounds = r.rounds, log = r.log, rewards = {}, tl = r.tl, ev = r.ev, mix = r.mix, foeHero = foeId }
 	s.stats.camp += 1
 	if r.win then
 		local first = stage > prog
@@ -3552,7 +3450,7 @@ function G.arenaOpps(s)
 	local stars = hd and hd.stars or 0
 	local pool = {}
 	for _, h in Data.HEROES do
-		if h.id ~= "lawrence" then
+		if not h.vipOnly then
 			table.insert(pool, h.id)
 		end
 	end
@@ -3636,7 +3534,7 @@ A.arenaFight = function(s, a)
 	ar.pts = math.max(0, ar.pts + delta)
 	ar.best = math.max(ar.best, ar.pts)
 	s.stats.league = math.max(s.stats.league or 1, Data.league(ar.best)) -- a conquista guarda a maior liga de sempre
-	local out = { win = r.win, rounds = r.rounds, log = r.log, tl = r.tl, mix = r.mix, foeHero = o.hero, foe = o.name, delta = delta, pts = ar.pts, rewards = {} }
+	local out = { win = r.win, rounds = r.rounds, log = r.log, tl = r.tl, ev = r.ev, mix = r.mix, foeHero = o.hero, foe = o.name, delta = delta, pts = ar.pts, rewards = {} }
 	if r.win then
 		local rew = { gold = 250 * (G.castle(s) + 2) * o.diff }
 		G.give(s, rew)

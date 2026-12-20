@@ -3,6 +3,8 @@
 local DataStoreService = game:GetService("DataStoreService")
 local RunService = game:GetService("RunService")
 
+local Retry = require(script.Parent:WaitForChild("Retry"))
+
 local Store = {}
 local STORE_NAME = "7xKingdom_v1"
 local LOCK_SECONDS = 90
@@ -70,7 +72,9 @@ function Store.save(userId: number, s, release: boolean?): boolean
 	end
 	local data = clean(s)
 	local stolen = false
-	local success, err = pcall(function()
+	-- falha passageira do DataStore: tenta de novo com espera crescente (o ProcessReceipt só confirma depois)
+	local success, err = Retry.call(function()
+		stolen = false
 		ds:UpdateAsync(key(userId), function(old)
 			old = old or {}
 			if old.lock and old.lock.job ~= game.JobId and os.time() - (old.lock.t or 0) < LOCK_SECONDS then
@@ -79,7 +83,7 @@ function Store.save(userId: number, s, release: boolean?): boolean
 			end
 			return { s = data, lock = (not release) and { job = game.JobId, t = os.time() } or nil, savedAt = os.time() }
 		end)
-	end)
+	end, { attempts = 3 })
 	if not success then
 		warn("[7x] Erro ao salvar: " .. tostring(err))
 		return false

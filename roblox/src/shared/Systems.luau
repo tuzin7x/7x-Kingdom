@@ -148,6 +148,12 @@ return function(G: any)
 	-- Arsenal: equipamento do jogador (8 espaços, raridades, insígnias, forja, fusão e conjuntos)
 	local Equipment = if script then require(script.Parent.Equipment) else require("./Equipment")
 	Equipment(G)
+	-- combate: fúria e habilidade ativa, cerco, feridos primeiro em campo aberto, vantagem de tropa e barras da marcha
+	local Combat = if script then require(script.Parent.Combat) else require("./Combat")
+	Combat(G)
+	-- camada premium: comandantes exclusivos, nível da habilidade, Despertar, pacotes diários e Ordens de batalha
+	local Premium = if script then require(script.Parent.Premium) else require("./Premium")
+	Premium(G)
 	-- portões por nível do QG e bandeiras do MVP: fica por último para embrulhar as ações de todos
 	local Gates = if script then require(script.Parent.Gates) else require("./Gates")
 	Gates(G)

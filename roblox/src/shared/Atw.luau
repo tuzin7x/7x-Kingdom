@@ -58,7 +58,7 @@ return function(G: any)
 		end
 		local foe = G.atwFoe(f)
 		local r = G.battle({ troops = G.campArmy(s, hd), hero = hd, mods = G.battleMods(s) }, { troops = Data.atwEnemy(f), hero = foe, mods = { def = f * 0.012 } })
-		local out = { win = r.win, rounds = r.rounds, tl = r.tl, mix = r.mix, foeHero = foe.id, floor = f, rewards = {} }
+		local out = { win = r.win, rounds = r.rounds, tl = r.tl, ev = r.ev, mix = r.mix, foeHero = foe.id, floor = f, rewards = {} }
 		if r.win then
 			s.atw.top = f
 			s.stats.atwTop = math.max(s.stats.atwTop or 0, f)

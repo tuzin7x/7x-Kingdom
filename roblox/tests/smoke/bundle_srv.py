@@ -5,6 +5,7 @@ src = os.path.join(here, '..', '..', 'src')
 # mesma ordem de módulos compartilhados do bundle do cliente
 shared = re.findall(r"'(Shared/[A-Za-z]+)': '(shared/[A-Za-z]+\.luau)'", open(os.path.join(here, 'bundle.py')).read())
 mods = dict(shared)
+mods['Server/Retry'] = 'server/Retry.luau'
 mods['Server/Kingdom'] = 'server/Kingdom.luau'
 mods['Server/Alliance'] = 'server/Alliance.luau'
 mods['Server/Chronicle'] = 'server/Chronicle.luau'

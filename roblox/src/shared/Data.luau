@@ -268,6 +268,27 @@ D.HEROES = {
 		bonus = { atk_all = 0.2, hp_all = 0.1, march = 0.15 }, skill = { name = "Revolta no Deserto", mult = 3.6 },
 		vipOnly = true,
 		look = { skin = "#f0c9a8", hair = "#c9a96a", hat = "keffiyeh", hatColor = "#f1ead6", band = "#2a2a2a", uniform = "#e8dcc0" } },
+	-- Exclusivos (fora do recrutamento: pacotes com Robux, marcos VIP e trilha premium do Passe — Premium.luau)
+	{ id = "chuikov", name = "Vasily Chuikov", rarity = 3, era = "ww2", spec = "inf", role = "Exclusivo · Infantaria", from = "União Soviética · 1900–1982",
+		bio = "Comandou o 62º Exército na defesa de Stalingrado (1942–1943) e depois o 8º Exército de Guardas até Berlim.",
+		bonus = { atk_inf = 0.26, def_inf = 0.12, hp_inf = 0.1 }, skill = { name = "Abraçar o Inimigo", mult = 3.4 },
+		vipOnly = true, exclusive = true,
+		look = { skin = "#eec09c", hair = "#2a2a2a", hat = "peaked", hatColor = "#56603e", band = "#b3122e", uniform = "#56603e", medals = true } },
+	{ id = "nimitz", name = "Chester W. Nimitz", rarity = 3, era = "ww2", spec = "art", role = "Exclusivo · Artilharia", from = "Estados Unidos · 1885–1966",
+		bio = "Almirante que comandou a Frota do Pacífico dos EUA de 1941 a 1945, incluindo a Batalha de Midway (1942).",
+		bonus = { atk_art = 0.28, hp_art = 0.1, def_all = 0.06 }, skill = { name = "Batalha de Midway", mult = 3.4 },
+		vipOnly = true, exclusive = true,
+		look = { skin = "#f2cdb0", hair = "#e8e8e8", hat = "peaked", hatColor = "#f1f1f1", band = "#1f2a44", uniform = "#1f2a44" } },
+	{ id = "leclerc", name = "Philippe Leclerc", rarity = 3, era = "ww2", spec = "tnk", role = "Exclusivo · Blindados", from = "França · 1902–1947",
+		bio = "General da França Livre; comandou a 2ª Divisão Blindada na libertação de Paris e de Estrasburgo (1944).",
+		bonus = { atk_tnk = 0.26, hp_tnk = 0.12, march = 0.1 }, skill = { name = "Juramento de Kufra", mult = 3.4 },
+		vipOnly = true, exclusive = true,
+		look = { skin = "#f0c9a8", hair = "#5a4a3a", hat = "kepi", hatColor = "#c8a04a", uniform = "#6b6a4a", must = "small" } },
+	{ id = "mannerheim", name = "Carl Gustaf Mannerheim", rarity = 3, era = "ww2", spec = "all", role = "Exclusivo · Defesa", from = "Finlândia · 1867–1951",
+		bio = "Marechal que comandou as forças finlandesas na Guerra de Inverno (1939–1940) e na Guerra de Continuação (1941–1944); depois foi presidente da Finlândia.",
+		bonus = { def_all = 0.18, hp_all = 0.12, atk_all = 0.05 }, skill = { name = "Linha Mannerheim", mult = 3.2 },
+		vipOnly = true, exclusive = true,
+		look = { skin = "#f2cdb0", hair = "#d9d9d9", hat = "kalpak", hatColor = "#e8e2d0", uniform = "#4a5a4a", must = "small", medals = true } },
 }
 D.HERO_BY_ID = {}
 for _, h in D.HEROES do
@@ -301,6 +322,10 @@ D.HERO_FACTS = {
 	kennedy = { "Na Segunda Guerra, comandou a lancha torpedeira PT-109 no Pacífico.", "Enfrentou a Crise dos Mísseis de Cuba, em outubro de 1962.", "Foi assassinado em Dallas, em 22 de novembro de 1963." },
 	khrushchev = { "Sucedeu Stalin e, em 1956, denunciou os crimes dele num discurso secreto.", "Era o líder soviético durante a Crise dos Mísseis de Cuba, em 1962.", "Foi afastado do poder em 1964." },
 	lawrence = { "Oficial britânico que lutou ao lado da Revolta Árabe contra o Império Otomano, de 1916 a 1918.", "Participou da tomada de Aqaba, em 1917.", "Contou essa campanha no livro 'Os Sete Pilares da Sabedoria'." },
+	chuikov = { "Comandou o 62º Exército na defesa de Stalingrado, de setembro de 1942 a fevereiro de 1943.", "Mantinha as linhas bem perto das alemãs, tática que chamava de 'abraçar o inimigo', para dificultar os bombardeios aéreos.", "Em 2 de maio de 1945, a rendição da guarnição de Berlim foi assinada no posto de comando dele." },
+	nimitz = { "Assumiu a Frota do Pacífico dos EUA poucos dias depois do ataque a Pearl Harbor, em dezembro de 1941.", "Comandou as forças americanas na Batalha de Midway, em junho de 1942.", "Assinou pelos Estados Unidos a rendição do Japão a bordo do USS Missouri, em 2 de setembro de 1945." },
+	leclerc = { "Em março de 1941, depois de tomar o oásis de Kufra, na Líbia, jurou só largar as armas quando a bandeira francesa voltasse a Estrasburgo.", "Sua 2ª Divisão Blindada entrou em Paris em agosto de 1944 e em Estrasburgo em novembro de 1944.", "Assinou pela França a rendição do Japão a bordo do USS Missouri, em 2 de setembro de 1945." },
+	mannerheim = { "Comandou o exército finlandês na Guerra de Inverno contra a União Soviética, de 1939 a 1940.", "A principal linha de defesa finlandesa no istmo da Carélia ficou conhecida como Linha Mannerheim.", "Foi presidente da Finlândia de 1944 a 1946." },
 }
 function D.heroById(id: string)
 	return D.HERO_BY_ID[id]
@@ -374,6 +399,10 @@ D.ITEMS = {
 	shield8 = { name = "Cessar-Fogo (8 h)", kind = "shield", sec = 28800, price = 600, order = 14 },
 	tp = { name = "Transferência de Base", kind = "tp", price = 500, order = 15 },
 	tpr = { name = "Transferência Aleatória", kind = "tpr", price = 250, order = 16 },
+	-- Premium.luau: despertar de comandantes e ordens temporárias de batalha
+	merit = { name = "Medalha de Mérito", kind = "merit", price = 300, order = 17 },
+	boostA = { name = "Ordem de Ataque (+20% ataque, 4 h)", kind = "boost", stat = "atk", pct = 0.2, sec = 14400, price = 400, order = 18 },
+	boostD = { name = "Ordem de Defesa (+20% defesa, 4 h)", kind = "boost", stat = "def", pct = 0.2, sec = 14400, price = 400, order = 19 },
 }
 -- mudar a base de lugar no mapa-múndi: grátis uma vez enquanto o QG é baixo, depois item ou diamantes
 D.TP_FREE_HQ = 6 -- QG abaixo disto: primeira transferência grátis

@@ -9266,6 +9266,352 @@ do
 	ok(found, "Arsenal na Central de Atividades")
 	G.allFeatures = true
 end
+-- ======================================================================
+-- Combate: fúria, habilidade ativa, cerco, feridos primeiro, vantagem de tropa e barras da marcha
+-- ======================================================================
+do
+	local CB = G.Combat
+	local function hero(id, lvl, stars, extra)
+		local h = { id = id, lvl = lvl or 10, stars = stars or 0, talents = {}, gear = {} }
+		for k, v in extra or {} do
+			h[k] = v
+		end
+		return h
+	end
+	local function lostOf(t)
+		local n = 0
+		for _, v in t do
+			n += v
+		end
+		return n
+	end
+	local foe = { inf1 = 600, art1 = 300, tnk1 = 300 }
+	local r = G.battle({ troops = { inf1 = 800, art1 = 400 }, hero = hero("pershing", 5), mods = {} }, { troops = foe, hero = hero("haig", 9), mods = {} })
+	ok(type(r.ev) == "table" and #r.ev > 0 and #r.ev <= CB.EV_MAX, "batalha com eventos de habilidade")
+	local e1 = r.ev[1]
+	ok(e1.kind == "skill" and e1.round == 3 and e1.hero == "pershing" and e1.name == "Força Expedicionária" and e1.dmg > 0, "habilidade do principal na rodada 3 com dano extra")
+	local five, rageOk = true, true
+	for _, x in r.tl do
+		five = five and #x == 5
+		rageOk = rageOk and x[4] >= 0 and x[4] < CB.RAGE_MAX and x[5] >= 0 and x[5] < CB.RAGE_MAX
+	end
+	ok(five and rageOk, "linha do tempo com a fúria dos dois lados (0 a 999)")
+	ok(r.tl[2][4] >= CB.RAGE_ROUND and r.tl[4][4] < r.tl[3][4], "fúria enche e zera quando a habilidade sai")
+	ok(#r.rage == 2 and r.rage[1] >= 0, "fúria final no resultado")
+	local nh = G.battle({ troops = { inf1 = 800 }, mods = {} }, { troops = foe, mods = {} })
+	ok(#nh.ev == 0 and nh.tl[2][4] == 0, "sem comandante: sem fúria nem habilidade")
+	-- força da habilidade: nível 1 = força antiga; níveis e Despertar aumentam
+	ok(G.skillMult(hero("pershing")) == Data.heroById("pershing").skill.mult, "nível 1 mantém a habilidade de sempre")
+	ok(G.skillMult(hero("pershing", 10, 0, { skLv = 5 })) > G.skillMult(hero("pershing")), "nível 5 mais forte")
+	ok(G.skillMult(hero("pershing", 10, 0, { skLv = 5, awake = true })) > G.skillMult(hero("pershing", 10, 0, { skLv = 5 })), "desperto mais forte ainda")
+	ok(G.skillLevel({ id = "pershing", skLv = 99 }) == CB.SKILL_MAX and G.skillLevel({ id = "pershing", skLv = "x" }) == 1, "nível da habilidade sempre válido")
+	local r5 = G.battle({ troops = { inf1 = 800, art1 = 400 }, hero = hero("pershing", 5, 0, { skLv = 5 }), mods = {} }, { troops = foe, hero = hero("haig", 9), mods = {} })
+	ok(lostOf(r5.def.lost) > lostOf(r.def.lost) or (r5.win and lostOf(r5.att.lost) < lostOf(r.att.lost)), "habilidade no nível 5 vence com menos perdas")
+	-- vice: barra própria, evento marcado
+	local rv = G.battle({ troops = { inf2 = 3000, art2 = 2000 }, hero = hero("zhukov", 20, 2), hero2 = hero("patton"), mods = {} }, { troops = { inf2 = 3000, art2 = 2000, tnk2 = 2000 }, hero = hero("churchill", 20, 2), mods = {} })
+	local vice = false
+	for _, x in rv.ev do
+		vice = vice or (x.vice == true and x.hero == "patton" and x.side == 1)
+	end
+	ok(vice, "habilidade do vice nos eventos")
+	-- fúria inicial (exército que já lutou no campo)
+	local rr = G.battle({ troops = { inf1 = 800 }, hero = hero("pershing"), mods = { rage0 = 900 } }, { troops = foe, mods = {} })
+	ok(rr.ev[1] and rr.ev[1].round == 1, "fúria guardada solta a habilidade logo na 1ª rodada")
+	-- vantagem de tropa
+	local st = G.newState("Tático", 4242)
+	local mon = { k = "mon", lvl = 1, id = 999001 }
+	local ci = G.counterInfo(st, { tnk1 = 100, inf1 = 10 }, mon)
+	ok(ci.adv == "good" and ci.text == "Seus Blindados vencem a Infantaria deles (+30%)", "vantagem: " .. tostring(ci.text))
+	local cb = G.counterInfo(st, { art1 = 100 }, mon)
+	ok(cb.adv == "bad" and cb.text == "A Infantaria deles vence a sua Artilharia (−20%)", "desvantagem: " .. tostring(cb.text))
+	ok(G.counterInfo(st, { inf2 = 5 }, mon).adv == "even", "mesmo tipo: sem vantagem")
+	local base = { k = "ai", id = 999002, troops = { art1 = 500, inf1 = 10 } }
+	ok(G.counterInfo(st, { inf1 = 100 }, base).adv == "unknown", "base sem espionagem: tipo escondido")
+	st.intel[tostring(base.id)] = { t = G.now() }
+	ok(G.counterInfo(st, { inf1 = 100 }, base).adv == "good", "base espionada: Infantaria vence Artilharia")
+	ok(G.mainType({ inf1 = 1, tnk3 = 2, bogus = 50 }) == "tnk" and G.mainType({}) == nil, "tipo principal ignora lixo")
+	-- vantagem segue a tabela da batalha
+	for a, b in Data.COUNTER do
+		ok(G.counterInfo(st, { [a .. "1"] = 10 }, { k = "boss", id = 1 }).adv ~= nil, "contra o trem: " .. a .. ">" .. b)
+	end
+	-- cerco
+	ok(G.siegeHit(st, 77, 1, 1000) == 0, "1ª marcha no alvo: sem cerco")
+	ok(G.siegeHit(st, 77, 2, 1030) == 1 and G.siegeHit(st, 77, 3, 1060) == 2, "2ª e 3ª marchas contam")
+	ok(G.siegeHit(st, 77, 2, 1030) == 2, "a mesma marcha não conta duas vezes")
+	ok(G.siegeHit(st, 77, 9, 1000 + 400) == 0, "fora da janela: sem cerco")
+	ok(G.siegeBonus(1) == 0.05 and G.siegeBonus(9) == CB.SIEGE_MAX, "cerco +5% por marcha, até +15%")
+	local target = { k = "mon", lvl = 1 }
+	local m1 = { id = 501, type = "attack", phase = "out", target = 4321, arrive = G.now() }
+	local m2 = { id = 502, type = "attack", phase = "out", target = 4321, arrive = G.now() + 20 }
+	local mods1 = G.marchMods(st, m1)
+	local mods2 = G.marchMods(st, m2)
+	ok(mods1.siege == nil and mods2.siege == 0.05 and math.abs(mods2.atk - mods1.atk - 0.05) < 1e-9, "segunda marcha no mesmo alvo ganha +5% de ataque")
+	ok(G.marchMods(st, { target = 4321 }).siege == nil, "prévia da interface não conta como cerco")
+	local rs = G.battle({ troops = { inf1 = 500 }, mods = mods2 }, { troops = foe, mods = {} })
+	ok(string.find(rs.log[1], "Cerco: +5%", 1, true) ~= nil and rs.ev[1].kind == "siege" and rs.ev[1].pct == 5, "relatório mostra o cerco")
+	ok(target.k == "mon", "")
+	-- rally: participantes extras contam como cerco
+	local parts1 = { { uid = 1, troops = { inf1 = 900 } } }
+	local parts3 = { { uid = 1, troops = { inf1 = 300 } }, { uid = 2, troops = { inf1 = 300 } }, { uid = 3, troops = { inf1 = 300 } } }
+	local ra = G.rallyResolve(parts1, { inf1 = 700, art1 = 300 }, {}, nil, {})
+	local rb = G.rallyResolve(parts3, { inf1 = 700, art1 = 300 }, {}, nil, {})
+	ok(lostOf(rb.defLeft) < lostOf(ra.defLeft), "ataque em grupo com 3 participantes bate mais forte")
+	-- campo aberto: feridos primeiro
+	local cap = G.hospitalCapS(st)
+	st.wounded = {}
+	local dead, wounded = G.fieldLoss(st, { inf1 = 50, art1 = 20 })
+	ok(lostOf(dead) == 0 and lostOf(wounded) == 70, "campo aberto: com vaga no Hospital ninguém morre")
+	st.wounded = { inf1 = cap - 30 }
+	dead, wounded = G.fieldLoss(st, { inf1 = 50, art1 = 20 })
+	ok(lostOf(wounded) == 30 and lostOf(dead) == 40, "Hospital lotado: o que não cabe morre")
+	st.wounded = {}
+	table.insert(st.marches, { id = 1, troops = {}, wounded = { inf1 = cap } })
+	ok(G.hospitalRoom(st) == 0, "feridos voltando nas marchas ocupam vaga")
+	st.marches = {}
+	-- marcha de verdade contra um inimigo do mapa: barras e fúria guardada
+	local sm = G.newState("Barras", 4343)
+	sm.troops.inf1 = 3000
+	sm.troops.tnk1 = 1000
+	local mo
+	for _, o in sm.world.objs do
+		if o.k == "mon" and (not mo or o.lvl < mo.lvl) then
+			mo = o
+		end
+	end
+	local err = act(sm, "march", { target = mo.id, hero = sm.heroes[1].id, troops = { inf1 = 400, tnk1 = 200 }, type = "attack" })
+	local mm = sm.marches[1]
+	ok(err == nil and mm.n0 == 600, "marcha guarda o total enviado: " .. tostring(err))
+	local ms = G.marchStatus(sm, mm)
+	ok(ms.state == "Marchando" and ms.key == "out" and ms.hp == 1 and ms.rage == 0, "barras: marchando, vida cheia, sem fúria")
+	adv(mm.travel - 1)
+	ok(G.marchStatus(sm, mm).state == "Atacando", "chegando ao alvo: atacando")
+	adv(1.5)
+	G.tick(sm)
+	local rep = sm.reports[1]
+	ok(rep and type(rep.ev) == "table" and #rep.tl[1] == 5, "relatório guarda eventos e fúria")
+	local back = G.marchStatus(sm, mm)
+	ok(back.state == "Voltando" and back.hp <= 1 and back.rage > 0, "voltando com a fúria da batalha")
+	local w = 0
+	for _, v in mm.wounded do
+		w += v
+	end
+	local deadLine = rep.lines[2] or ""
+	ok(string.find(deadLine, "nenhuma mortos", 1, true) ~= nil or w == 0, "campo aberto: perdas viram feridos (" .. deadLine .. ")")
+	ok(G.marchStatus(sm, nil) == nil, "status sem marcha")
+	local good, path = jsonSafe(G.saveCopy(sm), "sm")
+	ok(good, "estado com fúria e cerco pode ser salvo " .. tostring(path))
+end
+
+-- ======================================================================
+-- Camada premium: exclusivos, fragmentos, nível da habilidade, Despertar, pacotes e Ordens
+-- ======================================================================
+do
+	local PR = G.Premium
+	-- catálogo: exclusivos fora do recrutamento, produtos válidos
+	for _, id in PR.EXCL do
+		local h = Data.heroById(id)
+		ok(h and h.exclusive == true and h.vipOnly == true and Data.HERO_FACTS[id] and #Data.HERO_FACTS[id] == 3, "exclusivo " .. id .. " com fatos e fora do recrutamento")
+		ok(P.byKey["ex_" .. id] and P.byKey["exm_" .. id], "pacotes do exclusivo " .. id)
+	end
+	for _, p in P.list do
+		for k in (p.give and p.give.items) or {} do
+			ok(Data.ITEMS[k] ~= nil, "item do pacote existe: " .. p.key .. "/" .. k)
+		end
+		ok(type(p.robux) == "number" and p.robux > 0 and not string.find(p.name, "R%$"), "preço em Robux: " .. p.key)
+	end
+	local sr = G.newState("Sorte", 5151)
+	sr.gems = 1e7
+	local gotExcl = false
+	for _ = 1, 400 do
+		local res = G.recruit(sr, "gems")
+		if res and Data.heroById(res.hero).exclusive then
+			gotExcl = true
+		end
+	end
+	ok(not gotExcl, "recrutamento nunca dá exclusivo")
+	-- compra do exclusivo (idempotente pelo recibo)
+	local s = G.newState("Mecenas", 5252)
+	ok(G.canBuy(s, "exm_chuikov") ~= nil, "insígnias só depois de liberar")
+	local okG = G.grantProduct(s, "ex_chuikov", "rc-1")
+	ok(okG and G.heroData(s, "chuikov") ~= nil, "pacote libera Chuikov")
+	local n0 = #s.heroes
+	G.grantProduct(s, "ex_chuikov", "rc-1")
+	ok(#s.heroes == n0, "mesmo recibo não entrega duas vezes")
+	ok(G.canBuy(s, "ex_chuikov") == "Já comprado", "pacote do exclusivo é compra única")
+	local med0 = G.heroData(s, "chuikov").medals
+	G.grantProduct(s, "exm_chuikov", "rc-2")
+	ok(G.heroData(s, "chuikov").medals == med0 + 40, "pacote de insígnias do exclusivo")
+	s.bought.exm_chuikov = P.EXCL_MEDAL_TOTAL
+	ok(G.canBuy(s, "exm_chuikov") ~= nil, "insígnias com limite de compras")
+	local gems0 = s.gems
+	G.grantProduct(s, "exm_chuikov", "rc-3")
+	ok(s.gems > gems0 and G.heroData(s, "chuikov").medals == med0 + 40, "recibo acima do limite vira Diamantes")
+	-- fragmentos
+	ok(G.addFrag(s, "nimitz", 30) ~= "" and G.exclFrag(s, "nimitz") == 30 and not G.heroData(s, "nimitz"), "fragmentos acumulam")
+	G.addFrag(s, "nimitz", 25)
+	local nim = G.heroData(s, "nimitz")
+	ok(nim and nim.medals == 5 and G.exclFrag(s, "nimitz") == 0, "50 fragmentos liberam; sobra vira insígnia")
+	G.addFrag(s, "nimitz", 7)
+	ok(nim.medals == 12, "fragmento de quem você já tem vira insígnia")
+	ok(G.addFrag(s, "pershing", 10) == "" and G.addFrag(s, "nimitz", -5) == "", "fragmento só de exclusivo e positivo")
+	-- pacote de um exclusivo que você já tem: insígnias
+	G.grantProduct(s, "ex_nimitz", "rc-4")
+	ok(nim.medals == 12 + PR.EXCL_DUP_MEDALS, "pacote repetido vira insígnias")
+	-- Passe: trilha premium com fragmentos do exclusivo da temporada
+	local tot = 0
+	for lv = 1, Data.PASS_LEVELS do
+		local rw = Data.passReward(lv, true)
+		tot += rw.frag or 0
+		ok(Data.passReward(lv, false).frag == nil, "")
+	end
+	ok(tot == PR.FRAG_NEED, "trilha premium completa libera o exclusivo")
+	ok(Data.passReward(30, true).fragHero == G.passHero(), "exclusivo da temporada")
+	ok(G.passHero(0) ~= G.passHero(1), "exclusivo gira por temporada")
+	local sp = G.newState("Passe", 5353)
+	G.passReset(sp)
+	sp.pass.prem = true
+	sp.pass.xp = Data.PASS_LEVELS * Data.PASS_XP
+	local wasAll = G.allFeatures
+	G.allFeatures = true
+	local errP = act(sp, "passClaim", { all = true })
+	ok(errP == nil and G.heroData(sp, G.passHero()) ~= nil, "resgatar o passe premium libera o exclusivo: " .. tostring(errP))
+	G.allFeatures = wasAll
+	-- marcos VIP
+	local sv = G.newState("Vip", 5454)
+	sv.vip.pts = Data.VIP_PTS[9]
+	G.tick(sv)
+	ok(G.heroData(sv, "mannerheim") ~= nil and sv.excl.vip["8"] == true, "VIP 8 libera Mannerheim")
+	local m8 = G.heroData(sv, "mannerheim").medals
+	G.tick(sv)
+	ok(G.heroData(sv, "mannerheim").medals == m8, "marco VIP entregue uma vez só")
+	-- Transferência grátis no QG 5
+	local st5 = G.newState("Mudança", 5555)
+	local tp0 = st5.items.tp or 0
+	G.tick(st5)
+	ok((st5.items.tp or 0) == tp0, "abaixo do QG 5: sem transferência grátis")
+	st5.b.hq.lvl = PR.FREE_TP_HQ
+	G.tick(st5)
+	G.tick(st5)
+	ok(st5.items.tp == tp0 + 1, "QG 5: 1 transferência grátis (uma vez)")
+	-- nível da habilidade e Despertar
+	local hd = s.heroes[1]
+	hd.medals, hd.stars, hd.lvl = 0, 0, 1
+	ok(act(s, "skillUp", { hero = hd.id }) == "Precisa de ★1", "nível 2 pede ★1")
+	hd.stars = 1
+	ok(act(s, "skillUp", { hero = hd.id }) ~= nil, "sem insígnias não sobe")
+	hd.medals = 1000
+	local mult1 = G.skillMult(hd)
+	local errS, resS = act(s, "skillUp", { hero = hd.id })
+	ok(errS == nil and hd.skLv == 2 and hd.medals == 1000 - PR.SKILL_COST[2] and resS.mult > mult1, "habilidade sobe para o nível 2")
+	ok(act(s, "skillUp", { hero = 5 }) == "Inválido" and act(s, "skillUp", { hero = "zzz" }) ~= nil, "comandante inválido recusado")
+	hd.stars = 5
+	for _ = 1, 10 do
+		act(s, "skillUp", { hero = hd.id })
+	end
+	ok(hd.skLv == 5 and act(s, "skillUp", { hero = hd.id }) == "Habilidade no nível máximo", "habilidade para no nível 5")
+	ok(G.awakenCheck(s, hd) ~= nil, "Despertar pede nível do comandante e medalhas")
+	hd.lvl = PR.AWAKE_LVL
+	s.items.merit = PR.AWAKE_MERIT
+	local hb0 = G.heroBonus(hd, "atk_inf")
+	local info = G.skillInfo(s, hd)
+	ok(info.lv == 5 and info.awakeErr == nil and info.nextMult == nil, "ficha da habilidade pronta para despertar")
+	ok(act(s, "awaken", { hero = hd.id }) == nil and hd.awake == true and (s.items.merit or 0) == 0, "comandante desperto")
+	ok(math.abs(G.heroBonus(hd, "atk_inf") - hb0 * (1 + PR.AWAKE_BONUS)) < 1e-9, "desperto: +10% nos bônus")
+	ok(act(s, "awaken", { hero = hd.id }) == "Comandante já desperto", "Despertar uma vez só")
+	-- Ordens de Ataque/Defesa
+	local sb = G.newState("Ordens", 5656)
+	local atk0, def0 = G.battleMods(sb).atk, G.battleMods(sb).def
+	ok(act(sb, "useItem", { item = "boostA" }) == "Item insuficiente", "sem a ordem não ativa")
+	sb.items.boostA, sb.items.merit = 2, 1
+	ok(act(sb, "useItem", { item = "merit" }) ~= nil and sb.items.merit == 1, "Medalha de Mérito não se usa no inventário")
+	ok(act(sb, "useItem", { item = "boostA", n = 0 }) == "Inválido", "quantidade inválida")
+	ok(act(sb, "useItem", { item = "boostA" }) == nil and sb.items.boostA == 1, "Ordem de Ataque ativa")
+	ok(math.abs(G.battleMods(sb).atk - atk0 - PR.BOOST_PCT) < 1e-9 and G.battleMods(sb).def == def0, "ordem soma +20% de ataque na batalha")
+	ok(G.boostLeft(sb, "atk") == Data.ITEMS.boostA.sec, "tempo da ordem")
+	adv(Data.ITEMS.boostA.sec + 1)
+	ok(G.battleMods(sb).atk == atk0, "ordem acaba no tempo")
+	-- pacotes com limite diário
+	local sk = G.newState("Pacotes", 5757)
+	for i = 1, 3 do
+		ok(G.canBuy(sk, "spd_build") == nil, "pacote de aceleração " .. i .. "/3 hoje")
+		G.grantProduct(sk, "spd_build", "pk-" .. i)
+	end
+	ok(sk.items.sp480 == 3 and G.packLeft(sk, "spd_build") == 0 and G.canBuy(sk, "spd_build") ~= nil, "limite diário do pacote")
+	adv(86400)
+	ok(G.canBuy(sk, "spd_build") == nil and G.packLeft(sk, "spd_build") == 3, "limite volta no dia seguinte")
+	local odds = G.packOdds("mat_big")
+	local pct = 0
+	for _, gr in odds.grades do
+		pct += gr.pct
+	end
+	ok(odds.n == 40 and math.abs(pct - 100) < 0.01 and odds.jewels == 4, "chances do baú do Arsenal à mostra")
+	ok(G.packOdds("spd_build") == nil, "pacote sem sorteio não tem chances")
+	G.allFeatures = false
+	ok(G.canBuy(sk, "mat_small") ~= nil, "baú do Arsenal pede o Arsenal (QG 5)")
+	G.allFeatures = true
+	local e = G.equipState(sk)
+	local function count(t)
+		local n = 0
+		for _, v in t do
+			n += v
+		end
+		return n
+	end
+	local mats0, jw0 = count(e.mat), count(e.jw)
+	G.grantProduct(sk, "mat_small", "pk-mat")
+	ok(count(e.mat) == mats0 + 10 and count(e.jw) == jw0 + 1, "baú entrega 10 materiais e 1 insígnia")
+	local list = G.packList(sk)
+	ok(#list == #P.PACKS and list[1].left ~= nil, "vitrine de pacotes")
+	local ex = G.exclusives(sk)
+	ok(#ex == #PR.EXCL and ex[1].buy == "ex_" .. ex[1].hero and ex[1].need == PR.FRAG_NEED, "vitrine dos exclusivos")
+	local passCount = 0
+	for _, x in ex do
+		passCount += x.pass and 1 or 0
+	end
+	ok(passCount == 1, "um exclusivo por temporada no Passe")
+	local good, path = jsonSafe(G.saveCopy(s), "s")
+	ok(good, "estado premium pode ser salvo " .. tostring(path))
+	good, path = jsonSafe(G.saveCopy(sk), "sk")
+	ok(good, "estado com pacotes pode ser salvo " .. tostring(path))
+end
+
+-- ======================================================================
+-- Servidor: novas tentativas no DataStore (Retry.luau)
+-- ======================================================================
+do
+	local R = require("../src/server/Retry")
+	ok(R.delay(1, 1) == R.BASE and R.delay(2, 1) == R.BASE * 2 and R.delay(20, 1) == R.CAP, "espera dobra até o teto")
+	ok(R.delay(1, 0) == R.BASE * (1 - R.JITTER), "sorteio reduz a espera até a metade")
+	local waits, calls = {}, 0
+	local okR, res = R.call(function()
+		calls += 1
+		if calls < 3 then
+			error("502: servidor ocupado", 0)
+		end
+		return "salvo"
+	end, { wait = function(sec)
+		table.insert(waits, sec)
+	end })
+	ok(okR and res == "salvo" and calls == 3 and #waits == 2 and waits[2] > waits[1] * 0.4, "falha passageira: tenta de novo e salva")
+	calls = 0
+	okR = R.call(function()
+		calls += 1
+		error("403: Studio sem acesso à API", 0)
+	end, { wait = function() end })
+	ok(not okR and calls == 1, "acesso negado: não insiste")
+	calls = 0
+	okR = R.call(function()
+		calls += 1
+		error("105: valor grande demais", 0)
+	end, { wait = function() end })
+	ok(not okR and calls == 1, "dado grande demais: não insiste")
+	calls = 0
+	okR = R.call(function()
+		calls += 1
+		error("timeout")
+	end, { attempts = 3, wait = function() end })
+	ok(not okR and calls == 3, "teto de tentativas")
+end
 print(string.format("%d ok, %d falhas", passes, fails))
 if fails > 0 then
 	error("testes falharam")
