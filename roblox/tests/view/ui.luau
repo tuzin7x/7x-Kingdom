@@ -1590,6 +1590,17 @@ do
 			push()
 			Hud.handlers.maze()
 		end },
+		{ "reveillon", function()
+			G.now = function()
+				return 1798718400
+			end
+			s.b.hq.lvl = math.max(s.b.hq.lvl, 10)
+			G.nyState(s).n = 5
+			G.nyState(s).total = 23
+			G.nyState(s).got["1"] = true
+			push()
+			Hud.handlers.newyear()
+		end },
 		{ "festival_grande_final", function()
 			evTime()
 			local last = E.FEST_ROCKETS[#E.FEST_ROCKETS]

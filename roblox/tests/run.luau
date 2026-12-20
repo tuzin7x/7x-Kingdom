@@ -4215,6 +4215,54 @@ do
 	ok(miss == 0, "Labirinto traduzido em inglês e espanhol")
 end
 
+-- ======================================================================
+-- Réveillon do Reino
+-- ======================================================================
+do
+	local NY = G.NewYear
+	local keepT = T
+	local sn = G.newState("Réveillon")
+	sn.b.hq.lvl = 5
+	T = 1797768000 -- 20/12: ainda não é Réveillon
+	ok(not G.nyOn() and G.act(sn, "nyLaunch") ~= nil and G.nyLeft(sn) == 0, "fora da época: sem foguetes")
+	T = 1798718400 -- 31/12
+	ok(G.nyOn() and G.nyYear() == 2027 and G.nyLeft(sn) == NY.DAY_MAX, "Réveillon aberto com foguetes do dia")
+	local err, res = G.act(sn, "nyLaunch")
+	ok(err == nil and type(res.rew) == "table" and G.nyState(sn).total == 1, "foguete dá prêmio sorteado")
+	ok(G.act(sn, "nyChest", { i = 1 }) ~= nil, "baú da contagem ainda fechado")
+	for _ = 2, NY.DAY_MAX do
+		G.act(sn, "nyLaunch")
+	end
+	ok(G.act(sn, "nyLaunch") ~= nil and G.nyLeft(sn) == 0, "limite de foguetes por dia")
+	ok(G.nyChests(sn) == 1, "baú da contagem pronto com 8 foguetes")
+	local gems0 = sn.gems
+	ok(G.act(sn, "nyChest", { i = 1 }) == nil and sn.gems > gems0, "abre o baú da contagem")
+	ok(G.act(sn, "nyChest", { i = 1 }) ~= nil and G.act(sn, "nyChest", { i = 9 }) ~= nil, "baú não abre duas vezes nem baú inválido")
+	T = 1798891200 -- 2/1: dia novo, mesmo evento
+	ok(G.nyYear() == 2027 and G.nyLeft(sn) == NY.DAY_MAX and G.nyState(sn).total == NY.DAY_MAX, "dia novo renova foguetes e mantém o total")
+	T = 1799150400 -- 5/1: acabou
+	ok(not G.nyOn(), "Réveillon termina em 3 de janeiro")
+	local sum = 0
+	for _, o in G.nyOdds() do
+		sum += o
+	end
+	ok(math.abs(sum - 1) < 1e-9, "chances do foguete somam 100%")
+	ok(jsonSafe(sn.newyear, "newyear"), "estado do Réveillon pode ser salvo")
+	local en, es = require("../src/client/Locale/EN11"), require("../src/client/Locale/ES11")
+	local bad = 0
+	for pt, tr in en do
+		local _, a = string.gsub(pt, "{}", "")
+		local _, b = string.gsub(tr, "{}", "")
+		local _, c = string.gsub(es[pt] or "", "{}", "")
+		if a ~= b or a ~= c or es[pt] == nil then
+			bad += 1
+			print("tradução do Réveillon com problema: " .. pt)
+		end
+	end
+	ok(bad == 0 and en["Réveillon do Reino"] ~= nil, "Réveillon traduzido em inglês e espanhol")
+	T = keepT
+end
+
 -- todos os produtos válidos
 for _, p in P.list do
 	ok(p.robux > 0 and p.name ~= nil, "produto " .. p.key)

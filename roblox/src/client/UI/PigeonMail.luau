@@ -31,7 +31,7 @@ function M.panel(c, s)
 	local row = K.frame(c, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 46) })
 	K.list(row, 8, true)
 	local b = K.button(row, "🕊️ Pegar a carta", "gold", function()
-		SP.claim("pigeonCatch")
+		Panels.act("pigeonCatch")
 	end, { TextSize = 16 })
 	K.tag("btn:pigeon-catch", b)
 	if G.pigeonReady(s) then

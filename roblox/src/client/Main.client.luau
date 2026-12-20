@@ -102,6 +102,8 @@ local CityFest = require(script.Parent:WaitForChild("CityFest"))
 local Pigeon = require(script.Parent:WaitForChild("Pigeon"))
 local PigeonMail = require(UI:WaitForChild("PigeonMail"))
 local MazeUI = require(UI:WaitForChild("Maze"))
+local NewYearUI = require(UI:WaitForChild("NewYear"))
+local NewYearSky = require(script.Parent:WaitForChild("NewYearSky"))
 CityFest.init(City.root)
 
 -- ---------- tela de carregamento ----------
@@ -482,6 +484,7 @@ end
 -- atalhos do painel "Bem-vindo de volta"
 Hud.handlers.pigeon = PigeonMail.open
 Hud.handlers.maze = MazeUI.open
+Hud.handlers.newyear = NewYearUI.open
 MazeUI.revealHook = function(head, ic, label, col)
 	Sfx.play("fanfare")
 	Specials.reveal(Hud.root, head, ic, label, col)
@@ -766,10 +769,16 @@ Net.on(function(s, events)
 	Specials.onState(s, events)
 	-- Pombo-Correio rodeando o QG quando há carta esperando
 	Pigeon.update(if visiting then nil else s, City.root, City.slotPos("hq"))
+	-- Réveillon: fogos sobre a base durante o evento
+	NewYearSky.update(if visiting then nil else City.root, City.slotPos("hq"))
 	for _, e in events or {} do
 		if e.fx and e.fx.t == "pigeon" then
 			Sfx.play("fanfare")
 			Specials.reveal(Hud.root, "🕊️  CARTA DO POMBO-CORREIO", e.fx.ic, e.fx.label, "#ffe69a")
+		elseif e.fx and e.fx.t == "ny" then
+			Sfx.play("fanfare")
+			NewYearSky.volley(City.root, City.slotPos("hq"), e.fx.col)
+			Specials.reveal(Hud.root, "🎆  FOGUETE DO RÉVEILLON", e.fx.ic, e.fx.label, e.fx.col)
 		end
 	end
 	if Panels.isOpen() then

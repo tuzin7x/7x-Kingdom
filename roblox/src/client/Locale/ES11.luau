@@ -1,0 +1,37 @@
+--!strict
+-- Dicionário português → espanhol (Réveillon do Reino). Veja Lang.luau.
+local T: { [string]: string } = {
+	["Réveillon do Reino"] = "Nochevieja del Reino",
+	["25 Diamantes"] = "25 Diamantes",
+	["Baú da Contagem"] = "Cofre de la Cuenta Atrás",
+	["Baú da Meia-Noite"] = "Cofre de Medianoche",
+	["Baú do Ano Novo"] = "Cofre de Año Nuevo",
+	["O Réveillon do Reino acontece de 30 de dezembro a 3 de janeiro"] = "La Nochevieja del Reino es del 30 de diciembre al 3 de enero",
+	["O Réveillon libera no QG {}"] = "La Nochevieja se desbloquea en el CG {}",
+	["Você já soltou os {} foguetes de hoje. Volte amanhã!"] = "Ya lanzaste los {} cohetes de hoy. ¡Vuelve mañana!",
+	["🎆 Foguete do Réveillon: {}{} {}!"] = "🎆 Cohete de Nochevieja: {}{} {}!",
+	["O Réveillon do Reino acabou"] = "La Nochevieja del Reino terminó",
+	["Baú inválido"] = "Cofre inválido",
+	["Você já abriu este baú"] = "Ya abriste este cofre",
+	["Solte {} foguetes para abrir ({}/{})"] = "Lanza {} cohetes para abrir ({}/{})",
+	["🎆 {} aberto!"] = "🎆 ¡{} abierto!",
+	["🎆 {} abriu o Baú do Ano Novo! Feliz {}!"] = "🎆 ¡{} abrió el Cofre de Año Nuevo! ¡Feliz {}!",
+	["🎁 Baú da virada pronto!"] = "🎁 ¡Cofre de fin de año listo!",
+	["🚀 {} foguetes para soltar hoje"] = "🚀 {} cohetes para lanzar hoy",
+	["Foguetes de hoje soltos"] = "Cohetes de hoy lanzados",
+	["Feliz {}! Fogos sobre a sua base até 3 de janeiro"] = "¡Feliz {}! Fuegos artificiales sobre tu base hasta el 3 de enero",
+	["Volta de 30 de dezembro a 3 de janeiro"] = "Vuelve del 30 de diciembre al 3 de enero",
+	["🔒 O Réveillon libera no QG {}."] = "🔒 La Nochevieja se desbloquea en el CG {}.",
+	["🚀 Soltar foguete  ({}/{} hoje)"] = "🚀 Lanzar cohete  ({}/{} hoy)",
+	["Fora da época"] = "Fuera de temporada",
+	["Foguetes de hoje soltos · volte amanhã"] = "Cohetes de hoy lanzados · vuelve mañana",
+	["🎇 Foguetes no evento: <b>{}</b>"] = "🎇 Cohetes en el evento: <b>{}</b>",
+	["{} foguetes"] = "{} cohetes",
+	["✔ Aberto"] = "✔ Abierto",
+	["Abrir"] = "Abrir",
+	["Chances de cada foguete"] = "Probabilidades de cada cohete",
+	["Como funciona: de 30 de dezembro a 3 de janeiro o céu da base enche de fogos. Solte até {} foguetes por dia: cada um traz um prêmio sorteado no servidor e conta para os baús da virada."] = "Cómo funciona: del 30 de diciembre al 3 de enero el cielo de la base se llena de fuegos artificiales. Lanza hasta {} cohetes por día: cada uno trae un premio sorteado en el servidor y cuenta para los cofres de fin de año.",
+	["🎆  FOGUETE DO RÉVEILLON"] = "🎆  COHETE DE NOCHEVIEJA",
+}
+
+return T

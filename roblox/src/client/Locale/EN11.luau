@@ -1,0 +1,37 @@
+--!strict
+-- Dicionário português → inglês (Réveillon do Reino). Veja Lang.luau.
+local T: { [string]: string } = {
+	["Réveillon do Reino"] = "Kingdom New Year's Eve",
+	["25 Diamantes"] = "25 Diamonds",
+	["Baú da Contagem"] = "Countdown Chest",
+	["Baú da Meia-Noite"] = "Midnight Chest",
+	["Baú do Ano Novo"] = "New Year Chest",
+	["O Réveillon do Reino acontece de 30 de dezembro a 3 de janeiro"] = "Kingdom New Year's Eve runs from December 30 to January 3",
+	["O Réveillon libera no QG {}"] = "New Year's Eve unlocks at HQ {}",
+	["Você já soltou os {} foguetes de hoje. Volte amanhã!"] = "You already launched today's {} rockets. Come back tomorrow!",
+	["🎆 Foguete do Réveillon: {}{} {}!"] = "🎆 New Year's rocket: {}{} {}!",
+	["O Réveillon do Reino acabou"] = "Kingdom New Year's Eve is over",
+	["Baú inválido"] = "Invalid chest",
+	["Você já abriu este baú"] = "You already opened this chest",
+	["Solte {} foguetes para abrir ({}/{})"] = "Launch {} rockets to open ({}/{})",
+	["🎆 {} aberto!"] = "🎆 {} opened!",
+	["🎆 {} abriu o Baú do Ano Novo! Feliz {}!"] = "🎆 {} opened the New Year Chest! Happy {}!",
+	["🎁 Baú da virada pronto!"] = "🎁 New Year chest ready!",
+	["🚀 {} foguetes para soltar hoje"] = "🚀 {} rockets to launch today",
+	["Foguetes de hoje soltos"] = "Today's rockets launched",
+	["Feliz {}! Fogos sobre a sua base até 3 de janeiro"] = "Happy {}! Fireworks over your base until January 3",
+	["Volta de 30 de dezembro a 3 de janeiro"] = "Returns from December 30 to January 3",
+	["🔒 O Réveillon libera no QG {}."] = "🔒 New Year's Eve unlocks at HQ {}.",
+	["🚀 Soltar foguete  ({}/{} hoje)"] = "🚀 Launch rocket  ({}/{} today)",
+	["Fora da época"] = "Out of season",
+	["Foguetes de hoje soltos · volte amanhã"] = "Today's rockets launched · come back tomorrow",
+	["🎇 Foguetes no evento: <b>{}</b>"] = "🎇 Rockets this event: <b>{}</b>",
+	["{} foguetes"] = "{} rockets",
+	["✔ Aberto"] = "✔ Opened",
+	["Abrir"] = "Open",
+	["Chances de cada foguete"] = "Odds for each rocket",
+	["Como funciona: de 30 de dezembro a 3 de janeiro o céu da base enche de fogos. Solte até {} foguetes por dia: cada um traz um prêmio sorteado no servidor e conta para os baús da virada."] = "How it works: from December 30 to January 3 the sky over your base fills with fireworks. Launch up to {} rockets a day: each one brings a prize drawn on the server and counts toward the New Year chests.",
+	["🎆  FOGUETE DO RÉVEILLON"] = "🎆  NEW YEAR'S ROCKET",
+}
+
+return T
