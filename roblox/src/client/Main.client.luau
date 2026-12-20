@@ -115,6 +115,7 @@ local GardenUI = require(UI:WaitForChild("Garden"))
 local Garden3D = require(script.Parent:WaitForChild("Garden3D"))
 local MemoUI = require(UI:WaitForChild("Memo"))
 local MemoTent = require(script.Parent:WaitForChild("MemoTent"))
+local SpyUI = require(UI:WaitForChild("Spy"))
 local NewYearSky = require(script.Parent:WaitForChild("NewYearSky"))
 CityFest.init(City.root)
 
@@ -532,6 +533,13 @@ GardenUI.soundHook = function(n)
 end
 Hud.handlers.memo = MemoUI.open
 MemoTent.onTap = MemoUI.open
+Hud.handlers.spy = SpyUI.open
+SpyUI.rootFn = function()
+	return Hud.root
+end
+SpyUI.soundHook = function(n)
+	Sfx.play(n)
+end
 MemoUI.rootFn = function()
 	return Hud.root
 end

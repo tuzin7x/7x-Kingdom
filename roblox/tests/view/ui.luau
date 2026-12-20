@@ -1927,6 +1927,32 @@ do
 				end
 			end
 		end },
+		{ "espiao", function()
+			s.b.hq.lvl = math.max(s.b.hq.lvl, 7)
+			G.act(s, "spyNew")
+			G.act(s, "spyClue")
+			local spy = s._spy.spy
+			G.act(s, "spyAccuse", { i = spy % 9 + 1 })
+			push()
+			Hud.handlers.spy()
+			local b = require(scripts["Client/UI/Kit"]).tags["btn:spy-mark-" .. ((spy + 3) % 9 + 1)]
+			if b and (spy + 3) % 9 + 1 ~= spy % 9 + 1 then
+				b.Activated:Fire()
+			end
+		end },
+		{ "espiao_fim", function()
+			Hud.handlers.spy()
+			local K = require(scripts["Client/UI/Kit"])
+			local b = K.tags["btn:spy-accuse-" .. s._spy.spy]
+			if b then
+				b.Activated:Fire()
+			end
+			for _, d in Hud.root:GetChildren() do
+				if d.Name == "PremioEvento" then
+					d:Destroy()
+				end
+			end
+		end },
 		{ "hud_pombo_reveillon", function()
 			local t = math.floor(1798718400 / G.Pigeon.EVERY) * G.Pigeon.EVERY + 30
 			G.now = function()

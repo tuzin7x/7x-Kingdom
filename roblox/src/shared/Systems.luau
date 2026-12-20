@@ -64,6 +64,9 @@ return function(G: any)
 	-- Memória do Quartel: jogo da memória com cartas embaralhadas no servidor
 	local Memo = if script then require(script.Parent.Memo) else require("./Memo")
 	Memo(G)
+	-- Caça ao Espião: suspeitos e pistas sorteados no servidor, você deduz e acusa
+	local Spy = if script then require(script.Parent.Spy) else require("./Spy")
+	Spy(G)
 	G.EvData = if script then require(script.Parent.EvData) else require("./EvData")
 	local Dev = if script then require(script.Parent.Dev) else require("./Dev")
 	Dev(G)

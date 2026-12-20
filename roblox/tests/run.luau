@@ -4925,6 +4925,169 @@ do
 	T = keepT
 end
 
+-- ======================================================================
+-- Caça ao Espião
+-- ======================================================================
+do
+	local SY = G.Spy
+	local keepT = T
+	T = 1797768000
+	-- sorteio: 9 suspeitos diferentes e pistas que sempre levam só ao espião
+	local x = 11
+	local function lcg()
+		x = (x * 1103515245 + 12345) % 2147483648
+		return x / 2147483648
+	end
+	local allGood = true
+	for _ = 1, 200 do
+		local people, spy, clues = SY.deal(lcg)
+		local keys = {}
+		for _, p in people do
+			local k = ""
+			for _, at in SY.ATTRS do
+				k ..= tostring(p[at.id])
+			end
+			allGood = allGood and not keys[k]
+			keys[k] = true
+		end
+		allGood = allGood and #people == SY.N and #clues >= 1
+		-- toda pista é verdade sobre o espião
+		for _, c in clues do
+			allGood = allGood and SY.fits(people[spy], c)
+		end
+		-- com todas as pistas sobra só o espião; a 1ª sozinha não resolve
+		local left, left1 = 0, 0
+		for i, p in people do
+			local fitsAll = true
+			for _, c in clues do
+				fitsAll = fitsAll and SY.fits(p, c)
+			end
+			if fitsAll then
+				left += 1
+				allGood = allGood and i == spy
+			end
+			if SY.fits(p, clues[1]) then
+				left1 += 1
+			end
+		end
+		allGood = allGood and left == 1 and left1 >= 2
+	end
+	ok(allGood, "suspeitos únicos e pistas que levam só ao espião (200 sorteios)")
+	ok(SY.stars(1, 0) == 3 and SY.stars(2, 0) == 3 and SY.stars(2, 1) == 2 and SY.stars(3, 1) == 2 and SY.stars(4, 0) == 1 and SY.stars(1, 2) == 1, "tabela de estrelas")
+	ok(SY.clueText({ a = "hat", v = 2 }) == "O espião usa cartola" and SY.clueText({ a = "glass", v = 1, neg = true }) == "O espião não usa óculos" and SY.clueText({ a = "stache", v = 2 }) == "O espião não tem bigode", "texto das pistas")
+	local sy = G.newState("Detetive")
+	sy.b.hq.lvl = 4
+	ok(G.act(sy, "spyNew") ~= nil, "QG 4: caça fechada")
+	sy.b.hq.lvl = 6
+	ok(G.act(sy, "spyClue") ~= nil and G.act(sy, "spyAccuse", { i = 1 }) ~= nil, "sem caso não dá pista nem acusa")
+	ok(G.act(sy, "spyNew") == nil and sy.spy.play and #sy.spy.people == SY.N and #sy.spy.clues == 1, "abre caso com 1 pista")
+	local leak = false
+	for k, v in sy.spy do
+		if k == "spy" or (type(v) == "table" and #v == #sy._spy.clues and #sy._spy.clues > 1 and k == "clues") then
+			leak = true
+		end
+	end
+	ok(not leak and sy.spy.spy == nil, "o estado visível não diz quem é o espião")
+	ok(G.act(sy, "spyNew") ~= nil, "um caso por vez")
+	ok(G.act(sy, "spyAccuse", { i = 0 }) ~= nil and G.act(sy, "spyAccuse", { i = 10 }) ~= nil and G.act(sy, "spyAccuse", { i = 2.5 }) ~= nil, "suspeito inválido")
+	local spy = sy._spy.spy
+	local e1, r1 = G.act(sy, "spyClue")
+	ok(e1 == nil and #sy.spy.clues == 2 and r1.clue ~= nil and SY.fits(sy.spy.people[spy], r1.clue), "pista nova é verdade sobre o espião")
+	local innocent = spy % SY.N + 1
+	local e2, r2 = G.act(sy, "spyAccuse", { i = innocent })
+	ok(e2 == nil and r2.wrong == innocent and sy.spy.left == SY.CHANCES - 1, "acusação errada perde chance")
+	ok(G.act(sy, "spyAccuse", { i = innocent }) ~= nil, "não acusa o mesmo duas vezes")
+	local g0 = sy.res.gold
+	local e3, r3 = G.act(sy, "spyAccuse", { i = spy })
+	ok(e3 == nil and r3.done and r3.won and r3.stars == 2 and sy.res.gold - g0 == r3.rew.gold, "pega o espião: 2 pistas e 1 erro = 2 estrelas")
+	ok(not sy.spy.play and sy._spy == nil and sy.spy.caught == 1 and sy.spy.stars == 2 and sy.stats.spyCaught == 1 and sy.spy.last.spy == spy, "caso fecha e mostra quem era")
+	-- perder: 3 erros
+	G.act(sy, "spyNew")
+	local sp2 = sy._spy.spy
+	local wrongs = 0
+	local r4
+	for i = 1, SY.N do
+		if i ~= sp2 and wrongs < SY.CHANCES then
+			wrongs += 1
+			local _, rr = G.act(sy, "spyAccuse", { i = i })
+			r4 = rr
+		end
+	end
+	ok(r4 and r4.done and not r4.won and r4.stars == 0 and r4.rew.gold > 0 and not sy.spy.play, "3 erros: o espião foge (prêmio de consolo)")
+	ok(G.spyFree(sy) == 0 and G.act(sy, "spyNew") ~= nil, "acabaram os casos grátis")
+	sy.gems = 100
+	ok(G.act(sy, "spyNew", { paid = true }) == nil and sy.gems == 100 - SY.EXTRA_GEMS, "caso extra custa diamantes")
+	-- pistas acabam
+	while G.spyMore(sy) > 0 do
+		G.act(sy, "spyClue")
+	end
+	ok(G.act(sy, "spyClue") ~= nil, "sem mais pistas")
+	local _, r5 = G.act(sy, "spyAccuse", { i = sy._spy.spy })
+	ok(r5 and r5.won and r5.stars >= 1, "acusa com todas as pistas")
+	T += 86400
+	ok(G.spyFree(sy) == SY.FREE_DAY, "dia novo: casos grátis de volta")
+	sy.spy.stars = 12
+	ok(G.spyTrophies(sy) == 1 and G.act(sy, "spyTrophy", { i = 1 }) == nil and G.act(sy, "spyTrophy", { i = 1 }) ~= nil and G.act(sy, "spyTrophy", { i = 2 }) ~= nil, "troféus")
+	local found, unl = false, 0
+	for _, act in G.activities(sy) do
+		if act.id == "spy" then
+			found = true
+		end
+	end
+	for _, u in G.Data.UNLOCKS do
+		if u.go == "spy" then
+			unl += 1
+		end
+	end
+	ok(found and unl == 1 and G.Data.ACH_BY_ID.spy ~= nil, "Caça ao Espião na Central, no aviso de novos recursos e conquista")
+	local all2 = {}
+	for k = 1, 30 do
+		local okReq, d2 = pcall(require, "../src/client/Locale/EN" .. k)
+		if okReq and type(d2) == "table" then
+			for key in d2 do
+				all2[key] = true
+			end
+		end
+	end
+	local en, es = require("../src/client/Locale/EN19"), require("../src/client/Locale/ES19")
+	local bad = 0
+	for pt, tr in en do
+		local _, n1 = string.gsub(pt, "{}", "")
+		local _, n2 = string.gsub(tr, "{}", "")
+		local _, n3 = string.gsub(es[pt] or "", "{}", "")
+		if n1 ~= n2 or n1 ~= n3 or es[pt] == nil then
+			bad += 1
+			print("tradução do espião com problema: " .. pt)
+		end
+	end
+	local need = {}
+	for _, n in SY.NAMES do
+		table.insert(need, n)
+	end
+	for _, f in SY.FACTS do
+		table.insert(need, f)
+	end
+	for _, t in SY.TROPHIES do
+		table.insert(need, t.name)
+	end
+	for _, at in SY.ATTRS do
+		for _, t in at.pos do
+			table.insert(need, t)
+		end
+		for _, t in at.neg do
+			table.insert(need, t)
+		end
+	end
+	for _, n in need do
+		if not all2[n] then
+			bad += 1
+			print("espião sem tradução: " .. n)
+		end
+	end
+	ok(bad == 0, "Caça ao Espião traduzida em inglês e espanhol")
+	T = keepT
+end
+
 -- todos os produtos válidos
 for _, p in P.list do
 	ok(p.robux > 0 and p.name ~= nil, "produto " .. p.key)
