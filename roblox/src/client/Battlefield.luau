@@ -12,6 +12,7 @@ local B = require(script.Parent:WaitForChild("Build3D"))
 local Anim = require(script.Parent:WaitForChild("Anim"))
 local Figure = require(script.Parent:WaitForChild("Figure"))
 local Castle = require(script.Parent:WaitForChild("Castle"))
+local Models3D = require(script.Parent:WaitForChild("Models3D"))
 
 local Battlefield = {}
 Battlefield.UNITS = 12 -- grupos por exército (somem conforme as baixas)
@@ -89,67 +90,92 @@ local function soldier(m: Instance, cf: CFrame, T: Team, tier: number, st: SideS
 		p.CastShadow = false
 		table.insert(pieces, { p = p, k = k, off = cf:ToObjectSpace(p.CFrame) })
 	end
-	local helm = T.helm
-	-- pernas com botas (proporção de adulto: a cabeça é 1/7 da altura)
-	for i, z in { -0.17, 0.17 } do
-		P(V(0.3, 1.2, 0.3), 0, 0.82, z, T.dark, i, M.Fabric)
-		P(V(0.46, 0.3, 0.32), 0.06, 0.15, z, "#2e2219", i)
-	end
-	-- tronco: túnica, cinto, bandoleira cruzada, mochila e cobertor enrolado
-	P(V(0.48, 0.9, 0.7), 0, 1.84, 0, T.uni, 0, M.Fabric)
-	P(V(0.5, 0.36, 0.66), 0, 1.5, 0, shade(T.uni, 0.08), 0, M.Fabric) -- quadril
-	P(V(0.52, 0.12, 0.72), 0, 1.44, 0, "#4a3322", 0)
-	P(V(0.08, 0.08, 0.08), 0.26, 1.44, 0, GOLD, 0, M.Metal) -- fivela
-	P(V(0.04, 1.0, 0.13), 0.255, 1.86, 0, tier >= 3 and GOLD or "#6b4a2e", 0, nil, nil, CFrame.Angles(0.6, 0, 0))
-	P(V(0.3, 0.56, 0.56), -0.39, 1.92, 0, shade(T.dark, -0.12), 0, M.Fabric)
-	P(V(0.6, 0.22, 0.22), -0.44, 2.28, 0, "#a89566", 0, M.Fabric, CYL, SIDEWAYS)
-	-- gola, pescoço e cabeça com rosto
-	P(V(0.4, 0.1, 0.42), 0.02, 2.3, 0, shade(T.uni, 0.2), 0, M.Fabric)
-	P(V(0.2, 0.16, 0.2), 0.03, 2.38, 0, shade(SKIN, 0.08), 0, nil, CYL, UP)
-	P(V(0.5, 0.5, 0.5), 0.04, 2.66, 0, SKIN, 0, nil, BALL)
-	P(V(0.3, 0.22, 0.34), 0.1, 2.5, 0, SKIN, 0) -- queixo
-	for _, z in { -0.09, 0.09 } do
-		P(V(0.06, 0.06, 0.06), 0.28, 2.68, z, "#231f1c", 0, nil, BALL)
-		P(V(0.03, 0.025, 0.12), 0.28, 2.74, z, "#3a2c20", 0) -- sobrancelha
-	end
-	P(V(0.1, 0.12, 0.07), 0.3, 2.6, 0, shade(SKIN, 0.06), 0) -- nariz
-	P(V(0.03, 0.025, 0.14), 0.25, 2.5, 0, "#8a4a3c", 0) -- boca
-	for _, z in { -0.25, 0.25 } do
-		P(V(0.08, 0.14, 0.06), 0.02, 2.64, z, shade(SKIN, 0.05), 0) -- orelhas
-	end
-	-- capacete de cada época, sempre na cor do time
-	if tier == 1 then
-		-- 1ª Guerra: aba larga e crista no alto
-		P(V(0.56, 0.56, 0.56), 0.03, 2.8, 0, helm, 0, M.Metal, BALL)
-		P(V(0.06, 0.82, 0.82), 0.03, 2.76, 0, shade(helm, 0.15), 0, M.Metal, CYL, UP)
-		P(V(0.46, 0.1, 0.07), 0, 3.08, 0, shade(helm, -0.2), 0, M.Metal)
-	else
-		-- 2ª Guerra: redondo com aba curta e faixa de rede; Guerra Fria: com óculos de proteção
-		P(V(0.6, 0.6, 0.6), 0.02, 2.78, 0, helm, 0, M.Metal, BALL)
-		P(V(0.07, 0.68, 0.68), 0.02, 2.7, 0, shade(helm, 0.15), 0, M.Metal, CYL, UP)
-		if tier == 2 then
-			P(V(0.07, 0.62, 0.62), 0.02, 2.86, 0, "#56603a", 0, M.Fabric, CYL, UP)
-		else
-			P(V(0.08, 0.63, 0.63), 0.02, 2.9, 0, "#2a2a2c", 0, nil, CYL, UP)
-			for _, z in { -0.1, 0.1 } do
-				P(V(0.06, 0.15, 0.15), 0.3, 2.92, z, "#8fe0ff", 0, M.Glass, CYL)
+	-- modelo do Blender ("soldado"), quando enviado: corpo inteiro numa peça por cor, uniforme e capacete
+	-- na cor do time; balança, avança e comemora inteiro (sem mexer braço e perna)
+	local mesh = Models3D.get("soldado", 3.05)
+	if mesh then
+		local bcf, ext = mesh:GetBoundingBox()
+		local fundo = bcf.Position - V(0, ext.Y / 2, 0)
+		-- no Blender a frente é -Y (chega como +Z); aqui o soldado olha para +X
+		mesh:PivotTo(cf * CFrame.Angles(0, math.pi / 2, 0) * CFrame.new(mesh:GetPivot().Position - fundo) + V(0, B.lift, 0))
+		local uni = Color3.fromHex(T.uni)
+		local hc = Color3.fromHex(T.helm)
+		for _, d in mesh:GetDescendants() do
+			if d:IsA("BasePart") then
+				if string.find(d.Name, "uniforme", 1, true) then
+					d.Color = uni
+				elseif string.find(d.Name, "chapeu", 1, true) then
+					d.Color = hc
+				end
+				d.CastShadow = false
+				d.Parent = m
+				table.insert(pieces, { p = d, k = 0, off = cf:ToObjectSpace(d.CFrame) })
 			end
 		end
-	end
-	-- braços, mãos e fuzil (com baioneta na 1ª Guerra, fuzil de assalto escuro na Guerra Fria)
-	P(V(0.2, 0.62, 0.2), 0.06, 1.92, 0.4, T.uni, 3, M.Fabric, nil, CFrame.Angles(0.25, 0, 0.35))
-	P(V(0.5, 0.17, 0.17), 0.32, 1.66, 0.36, T.uni, 3, M.Fabric, nil, CFrame.Angles(0, 0.4, 0.2))
-	P(V(0.2, 0.62, 0.2), 0.12, 1.96, -0.36, T.uni, 3, M.Fabric, nil, CFrame.Angles(-0.35, 0, 0.6))
-	P(V(0.56, 0.17, 0.17), 0.42, 1.8, -0.18, T.uni, 3, M.Fabric, nil, CFrame.Angles(0, -0.7, 0.25))
-	P(V(0.16, 0.16, 0.16), 0.56, 1.72, 0.26, SKIN, 3, nil, BALL)
-	P(V(0.15, 0.15, 0.15), 0.66, 1.88, 0.02, SKIN, 3, nil, BALL)
-	local stock = tier >= 3 and "#2c2e30" or WOOD
-	P(V(0.95, 0.14, 0.1), 0.48, 1.76, 0.16, stock, 3, tier >= 3 and M.Metal or M.Wood, nil, CFrame.Angles(0, 0, 0.32))
-	P(V(0.8, 0.06, 0.06), 1.25, 2.04, 0.16, "#2e3236", 3, M.Metal, nil, CFrame.Angles(0, 0, 0.32))
-	if tier == 1 then
-		P(V(0.36, 0.04, 0.05), 1.78, 2.23, 0.16, "#e4e8ec", 3, M.Metal, nil, CFrame.Angles(0, 0, 0.32))
-	elseif tier >= 3 then
-		P(V(0.1, 0.26, 0.08), 0.74, 1.72, 0.16, "#1f2022", 3, M.Metal, nil, CFrame.Angles(0, 0, 0.5))
+		mesh:Destroy()
+	else
+		local helm = T.helm
+		-- pernas com botas (proporção de adulto: a cabeça é 1/7 da altura)
+		for i, z in { -0.17, 0.17 } do
+			P(V(0.3, 1.2, 0.3), 0, 0.82, z, T.dark, i, M.Fabric)
+			P(V(0.46, 0.3, 0.32), 0.06, 0.15, z, "#2e2219", i)
+		end
+		-- tronco: túnica, cinto, bandoleira cruzada, mochila e cobertor enrolado
+		P(V(0.48, 0.9, 0.7), 0, 1.84, 0, T.uni, 0, M.Fabric)
+		P(V(0.5, 0.36, 0.66), 0, 1.5, 0, shade(T.uni, 0.08), 0, M.Fabric) -- quadril
+		P(V(0.52, 0.12, 0.72), 0, 1.44, 0, "#4a3322", 0)
+		P(V(0.08, 0.08, 0.08), 0.26, 1.44, 0, GOLD, 0, M.Metal) -- fivela
+		P(V(0.04, 1.0, 0.13), 0.255, 1.86, 0, tier >= 3 and GOLD or "#6b4a2e", 0, nil, nil, CFrame.Angles(0.6, 0, 0))
+		P(V(0.3, 0.56, 0.56), -0.39, 1.92, 0, shade(T.dark, -0.12), 0, M.Fabric)
+		P(V(0.6, 0.22, 0.22), -0.44, 2.28, 0, "#a89566", 0, M.Fabric, CYL, SIDEWAYS)
+		-- gola, pescoço e cabeça com rosto
+		P(V(0.4, 0.1, 0.42), 0.02, 2.3, 0, shade(T.uni, 0.2), 0, M.Fabric)
+		P(V(0.2, 0.16, 0.2), 0.03, 2.38, 0, shade(SKIN, 0.08), 0, nil, CYL, UP)
+		P(V(0.5, 0.5, 0.5), 0.04, 2.66, 0, SKIN, 0, nil, BALL)
+		P(V(0.3, 0.22, 0.34), 0.1, 2.5, 0, SKIN, 0) -- queixo
+		for _, z in { -0.09, 0.09 } do
+			P(V(0.06, 0.06, 0.06), 0.28, 2.68, z, "#231f1c", 0, nil, BALL)
+			P(V(0.03, 0.025, 0.12), 0.28, 2.74, z, "#3a2c20", 0) -- sobrancelha
+		end
+		P(V(0.1, 0.12, 0.07), 0.3, 2.6, 0, shade(SKIN, 0.06), 0) -- nariz
+		P(V(0.03, 0.025, 0.14), 0.25, 2.5, 0, "#8a4a3c", 0) -- boca
+		for _, z in { -0.25, 0.25 } do
+			P(V(0.08, 0.14, 0.06), 0.02, 2.64, z, shade(SKIN, 0.05), 0) -- orelhas
+		end
+		-- capacete de cada época, sempre na cor do time
+		if tier == 1 then
+			-- 1ª Guerra: aba larga e crista no alto
+			P(V(0.56, 0.56, 0.56), 0.03, 2.8, 0, helm, 0, M.Metal, BALL)
+			P(V(0.06, 0.82, 0.82), 0.03, 2.76, 0, shade(helm, 0.15), 0, M.Metal, CYL, UP)
+			P(V(0.46, 0.1, 0.07), 0, 3.08, 0, shade(helm, -0.2), 0, M.Metal)
+		else
+			-- 2ª Guerra: redondo com aba curta e faixa de rede; Guerra Fria: com óculos de proteção
+			P(V(0.6, 0.6, 0.6), 0.02, 2.78, 0, helm, 0, M.Metal, BALL)
+			P(V(0.07, 0.68, 0.68), 0.02, 2.7, 0, shade(helm, 0.15), 0, M.Metal, CYL, UP)
+			if tier == 2 then
+				P(V(0.07, 0.62, 0.62), 0.02, 2.86, 0, "#56603a", 0, M.Fabric, CYL, UP)
+			else
+				P(V(0.08, 0.63, 0.63), 0.02, 2.9, 0, "#2a2a2c", 0, nil, CYL, UP)
+				for _, z in { -0.1, 0.1 } do
+					P(V(0.06, 0.15, 0.15), 0.3, 2.92, z, "#8fe0ff", 0, M.Glass, CYL)
+				end
+			end
+		end
+		-- braços, mãos e fuzil (com baioneta na 1ª Guerra, fuzil de assalto escuro na Guerra Fria)
+		P(V(0.2, 0.62, 0.2), 0.06, 1.92, 0.4, T.uni, 3, M.Fabric, nil, CFrame.Angles(0.25, 0, 0.35))
+		P(V(0.5, 0.17, 0.17), 0.32, 1.66, 0.36, T.uni, 3, M.Fabric, nil, CFrame.Angles(0, 0.4, 0.2))
+		P(V(0.2, 0.62, 0.2), 0.12, 1.96, -0.36, T.uni, 3, M.Fabric, nil, CFrame.Angles(-0.35, 0, 0.6))
+		P(V(0.56, 0.17, 0.17), 0.42, 1.8, -0.18, T.uni, 3, M.Fabric, nil, CFrame.Angles(0, -0.7, 0.25))
+		P(V(0.16, 0.16, 0.16), 0.56, 1.72, 0.26, SKIN, 3, nil, BALL)
+		P(V(0.15, 0.15, 0.15), 0.66, 1.88, 0.02, SKIN, 3, nil, BALL)
+		local stock = tier >= 3 and "#2c2e30" or WOOD
+		P(V(0.95, 0.14, 0.1), 0.48, 1.76, 0.16, stock, 3, tier >= 3 and M.Metal or M.Wood, nil, CFrame.Angles(0, 0, 0.32))
+		P(V(0.8, 0.06, 0.06), 1.25, 2.04, 0.16, "#2e3236", 3, M.Metal, nil, CFrame.Angles(0, 0, 0.32))
+		if tier == 1 then
+			P(V(0.36, 0.04, 0.05), 1.78, 2.23, 0.16, "#e4e8ec", 3, M.Metal, nil, CFrame.Angles(0, 0, 0.32))
+		elseif tier >= 3 then
+			P(V(0.1, 0.26, 0.08), 0.74, 1.72, 0.16, "#1f2022", 3, M.Metal, nil, CFrame.Angles(0, 0, 0.5))
+		end
 	end
 	-- pose do quadro (calculada uma vez e usada por todas as peças)
 	local SHO = CFrame.new(0.02, 2.2, 0)
