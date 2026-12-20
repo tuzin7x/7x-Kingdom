@@ -418,7 +418,8 @@ local function bestHero(s): string?
 end
 local function updateStatue(s)
 	local id = bestHero(s)
-	local key = id and (id .. ":" .. (Data.equippedSkins[id] or "")) or ""
+	-- o modelo do Blender pode chegar depois: entra na chave para remontar
+	local key = id and (id .. ":" .. (Data.equippedSkins[id] or "") .. ":" .. tostring(Models3D.has("heroi_" .. id))) or ""
 	if key == statue.key then
 		return
 	end
@@ -449,7 +450,8 @@ local guardView = { key = "", model = nil :: Model? }
 local function updateGuard(s)
 	local hd = G.guardHero(s)
 	local id = hd and hd.id or nil
-	local key = id and (id .. ":" .. (Data.equippedSkins[id] or "")) or ""
+	-- o modelo do Blender pode chegar depois: entra na chave para remontar
+	local key = id and (id .. ":" .. (Data.equippedSkins[id] or "") .. ":" .. tostring(Models3D.has("heroi_" .. id))) or ""
 	if key == guardView.key then
 		return
 	end

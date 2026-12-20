@@ -1035,6 +1035,13 @@ for i, h in Data.HEROES do
 end
 workspace.CurrentCamera.CFrame = CFrame.lookAt(G0 + Vector3.new(0, 16, 50), G0 + Vector3.new(0, 2.5, 9))
 dump("herois")
+-- estatuetas de perto (fileira da frente: lendários e o exclusivo VIP)
+workspace.CurrentCamera.FieldOfView = 30
+workspace.CurrentCamera.CFrame = CFrame.lookAt(G0 + Vector3.new(6, 7.5, 40), G0 + Vector3.new(6, 3.4, 18))
+dump("herois_perto")
+workspace.CurrentCamera.CFrame = CFrame.lookAt(G0 + Vector3.new(-8, 7.5, 40), G0 + Vector3.new(-8, 3.4, 18))
+dump("herois_perto_b")
+workspace.CurrentCamera.FieldOfView = 40
 
 -- blindados da Oficina (garagem longe do mapa)
 local Vehicles = require(scripts["Client/Vehicles"])
