@@ -198,13 +198,21 @@ local function gardener(parent: Instance): Model
 	for _, x in { -0.3, 0.3 } do
 		B.box(m, 0.45, 1.3, 0.45, x, 0, 0, "#3a4a6a", M.Fabric)
 	end
-	B.box(m, 1.2, 1.4, 0.7, 0, 1.3, 0, "#b84a3a", M.Fabric)
-	B.box(m, 1.25, 0.8, 0.75, 0, 1.5, 0, "#3a4a6a", M.Fabric) -- macacão
-	B.ball(m, 0.8, 0, 3.1, 0, "#e0b48a", M.SmoothPlastic)
-	B.cyl(m, 1.7, 0.1, 0, 3.4, 0, "#e8cf7a", M.Fabric)
-	B.cyl(m, 0.8, 0.4, 0, 3.4, 0, "#e8cf7a", M.Fabric)
-	B.box(m, 0.35, 1.2, 0.35, -0.78, 1.5, 0, "#b84a3a", M.Fabric)
-	B.box(m, 0.35, 1.1, 0.35, 0.78, 1.6, -0.2, "#b84a3a", M.Fabric, 0.3)
+	B.box(m, 1.0, 1.4, 0.6, 0, 1.3, 0, "#b84a3a", M.Fabric)
+	B.box(m, 1.05, 0.8, 0.65, 0, 1.5, 0, "#3a4a6a", M.Fabric) -- macacão
+	-- cabeça em proporção de adulto, com rosto (olhos, nariz, queixo) e chapéu de palha
+	local skin = "#e0b48a"
+	B.box(m, 0.2, 0.14, 0.2, 0, 2.68, 0, skin, M.SmoothPlastic) -- pescoço
+	B.ball(m, 0.56, 0, 3.08, 0, skin, M.SmoothPlastic)
+	for _, sx in { -1, 1 } do
+		B.ball(m, 0.075, sx * 0.1, 3.11, -0.25, "#231f1c", M.SmoothPlastic)
+	end
+	B.part(m, Vector3.new(0.09, 0.13, 0.1), CFrame.new(0, 3.01, -0.28), skin, M.SmoothPlastic) -- nariz
+	B.part(m, Vector3.new(0.36, 0.23, 0.33), CFrame.new(0, 2.91, -0.09), skin, M.SmoothPlastic) -- queixo
+	B.cyl(m, 1.05, 0.06, 0, 3.22, 0, "#e8cf7a", M.Fabric)
+	B.cyl(m, 0.56, 0.3, 0, 3.22, 0, "#e8cf7a", M.Fabric)
+	B.box(m, 0.3, 1.2, 0.32, -0.66, 1.5, 0, "#b84a3a", M.Fabric)
+	B.box(m, 0.3, 1.1, 0.32, 0.66, 1.6, -0.2, "#b84a3a", M.Fabric, 0.3)
 	-- regador
 	B.cyl(m, 0.7, 0.8, 1, 1.1, -0.5, "#6f8fa8", M.Metal)
 	B.part(m, Vector3.new(1, 0.15, 0.15), CFrame.new(1, 1.6, -1.1) * CFrame.Angles(0, math.pi / 2, -0.6), "#6f8fa8", M.Metal)

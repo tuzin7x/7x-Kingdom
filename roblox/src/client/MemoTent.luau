@@ -11,7 +11,8 @@ P.onTap = nil :: (() -> ())?
 local M = Enum.Material
 local model: Model? = nil
 
--- oficial sentado (de frente para -Z antes de girar): corpo, cabeção, quepe e braço que vira carta
+-- oficial sentado (de frente para -Z antes de girar): corpo, cabeça com rosto em proporção de adulto, quepe e
+-- braço que vira carta
 local function officer(m: Instance, cf: CFrame, coat: string, cap: string, ph: number)
 	local function at(x: number, y: number, z: number): CFrame
 		return cf * CFrame.new(x, y, z)
@@ -27,25 +28,36 @@ local function officer(m: Instance, cf: CFrame, coat: string, cap: string, ph: n
 		B.part(m, Vector3.new(0.45, 1.4, 0.45), at(x, 1.05, -0.75), "#3a3a42", M.Fabric)
 		B.part(m, Vector3.new(0.5, 0.3, 0.7), at(x, 0.2, -0.9), "#1e1a16", M.SmoothPlastic)
 	end
-	B.part(m, Vector3.new(1.3, 1.6, 0.8), at(0, 2.6, 0.4), coat, M.Fabric)
-	B.part(m, Vector3.new(1.35, 0.2, 0.85), at(0, 2.05, 0.4), "#5a3a1a", M.SmoothPlastic) -- cinto
-	for _, x in { -0.25, 0.25 } do
-		B.part(m, Vector3.new(0.12, 0.12, 0.05), at(x, 2.9, -0.02), "#e9b949", M.Metal)
+	B.part(m, Vector3.new(1.1, 1.6, 0.7), at(0, 2.6, 0.4), coat, M.Fabric)
+	B.part(m, Vector3.new(1.15, 0.2, 0.75), at(0, 2.05, 0.4), "#5a3a1a", M.SmoothPlastic) -- cinto
+	for _, x in { -0.22, 0.22 } do
+		B.part(m, Vector3.new(0.11, 0.11, 0.05), at(x, 2.9, 0.03), "#e9b949", M.Metal)
 	end
-	local head = B.ball(m, 1.15, 0, 0, 0, "#e0b48a", M.SmoothPlastic)
-	head.CFrame = at(0, 3.95, 0.4)
-	local c1 = B.part(m, Vector3.new(0.5, 1.2, 1.2), at(0, 4.5, 0.4) * CFrame.Angles(0, 0, math.pi / 2), cap, M.Fabric, Enum.PartType.Cylinder)
-	local c2 = B.part(m, Vector3.new(0.12, 1.3, 1.3), at(0, 4.3, 0.25) * CFrame.Angles(0, 0, math.pi / 2), "#1e1a16", M.SmoothPlastic, Enum.PartType.Cylinder)
-	local c3 = B.part(m, Vector3.new(0.6, 0.12, 0.08), at(0, 4.5, -0.22), "#e9b949", M.Metal)
-	for _, pt in { head, c1, c2, c3 } do
+	-- cabeça em proporção de adulto: pescoço, rosto (olhos, sobrancelhas, nariz, queixo) e quepe com pala
+	local skin = "#e0b48a"
+	local hc = at(0, 3.8, 0.4)
+	local hp: { BasePart } = {
+		B.part(m, Vector3.new(0.22, 0.18, 0.22), at(0, 3.47, 0.4), skin, M.SmoothPlastic),
+		B.part(m, Vector3.new(0.62, 0.62, 0.62), hc, skin, M.SmoothPlastic, Enum.PartType.Ball),
+		B.part(m, Vector3.new(0.4, 0.26, 0.37), hc * CFrame.new(0, -0.19, -0.1), skin, M.SmoothPlastic), -- queixo
+		B.part(m, Vector3.new(0.1, 0.14, 0.11), hc * CFrame.new(0, -0.07, -0.31), skin, M.SmoothPlastic), -- nariz
+		B.part(m, Vector3.new(0.22, 0.68, 0.68), hc * CFrame.new(0, 0.26, 0.01) * CFrame.Angles(0, 0, math.pi / 2), cap, M.Fabric, Enum.PartType.Cylinder),
+		B.part(m, Vector3.new(0.42, 0.04, 0.2), hc * CFrame.new(0, 0.17, -0.34) * CFrame.Angles(0.25, 0, 0), "#1e1a16", M.SmoothPlastic),
+		B.part(m, Vector3.new(0.26, 0.07, 0.05), hc * CFrame.new(0, 0.28, -0.35), "#e9b949", M.Metal),
+	}
+	for _, sx in { -1, 1 } do
+		table.insert(hp, B.part(m, Vector3.new(0.08, 0.08, 0.08), hc * CFrame.new(sx * 0.11, 0.03, -0.28), "#231f1c", M.SmoothPlastic, Enum.PartType.Ball))
+		table.insert(hp, B.part(m, Vector3.new(0.13, 0.03, 0.04), hc * CFrame.new(sx * 0.11, 0.11, -0.28), "#3a2c20", M.SmoothPlastic))
+	end
+	for _, pt in hp do
 		Anim.rock(pt, at(0, 3.4, 0.4), 0.06, 0.9, ph)
 	end
 	-- braço esquerdo apoiado e braço direito que levanta a carta
-	B.part(m, Vector3.new(0.4, 0.4, 1.2), at(-0.85, 2.6, -0.1), coat, M.Fabric)
-	local arm = B.part(m, Vector3.new(0.4, 0.4, 1.3), at(0.85, 2.7, -0.15), coat, M.Fabric)
-	local card = B.part(m, Vector3.new(0.45, 0.04, 0.65), at(0.85, 2.95, -0.85), "#f6ecd2", M.SmoothPlastic)
+	B.part(m, Vector3.new(0.34, 0.34, 1.2), at(-0.72, 2.6, -0.1), coat, M.Fabric)
+	local arm = B.part(m, Vector3.new(0.34, 0.34, 1.3), at(0.72, 2.7, -0.15), coat, M.Fabric)
+	local card = B.part(m, Vector3.new(0.45, 0.04, 0.65), at(0.72, 2.95, -0.85), "#f6ecd2", M.SmoothPlastic)
 	for _, pt in { arm, card } do
-		Anim.rock(pt, at(0.85, 2.7, 0.4), 0.22, 1.6, ph)
+		Anim.rock(pt, at(0.72, 2.7, 0.4), 0.22, 1.6, ph)
 	end
 end
 

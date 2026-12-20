@@ -13,6 +13,42 @@ P.onTap = nil :: (() -> ())?
 local model: Model? = nil
 local M = Enum.Material
 local W = 7 -- largura da pista
+local SKIN = "#f0c29c"
+
+-- rosto simples na cabeça de centro hc (frente para -Z de hc), em proporção ao diâmetro d: olhos escuros,
+-- nariz e (se pedir) queixo; devolve as peças para animar junto com a cabeça
+local function face(m: Instance, hc: CFrame, d: number, chin: boolean?): { BasePart }
+	local out: { BasePart } = {}
+	for _, sx in { -1, 1 } do
+		table.insert(out, B.part(m, Vector3.new(0.13, 0.13, 0.13) * d, hc * CFrame.new(sx * 0.18 * d, 0.05 * d, -0.45 * d), "#231f1c", M.SmoothPlastic, Enum.PartType.Ball))
+	end
+	table.insert(out, B.part(m, Vector3.new(0.16, 0.23, 0.18) * d, hc * CFrame.new(0, -0.12 * d, -0.5 * d), SKIN, M.SmoothPlastic))
+	if chin then
+		table.insert(out, B.part(m, Vector3.new(0.64, 0.41, 0.59) * d, hc * CFrame.new(0, -0.3 * d, -0.16 * d), SKIN, M.SmoothPlastic))
+	end
+	return out
+end
+
+-- figura em pé (frente para -Z de cf, pés em cf): pernas, tronco, braços, pescoço e cabeça com rosto em proporção
+-- de adulto (o braço direito só se pedir); devolve o centro da cabeça e as peças da cabeça (chapéus e animação)
+local function person(m: Instance, cf: CFrame, shirt: string, pants: string, right: boolean?): (CFrame, { BasePart })
+	for _, sx in { -1, 1 } do
+		B.part(m, Vector3.new(0.26, 0.24, 0.38), cf * CFrame.new(sx * 0.15, 0.12, -0.04), "#2a2018", M.SmoothPlastic)
+		B.part(m, Vector3.new(0.25, 0.78, 0.27), cf * CFrame.new(sx * 0.15, 0.63, 0), pants, M.Fabric)
+	end
+	B.part(m, Vector3.new(0.62, 0.84, 0.4), cf * CFrame.new(0, 1.44, 0), shirt, M.Fabric)
+	for _, sx in (if right then { -1, 1 } else { -1 }) do
+		B.part(m, Vector3.new(0.17, 0.72, 0.2), cf * CFrame.new(sx * 0.41, 1.44, 0) * CFrame.Angles(0, 0, sx * 0.06), shirt, M.Fabric)
+		B.part(m, Vector3.new(0.14, 0.14, 0.14), cf * CFrame.new(sx * 0.43, 1.04, 0), SKIN, M.SmoothPlastic, Enum.PartType.Ball)
+	end
+	B.part(m, Vector3.new(0.15, 0.12, 0.15), cf * CFrame.new(0, 1.91, 0), SKIN, M.SmoothPlastic)
+	local hc = cf * CFrame.new(0, 2.14, 0)
+	local hp: { BasePart } = { B.part(m, Vector3.new(0.42, 0.42, 0.42), hc, SKIN, M.SmoothPlastic, Enum.PartType.Ball) }
+	for _, pt in face(m, hc, 0.42, true) do
+		table.insert(hp, pt)
+	end
+	return hc, hp
+end
 
 -- ponto do eixo da pista (u de 0 a 1 dá uma volta), raio r a partir do centro das curvas
 local function oval(u: number, r: number): Vector3
@@ -77,15 +113,19 @@ local function car(parent: Instance, body: string, trim: string): Model
 	B.part(m, Vector3.new(0.08, 0.7, 0.7), CFrame.new(0.4, 2.45, -0.15) * CFrame.Angles(math.rad(-40), 0, 0) * CFrame.Angles(0, math.pi / 2, 0), "#2a2420", M.Wood, Enum.PartType.Cylinder)
 	for i, x in { 0.4, -0.45 } do
 		local z = i == 1 and 0.35 or 0.4
-		B.box(m, 0.75, 0.9, 0.5, x, 1.85, z, i == 1 and "#d8cfb8" or "#6a5a44", M.Fabric)
-		B.part(m, Vector3.new(0.66, 0.66, 0.66), CFrame.new(x, 3.05, z), "#f0c29c", M.SmoothPlastic, Enum.PartType.Ball)
-		B.part(m, Vector3.new(0.7, 0.36, 0.7), CFrame.new(x, 3.28, z + 0.02), "#4a3020", M.Leather, Enum.PartType.Ball)
-		for _, gx in { -0.14, 0.14 } do
-			B.part(m, Vector3.new(0.18, 0.18, 0.08), CFrame.new(x + gx, 3.12, z - 0.33), "#9ad0ff", M.Glass, Enum.PartType.Ball).CastShadow = false
+		-- piloto em proporção de adulto: tronco, pescoço, cabeça com rosto, boné de couro e óculos na testa
+		B.box(m, 0.66, 0.95, 0.42, x, 1.85, z, i == 1 and "#d8cfb8" or "#6a5a44", M.Fabric)
+		B.box(m, 0.16, 0.12, 0.16, x, 2.8, z, SKIN, M.SmoothPlastic)
+		local hc = CFrame.new(x, 3.1, z)
+		B.part(m, Vector3.new(0.42, 0.42, 0.42), hc, SKIN, M.SmoothPlastic, Enum.PartType.Ball)
+		face(m, hc, 0.42, true)
+		B.part(m, Vector3.new(0.46, 0.24, 0.46), hc * CFrame.new(0, 0.12, 0.01), "#4a3020", M.Leather, Enum.PartType.Ball)
+		for _, gx in { -0.08, 0.08 } do
+			B.part(m, Vector3.new(0.11, 0.11, 0.05), hc * CFrame.new(gx, 0.13, -0.24), "#9ad0ff", M.Glass, Enum.PartType.Ball).CastShadow = false
 		end
-		B.part(m, Vector3.new(0.68, 0.06, 0.06), CFrame.new(x, 3.12, z - 0.3), "#3a2a1a", M.Leather).CastShadow = false
+		B.part(m, Vector3.new(0.44, 0.04, 0.04), hc * CFrame.new(0, 0.13, -0.21), "#3a2a1a", M.Leather).CastShadow = false
 		-- cachecol voando para trás
-		B.box(m, 0.18, 0.08, 0.9, x + 0.2, 2.5, z + 0.55, i == 1 and "#e0392b" or "#f2efe6", M.Fabric).CastShadow = false
+		B.box(m, 0.14, 0.07, 0.8, x + 0.12, 2.72, z + 0.45, i == 1 and "#e0392b" or "#f2efe6", M.Fabric).CastShadow = false
 	end
 	m.Parent = parent
 	return m
@@ -167,33 +207,47 @@ local function build(parent: Instance): Model
 		stripe.CFrame *= CFrame.Angles(0, 0, math.rad(-8))
 	end
 	local cols = { "#e0392b", "#2f78a8", "#f2c230", "#3f8a4a", "#8a4ab8", "#e07a2a", "#f4f1e8" }
+	local HAIR = { "#2a1e16", "#5a3a22", "#c9a25a", "#1a1a1a", "#7a4a2a" }
 	local fans = 0
 	for row = 0, 3 do
 		for k = 0, 10 do
 			if (row * 7 + k * 3) % 4 ~= 0 then
 				fans += 1
 				local p = Vector3.new(gx + row * 2, 0.6 + row * 1.1, c.Z - 11 + k * 2.2 + (row % 2) * 0.6)
-				local body = B.part(m, Vector3.new(0.8, 1, 0.7), CFrame.new(p + Vector3.new(0, 0.5, 0)), cols[(k + row) % #cols + 1], M.Fabric)
-				local head = B.part(m, Vector3.new(0.6, 0.6, 0.6), CFrame.new(p + Vector3.new(0, 1.3, 0)), "#f0c29c", M.SmoothPlastic, Enum.PartType.Ball)
+				-- torcedor sentado em proporção de adulto, olhando para a pista (-X): tronco, cabeça com rosto e cabelo
+				local body = B.part(m, Vector3.new(0.62, 1.05, 0.5), CFrame.new(p + Vector3.new(0, 0.525, 0)), cols[(k + row) % #cols + 1], M.Fabric)
+				local hc = CFrame.new(p + Vector3.new(0, 1.27, 0)) * CFrame.Angles(0, math.pi / 2, 0)
+				local hp: { BasePart } = { B.part(m, Vector3.new(0.38, 0.38, 0.38), hc, SKIN, M.SmoothPlastic, Enum.PartType.Ball) }
+				table.insert(hp, B.part(m, Vector3.new(0.41, 0.2, 0.41), hc * CFrame.new(0, 0.11, 0.02), HAIR[fans % #HAIR + 1], M.SmoothPlastic, Enum.PartType.Ball))
+				for _, pt in face(m, hc, 0.38) do
+					table.insert(hp, pt)
+				end
 				-- uma parte da torcida pula
 				if fans % 3 == 0 then
 					local ph = fans * 0.7
 					Anim.add(body, function(t)
-						return CFrame.new(p + Vector3.new(0, 0.5 + math.max(0, math.sin(t * 5 + ph)) * 0.4, 0))
+						return CFrame.new(p + Vector3.new(0, 0.525 + math.max(0, math.sin(t * 5 + ph)) * 0.4, 0))
 					end)
-					Anim.add(head, function(t)
-						return CFrame.new(p + Vector3.new(0, 1.3 + math.max(0, math.sin(t * 5 + ph)) * 0.4, 0))
-					end)
+					for _, pt in hp do
+						local cf0 = pt.CFrame
+						Anim.add(pt, function(t)
+							return CFrame.new(0, math.max(0, math.sin(t * 5 + ph)) * 0.4, 0) * cf0
+						end)
+					end
 				end
 			end
 		end
 	end
 	-- fiscal de prova agitando a bandeira quadriculada ao lado da linha
 	local mx, mz = fx - W / 2 - 1.6, c.Z - 1.5
-	B.box(m, 0.7, 1.4, 0.5, mx, 0.3, mz, "#f2efe6", M.Fabric)
-	B.part(m, Vector3.new(0.6, 0.6, 0.6), CFrame.new(mx, 2.1, mz), "#f0c29c", M.SmoothPlastic, Enum.PartType.Ball)
-	B.part(m, Vector3.new(0.25, 0.7, 0.7), CFrame.new(mx, 2.42, mz) * CFrame.Angles(0, 0, math.pi / 2), "#2a2420", M.Fabric, Enum.PartType.Cylinder)
-	local hand = CFrame.new(mx + 0.4, 2.0, mz)
+	-- de frente para a pista (+X), com o braço direito erguido segurando a bandeira
+	local mcf = CFrame.new(mx, 0.3, mz) * CFrame.Angles(0, -math.pi / 2, 0)
+	local mhc = person(m, mcf, "#f2efe6", "#2a2a32")
+	B.part(m, Vector3.new(0.17, 0.64, 0.2), CFrame.new(mx + 0.07, 2.4, mz + 0.45) * CFrame.Angles(0, 0, -0.2), "#f2efe6", M.Fabric)
+	B.part(m, Vector3.new(0.14, 0.14, 0.14), CFrame.new(mx + 0.15, 2.72, mz + 0.48), SKIN, M.SmoothPlastic, Enum.PartType.Ball)
+	B.part(m, Vector3.new(0.12, 0.44, 0.44), mhc * CFrame.new(0, 0.17, 0) * CFrame.Angles(0, 0, math.pi / 2), "#2a2420", M.Fabric, Enum.PartType.Cylinder)
+	B.part(m, Vector3.new(0.3, 0.04, 0.16), mhc * CFrame.new(0, 0.12, -0.24) * CFrame.Angles(0.25, 0, 0), "#1a1614", M.SmoothPlastic)
+	local hand = CFrame.new(mx + 0.15, 2.72, mz + 0.48)
 	local pole = B.part(m, Vector3.new(0.08, 2.2, 0.08), hand * CFrame.new(0, 1.1, 0), "#6e4a28", M.Wood)
 	local cloth = Instance.new("Model")
 	cloth.Name = "Quadriculada"
@@ -231,11 +285,17 @@ local function build(parent: Instance): Model
 		B.cyl(m, 0.9, 1.3, bx - 5 + (k % 2) * 1, 0.2, bz - 1.5 + k * 0.9, k % 2 == 0 and "#c0392b" or "#3f6a3a", M.Metal)
 	end
 	local mech = Vector3.new(bx + 2.5, 0.2, bz + 4.4)
-	B.box(m, 0.8, 1.4, 0.55, mech.X, mech.Y, mech.Z, "#3d5a80", M.Fabric)
-	local mhead = B.part(m, Vector3.new(0.62, 0.62, 0.62), CFrame.new(mech + Vector3.new(0, 1.75, 0)), "#f0c29c", M.SmoothPlastic, Enum.PartType.Ball)
-	Anim.add(mhead, function(t)
-		return CFrame.new(mech + Vector3.new(0, 1.75, 0)) * CFrame.Angles(0, math.sin(t * 0.8) * 0.8, 0)
-	end)
+	-- mecânico de macacão (de frente para a pista, +Z) olhando para os lados
+	local kcf = CFrame.new(mech) * CFrame.Angles(0, math.pi, 0)
+	local khc, khp = person(m, kcf, "#3d5a80", "#3d5a80", true)
+	table.insert(khp, B.part(m, Vector3.new(0.46, 0.2, 0.46), khc * CFrame.new(0, 0.12, 0.02), "#3d5a80", M.Fabric, Enum.PartType.Ball))
+	table.insert(khp, B.part(m, Vector3.new(0.3, 0.04, 0.16), khc * CFrame.new(0, 0.1, -0.24) * CFrame.Angles(0.25, 0, 0), "#2a3a50", M.Fabric))
+	for _, pt in khp do
+		local off = khc:ToObjectSpace(pt.CFrame)
+		Anim.add(pt, function(t)
+			return khc * CFrame.Angles(0, math.sin(t * 0.8) * 0.8, 0) * off
+		end)
+	end
 	local wrench = B.part(m, Vector3.new(0.12, 0.8, 0.12), CFrame.new(mech + Vector3.new(0.5, 1.0, 0)), "#a8a8a8", M.Metal)
 	Anim.add(wrench, function(t)
 		return CFrame.new(mech + Vector3.new(0.5, 1.0, 0)) * CFrame.Angles(0, 0, math.sin(t * 4) * 0.5)

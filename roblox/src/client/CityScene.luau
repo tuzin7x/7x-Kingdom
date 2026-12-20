@@ -1409,7 +1409,7 @@ local function harbor(root: Instance)
 	-- estivadores levando caixas do armazém até o cais
 	for i = 0, 2 do
 		local w = B.soldier(m, CFrame.new(), ({ "#3d5a80", "#5a4a3a", "#3d5a80" })[i + 1])
-		B.part(w, Vector3.new(1, 0.8, 0.9), CFrame.new(0, 2.95, 0), "#8a6a3a", M.WoodPlanks) -- caixa na cabeça
+		B.part(w, Vector3.new(0.8, 0.55, 0.7), CFrame.new(0, 2.68, 0), "#8a6a3a", M.WoodPlanks) -- caixa na cabeça (apoiada no quepe)
 		local zz = h.Z - 1.6 + i * 1.6
 		Anim.path(w, { Vector3.new(h.X - 11, 0, zz), Vector3.new(h.X + 30, 0, zz), Vector3.new(h.X + 30, 0, zz + 0.8), Vector3.new(h.X - 11, 0, zz + 0.8) }, 3.2 + i * 0.3, 1.1, i * 9)
 	end

@@ -47,14 +47,23 @@ local function build(parent: Instance): Model
 		B.part(m, Vector3.new(0.26, 0.7, 0.26), sit * CFrame.new(sx, -0.25, -0.9), "#4a5532", M.Fabric)
 		B.part(m, Vector3.new(0.3, 0.22, 0.42), sit * CFrame.new(sx, -0.62, -0.98), "#3b2a1e", M.SmoothPlastic)
 	end
-	B.part(m, Vector3.new(0.84, 0.86, 0.56), sit * CFrame.new(0, 0.78, 0.05) * CFrame.Angles(-0.1, 0, 0), "#6b7a3a", M.Fabric) -- túnica
-	B.part(m, Vector3.new(0.86, 0.12, 0.58), sit * CFrame.new(0, 0.45, 0.05), "#4a3322", M.SmoothPlastic)
-	B.part(m, Vector3.new(0.8, 0.8, 0.8), sit * CFrame.new(0, 1.56, 0), "#f0c29c", M.SmoothPlastic, Enum.PartType.Ball)
-	-- chapéu de pescador (aba larga) em vez de quepe
-	B.part(m, Vector3.new(0.12, 1.2, 1.2), sit * CFrame.new(0, 1.86, 0) * CFrame.Angles(0, 0, math.pi / 2), "#d8c38a", M.Fabric, Enum.PartType.Cylinder)
-	B.part(m, Vector3.new(0.36, 0.7, 0.7), sit * CFrame.new(0, 2.0, 0) * CFrame.Angles(0, 0, math.pi / 2), "#d8c38a", M.Fabric, Enum.PartType.Cylinder)
+	B.part(m, Vector3.new(0.7, 0.9, 0.46), sit * CFrame.new(0, 0.8, 0.05) * CFrame.Angles(-0.1, 0, 0), "#6b7a3a", M.Fabric) -- túnica
+	B.part(m, Vector3.new(0.72, 0.12, 0.48), sit * CFrame.new(0, 0.45, 0.05), "#4a3322", M.SmoothPlastic)
+	-- cabeça em proporção de adulto, com rosto (olhos, nariz, queixo)
+	local skin = "#f0c29c"
+	local hc = sit * CFrame.new(0, 1.5, 0)
+	B.part(m, Vector3.new(0.16, 0.14, 0.16), sit * CFrame.new(0, 1.28, 0), skin, M.SmoothPlastic) -- pescoço
+	B.part(m, Vector3.new(0.44, 0.44, 0.44), hc, skin, M.SmoothPlastic, Enum.PartType.Ball)
 	for _, sx in { -1, 1 } do
-		B.part(m, Vector3.new(0.22, 0.22, 0.6), sit * CFrame.new(sx * 0.3, 0.82, -0.4), "#6b7a3a", M.Fabric) -- braços para a frente
+		B.part(m, Vector3.new(0.055, 0.055, 0.055), hc * CFrame.new(sx * 0.08, 0.02, -0.2), "#231f1c", M.SmoothPlastic, Enum.PartType.Ball)
+	end
+	B.part(m, Vector3.new(0.07, 0.1, 0.08), hc * CFrame.new(0, -0.06, -0.22), skin, M.SmoothPlastic) -- nariz
+	B.part(m, Vector3.new(0.28, 0.18, 0.26), hc * CFrame.new(0, -0.13, -0.07), skin, M.SmoothPlastic) -- queixo
+	-- chapéu de pescador (aba larga) em vez de quepe
+	B.part(m, Vector3.new(0.07, 0.8, 0.8), hc * CFrame.new(0, 0.14, 0) * CFrame.Angles(0, 0, math.pi / 2), "#d8c38a", M.Fabric, Enum.PartType.Cylinder)
+	B.part(m, Vector3.new(0.22, 0.46, 0.46), hc * CFrame.new(0, 0.24, 0) * CFrame.Angles(0, 0, math.pi / 2), "#d8c38a", M.Fabric, Enum.PartType.Cylinder)
+	for _, sx in { -1, 1 } do
+		B.part(m, Vector3.new(0.18, 0.18, 0.6), sit * CFrame.new(sx * 0.27, 0.82, -0.4), "#6b7a3a", M.Fabric) -- braços para a frente
 	end
 	-- vara de pesca balançando, com linha e boia
 	local grip = sit * CFrame.new(0, 0.82, -0.75)

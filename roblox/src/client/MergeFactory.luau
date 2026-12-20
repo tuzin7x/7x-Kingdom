@@ -88,22 +88,30 @@ local function mechanic(parent: Instance): Model
 	local m = Instance.new("Model")
 	m.Name = "Mecanico"
 	B.root(m)
-	for _, x in { -0.3, 0.3 } do
-		B.box(m, 0.45, 1.3, 0.45, x, 0, 0, "#2a4a8a", M.Fabric)
-		B.box(m, 0.5, 0.25, 0.6, x, 0, -0.05, "#3a2a1a", M.SmoothPlastic)
+	for _, x in { -0.26, 0.26 } do
+		B.box(m, 0.4, 1.3, 0.42, x, 0, 0, "#2a4a8a", M.Fabric)
+		B.box(m, 0.44, 0.25, 0.56, x, 0, -0.05, "#3a2a1a", M.SmoothPlastic)
 	end
-	B.box(m, 1.35, 1.8, 0.85, 0, 1.25, 0, "#2f5aa8", M.Fabric)
-	B.box(m, 0.9, 0.7, 0.06, 0, 2.2, -0.44, "#2f5aa8", M.Fabric)
-	B.box(m, 0.4, 0.4, 0.05, 0, 1.75, -0.45, "#f2c230", M.SmoothPlastic)
-	for _, x in { -0.78, 0.78 } do
-		B.box(m, 0.34, 1.35, 0.34, x, 1.55, 0, "#2f5aa8", M.Fabric)
+	B.box(m, 1.15, 1.8, 0.7, 0, 1.25, 0, "#2f5aa8", M.Fabric)
+	B.box(m, 0.8, 0.7, 0.06, 0, 2.2, -0.37, "#2f5aa8", M.Fabric)
+	B.box(m, 0.36, 0.36, 0.05, 0, 1.75, -0.38, "#f2c230", M.SmoothPlastic)
+	for _, x in { -0.69, 0.69 } do
+		B.box(m, 0.3, 1.35, 0.32, x, 1.55, 0, "#2f5aa8", M.Fabric)
 	end
-	B.ball(m, 1.0, 0, 3.5, 0, "#d8a882", M.SmoothPlastic)
-	local hat = B.ball(m, 1.15, 0, 3.85, 0, YEL, M.SmoothPlastic)
-	hat.Size = Vector3.new(1.15, 0.7, 1.15)
-	B.cyl(m, 1.4, 0.08, 0, 3.75, -0.08, YEL, M.SmoothPlastic)
-	noShadow(B.box(m, 0.14, 0.9, 0.14, 0.8, 0.75, -0.3, "#9aa0a8", M.Metal))
-	noShadow(B.box(m, 0.4, 0.14, 0.14, 0.8, 0.7, -0.3, "#9aa0a8", M.Metal))
+	-- cabeça em proporção de adulto, com rosto (olhos, nariz, queixo) e capacete de obra
+	local skin = "#d8a882"
+	B.box(m, 0.22, 0.14, 0.22, 0, 3.03, 0, skin, M.SmoothPlastic)
+	B.ball(m, 0.6, 0, 3.42, 0, skin, M.SmoothPlastic)
+	for _, x in { -0.11, 0.11 } do
+		noShadow(B.ball(m, 0.08, x, 3.45, -0.27, "#231f1c", M.SmoothPlastic))
+	end
+	noShadow(B.part(m, Vector3.new(0.1, 0.14, 0.11), CFrame.new(0, 3.35, -0.3), skin, M.SmoothPlastic)) -- nariz
+	B.part(m, Vector3.new(0.38, 0.25, 0.35), CFrame.new(0, 3.24, -0.1), skin, M.SmoothPlastic) -- queixo
+	local hat = B.ball(m, 0.68, 0, 3.62, 0, YEL, M.SmoothPlastic)
+	hat.Size = Vector3.new(0.68, 0.4, 0.68)
+	B.cyl(m, 0.82, 0.05, 0, 3.56, -0.05, YEL, M.SmoothPlastic)
+	noShadow(B.box(m, 0.14, 0.9, 0.14, 0.69, 0.75, -0.3, "#9aa0a8", M.Metal))
+	noShadow(B.box(m, 0.4, 0.14, 0.14, 0.69, 0.7, -0.3, "#9aa0a8", M.Metal))
 	m.Parent = parent
 	return m
 end

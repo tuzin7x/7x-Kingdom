@@ -240,12 +240,29 @@ local function build(parent: Instance): Model
 	for i, sl in sailors do
 		local sm = B.soldier(m, CFrame.new(sl.x, 0.45, sl.z) * CFrame.Angles(0, sl.ry, 0), "#f4f1e6")
 		sm.Name = "Marinheiro" .. i
-		-- quepe azul
-		noShadow(B.cyl(m, 0.9, 0.18, sl.x, 3.05, sl.z, NAVY, M.Fabric))
+		-- quepe azul por cima do quepe do soldado (cabeça em proporção de adulto)
+		noShadow(B.cyl(m, 0.5, 0.13, sl.x, 2.71, sl.z, NAVY, M.Fabric))
+		if i == 2 then
+			-- o que acena troca o braço esquerdo caído pelo braço erguido
+			local base = CFrame.new(sl.x, 0.45, sl.z) * CFrame.Angles(0, sl.ry, 0)
+			for _, p in sm:GetChildren() do
+				if p:IsA("BasePart") then
+					local o = base:PointToObjectSpace(p.Position)
+					if o.X < -0.3 and o.Y > 0.8 and o.Y < 1.8 then
+						p:Destroy()
+					end
+				end
+			end
+		end
 	end
-	local arm = B.part(m, Vector3.new(0.35, 1.3, 0.35), CFrame.new(c.X + 4.9, 2.9, c.Z + PD / 2 + 2.6), "#f4f1e6", M.Fabric)
+	local sx2, sz2 = c.X + 4.43, c.Z + PD / 2 + 2.6
+	local arm = B.part(m, Vector3.new(0.18, 0.72, 0.22), CFrame.new(sx2 + 0.05, 2.58, sz2), "#f4f1e6", M.Fabric)
 	arm.CastShadow = false
-	Anim.rock(arm, CFrame.new(c.X + 4.6, 2.3, c.Z + PD / 2 + 2.6), 0.5, 4, 0)
+	local hand = B.part(m, Vector3.new(0.15, 0.15, 0.15), CFrame.new(sx2 + 0.07, 2.98, sz2), "#f0c29c", M.SmoothPlastic, Enum.PartType.Ball)
+	hand.CastShadow = false
+	for _, p in { arm, hand } do
+		Anim.rock(p, CFrame.new(sx2, 2.22, sz2), 0.5, 4, 0)
+	end
 	-- bancos, postes de luz e âncoras decorativas
 	for _, x in { -10, 10 } do
 		B.box(m, 3.2, 0.25, 0.9, c.X + x, 1.0, c.Z + PD / 2 + 5.5, "#9a6236", M.Wood)

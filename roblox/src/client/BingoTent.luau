@@ -32,20 +32,30 @@ local function caller(parent: Instance, cf: CFrame): Model
 	for _, x in { -0.3, 0.3 } do
 		bx(0.45, 1.3, 0.45, x, 0, 0, "#2a2a32", M.Fabric)
 	end
-	bx(1.35, 1.8, 0.85, 0, 1.25, 0, "#f6f6f2", M.Fabric)
-	bx(1.1, 1.3, 0.1, 0, 1.6, -0.43, "#c8322b", M.Fabric)
-	bx(0.6, 0.22, 0.08, 0, 2.75, -0.48, "#1e1e22")
-	for _, x in { -0.78, 0.78 } do
-		bx(0.34, 1.35, 0.34, x, 1.55, 0, "#f6f6f2", M.Fabric)
+	bx(1.15, 1.8, 0.7, 0, 1.25, 0, "#f6f6f2", M.Fabric)
+	bx(0.95, 1.3, 0.1, 0, 1.6, -0.36, "#c8322b", M.Fabric)
+	bx(0.42, 0.16, 0.08, 0, 2.8, -0.38, "#1e1e22")
+	for _, x in { -0.69, 0.69 } do
+		bx(0.3, 1.35, 0.32, x, 1.55, 0, "#f6f6f2", M.Fabric)
 	end
-	B.part(m, Vector3.new(1.0, 1.0, 1.0), cf * CFrame.new(0, 3.5, 0), "#e8b890", M.SmoothPlastic, Enum.PartType.Ball)
-	noShadow(B.part(m, Vector3.new(0.5, 0.12, 0.1), cf * CFrame.new(0, 3.3, -0.5), "#4a2a1a", M.SmoothPlastic))
-	B.part(m, Vector3.new(0.25, 1.4, 1.4), cf * CFrame.new(0, 3.95, 0) * CFrame.Angles(0, 0, math.pi / 2), "#e8d08a", M.Fabric, Enum.PartType.Cylinder)
-	B.part(m, Vector3.new(0.5, 1.0, 1.0), cf * CFrame.new(0, 4.25, 0) * CFrame.Angles(0, 0, math.pi / 2), "#e8d08a", M.Fabric, Enum.PartType.Cylinder)
-	noShadow(B.part(m, Vector3.new(0.52, 1.02, 1.02), cf * CFrame.new(0, 4.12, 0) * CFrame.Angles(0, 0, math.pi / 2), "#c8322b", M.Fabric, Enum.PartType.Cylinder)).Size = Vector3.new(0.14, 1.02, 1.02)
+	-- cabeça em proporção de adulto, com rosto, bigode e chapéu-palheta
+	local skin = "#e8b890"
+	bx(0.22, 0.14, 0.22, 0, 3.03, 0, skin) -- pescoço
+	local hc = cf * CFrame.new(0, 3.42, 0)
+	B.part(m, Vector3.new(0.6, 0.6, 0.6), hc, skin, M.SmoothPlastic, Enum.PartType.Ball)
+	for _, sx in { -1, 1 } do
+		noShadow(B.part(m, Vector3.new(0.08, 0.08, 0.08), hc * CFrame.new(sx * 0.11, 0.03, -0.27), "#231f1c", M.SmoothPlastic, Enum.PartType.Ball))
+		noShadow(B.part(m, Vector3.new(0.13, 0.03, 0.04), hc * CFrame.new(sx * 0.11, 0.11, -0.27), "#4a2a1a", M.SmoothPlastic)) -- sobrancelha
+	end
+	noShadow(B.part(m, Vector3.new(0.1, 0.14, 0.11), hc * CFrame.new(0, -0.07, -0.3), skin, M.SmoothPlastic)) -- nariz
+	B.part(m, Vector3.new(0.38, 0.25, 0.35), hc * CFrame.new(0, -0.18, -0.1), skin, M.SmoothPlastic) -- queixo
+	noShadow(B.part(m, Vector3.new(0.28, 0.06, 0.06), hc * CFrame.new(0, -0.16, -0.3), "#4a2a1a", M.SmoothPlastic)) -- bigode
+	B.part(m, Vector3.new(0.07, 0.95, 0.95), hc * CFrame.new(0, 0.24, 0) * CFrame.Angles(0, 0, math.pi / 2), "#e8d08a", M.Fabric, Enum.PartType.Cylinder)
+	B.part(m, Vector3.new(0.3, 0.62, 0.62), hc * CFrame.new(0, 0.4, 0) * CFrame.Angles(0, 0, math.pi / 2), "#e8d08a", M.Fabric, Enum.PartType.Cylinder)
+	noShadow(B.part(m, Vector3.new(0.09, 0.64, 0.64), hc * CFrame.new(0, 0.31, 0) * CFrame.Angles(0, 0, math.pi / 2), "#c8322b", M.Fabric, Enum.PartType.Cylinder))
 	-- microfone na mão
-	noShadow(B.part(m, Vector3.new(0.12, 0.6, 0.12), cf * CFrame.new(-0.8, 2.3, -0.4), "#2a2a2a", M.Metal))
-	noShadow(B.part(m, Vector3.new(0.3, 0.3, 0.3), cf * CFrame.new(-0.8, 2.7, -0.4), "#9aa0a8", M.Metal, Enum.PartType.Ball))
+	noShadow(B.part(m, Vector3.new(0.12, 0.6, 0.12), cf * CFrame.new(-0.7, 2.3, -0.4), "#2a2a2a", M.Metal))
+	noShadow(B.part(m, Vector3.new(0.3, 0.3, 0.3), cf * CFrame.new(-0.7, 2.7, -0.4), "#9aa0a8", M.Metal, Enum.PartType.Ball))
 	m.Parent = parent
 	return m
 end
