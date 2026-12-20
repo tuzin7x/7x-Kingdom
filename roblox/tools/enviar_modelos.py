@@ -29,6 +29,13 @@ BANDEIRAS OFICIAIS (imagens PNG exatas, em assets/bandeiras):
   (bandeira_br, bandeira_us...). Com o ID, o jogo mostra a imagem oficial; sem ele,
   continua com o desenho vetorial feito por código. Imagens não podem ser atualizadas
   no Roblox: para trocar uma, apague a linha dela em tools/ids_imagens.json e rode de novo.
+
+RETRATOS DOS COMANDANTES (PNG 256×256 renderizados no Blender):
+        python3 tools/enviar_modelos.py --usuario SEU_ID --retratos tools/blender/retratos/png
+  (os PNG já vêm prontos em tools/blender/retratos/png; para refazer depois de mudar o visual:
+        python tools/blender/retratos/retratos.py tools/blender/retratos/png )
+  Envia cada <id>.png como imagem e grava retrato_<id> em src/shared/ImageIds.luau.
+  Com o ID, a interface mostra o retrato renderizado; sem ele, o retrato desenhado por código.
 """
 import argparse
 import getpass
@@ -105,8 +112,8 @@ def gravar(ids, imagens=False):
     with open(IMG_JSON if imagens else IDS_JSON, "w", encoding="utf-8") as f:
         json.dump(ids, f, ensure_ascii=False, indent=1, sort_keys=True)
     if imagens:
-        linhas = ["-- 7x Kingdom — IDs das imagens enviadas ao Roblox (gerado por tools/enviar_modelos.py --bandeiras; não edite à mão).",
-                  "-- bandeira_<nação> → ID da imagem oficial. Sem ID, o jogo desenha a bandeira por código (client/Flag.luau).",
+        linhas = ["-- 7x Kingdom — IDs das imagens enviadas ao Roblox (gerado por tools/enviar_modelos.py --bandeiras/--retratos; não edite à mão).",
+                  "-- bandeira_<nação> → bandeira oficial; retrato_<comandante> → retrato do Blender. Sem ID, o jogo desenha por código.",
                   "return {"]
     else:
         linhas = ["-- 7x Kingdom — IDs dos modelos 3D enviados ao Roblox (gerado por tools/enviar_modelos.py; não edite à mão).",
@@ -128,10 +135,14 @@ def main():
     ap.add_argument("--teste", action="store_true", help="só mostra o que seria enviado")
     ap.add_argument("--atualizar", action="store_true", help="manda versão nova até dos que já têm ID")
     ap.add_argument("--bandeiras", action="store_true", help="envia as bandeiras oficiais (PNG de assets/bandeiras) como imagens")
+    ap.add_argument("--retratos", metavar="PASTA", help="envia os retratos dos comandantes (<id>.png do Blender) como imagens")
     a = ap.parse_args()
 
     if a.bandeiras:
         return enviar_bandeiras(a)
+    if a.retratos:
+        return enviar_imagens(a, a.retratos, "retrato_", "Retrato do comandante %s do jogo 7x Kingdom",
+                              "Gere com: python tools/blender/retratos/retratos.py <pasta>")
     if not a.pasta:
         ap.error("diga a pasta com os .fbx (ou use --bandeiras)")
     arquivos = sorted(glob.glob(os.path.join(a.pasta, "*.fbx")))
@@ -174,10 +185,15 @@ def main():
 
 
 def enviar_bandeiras(a):
-    pasta = a.pasta or BANDEIRAS
-    arquivos = sorted(glob.glob(os.path.join(pasta, "*.png")))
+    return enviar_imagens(a, a.pasta or BANDEIRAS, "bandeira_", "Bandeira oficial (%s) do jogo 7x Kingdom",
+                          "Gere com: node tools/bandeiras_png.js 1024")
+
+
+def enviar_imagens(a, pasta, prefixo, descricao, dica):
+    # só os PNG com nome simples (<id>.png): as prévias "estatua_<id>.png" do Blender ficam de fora
+    arquivos = sorted(f for f in glob.glob(os.path.join(pasta, "*.png")) if not os.path.basename(f).startswith("estatua_"))
     if not arquivos:
-        raise SystemExit("Nenhum .png em " + pasta + ". Gere com: node tools/bandeiras_png.js 1024")
+        raise SystemExit("Nenhum .png em " + pasta + ". " + dica)
     ids = {}
     if os.path.exists(IMG_JSON):
         ids = json.load(open(IMG_JSON, encoding="utf-8"))
@@ -185,14 +201,14 @@ def enviar_bandeiras(a):
     chave = None if a.teste else (os.environ.get("ROBLOX_API_KEY") or getpass.getpass("Chave de API (não aparece): ").strip())
     for arq in arquivos:
         nid = re.sub(r"[^a-z0-9_]", "_", os.path.splitext(os.path.basename(arq))[0].lower())
-        nome = "bandeira_" + nid
+        nome = prefixo + nid
         if nome in ids:
             print("já tem", nome, ids[nome], "(imagens não podem ser atualizadas: apague a linha em tools/ids_imagens.json para mandar de novo)")
             continue
         if a.teste:
             print("enviaria", nome, "(%d KB)" % (os.path.getsize(arq) // 1024))
             continue
-        pedido = {"assetType": "Image", "displayName": "7xKingdom_" + nome, "description": "Bandeira oficial (" + nid + ") do jogo 7x Kingdom",
+        pedido = {"assetType": "Image", "displayName": "7xKingdom_" + nome, "description": descricao % nid,
                   "creationContext": {"creator": criador}}
         corpo, tipo = multipart(pedido, arq, "image/png")
         op = pedir("POST", API + "/assets/v1/assets", chave, corpo, tipo)

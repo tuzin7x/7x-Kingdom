@@ -65,8 +65,10 @@ MODELOS = {"tanque": tanque, "torre_castelo": torre_castelo, "canhao": canhao}
 
 # prédios da cidade: cada predios/<grupo>.py tem um dicionário MODELOS com nomes "predio_<tipo>"
 # objetos do mapa-múndi: cada mapa/<grupo>.py tem um MODELOS com nomes "mapa_<tipo>"
+# estatuetas dos comandantes: herois/herois.py tem um MODELOS com nomes "heroi_<id>"
 AQUI = os.path.dirname(os.path.abspath(__file__))
-for arq in sorted(glob.glob(os.path.join(AQUI, "predios", "*.py")) + glob.glob(os.path.join(AQUI, "mapa", "*.py"))):
+for arq in sorted(glob.glob(os.path.join(AQUI, "predios", "*.py")) + glob.glob(os.path.join(AQUI, "mapa", "*.py"))
+                  + glob.glob(os.path.join(AQUI, "herois", "*.py"))):
     nome = os.path.splitext(os.path.basename(arq))[0]
     if nome.startswith("_"):
         continue
