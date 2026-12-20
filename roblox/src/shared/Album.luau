@@ -155,6 +155,7 @@ return function(G: any)
 		end
 		d.packs = (d.packs or 0) + 1
 		s.stats.albumPacks = (s.stats.albumPacks or 0) + 1
+		s.stats.albumCards = G.albumOwned(s)
 		return out
 	end
 
@@ -206,6 +207,7 @@ return function(G: any)
 		end
 		d.pts -= cost
 		d.have[c.id] = 1
+		s.stats.albumCards = G.albumOwned(s)
 		emit(s, "📒 Figurinha colada: " .. c.name, "good")
 		return nil, { id = c.id }
 	end

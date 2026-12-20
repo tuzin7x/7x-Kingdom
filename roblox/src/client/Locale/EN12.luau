@@ -82,6 +82,14 @@ local T: { [string]: string } = {
 	["{} (repetida = {} pts)"] = "{} (duplicate = {} pts)",
 	["Chances de cada figurinha do pacote"] = "Odds for each sticker in the pack",
 	["Como funciona: cada pacote tem {} figurinhas. Um pacote grátis a cada 8 horas ou compre com diamantes. Repetidas viram pontos de troca para escolher as que faltam. Dentro de cada raridade, todas as figurinhas têm a mesma chance. Complete páginas e o álbum para ganhar prêmios."] = "How it works: each pack has {} stickers. One free pack every 8 hours, or buy one with diamonds. Duplicates become trade points to pick the ones you're missing. Within each rarity, every sticker has the same chance. Complete pages and the album to win prizes.",
+	["Pombal Real"] = "Royal Loft",
+	["Cartas do Pombo-Correio pegas: %s"] = "Carrier Pigeon letters taken: %s",
+	["Rato de Trincheira"] = "Trench Rat",
+	["Andar mais alto no Labirinto das Trincheiras: %s"] = "Highest floor in the Trench Maze: %s",
+	["Colecionador"] = "Collector",
+	["Figurinhas diferentes no álbum: %s"] = "Different stickers in the album: %s",
+	["Pirotécnico"] = "Pyrotechnician",
+	["Foguetes soltos no Réveillon: %s"] = "Rockets launched on New Year's Eve: %s",
 }
 
 return T

@@ -85,6 +85,14 @@ local T: { [string]: string } = {
 	["{} (repetida = {} pts)"] = "{} (repetido = {} pts)",
 	["Chances de cada figurinha do pacote"] = "Probabilidades de cada cromo del sobre",
 	["Como funciona: cada pacote tem {} figurinhas. Um pacote grátis a cada 8 horas ou compre com diamantes. Repetidas viram pontos de troca para escolher as que faltam. Dentro de cada raridade, todas as figurinhas têm a mesma chance. Complete páginas e o álbum para ganhar prêmios."] = "Cómo funciona: cada sobre trae {} cromos. Un sobre gratis cada 8 horas o cómpralo con diamantes. Los repetidos se convierten en puntos de cambio para elegir los que faltan. Dentro de cada rareza, todos los cromos tienen la misma probabilidad. Completa páginas y el álbum para ganar premios.",
+	["Pombal Real"] = "Palomar Real",
+	["Cartas do Pombo-Correio pegas: %s"] = "Cartas de la Paloma Mensajera recogidas: %s",
+	["Rato de Trincheira"] = "Rata de Trinchera",
+	["Andar mais alto no Labirinto das Trincheiras: %s"] = "Piso más alto en el Laberinto de Trincheras: %s",
+	["Colecionador"] = "Coleccionista",
+	["Figurinhas diferentes no álbum: %s"] = "Cromos diferentes en el álbum: %s",
+	["Pirotécnico"] = "Pirotécnico",
+	["Foguetes soltos no Réveillon: %s"] = "Cohetes lanzados en Nochevieja: %s",
 }
 
 return T
