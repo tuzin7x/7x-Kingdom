@@ -159,6 +159,14 @@ local cc = Vector3.new(69.8, 0, 69.8)
 local camSave = workspace.CurrentCamera.CFrame
 workspace.CurrentCamera.CFrame = CFrame.lookAt(cc + Vector3.new(-22, 16, -22), cc + Vector3.new(4, 4, 4))
 dump("praca")
+-- entrada do Labirinto das Trincheiras (noroeste, fora da muralha)
+do
+	local mz = require(scripts["Client/CityScene"]).MAZE
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(mz + Vector3.new(22, 26, 46), mz + Vector3.new(0, 1, 0))
+	dump("labirinto_entrada")
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(mz + Vector3.new(6, 7, 30), mz + Vector3.new(0, 6, 14))
+	dump("labirinto_portao")
+end
 -- helicóptero das Operações Especiais pousado no heliponto
 do
 	local Heli = require(scripts["Client/Heli"])

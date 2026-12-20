@@ -582,7 +582,8 @@ local function countryside(m)
 		local onSpace = math.abs(x - 86) < 40 and z > -80 and z < -20
 		local onHarbor = x > 192 and x < 240 and z > -100 and z < -40
 		local onStation = x > 84 and x < 136 and z > 184 and z < 224
-		if not onRoad and not inLake and not onRail and not onArena and not onMuseum and not onSpace and not onHarbor and not onStation then
+		local onMaze = math.abs(x - 8) < 30 and math.abs(z + 40) < 26
+		if not onRoad and not inLake and not onRail and not onArena and not onMuseum and not onSpace and not onHarbor and not onStation and not onMaze then
 			B.tree(m, x, z, 6 + r() * 7, r() < 0.45)
 		end
 	end
@@ -1415,6 +1416,118 @@ local function spaceport(root: Instance)
 	return m
 end
 
+-- Entrada do Labirinto das Trincheiras (noroeste, fora da muralha): portão de troncos com capacete
+-- e faixas, trincheiras de sacos de areia em zigue-zague, passarelas de tábua e o baú dourado no fundo
+Scene.MAZE = Vector3.new(8, 0, -40)
+local function mazeGate(root: Instance)
+	local m = Instance.new("Model")
+	m.Name = "LabirintoTrincheiras"
+	m:SetAttribute("Tap", "maze")
+	local c = Scene.MAZE
+	local MUD, PLANK, SAND = "#8a6a44", "#9a7448", "#c9b27e"
+	-- chão de terra batida com bordas mais escuras
+	B.part(m, Vector3.new(46, 0.3, 36), CFrame.new(c.X, 0.15, c.Z), MUD, M.Ground)
+	B.part(m, Vector3.new(48, 0.2, 38), CFrame.new(c.X, 0.08, c.Z), "#6e5434", M.Ground)
+	-- muros de sacos de areia (paredes do labirinto): fileiras com sacos arredondados por cima
+	local function wall(x1: number, z1: number, x2: number, z2: number)
+		local a, b = Vector3.new(c.X + x1, 0, c.Z + z1), Vector3.new(c.X + x2, 0, c.Z + z2)
+		local mid = (a + b) / 2
+		local len = (b - a).Magnitude
+		local cf = CFrame.lookAt(mid + Vector3.new(0, 1.1, 0), b + Vector3.new(0, 1.1, 0))
+		B.part(m, Vector3.new(1.8, 2.2, len), cf, SAND, M.Fabric)
+		local n = math.max(2, math.floor(len / 1.6))
+		for i = 0, n do
+			local p = a:Lerp(b, i / n)
+			B.part(m, Vector3.new(1.5, 0.9, 1.5), CFrame.new(p.X, 2.3, p.Z), i % 2 == 0 and "#d4bd88" or "#bba675", M.Fabric, Enum.PartType.Ball)
+		end
+	end
+	-- contorno (com a abertura do portão na frente, lado +Z)
+	wall(-21, -16, 21, -16)
+	wall(-21, -16, -21, 16)
+	wall(21, -16, 21, 16)
+	wall(-21, 16, -5, 16)
+	wall(5, 16, 21, 16)
+	-- corredores em zigue-zague
+	wall(-14, 10, 12, 10)
+	wall(-6, 3, 21, 3)
+	wall(-21, -4, 8, -4)
+	wall(-8, -10, 14, -10)
+	-- passarelas de tábua no fundo dos corredores
+	for i, z in { 13, 6.5, -0.5, -7, -13 } do
+		local w = 34
+		local x = c.X + (i % 2 == 0 and 2 or -2)
+		B.part(m, Vector3.new(w, 0.18, 2.2), CFrame.new(x, 0.36, c.Z + z), PLANK, M.WoodPlanks)
+		for k = -3, 3 do
+			B.part(m, Vector3.new(0.2, 0.2, 2.3), CFrame.new(x + k * 5, 0.47, c.Z + z), "#5a4028", M.Wood)
+		end
+	end
+	-- portão: dois troncos, viga, capacete gigante com estrela dourada e faixas vermelhas
+	local gz = c.Z + 16
+	for _, sx in { -1, 1 } do
+		B.cyl(m, 1.4, 10, c.X + sx * 5, 0, gz, "#6a4a2a", M.Wood)
+		B.ball(m, 1.6, c.X + sx * 5, 10.1, gz, "#e9b949", M.Metal)
+		B.cyl(m, 1.6, 0.4, c.X + sx * 5, 2, gz, "#3a2a1a", M.Metal)
+		B.cyl(m, 1.6, 0.4, c.X + sx * 5, 7, gz, "#3a2a1a", M.Metal)
+		-- faixa vermelha com borda dourada pendurada na viga
+		B.part(m, Vector3.new(2.2, 4.2, 0.12), CFrame.new(c.X + sx * 2.6, 6.4, gz + 0.9), "#b8362b", M.Fabric)
+		B.part(m, Vector3.new(2.3, 0.25, 0.14), CFrame.new(c.X + sx * 2.6, 4.35, gz + 0.92), "#e9b949", M.Metal)
+		B.part(m, Vector3.new(0.7, 0.7, 0.16), CFrame.new(c.X + sx * 2.6, 6.6, gz + 0.95) * CFrame.Angles(0, 0, math.rad(45)), "#e9b949", M.Metal)
+	end
+	B.cylH(m, 1.2, 12.5, CFrame.new(c.X, 8.8, gz), "#7a5432", M.Wood)
+	B.cylH(m, 0.9, 11.5, CFrame.new(c.X, 7.6, gz), "#6a4a2a", M.Wood)
+	-- capacete (cúpula + aba) sobre a viga
+	local hy = 10.2
+	B.part(m, Vector3.new(4.6, 4.6, 4.6), CFrame.new(c.X, hy, gz), "#5f7a3a", M.SmoothPlastic, Enum.PartType.Ball)
+	B.part(m, Vector3.new(0.35, 6.2, 6.2), CFrame.new(c.X, hy - 0.2, gz) * CFrame.Angles(0, 0, math.pi / 2), "#4f6a2e", M.SmoothPlastic, Enum.PartType.Cylinder)
+	-- parte de baixo do capacete: faixa de couro e o forro escuro (esconde a metade de baixo da bola)
+	B.part(m, Vector3.new(2.4, 4.75, 4.75), CFrame.new(c.X, hy - 1.4, gz) * CFrame.Angles(0, 0, math.pi / 2), "#3f5226", M.SmoothPlastic, Enum.PartType.Cylinder)
+	B.part(m, Vector3.new(0.5, 4.8, 4.8), CFrame.new(c.X, hy - 0.75, gz) * CFrame.Angles(0, 0, math.pi / 2), "#6a4a2a", M.Leather, Enum.PartType.Cylinder)
+	B.part(m, Vector3.new(0.2, 1.4, 1.4), CFrame.new(c.X, hy + 1.1, gz + 2.2) * CFrame.Angles(0, math.pi / 2, 0) * CFrame.Angles(0, 0, 0), "#e9b949", M.Metal, Enum.PartType.Cylinder)
+	-- arame farpado na frente, dos dois lados do portão
+	for _, sx in { -1, 1 } do
+		for k = 0, 3 do
+			B.cyl(m, 0.3, 2, c.X + sx * (8 + k * 4), 0, gz + 3, "#5a4028", M.Wood)
+		end
+		for _, y in { 0.9, 1.6 } do
+			local w = B.part(m, Vector3.new(12.4, 0.08, 0.08), CFrame.new(c.X + sx * 14, y, gz + 3), "#7a7a7a", M.Metal)
+			w.CastShadow = false
+		end
+	end
+	-- caixas, periscópio, lampião e bandeirinhas dos andares
+	B.crates(m, c.X - 18, c.Z + 12, 3, 2)
+	B.cyl(m, 0.3, 4, c.X + 16, 0, c.Z + 6.5, "#3a3c38", M.Metal)
+	B.part(m, Vector3.new(0.6, 0.6, 1.2), CFrame.new(c.X + 16, 4.2, c.Z + 6.8), "#3a3c38", M.Metal)
+	-- lampião pendurado no tronco: tampa e base de metal com a chama amarela no meio
+	B.part(m, Vector3.new(0.3, 1.1, 1.1), CFrame.new(c.X + 5.9, 8.45, gz + 0.9) * CFrame.Angles(0, 0, math.pi / 2), "#2e2e2a", M.Metal, Enum.PartType.Cylinder)
+	B.part(m, Vector3.new(0.25, 1, 1), CFrame.new(c.X + 5.9, 7.2, gz + 0.9) * CFrame.Angles(0, 0, math.pi / 2), "#2e2e2a", M.Metal, Enum.PartType.Cylinder)
+	local lamp = B.part(m, Vector3.new(1, 0.75, 0.75), CFrame.new(c.X + 5.9, 7.8, gz + 0.9) * CFrame.Angles(0, 0, math.pi / 2), "#ffb84a", M.Neon, Enum.PartType.Cylinder)
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromHex("#ffd98a")
+	light.Range = 18
+	light.Brightness = 1.4
+	light.Parent = lamp
+	for i, p in { { -15, 6.5 }, { 10, -0.5 }, { -10, -7 }, { 12, -13 } } do
+		B.cyl(m, 0.18, 3.2, c.X + p[1], 0, c.Z + p[2], "#d0d0d0", M.Metal)
+		B.part(m, Vector3.new(1.4, 0.9, 0.08), CFrame.new(c.X + p[1] + 0.75, 2.75, c.Z + p[2]), ({ "#3d8ee0", "#5cb847", "#d0702a", "#c94cd9" })[i], M.Fabric)
+	end
+	-- baú dourado brilhando no fim do labirinto
+	local cx, cz = c.X - 14, c.Z - 13
+	B.box(m, 3, 1.6, 2, cx, 0.3, cz, "#8a5a2a", M.Wood)
+	B.part(m, Vector3.new(2, 3.1, 3.1), CFrame.new(cx, 1.9, cz) * CFrame.Angles(0, 0, math.pi / 2), "#9a6a32", M.Wood, Enum.PartType.Cylinder)
+	for _, sx in { -1, 1 } do
+		B.box(m, 0.3, 1.7, 2.1, cx + sx * 1.1, 0.3, cz, "#e9b949", M.Metal)
+	end
+	local glow = B.ball(m, 1.2, cx, 3.6, cz, "#ffe08a", M.Neon)
+	glow.Transparency = 0.3
+	local sp = Instance.new("Sparkles")
+	sp.SparkleColor = Color3.fromHex("#ffe08a")
+	sp.Parent = glow
+	-- sentinela no portão
+	B.soldier(m, CFrame.new(c.X + 7.5, 0.3, gz + 1.6) * CFrame.Angles(0, 0, 0), "#5e7a3a")
+	m.Parent = root
+	return m
+end
+
 function Scene.build(root: Instance)
 	local m = Instance.new("Model")
 	m.Name = "Cenario"
@@ -1431,6 +1544,7 @@ function Scene.build(root: Instance)
 	tribune(root)
 	spaceport(root)
 	harbor(root)
+	mazeGate(root)
 	return m
 end
 
