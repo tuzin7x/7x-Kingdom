@@ -5,6 +5,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from hero import hero, CLASSES, FRAMES
 from monsters import make, MOBS
 from scenes import region_layers, icon, chest, REGIONS
+from powers import skill_icon, pet, SKILL_ICONS, PETS
 
 out = sys.argv[1]
 os.makedirs(out, exist_ok=True)
@@ -33,4 +34,10 @@ for lvl in (1, 4, 8):
     chest(lvl).image().save(os.path.join(out, f'chest_{lvl}.png'))
     chest(lvl, True).image().save(os.path.join(out, f'chest_{lvl}_open.png'))
     n += 2
+for k in SKILL_ICONS:
+    skill_icon(k).image().save(os.path.join(out, f'skill_{k}.png'))
+    n += 1
+for k in PETS:
+    pet(k).image().save(os.path.join(out, f'pet_{k}.png'))
+    n += 1
 print('ok', n, 'imagens')

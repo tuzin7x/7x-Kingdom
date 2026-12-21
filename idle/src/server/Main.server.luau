@@ -147,6 +147,15 @@ local function cleanArgs(a: any): { [string]: any }
 		if type(id) == "string" and #id <= 32 then
 			out.id = id
 		end
+		if type(a.kind) == "string" and #a.kind <= 16 then
+			out.kind = a.kind
+		end
+		for _, k in { "slot", "n" } do
+			local v = a[k]
+			if type(v) == "number" and v == v and v >= 1 and v <= 10 and v == math.floor(v) then
+				out[k] = v
+			end
+		end
 	end
 	return out
 end

@@ -167,7 +167,7 @@ end
 
 -- dados fixos (raridades, espaços, classes, regiões) para a interface
 function static(_arg: string): string
-	return enc({ rarity = D.RARITY, slots = D.SLOTS, classes = D.CLASSES, regions = D.REGIONS, statName = D.STAT_NAME, subs = D.SUBS, offlineMax = D.OFFLINE_MAX })
+	return enc({ rarity = D.RARITY, slots = D.SLOTS, classes = D.CLASSES, regions = D.REGIONS, statName = D.STAT_NAME, subs = D.SUBS, offlineMax = D.OFFLINE_MAX, skillLvl = D.SKILL_LVL, petLvl = D.PET_LVL, skillSlots = D.SKILL_SLOTS })
 end
 
 -- arg: {now, save?}  — começa um jogo novo ou carrega o salvo e calcula os ganhos offline

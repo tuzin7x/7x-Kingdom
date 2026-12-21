@@ -31,8 +31,8 @@ function U.corner(o: Instance, r: number?)
 	U.new("UICorner", { CornerRadius = UDim.new(0, r or 10) }, o)
 end
 
-function U.stroke(o: Instance, color: Color3?, th: number?)
-	U.new("UIStroke", { Color = color or U.INK, Thickness = th or 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, o)
+function U.stroke(o: Instance, color: Color3?, th: number?): UIStroke
+	return U.new("UIStroke", { Color = color or U.INK, Thickness = th or 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, o)
 end
 
 -- texto com contorno escuro (fica legível sobre o cenário)

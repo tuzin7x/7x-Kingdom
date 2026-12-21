@@ -236,6 +236,7 @@ function renderPane() {
   if (tab === 'chest') key += V.chest.lvl + ':' + V.chest.upEnd + ':' + (V.gold >= V.chest.cost) + ':' + (V.chest.upEnd ? Math.ceil(V.chest.upEnd - V.now) : 0);
   if (tab === 'train') key += JSON.stringify(V.train) + ':' + V.train.map((x) => V.gold >= x.cost).join();
   if (tab === 'info') key += V.best + ':' + V.kills + ':' + V.opened;
+  if (tab === 'powers') key += powKind + V.gems + JSON.stringify(V.skills) + JSON.stringify(V.pets);
   if (key === paneKey) return;
   paneKey = key;
   const p = $('pane');
@@ -243,6 +244,7 @@ function renderPane() {
   if (tab === 'hero') heroPane(p);
   else if (tab === 'chest') chestPane(p);
   else if (tab === 'train') trainPane(p);
+  else if (tab === 'powers') powersPane(p);
   else infoPane(p);
 }
 
@@ -366,6 +368,193 @@ function infoPane(p) {
   p.appendChild(el('div', 'note', 'Fechou o jogo? Seu herói continua lutando por até 8 horas.'));
 }
 
+// ---------- Poderes: habilidades e mascotes (invocação com gemas)
+let powKind = 'skill';
+const powArt = (kind, id) => (kind === 'skill' ? 'skill_' : 'pet_') + id;
+const listOf = (kind) => (kind === 'skill' ? V.skills : V.pets);
+const lvlTxt = (kind, e) => {
+  const per = kind === 'skill' ? ST.skillLvl : ST.petLvl;
+  return 'Nível ' + e.lvl + (e.lvl > 1 ? ' · efeito +' + pct(per * (e.lvl - 1)) : '');
+};
+function powTile(kind, e, onclick) {
+  const b = el('button', 'pt' + (e.owned ? '' : ' no'));
+  b.style.borderColor = e.owned ? ST.rarity[e.r - 1].color : '#3a2e4c';
+  b.appendChild(img(powArt(kind, e.id)));
+  if (e.owned) {
+    b.appendChild(el('span', 'lv ol', 'Nv' + e.lvl));
+    if (e.eq) b.appendChild(el('span', 'eqm ol', kind === 'skill' ? '✔' + e.eq : '✔'));
+    const cp = el('div', 'cp' + (e.copies >= e.need ? ' full' : ''));
+    const i = el('i'); i.style.width = Math.min(100, (e.copies / e.need) * 100) + '%'; cp.appendChild(i); b.appendChild(cp);
+    if (e.copies >= e.need) b.appendChild(el('span', 'bang ol', '▲'));
+  }
+  if (onclick) b.onclick = onclick;
+  return b;
+}
+function powersPane(p) {
+  const seg = el('div', 'seg');
+  for (const [k, n] of [['skill', 'Habilidades'], ['pet', 'Mascotes']]) {
+    const b = el('button', powKind === k ? 'on' : '', n);
+    b.onclick = () => { SFX.click(); powKind = k; paneKey = ''; renderPane(); };
+    seg.appendChild(b);
+  }
+  p.appendChild(seg);
+  const kind = powKind;
+  const sum = el('div', 'sum');
+  for (const n of [1, 10]) {
+    const cost = V.summonCost[kind] * n;
+    const b = el('button', 'btn' + (V.gems >= cost ? ' blue' : ''));
+    b.appendChild(el('span', '', 'Invocar ×' + n + ' '));
+    b.appendChild(img('icon_gem'));
+    b.appendChild(el('span', '', fmt(cost)));
+    if (V.gems < cost) b.disabled = true;
+    b.onclick = () => summon(kind, n);
+    sum.appendChild(b);
+  }
+  p.appendChild(sum);
+  const l = el('button', 'link', 'Ver as chances da invocação');
+  l.onclick = () => showSummonOdds(kind);
+  p.appendChild(l);
+  const grid = el('div', 'grid');
+  for (const e of listOf(kind)) grid.appendChild(powTile(kind, e, () => { SFX.click(); showPower(kind, e.id); }));
+  p.appendChild(grid);
+  p.appendChild(el('div', 'note', kind === 'skill'
+    ? 'Equipe até ' + ST.skillSlots + ' habilidades: o herói usa sozinho quando a recarga termina. Cópias repetidas sobem o nível.'
+    : 'O mascote dá um bônus e ataca junto com o herói. Cópias repetidas sobem o nível.'));
+  p.appendChild(el('div', 'note', 'Ganhe Gemas ao vencer Chefes (+50) e ao bater seu recorde de fase (+2).'));
+}
+function summon(kind, n) {
+  const err = act('summon', { kind, n });
+  if (err) return;
+  SFX.chest();
+  const ls = V.lastSummon;
+  if (!ls) return;
+  modalKind = 'summon';
+  openModal((card) => {
+    card.appendChild(el('h2', 'ol', n > 1 ? 'Invocação ×' + n : 'Invocação'));
+    const g = el('div', 'got');
+    ls.got.forEach((x, i) => {
+      const e = listOf(kind).find((y) => y.id === x.id);
+      const t = powTile(kind, e);
+      t.style.animationDelay = i * 0.07 + 's';
+      t.title = e.name;
+      if (x.new) t.appendChild(el('span', 'new ol', 'NOVO!'));
+      g.appendChild(t);
+    });
+    card.appendChild(g);
+    const best = ls.got.map((x) => listOf(kind).find((y) => y.id === x.id)).sort((a, b) => b.r - a.r)[0];
+    const nm = el('div', 'cmp ol', 'Melhor: ' + best.name + ' (' + ST.rarity[best.r - 1].name + ')');
+    nm.style.color = ST.rarity[best.r - 1].color;
+    card.appendChild(nm);
+    const a = el('div', 'acts');
+    const again = el('button', 'btn blue', 'De novo ×' + n);
+    if (V.gems < V.summonCost[kind] * n) again.disabled = true;
+    again.onclick = () => { closeModal(); summon(kind, n); };
+    const ok = el('button', 'btn green', 'OK');
+    ok.onclick = closeModal;
+    a.appendChild(again); a.appendChild(ok);
+    card.appendChild(a);
+  });
+  if (ls.got.some((x) => listOf(kind).find((y) => y.id === x.id).r >= 5)) { SFX.up(); fx.sparkle = 1; }
+}
+function showSummonOdds(kind) {
+  openModal((card) => {
+    card.appendChild(el('h2', 'ol', 'Chances da invocação'));
+    const t = el('table', 'odds');
+    const h = el('tr');
+    ['Raridade', 'Chance', kind === 'skill' ? 'Habilidade' : 'Mascote'].forEach((x) => h.appendChild(el('th', '', x)));
+    t.appendChild(h);
+    ST.rarity.forEach((r, i) => {
+      const tr = el('tr');
+      const n = el('td', 'ol', r.name); n.style.color = r.color; tr.appendChild(n);
+      tr.appendChild(el('td', '', String(V.summonOdds[i]).replace('.', ',') + '%'));
+      tr.appendChild(el('td', '', listOf(kind).filter((e) => e.r === i + 1).map((e) => e.name).join(', ')));
+      t.appendChild(tr);
+    });
+    card.appendChild(t);
+    card.appendChild(el('div', 'note', 'Cada invocação sorteia a raridade com essas chances. Repetidos viram cópias para subir o nível.'));
+  });
+}
+function showPower(kind, id) {
+  modalKind = 'power';
+  openModal((card) => {
+    const e = listOf(kind).find((x) => x.id === id);
+    const rar = ST.rarity[e.r - 1];
+    const c = el('div', 'item');
+    c.style.borderColor = rar.color;
+    c.style.minWidth = '260px';
+    const hd = el('div', 'hd');
+    const ic = img(powArt(kind, e.id)); ic.style.border = '2px solid ' + rar.color; if (!e.owned) ic.style.filter = 'grayscale(1) brightness(.5)';
+    hd.appendChild(ic);
+    const t = el('div');
+    const nm = el('div', 'nm ol', e.name); nm.style.color = rar.color; t.appendChild(nm);
+    t.appendChild(el('div', 'tag', rar.name + (e.owned ? ' · ' + lvlTxt(kind, e) : ' · ainda não tem')));
+    hd.appendChild(t);
+    c.appendChild(hd);
+    const ul = el('ul');
+    ul.appendChild(el('li', 'm', e.text));
+    if (kind === 'skill') ul.appendChild(el('li', '', 'Recarga: ' + e.cd + ' s'));
+    else ul.appendChild(el('li', '', 'Ataca junto com o herói (' + pct(e.dps || 0) + ' do ataque por segundo)'));
+    ul.appendChild(el('li', '', '+' + pct(kind === 'skill' ? ST.skillLvl : ST.petLvl) + ' de efeito por nível'));
+    c.appendChild(ul);
+    if (e.owned) {
+      c.appendChild(el('div', 'tag', 'Cópias para o próximo nível: ' + e.copies + '/' + e.need));
+      const b = el('div', 'bar'); const i = el('i'); i.style.width = Math.min(100, (e.copies / e.need) * 100) + '%'; b.appendChild(i); c.appendChild(b);
+    }
+    card.appendChild(c);
+    const a = el('div', 'acts');
+    if (e.owned) {
+      const up = el('button', 'btn green', 'Subir nível');
+      if (e.copies < e.need) up.disabled = true;
+      up.onclick = () => { if (!act(kind === 'skill' ? 'upSkill' : 'upPet', { id })) { SFX.up(); fx.sparkle = 0.6; showPower(kind, id); } };
+      a.appendChild(up);
+      if (kind === 'skill') {
+        if (e.eq) {
+          const rm = el('button', 'btn gray', 'Tirar');
+          rm.onclick = () => { if (!act('unequipSkill', { id })) { SFX.click(); showPower(kind, id); } };
+          a.appendChild(rm);
+        }
+        const n = V.skillEq.length;
+        for (let s = 1; s <= Math.min(ST.skillSlots, n + (e.eq ? 0 : 1)); s++) {
+          if (e.eq === s) continue;
+          const other = V.skillEq[s - 1];
+          const lab = other ? 'Trocar com ' + V.skills.find((x) => x.id === other).name : 'Equipar no espaço ' + s;
+          const b = el('button', 'btn', lab);
+          b.onclick = () => { if (!act('equipSkill', { id, slot: s })) { SFX.click(); showPower(kind, id); } };
+          a.appendChild(b);
+        }
+      } else if (!e.eq) {
+        const b = el('button', 'btn', 'Levar para a batalha');
+        b.onclick = () => { if (!act('equipPet', { id })) { SFX.click(); fx.sparkle = 0.4; closeModal(); } };
+        a.appendChild(b);
+      } else a.appendChild(el('div', 'note', 'Este mascote está com o herói.'));
+    }
+    card.appendChild(a);
+  });
+}
+function renderSkillBar() {
+  const bar = $('skillBar');
+  const key = JSON.stringify(V.skillEq);
+  if (bar.dataset.k !== key) {
+    bar.dataset.k = key;
+    bar.innerHTML = '';
+    for (let s = 0; s < ST.skillSlots; s++) {
+      const id = V.skillEq[s];
+      const b = el('button', id ? '' : 'empty');
+      if (id) { b.appendChild(img('skill_' + id)); b.appendChild(el('i')); b.appendChild(el('span', 'ol', '')); b.title = V.skills.find((x) => x.id === id).name; }
+      else b.textContent = '+';
+      b.onclick = () => { SFX.click(); if (id) showPower('skill', id); else { tab = 'powers'; powKind = 'skill'; document.querySelectorAll('#tabs button').forEach((x) => x.classList.toggle('on', x.dataset.t === 'powers')); paneKey = ''; renderPane(); } };
+      bar.appendChild(b);
+    }
+  }
+  V.skillCd.forEach((c, i) => {
+    const b = bar.children[i];
+    if (!b || !b.querySelector('i')) return;
+    b.querySelector('i').style.height = Math.min(100, (c.left / c.max) * 100) + '%';
+    b.querySelector('span').textContent = c.left > 0.5 ? Math.ceil(c.left) : '';
+    b.classList.toggle('ready', c.left <= 0.5);
+  });
+}
+
 function showClasses() {
   modalKind = 'class';
   openModal((card) => {
@@ -448,6 +637,8 @@ function onView() {
   if (!prev || prev.gold !== V.gold) $('gold').textContent = fmt(V.gold);
   $('seeds').textContent = fmt(V.seeds);
   $('seeds2').textContent = fmt(V.seeds);
+  $('gems').textContent = fmt(V.gems);
+  renderSkillBar();
   $('pw').textContent = fmt(V.power);
   $('lvl').textContent = V.lvl;
   $('xp').style.width = Math.min(100, (V.xp / V.xpNeed) * 100) + '%';
@@ -488,10 +679,12 @@ function resize() {
 }
 addEventListener('resize', resize);
 const SKY_TOP = ['#7ec8f0', '#5a9ad0', '#5a7a8a', '#1a1430', '#3a1418'];
-const fx = { parts: [], nums: [], coins: [], proj: [], sparkle: 0 };
+const fx = { parts: [], nums: [], coins: [], proj: [], fall: [], sparkle: 0 };
 let cam = 0, heroFrameT = 0, atkT = -1, nextAtk = 0.6, mobAtkT = -1, nextMobAtk = 1.0;
 let mobFlash = 0, heroFlash = 0, enterT = 1, dying = null, dmgAcc = 0, heroDmgAcc = 0, chestOpenT = 0;
 let showHp = 1, showHeroHp = 1, lastRegion = 0, regionFade = 0, oldRegion = 0;
+let castSum = 0, lastCast = -1, petT = 0, petHop = 0, posHeroX = 0, posMobX = 0;
+const FLYING = new Set(['bee', 'dragon', 'ladybug']);
 
 function battleW() { return IW - ($('side').offsetWidth + 10) / SC; }
 function groundY() { return IH - 32; }
@@ -603,6 +796,22 @@ function step(dt) {
   // ---------- desenho
   g.clearRect(0, 0, IW, IH);
   if (regionFade > 0 && oldRegion) { drawBg(oldRegion, 1); drawBg(V.region, 1 - regionFade); } else drawBg(V.region, 1);
+  posHeroX = heroX; posMobX = mobX;
+  // mascote: anda atrás do herói e dá pulinhos de ataque
+  const petIm = V.petEq ? ART['pet_' + V.petEq] : null;
+  if (petIm) {
+    petT += dt;
+    if (fighting && petT > 1.1) { petT = 0; petHop = 0.3; fx.parts.push({ x: mobX + 4, y: gy - 14, vx: 20, vy: -30, t: 0, life: 0.3, c: '#ffe08a' }); }
+    petHop = Math.max(0, petHop - dt);
+    const fly = FLYING.has(V.petEq);
+    const px = heroX - 18 + (petHop > 0 ? Math.sin((petHop / 0.3) * Math.PI) * 8 : 0);
+    const py = gy - 26 - (fly ? 14 + Math.round(Math.sin(heroFrameT * 5) * 2) : (walking ? Math.abs(Math.round(Math.sin(heroFrameT * 12) * 2)) : 0)) - (petHop > 0 ? Math.round(Math.sin((petHop / 0.3) * Math.PI) * 6) : 0);
+    shadow(px + 16, gy + 6, 7);
+    g.drawImage(petIm, Math.round(px), py);
+  }
+  if (V.haste) {
+    if (Math.random() < dt * 30) fx.parts.push({ x: heroX + 12 + Math.random() * 24, y: gy - 4, vx: 0, vy: -50 - Math.random() * 30, t: 0, life: 0.45, c: Math.random() < 0.5 ? '#ff7a3a' : '#ffd45a' });
+  }
   const hIm = ART['hero_' + cls + '_' + frame];
   shadow(heroX + 24, gy + 7, 11);
   if (hIm) g.drawImage(heroFlash > 0.08 ? whiteOf(hIm) : hIm, heroX, gy - 41);
@@ -627,6 +836,26 @@ function step(dt) {
     if (!walking) bar(mx + mobIm.width / 2 - 16, gy - mobIm.height + 2, 32, showHp, boss ? '#ff5a5a' : '#f0bf3a');
   }
   for (const p of fx.proj) { const im = ART[p.kind]; if (im) g.drawImage(im, Math.round(p.x), Math.round(gy - 34 - Math.sin(p.t * 9) * 3)); }
+  if (V.shield) {
+    g.globalAlpha = 0.35 + Math.sin(heroFrameT * 10) * 0.1;
+    g.strokeStyle = '#9af0ff'; g.fillStyle = 'rgba(120,220,255,.18)'; g.lineWidth = 1;
+    g.beginPath(); g.ellipse(heroX + 24, gy - 16, 22, 26, 0, 0, 7); g.fill(); g.stroke();
+    g.globalAlpha = 1;
+  }
+  for (const s of fx.fall) {
+    s.t += dt;
+    const k = Math.min(1, s.t / 0.35);
+    const im = ART[s.im];
+    if (im) g.drawImage(im, Math.round(s.x - 12 + (1 - k) * s.dx), Math.round(s.y0 + (gy - 30 - s.y0) * k * k));
+    if (k >= 1 && !s.done) {
+      s.done = true;
+      mobFlash = 0.15;
+      burst(s.x, gy - 16, s.colors, 18);
+      if (s.v) { num(fmt(s.v), s.x, gy - 50, '#ff9a3a', true); s.v = 0; }
+      SFX.hit(); tone(90, 0.2, 'sawtooth', 0.04, -40);
+    }
+  }
+  fx.fall = fx.fall.filter((s) => !s.done);
   bar(heroX + 10, gy - 46, 28, showHeroHp, '#6ad04a');
   for (const p of fx.parts) {
     p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 160 * dt;
@@ -663,6 +892,28 @@ function step(dt) {
   fx.coins = fx.coins.filter((c) => !c.done && c.t < 2);
 }
 
+const CAST_COLORS = { spin: ['#ffffff', '#c8d0e0'], acorn: ['#ff9a3a', '#ffd45a', '#8a5a3a'], stars: ['#ffe08a', '#ffffff', '#ffd45a'] };
+function castFx(c) {
+  const sk = V.skills.find((x) => x.id === c.id);
+  if (!sk) return;
+  const gy = groundY();
+  num(sk.name + '!', posHeroX + 24, gy - 60, '#9ad0ff');
+  tone(523, 0.08, 'triangle', 0.05); setTimeout(() => tone(784, 0.12, 'triangle', 0.05), 70);
+  if (sk.kind === 'dmg') {
+    const n = c.id === 'stars' ? 3 : 1;
+    for (let i = 0; i < n; i++) {
+      const last = i === n - 1;
+      fx.fall.push({ im: 'skill_' + c.id, x: posMobX + 14 + (i - (n - 1) / 2) * 10, y0: c.id === 'spin' ? gy - 30 : -30 - i * 20, dx: c.id === 'spin' ? -(posMobX - posHeroX) : 0, t: -i * 0.12, v: last ? c.v : 0, colors: CAST_COLORS[c.id] || ['#ffffff'] });
+    }
+  } else if (sk.kind === 'heal') {
+    burst(posHeroX + 24, gy - 20, ['#8af06a', '#ffffff', '#c8f88a'], 20);
+    num('Cura!', posHeroX + 24, gy - 48, '#8af06a', true);
+  } else if (sk.kind === 'haste') {
+    burst(posHeroX + 24, gy - 20, ['#ff7a3a', '#ffd45a'], 16);
+  } else {
+    burst(posHeroX + 24, gy - 20, ['#9af0ff', '#ffffff'], 16);
+  }
+}
 function hitMob(mobX, gy) {
   mobFlash = 0.12;
   SFX.hit();
@@ -673,11 +924,18 @@ function hitMob(mobX, gy) {
 
 // diferença entre dois estados → efeitos (dano, morte, moedas)
 function diffFx() {
+  if (V && V.casts) {
+    const top = V.casts.reduce((m, c) => Math.max(m, c.n), 0);
+    if (lastCast < 0 || top < lastCast) lastCast = top;
+    castSum = 0;
+    for (const c of V.casts) if (c.n > lastCast) { castFx(c); castSum += c.v || 0; }
+    lastCast = top;
+  }
   if (!prev || !V) return;
   const BW = battleW(), gy = groundY();
   const mobX = Math.round(BW * 0.6);
   if (V.kills > prev.kills) {
-    dmgAcc += Math.max(0, prev.fight.hp);
+    dmgAcc += Math.max(0, prev.fight.hp - castSum);
     if (dmgAcc >= 1) num(fmt(dmgAcc), mobX + 22, gy - 40, '#ffffff');
     dmgAcc = 0;
     const im = ART['mob_' + prev.region + '_' + prev.mob];
@@ -691,7 +949,7 @@ function diffFx() {
     enterT = 0; dmgAcc = 0; heroDmgAcc = 0; showHp = 1;
     if (V.blocked && !prev.blocked) heroFlash = 0.5;
   } else {
-    dmgAcc += Math.max(0, prev.fight.hp - V.fight.hp);
+    dmgAcc += Math.max(0, prev.fight.hp - V.fight.hp - castSum);
     heroDmgAcc += Math.max(0, prev.fight.heroHp - V.fight.heroHp);
   }
 }
@@ -716,7 +974,7 @@ function frame(t) {
     let saved = '';
     try { saved = localStorage.getItem(SAVE_KEY) || ''; } catch (e) {}
     apply(JSON.parse(call('start', JSON.stringify({ now: now(), save: saved }))));
-    $('goldI').src = 'art/icon_gold.png'; $('seedI').src = 'art/icon_seed.png'; $('seedI2').src = 'art/icon_seed.png'; $('pwI').src = 'art/icon_power.png';
+    $('goldI').src = 'art/icon_gold.png'; $('seedI').src = 'art/icon_seed.png'; $('seedI2').src = 'art/icon_seed.png'; $('pwI').src = 'art/icon_power.png'; $('gemI').src = 'art/icon_gem.png';
     $('load').remove();
     if (V.offline) showOffline();
     else banner('Hamster Herói', 'Toque no Baú para ganhar equipamentos');

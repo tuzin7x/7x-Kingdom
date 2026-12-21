@@ -69,7 +69,35 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; }
 #chestBtn.pulse img { animation: pulse 1s infinite; }
 @keyframes pulse { 50% { transform: scale(1.08) translateY(-3px); } }
 #autoBtn { position: absolute; left: 128px; bottom: 16px; font-size: 13px; padding: 6px 10px; }
-#bossBtn { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); display: none; }
+#bossBtn { position: absolute; left: calc((100vw - min(36vw, 330px)) / 2); top: 104px; transform: translateX(-50%); display: none; }
+#skillBar { position: absolute; left: 236px; bottom: 10px; display: flex; gap: 6px; }
+#skillBar button { width: 46px; height: 46px; border-radius: 10px; border: 3px solid var(--ink); background: #1c1426; position: relative; padding: 0; overflow: hidden; }
+#skillBar button img { width: 100%; height: 100%; }
+#skillBar button i { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(10,6,16,.7); }
+#skillBar button span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+#skillBar button.ready { box-shadow: 0 0 0 2px #ffe08a; }
+#skillBar button.empty { border-style: dashed; border-color: #5a4a70; background: rgba(28,20,38,.5); color: #8a7aa0; font-size: 20px; }
+.seg { display: flex; gap: 4px; margin-bottom: 6px; }
+.seg button { flex: 1; padding: 6px 0; border-radius: 8px; background: #1c1426; border: 2px solid var(--ink); color: #c8bcd8; font-size: 13px; }
+.seg button.on { background: var(--panel2); color: var(--gold); }
+.sum { display: flex; gap: 6px; margin-bottom: 4px; }
+.sum .btn { flex: 1; padding: 6px 4px; font-size: 13px; display: flex; align-items: center; justify-content: center; gap: 3px; }
+.sum .btn img { width: 16px; height: 16px; }
+.link { background: none; color: #9ad0ff; font-size: 12px; text-decoration: underline; padding: 2px 0 6px; display: block; margin: 0 auto; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.pt { aspect-ratio: 1; border-radius: 10px; border: 3px solid #5e5e70; background: #1c1426; position: relative; padding: 0; display: flex; align-items: center; justify-content: center; }
+.pt img { width: 70%; height: 70%; }
+.pt.no img { filter: grayscale(1) brightness(.45); }
+.pt .lv { position: absolute; left: 3px; top: 1px; font-size: 10px; }
+.pt .eqm { position: absolute; right: 3px; top: 1px; font-size: 10px; color: #b8f08a; }
+.pt .cp { position: absolute; left: 4px; right: 4px; bottom: 3px; height: 5px; background: #140f1c; border-radius: 3px; overflow: hidden; }
+.pt .cp > i { display: block; height: 100%; background: #6ad04a; }
+.pt .cp.full > i { background: #ffd45a; }
+.pt .bang { position: absolute; right: -4px; top: -6px; background: #ff5a5a; border: 2px solid var(--ink); border-radius: 8px; font-size: 10px; padding: 0 4px; }
+.got { display: grid; grid-template-columns: repeat(5, 72px); gap: 6px; justify-content: center; }
+.got .pt { animation: pop .3s backwards; }
+.got .pt .new { position: absolute; left: 0; right: 0; bottom: -2px; font-size: 10px; color: #ffe08a; text-align: center; }
+#tabs button { font-size: 12px; }
 #toasts { position: absolute; left: 12px; top: 54px; display: flex; flex-direction: column; gap: 4px; pointer-events: none; }
 #toasts div { background: rgba(28,20,38,.85); border: 2px solid var(--ink); border-radius: 8px; padding: 4px 10px; font-size: 13px; animation: tin .25s; }
 #toasts div.good { color: #b8f08a; } #toasts div.bad { color: #ff9a8a; }
@@ -119,13 +147,15 @@ table.odds td:first-child, table.odds th:first-child { text-align: left; }
     <div><div class="pw ol"><img class="px" id="pwI" width="18" height="18" alt=""> <span id="pw">0</span></div><div class="xp"><i id="xp"></i></div></div></div>
   <div class="pill ol"><img class="px" id="goldI" alt=""><span id="gold">0</span></div>
   <div class="pill ol"><img class="px" id="seedI" alt=""><span id="seeds">0</span></div>
+  <div class="pill ol" id="gemP"><img class="px" id="gemI" alt=""><span id="gems">0</span></div>
   <div id="zone" class="ol"><div class="n" id="zoneN">…</div><div class="pips" id="pips"></div><div class="boss" id="bossT"><i></i></div></div>
   <button id="gear" title="Opções">⚙️</button>
 </div>
-<div id="side"><div id="tabs"><button data-t="hero" class="on">Herói</button><button data-t="train">Treino</button><button data-t="chest">Baú</button><button data-t="info">Jornada</button></div><div id="pane"></div></div>
+<div id="side"><div id="tabs"><button data-t="hero" class="on">Herói</button><button data-t="train">Treino</button><button data-t="powers">Poderes</button><button data-t="chest">Baú</button><button data-t="info">Jornada</button></div><div id="pane"></div></div>
 <button id="chestBtn" class="ol"><img class="px" id="chestI" alt="Baú"><span class="c"><img class="px" id="seedI2" width="18" height="18" alt="" style="width:18px;height:18px;vertical-align:-3px"> <span id="seeds2">0</span></span></button>
 <button id="autoBtn" class="btn gray">Auto: não</button>
 <button id="bossBtn" class="btn red">⚔ Desafiar o Chefe</button>
+<div id="skillBar"></div>
 <div id="toasts"></div>
 <div id="banner" class="ol"></div>
 <div id="modal"><div class="card" id="card"></div></div>

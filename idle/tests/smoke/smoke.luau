@@ -75,7 +75,7 @@ for i = 1, 6 do
 	frames(2)
 end
 -- todas as abas
-for _, name in { "Treino", "Baú", "Jornada", "Herói" } do
+for _, name in { "Treino", "Poderes", "Baú", "Jornada", "Herói" } do
 	for _, b in buttons() do
 		if textOf(b) == name then
 			press(b)
@@ -85,7 +85,7 @@ for _, name in { "Treino", "Baú", "Jornada", "Herói" } do
 	-- aperta tudo que aparecer na aba
 	for _, b in buttons() do
 		local t = textOf(b)
-		if t ~= "Treino" and t ~= "Baú" and t ~= "Jornada" and t ~= "Herói" then
+		if t ~= "Treino" and t ~= "Poderes" and t ~= "Baú" and t ~= "Jornada" and t ~= "Herói" then
 			press(b)
 			frames(1)
 		end
@@ -97,6 +97,50 @@ for _, name in { "Treino", "Baú", "Jornada", "Herói" } do
 		end
 	end
 end
+-- Poderes: invoca uma habilidade e um mascote (com as gemas iniciais), abre cada um e equipa
+local function pressText(pat: string): boolean
+	for _, b in buttons() do
+		if string.find(textOf(b), pat) then
+			press(b)
+			frames(1)
+			return true
+		end
+	end
+	return false
+end
+pressText("^Poderes$")
+for _, seg in { "^Mascotes$", "^Habilidades$" } do
+	pressText(seg)
+	if not pressText("^Invocar ×1") and seg == "^Mascotes$" then
+		report("botão de invocar não apareceu")
+	end
+	pressText("^OK$")
+	pressText("chances")
+	pressText("^✕$")
+end
+local sv = (function()
+	local _, v = actFn.OnServerInvoke(lp, "nada")
+	return v
+end)()
+if not sv or #sv.skillEq < 1 or sv.petEq == "" then
+	report("invocação não equipou habilidade e mascote")
+end
+-- abre a habilidade pela barra de recarga e aperta tudo na janela
+for _, b in buttons() do
+	if b.Name == "Skill1" then
+		press(b)
+		frames(1)
+		break
+	end
+end
+for _, b in buttons() do
+	local t = textOf(b)
+	if string.find(t, "nível") or string.find(t, "espaço") or string.find(t, "batalha") then
+		press(b)
+		frames(1)
+	end
+end
+pressText("^✕$")
 -- muito tempo jogando: sobe de nível, aparece a escolha de classe
 frames(3000, 0.5)
 for _, b in buttons() do
@@ -126,7 +170,8 @@ frames(8)
 local _, v = actFn.OnServerInvoke(lp, "nada")
 assert(v, "o servidor não respondeu")
 print(string.format("fase %d, nível %d, classe %s, baús %d, poder %d", v.stage, v.lvl, v.class, v.opened, v.power))
-if v.stage < 10 or v.lvl < 10 or v.class == "" or v.opened < 3 then
+print(string.format("gemas %d, habilidades equipadas %d, mascote %s, usos de habilidade %d", v.gems, #v.skillEq, v.petEq, #v.casts))
+if v.stage < 10 or v.lvl < 10 or v.class == "" or v.opened < 3 or #v.casts < 1 then
 	report("progresso abaixo do esperado no smoke")
 end
 -- jogador sai e o servidor fecha

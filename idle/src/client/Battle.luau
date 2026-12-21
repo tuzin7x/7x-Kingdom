@@ -22,6 +22,12 @@ local cam, frameT, atkT, nextAtk, mobAtkT, nextMobAtk = 0, 0, -1, 0.6, -1, 1
 local enterT, dmgAcc, heroDmgAcc, mobFlash, heroFlash = 1, 0, 0, 0, 0
 local showHp, showHeroHp = 1, 1
 local heroName, mobName = "", ""
+local pet: ImageLabel
+local shield: Frame
+local petName, petT, petHop = "", 0, 0
+local lastCast, castSum = -1, 0
+local posHero, posMob = 0, 0
+local FLYING = { bee = true, dragon = true, ladybug = true }
 
 local function bar(color: Color3): Frame
 	local f = U.new("Frame", { BackgroundColor3 = U.INK, BorderSizePixel = 0, ZIndex = 6 }, root)
@@ -64,6 +70,10 @@ function B.init(gui: Instance, o: any)
 	end
 	hero = U.sprite(root, "hero_novice_idle0", SC, { ZIndex = 5 })
 	mob = U.sprite(root, "mob_1_1", SC, { ZIndex = 5 })
+	pet = U.sprite(root, "pet_ladybug", SC, { ZIndex = 5, Visible = false })
+	shield = U.new("Frame", { BackgroundColor3 = Color3.fromRGB(120, 220, 255), BackgroundTransparency = 0.8, ZIndex = 6, Visible = false }, root)
+	U.corner(shield, 999)
+	U.stroke(shield, Color3.fromRGB(154, 240, 255), 2)
 	heroBar = bar(U.GOOD)
 	mobBar = bar(U.GOLD)
 	fxLayer = U.new("Frame", { Name = "Fx", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 8 }, root)
@@ -131,13 +141,70 @@ local function geo(V: any)
 end
 
 -- chamado quando chega um estado novo do servidor: transforma diferenças em efeitos
+local function castFx(V: any, c: any)
+	local sk = nil
+	for _, x in V.skills or {} do
+		if x.id == c.id then
+			sk = x
+		end
+	end
+	if not sk then
+		return
+	end
+	local _, gy = geo(V)
+	num(sk.name .. "!", posHero + 24 * SC, gy - 62 * SC, Color3.fromRGB(154, 208, 255))
+	if sk.kind == "dmg" then
+		local n = c.id == "stars" and 3 or 1
+		for i = 1, n do
+			local x1 = posMob + (8 + (i - (n + 1) / 2) * 10) * SC
+			local x0 = c.id == "spin" and posHero + 24 * SC or x1
+			local y0 = c.id == "spin" and gy - 30 * SC or -30 * SC
+			local s = U.sprite(fxLayer, "skill_" .. c.id, SC, { Position = UDim2.fromOffset(x0, y0), ZIndex = 9 })
+			local tw = TweenService:Create(s, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UDim2.fromOffset(x1, gy - 30 * SC) })
+			local last = i == n
+			task.delay((i - 1) * 0.12, function()
+				tw:Play()
+				tw.Completed:Once(function()
+					s:Destroy()
+					mobFlash = 0.15
+					if last and c.v >= 1 then
+						num(U.fmt(c.v), posMob + 20 * SC, gy - 50 * SC, Color3.fromRGB(255, 154, 58), true)
+					end
+					if opts.sound then
+						opts.sound("hit")
+					end
+				end)
+			end)
+			Debris:AddItem(s, 1.5)
+		end
+	elseif sk.kind == "heal" then
+		num("Cura!", posHero + 24 * SC, gy - 48 * SC, Color3.fromRGB(138, 240, 106), true)
+	end
+end
+
 function B.diff(prev: any, V: any)
+	-- habilidades usadas desde o último estado
+	castSum = 0
+	local top = 0
+	for _, c in V.casts or {} do
+		top = math.max(top, c.n)
+	end
+	if lastCast < 0 or top < lastCast then
+		lastCast = top
+	end
+	for _, c in V.casts or {} do
+		if c.n > lastCast then
+			castFx(V, c)
+			castSum += c.v or 0
+		end
+	end
+	lastCast = top
 	if not prev then
 		return
 	end
 	local _, gy, _, mobX = geo(V)
 	if V.kills > prev.kills then
-		dmgAcc += math.max(0, prev.fight.hp)
+		dmgAcc += math.max(0, prev.fight.hp - castSum)
 		if dmgAcc >= 1 then
 			num(U.fmt(dmgAcc), mobX + 22 * SC, gy - 44 * SC, Color3.new(1, 1, 1))
 		end
@@ -167,7 +234,7 @@ function B.diff(prev: any, V: any)
 			heroFlash = 0.5
 		end
 	else
-		dmgAcc += math.max(0, prev.fight.hp - V.fight.hp)
+		dmgAcc += math.max(0, prev.fight.hp - V.fight.hp - castSum)
 		heroDmgAcc += math.max(0, prev.fight.heroHp - V.fight.heroHp)
 	end
 end
@@ -253,7 +320,30 @@ function B.update(dt: number, V: any)
 		U.setSprite(hero, hn, SC)
 	end
 	hero.Position = UDim2.fromOffset(heroX, gy - 41 * SC)
-	hero.ImageColor3 = heroFlash > 0.08 and Color3.fromRGB(255, 150, 150) or Color3.new(1, 1, 1)
+	hero.ImageColor3 = heroFlash > 0.08 and Color3.fromRGB(255, 150, 150) or V.haste and Color3.fromRGB(255, 214, 170) or Color3.new(1, 1, 1)
+	posHero, posMob = heroX, mobX
+	-- escudo
+	shield.Visible = V.shield == true
+	shield.Size = UDim2.fromOffset(44 * SC, 52 * SC)
+	shield.Position = UDim2.fromOffset(heroX + 2 * SC, gy - 42 * SC)
+	shield.BackgroundTransparency = 0.78 + math.sin(frameT * 10) * 0.06
+	-- mascote: anda atrás do herói e dá pulinhos de ataque
+	local pe = V.petEq or ""
+	pet.Visible = pe ~= ""
+	if pe ~= "" then
+		if "pet_" .. pe ~= petName then
+			petName = "pet_" .. pe
+			U.setSprite(pet, petName, SC)
+		end
+		petT += dt
+		if fighting and petT > 1.1 then
+			petT, petHop = 0, 0.3
+		end
+		petHop = math.max(0, petHop - dt)
+		local hop = petHop > 0 and math.sin(petHop / 0.3 * math.pi) or 0
+		local fly = FLYING[pe] and (14 + math.floor(math.sin(frameT * 5) * 2 + 0.5)) or 0
+		pet.Position = UDim2.fromOffset(heroX - 18 * SC + hop * 8 * SC, gy - (26 + fly + hop * 6) * SC)
+	end
 	-- monstro
 	if fighting then
 		nextMobAtk -= dt

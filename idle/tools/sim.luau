@@ -27,11 +27,35 @@ for h = 1, 48 do
 				if s.gold - bc < (s.chest.upEnd and 0 or D.chestUpCost(s.chest.lvl) * 0.5) then break end
 				G.act(s, "train", { id = best.id })
 			end
+			-- gemas: invoca, equipa as melhores habilidades e o melhor mascote, sobe nível
+			while s.gems >= D.SUMMON_COST.skill do
+				G.act(s, "summon", { kind = (s.stats.kills % 2 == 0) and "skill" or "pet", n = 1 })
+			end
+			for _, kind in { "skill", "pet" } do
+				local defs = kind == "skill" and D.SKILLS or D.PETS
+				local box = kind == "skill" and s.skills or s.pets
+				for _, d in defs do
+					while box.owned[d.id] and G.act(s, kind == "skill" and "upSkill" or "upPet", { id = d.id }) == nil do end
+				end
+				local slot = 0
+				for i = #defs, 1, -1 do
+					local d = defs[i]
+					if box.owned[d.id] then
+						if kind == "pet" then
+							if s.pets.eq ~= d.id then G.act(s, "equipPet", { id = d.id }) end
+							break
+						elseif slot < D.SKILL_SLOTS then
+							slot += 1
+							if s.skills.eq[slot] ~= d.id then G.act(s, "equipSkill", { id = d.id, slot = slot }) end
+						end
+					end
+				end
+			end
 			if s.lvl >= 10 and not s.class then G.act(s, "class", {id="warrior"}) end
 			if s.blocked and T % 300 == 0 then G.act(s, "challenge") end
 		end
 	end
 	if h <= 6 or h % 6 == 0 then
-		print(string.format("h%d tr %d/%d/%d stage %d best %d lvl %d chest %d power %d gold %.0f opened %d", h, s.train.atk, s.train.hp, s.train.def, s.stage, s.best, s.lvl, s.chest.lvl, G.power(s), s.gold, s.stats.opened))
+		print(string.format("h%d tr %d/%d/%d stage %d best %d lvl %d chest %d power %d gold %.0f opened %d gems %d skills %s pet %s", h, s.train.atk, s.train.hp, s.train.def, s.stage, s.best, s.lvl, s.chest.lvl, G.power(s), s.gold, s.stats.opened, s.gems, table.concat(s.skills.eq, "+"), tostring(s.pets.eq)))
 	end
 end

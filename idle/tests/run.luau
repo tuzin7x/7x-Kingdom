@@ -134,6 +134,102 @@ local old = G.newState("Antigo", 4)
 old.train = nil
 ok(G.stats(old).atk > 0 and G.act(old, "train", { id = "hp" }) ~= nil, "save antigo sem treino funciona")
 
+-- Invocação: chances somam 100%, custo em Gemas, cópias e níveis
+local sum = 0
+for _, p in D.SUMMON_ODDS do
+	sum += p
+end
+ok(math.abs(sum - 100) < 1e-6, "chances da invocação somam 100%")
+for r = 1, #D.RARITY do
+	local hasS, hasP = false, false
+	for _, x in D.SKILLS do
+		hasS = hasS or x.r == r
+	end
+	for _, x in D.PETS do
+		hasP = hasP or x.r == r
+	end
+	ok(hasS and hasP, "toda raridade tem habilidade e mascote (" .. r .. ")")
+end
+local s8 = G.newState("Poderes", 21)
+ok(s8.gems == D.START_GEMS, "começa com Gemas")
+ok(G.act(s8, "summon", { kind = "x" }) == "Inválido", "invocação inválida recusada")
+ok(G.act(s8, "summon", { kind = "skill" }) == nil and s8.gems == D.START_GEMS - D.SUMMON_COST.skill, "invoca uma habilidade")
+ok(#s8.skills.eq == 1 and s8.skills.owned[s8.skills.eq[1]] ~= nil, "primeira habilidade já vem equipada")
+ok(G.act(s8, "summon", { kind = "pet", n = 10 }) == "Gemas insuficientes", "10 mascotes sem Gemas: recusado")
+s8.gems = 100000
+ok(G.act(s8, "summon", { kind = "pet", n = 10 }) == nil and s8.pets.eq ~= nil and #s8.lastSummon.got == 10, "invoca 10 mascotes")
+local copies = 0
+for _, o in s8.pets.owned do
+	copies += o.copies + 1
+end
+ok(copies == 10, "cada invocação vira mascote novo ou cópia")
+-- sorteio grande segue as chances
+local s9 = G.newState("Sorte2", 5)
+s9.gems = 1e9
+for _ = 1, 300 do
+	G.act(s9, "summon", { kind = "skill", n = 10 })
+end
+local cnt = 0
+local common = s9.skills.owned.spin
+cnt = common and (common.copies + 1) or 0
+ok(cnt > 1650 and cnt < 1950, "invocação segue as chances (Comum " .. cnt .. "/3000)")
+-- subir nível com cópias
+local o = s9.skills.owned.spin
+local lv0 = o.lvl
+ok(G.act(s9, "upSkill", { id = "spin" }) == nil and o.lvl == lv0 + 1, "habilidade sobe de nível com cópias")
+local s10 = G.newState("Up", 6)
+s10.skills.owned.spin = { lvl = 1, copies = 0 }
+ok(G.act(s10, "upSkill", { id = "spin" }) == "Cópias insuficientes", "sem cópias: não sobe")
+ok(G.act(s10, "upPet", { id = "fox" }) == "Inválido", "mascote que não tem: não sobe")
+-- equipar habilidades nos espaços
+s10.skills.owned.acorn = { lvl = 1, copies = 0 }
+s10.skills.owned.heal = { lvl = 1, copies = 0 }
+ok(G.act(s10, "equipSkill", { id = "spin", slot = 1 }) == nil and s10.skills.eq[1] == "spin", "equipa habilidade")
+ok(G.act(s10, "equipSkill", { id = "acorn", slot = 2 }) == nil and G.act(s10, "equipSkill", { id = "heal", slot = 3 }) == nil, "equipa 3 habilidades")
+ok(G.act(s10, "equipSkill", { id = "heal", slot = 1 }) == nil and s10.skills.eq[1] == "heal" and s10.skills.eq[3] == "spin", "troca de espaço")
+ok(G.act(s10, "equipSkill", { id = "stars", slot = 1 }) ~= nil, "não equipa o que não tem")
+ok(G.act(s10, "equipSkill", { id = "spin", slot = 4 }) == "Inválido", "espaço inválido")
+ok(G.act(s10, "unequipSkill", { id = "acorn" }) == nil and #s10.skills.eq == 2, "tira habilidade")
+-- habilidade de dano e mascote deixam a batalha mais rápida
+local function killsIn(st0, secs)
+	for _ = 1, secs do
+		adv(1)
+		G.tick(st0)
+	end
+	return st0.stats.kills
+end
+local base = G.newState("Base", 30)
+local strong = G.newState("Forte", 30)
+strong.skills.owned.stars = { lvl = 1, copies = 0 }
+strong.skills.eq = { "stars" }
+strong.pets.owned.dragon = { lvl = 1, copies = 0 }
+strong.pets.eq = "dragon"
+ok(G.power(strong) > G.power(base), "habilidade e mascote aumentam o Poder")
+local kb, ks = killsIn(base, 60), killsIn(strong, 60)
+ok(ks > kb, "com habilidade e mascote derrota mais monstros (" .. ks .. " x " .. kb .. ")")
+ok(strong.castN > 0 and #strong.casts > 0, "habilidade dispara sozinha")
+-- escudo: sem dano enquanto ativo
+local sh = G.newState("Escudo", 31)
+sh.skills.owned.shell = { lvl = 1, copies = 0 }
+sh.skills.eq = { "shell" }
+sh.skills.cd = { 0.01 }
+sh.fight.walk = 0
+local hp0 = sh.fight.heroHp
+adv(1)
+G.tick(sh)
+ok(sh.fight.heroHp >= hp0, "escudo bloqueia o dano")
+-- Gemas por recorde de fase
+local g = G.newState("Gemas", 32)
+local gem0 = g.gems
+killsIn(g, 120)
+ok(g.gems > gem0 and g.best > 0, "ganha Gemas ao bater recorde de fase")
+-- saves antigos sem os campos novos
+local legacy = G.newState("Velho", 33)
+legacy.skills, legacy.pets, legacy.casts, legacy.castN = nil, nil, nil, nil
+adv(1)
+G.tick(legacy)
+ok(legacy.skills ~= nil and G.view(legacy).skills ~= nil, "save antigo ganha Habilidades e Mascotes")
+
 -- ação desconhecida
 ok(G.act(s6, "hack", {}) == "Ação desconhecida", "ação desconhecida recusada")
 

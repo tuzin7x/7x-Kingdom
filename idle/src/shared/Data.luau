@@ -137,4 +137,51 @@ function D.trainCost(t, lvl: number): number
 	return math.floor(t.base * D.TRAIN_GROWTH ^ lvl)
 end
 
+-- ---------- Gemas: chefes e recordes de fase ----------
+D.START_GEMS = 150
+D.GEMS_BOSS = 50 -- primeira vitória contra cada Chefe
+D.GEMS_RECORD = 2 -- cada fase nova alcançada
+
+-- ---------- Habilidades (até 3 equipadas; disparam sozinhas quando a recarga acaba) ----------
+-- kind: dmg = dano de uma vez (× ataque); heal = cura (% da vida); haste = + vel. de ataque por um tempo;
+-- shield = não recebe dano por um tempo. Cada nível a mais: +10% no efeito.
+D.SKILLS = {
+	{ id = "spin", r = 1, name = "Golpe Giratório", kind = "dmg", value = 3, cd = 8, text = "Causa 300% do ataque" },
+	{ id = "acorn", r = 2, name = "Bolota Explosiva", kind = "dmg", value = 5, cd = 12, text = "Causa 500% do ataque" },
+	{ id = "heal", r = 3, name = "Cura de Semente", kind = "heal", value = 0.3, cd = 15, text = "Recupera 30% da vida" },
+	{ id = "fury", r = 4, name = "Fúria Peluda", kind = "haste", value = 0.5, dur = 5, cd = 18, text = "+50% de vel. de ataque por 5 s" },
+	{ id = "shell", r = 5, name = "Escudo de Casca", kind = "shield", value = 1, dur = 4, cd = 20, text = "Nenhum dano por 4 s" },
+	{ id = "stars", r = 6, name = "Chuva de Estrelas", kind = "dmg", value = 15, cd = 20, text = "Causa 1500% do ataque" },
+}
+D.SKILL_SLOTS = 3
+D.SKILL_LVL = 0.1
+
+-- ---------- Mascotes (1 equipado): bônus fixo e ataque próprio (% do ataque do herói por segundo) ----------
+D.PETS = {
+	{ id = "ladybug", r = 1, name = "Joaninha", bonus = { atkPct = 0.05 }, dps = 0.1, text = "+5% de ataque" },
+	{ id = "bee", r = 2, name = "Abelhinha", bonus = { hpPct = 0.05 }, dps = 0.15, text = "+5% de vida" },
+	{ id = "hedgehog", r = 3, name = "Ouriço", bonus = { defPct = 0.08 }, dps = 0.2, text = "+8% de defesa" },
+	{ id = "bunny", r = 4, name = "Coelho", bonus = { atkPct = 0.08 }, dps = 0.3, text = "+8% de ataque" },
+	{ id = "fox", r = 5, name = "Raposinha", bonus = { atkPct = 0.12, hpPct = 0.12 }, dps = 0.45, text = "+12% de ataque e de vida" },
+	{ id = "dragon", r = 6, name = "Dragãozinho", bonus = { atkPct = 0.2 }, dps = 0.7, text = "+20% de ataque" },
+}
+D.PET_LVL = 0.08
+
+D.SKILL_BY_ID = {} :: { [string]: any }
+for _, x in D.SKILLS do
+	D.SKILL_BY_ID[x.id] = x
+end
+D.PET_BY_ID = {} :: { [string]: any }
+for _, x in D.PETS do
+	D.PET_BY_ID[x.id] = x
+end
+
+-- Invocação: chances (%) de cada raridade. Sempre mostradas na tela.
+D.SUMMON_ODDS = { 60, 25, 10, 4, 0.9, 0.1 }
+D.SUMMON_COST = { skill = 50, pet = 80 } -- Gemas por invocação
+-- cópias para subir do nível n para n+1
+function D.copiesFor(n: number): number
+	return n
+end
+
 return D

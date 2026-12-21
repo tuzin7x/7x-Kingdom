@@ -56,7 +56,10 @@ local goldL = U.text(goldPill, "0", 15, { Size = UDim2.new(1, -34, 1, 0), Positi
 local seedPill = pill(90)
 U.sprite(seedPill, "icon_seed", nil, { Size = UDim2.fromOffset(24, 24), Position = UDim2.fromOffset(5, 5), ZIndex = 21 })
 local seedL = U.text(seedPill, "0", 15, { Size = UDim2.new(1, -34, 1, 0), Position = UDim2.fromOffset(32, 0), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 21 })
-local zonePill = pill(230)
+local gemPill = pill(90)
+U.sprite(gemPill, "icon_gem", nil, { Size = UDim2.fromOffset(24, 24), Position = UDim2.fromOffset(5, 5), ZIndex = 21 })
+local gemL = U.text(gemPill, "0", 15, { Size = UDim2.new(1, -34, 1, 0), Position = UDim2.fromOffset(32, 0), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 21 })
+local zonePill = pill(210)
 local zoneL = U.text(zonePill, "…", 14, { Size = UDim2.new(1, 0, 0, 18), Position = UDim2.fromOffset(0, 1), ZIndex = 21 })
 local pips = U.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 8), Position = UDim2.fromOffset(0, 21), ZIndex = 21 }, zonePill)
 local pipLayout = U.list(pips, 4, true)
@@ -80,13 +83,13 @@ U.stroke(side, U.INK, 3)
 local tabsF = U.new("Frame", { BackgroundColor3 = U.INK, Size = UDim2.new(1, 0, 0, 32), ZIndex = 21 }, side)
 U.list(tabsF, 0, true)
 local pane = U.new("ScrollingFrame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 40), Size = UDim2.new(1, -16, 1, -46), ZIndex = 21, ScrollBarThickness = 4, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new() }, side)
-local TABS = { { "hero", "Herói" }, { "train", "Treino" }, { "chest", "Baú" }, { "info", "Jornada" } }
+local TABS = { { "hero", "Herói" }, { "train", "Treino" }, { "powers", "Poderes" }, { "chest", "Baú" }, { "info", "Jornada" } }
 local tab, paneKey = "hero", ""
 local tabBtns: { [string]: TextButton } = {}
 local renderPane: () -> ()
 
 for i, t in TABS do
-	local b = U.new("TextButton", { Text = t[2], Font = U.FONT, TextSize = 14, Size = UDim2.new(0.25, 0, 1, 0), BackgroundColor3 = U.PANEL2, TextColor3 = U.MUTED, LayoutOrder = i, ZIndex = 22, AutoButtonColor = false }, tabsF)
+	local b = U.new("TextButton", { Text = t[2], Font = U.FONT, TextSize = 13, Size = UDim2.new(1 / #TABS, 0, 1, 0), BackgroundColor3 = U.PANEL2, TextColor3 = U.MUTED, LayoutOrder = i, ZIndex = 22, AutoButtonColor = false }, tabsF)
 	tabBtns[t[1]] = b
 	b.Activated:Connect(function()
 		sound("click")
@@ -472,6 +475,213 @@ local function infoPane()
 	U.text(pane, "Fechou o jogo? Seu herói continua lutando por até 8 horas.", 12, { Size = UDim2.new(1, 0, 0, 32), TextWrapped = true, TextColor3 = U.MUTED, LayoutOrder = 40, ZIndex = 22 })
 end
 
+-- ---------- Poderes: habilidades e mascotes (invocação com gemas) ----------
+local powKind = "skill"
+local function listOf(kind: string): { any }
+	return kind == "skill" and V.skills or V.pets
+end
+local function findPow(kind: string, id: string): any
+	for _, e in listOf(kind) do
+		if e.id == id then
+			return e
+		end
+	end
+	return nil
+end
+local function powArt(kind: string, id: string): string
+	return (kind == "skill" and "skill_" or "pet_") .. id
+end
+local function powTile(parent: Instance, kind: string, e: any, order: number, onClick: (() -> ())?): TextButton
+	local b = U.new("TextButton", { Text = "", BackgroundColor3 = U.INK, LayoutOrder = order, ZIndex = 44, AutoButtonColor = onClick ~= nil }, parent)
+	U.corner(b, 10)
+	U.stroke(b, e.owned and U.hex(Data.RARITY[e.r].color) or Color3.fromRGB(58, 46, 76), 3)
+	local ic = U.sprite(b, powArt(kind, e.id), nil, { Size = UDim2.fromScale(0.7, 0.7), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 45 })
+	if e.owned then
+		U.text(b, "Nv" .. e.lvl, 11, { Size = UDim2.fromOffset(40, 12), Position = UDim2.fromOffset(4, 2), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 46 })
+		if e.eq > 0 then
+			U.text(b, kind == "skill" and ("✔" .. e.eq) or "✔", 11, { Size = UDim2.fromOffset(30, 12), Position = UDim2.new(1, -34, 0, 2), TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = U.GOOD, ZIndex = 46 })
+		end
+		local bg = U.new("Frame", { BackgroundColor3 = Color3.fromRGB(20, 15, 28), Size = UDim2.new(1, -8, 0, 5), Position = UDim2.new(0, 4, 1, -8), ZIndex = 46 }, b)
+		U.corner(bg, 3)
+		local full = e.copies >= e.need
+		local fill = U.new("Frame", { BackgroundColor3 = full and U.GOLD or U.GOOD, Size = UDim2.fromScale(math.clamp(e.copies / e.need, 0, 1), 1), ZIndex = 47 }, bg)
+		U.corner(fill, 3)
+		if full then
+			U.text(b, "▲", 12, { Size = UDim2.fromOffset(16, 14), Position = UDim2.new(1, -14, 0, -4), TextColor3 = U.BAD, ZIndex = 47 })
+		end
+	else
+		ic.ImageTransparency = 0.5
+		ic.ImageColor3 = Color3.fromRGB(70, 70, 80)
+	end
+	if onClick then
+		b.Activated:Connect(onClick)
+	end
+	return b
+end
+
+local showPower: (kind: string, id: string) -> ()
+local function showSummonOdds(kind: string)
+	openModal("Chances da invocação", 460, 250, function(body)
+		for i, r in Data.RARITY do
+			local names = {}
+			for _, e in listOf(kind) do
+				if e.r == i then
+					table.insert(names, e.name)
+				end
+			end
+			local y = (i - 1) * 24
+			U.text(body, r.name, 14, { Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(110, 22), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = U.hex(r.color), ZIndex = 43 })
+			U.text(body, (string.gsub(tostring(V.summonOdds[i]), "%.", ",")) .. "%", 14, { Position = UDim2.fromOffset(110, y), Size = UDim2.fromOffset(70, 22), TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 43 })
+			U.text(body, table.concat(names, ", "), 13, { Position = UDim2.fromOffset(196, y), Size = UDim2.new(1, -196, 0, 22), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = U.MUTED, ZIndex = 43 })
+		end
+		U.text(body, "Repetidos viram cópias para subir o nível.", 12, { Position = UDim2.fromOffset(0, 152), Size = UDim2.new(1, 0, 0, 16), TextColor3 = U.MUTED, ZIndex = 43 })
+	end)
+end
+local function summon(kind: string, n: number)
+	if act("summon", { kind = kind, n = n }) then
+		return
+	end
+	local ls = V.lastSummon
+	if not ls then
+		return
+	end
+	sound("coin")
+	openModal(n > 1 and ("Invocação ×" .. n) or "Invocação", 470, n > 1 and 260 or 200, function(body)
+		local grid = U.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, n > 1 and 150 or 76), ZIndex = 43 }, body)
+		local gl = U.new("UIGridLayout", { CellSize = UDim2.fromOffset(72, 72), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }, grid)
+		gl.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		local best = nil
+		for i, x in ls.got do
+			local e = findPow(kind, x.id)
+			if e then
+				local t = powTile(grid, kind, e, i)
+				if x.new then
+					U.text(t, "NOVO!", 11, { Size = UDim2.new(1, 0, 0, 12), Position = UDim2.new(0, 0, 1, -22), TextColor3 = U.GOLD, ZIndex = 47 })
+				end
+				if not best or e.r > best.r then
+					best = e
+				end
+			end
+		end
+		if best then
+			U.text(body, "Melhor: " .. best.name .. " (" .. Data.RARITY[best.r].name .. ")", 15, { Position = UDim2.new(0, 0, 1, -64), Size = UDim2.new(1, 0, 0, 18), TextColor3 = U.hex(Data.RARITY[best.r].color), ZIndex = 43 })
+			if best.r >= 5 then
+				Battle.sparkle()
+			end
+		end
+		local row = U.new("Frame", { BackgroundTransparency = 1, Position = UDim2.new(0, 0, 1, -40), Size = UDim2.new(1, 0, 0, 38), ZIndex = 43 }, body)
+		local l = U.list(row, 12, true)
+		l.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		U.button(row, "De novo ×" .. n, V.gems >= V.summonCost[kind] * n and "blue" or "gray", function()
+			closeModal()
+			summon(kind, n)
+		end, { ZIndex = 44, Size = UDim2.fromOffset(150, 36) })
+		U.button(row, "OK", "green", closeModal, { ZIndex = 44, Size = UDim2.fromOffset(100, 36) })
+	end)
+end
+showPower = function(kind: string, id: string)
+	local e = findPow(kind, id)
+	if not e then
+		return
+	end
+	local rar = Data.RARITY[e.r]
+	openModal(e.name, 520, 250, function(body)
+		local ic = U.sprite(body, powArt(kind, e.id), nil, { Size = UDim2.fromOffset(56, 56), ZIndex = 43 })
+		if not e.owned then
+			ic.ImageColor3 = Color3.fromRGB(80, 80, 90)
+		end
+		local per = kind == "skill" and Data.SKILL_LVL or Data.PET_LVL
+		U.text(body, rar.name .. (e.owned and (" · Nível " .. e.lvl) or " · ainda não tem"), 13, { Position = UDim2.fromOffset(66, 0), Size = UDim2.new(1, -66, 0, 16), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = U.hex(rar.color), ZIndex = 43 })
+		U.text(body, e.text, 15, { Position = UDim2.fromOffset(66, 18), Size = UDim2.new(1, -66, 0, 18), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 43 })
+		local extra = kind == "skill" and ("Recarga: " .. e.cd .. " s") or ("Ataca junto com o herói (" .. U.pct(e.dps) .. " do ataque por segundo)")
+		U.text(body, extra .. " · +" .. U.pct(per) .. " de efeito por nível", 12, { Position = UDim2.fromOffset(66, 38), Size = UDim2.new(1, -66, 0, 16), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = U.MUTED, ZIndex = 43 })
+		if e.owned then
+			U.text(body, "Cópias para o próximo nível: " .. e.copies .. "/" .. e.need, 12, { Position = UDim2.fromOffset(0, 66), Size = UDim2.new(1, 0, 0, 16), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = U.MUTED, ZIndex = 43 })
+			local bg = U.new("Frame", { BackgroundColor3 = Color3.fromRGB(20, 15, 28), Position = UDim2.fromOffset(0, 86), Size = UDim2.new(1, 0, 0, 10), ZIndex = 43 }, body)
+			U.corner(bg, 5)
+			local fill = U.new("Frame", { BackgroundColor3 = U.GOOD, Size = UDim2.fromScale(math.clamp(e.copies / e.need, 0, 1), 1), ZIndex = 44 }, bg)
+			U.corner(fill, 5)
+			local row = U.new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 108), Size = UDim2.new(1, 0, 0, 84), ZIndex = 43 }, body)
+			local gl = U.new("UIGridLayout", { CellSize = UDim2.fromOffset(160, 36), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }, row)
+			gl.HorizontalAlignment = Enum.HorizontalAlignment.Center
+			U.button(row, "Subir nível", e.copies >= e.need and "green" or "gray", function()
+				if not act(kind == "skill" and "upSkill" or "upPet", { id = id }) then
+					Battle.sparkle()
+					showPower(kind, id)
+				end
+			end, { ZIndex = 44, TextSize = 14 })
+			if kind == "skill" then
+				if e.eq > 0 then
+					U.button(row, "Tirar", "gray", function()
+						if not act("unequipSkill", { id = id }) then
+							showPower(kind, id)
+						end
+					end, { ZIndex = 44, TextSize = 14 })
+				end
+				local n = #V.skillEq
+				for s = 1, math.min(Data.SKILL_SLOTS, n + (e.eq > 0 and 0 or 1)) do
+					if s ~= e.eq then
+						local other = V.skillEq[s]
+						local o = other and findPow("skill", other)
+						U.button(row, o and ("Trocar com " .. o.name) or ("Equipar no espaço " .. s), "gold", function()
+							if not act("equipSkill", { id = id, slot = s }) then
+								showPower(kind, id)
+							end
+						end, { ZIndex = 44, TextSize = 13 })
+					end
+				end
+			elseif e.eq == 0 then
+				U.button(row, "Levar para a batalha", "gold", function()
+					if not act("equipPet", { id = id }) then
+						Battle.sparkle()
+						closeModal()
+					end
+				end, { ZIndex = 44, TextSize = 13 })
+			end
+		end
+	end)
+end
+
+local function powersPane()
+	U.list(pane, 6)
+	local seg = U.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 30), LayoutOrder = 1, ZIndex = 22 }, pane)
+	U.list(seg, 4, true)
+	for i, k in { { "skill", "Habilidades" }, { "pet", "Mascotes" } } do
+		local b = U.new("TextButton", { Text = k[2], Font = U.FONT, TextSize = 14, Size = UDim2.new(0.5, -2, 1, 0), BackgroundColor3 = powKind == k[1] and U.PANEL2 or U.INK, TextColor3 = powKind == k[1] and U.GOLD or U.MUTED, LayoutOrder = i, ZIndex = 23 }, seg)
+		U.corner(b, 8)
+		b.Activated:Connect(function()
+			sound("click")
+			powKind = k[1]
+			paneKey = ""
+			renderPane()
+		end)
+	end
+	local kind = powKind
+	local sum = U.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 36), LayoutOrder = 2, ZIndex = 22 }, pane)
+	U.list(sum, 6, true)
+	for i, n in { 1, 10 } do
+		local cost = V.summonCost[kind] * n
+		U.button(sum, "Invocar ×" .. n .. " · 💎" .. U.fmt(cost), V.gems >= cost and "blue" or "gray", function()
+			summon(kind, n)
+		end, { Size = UDim2.new(0.5, -3, 1, 0), LayoutOrder = i, ZIndex = 23, TextSize = 13 })
+	end
+	local link = U.new("TextButton", { Text = "Ver as chances da invocação", Font = U.FONT, TextSize = 12, BackgroundTransparency = 1, TextColor3 = Color3.fromRGB(154, 208, 255), Size = UDim2.new(1, 0, 0, 18), LayoutOrder = 3, ZIndex = 22 }, pane)
+	link.Activated:Connect(function()
+		showSummonOdds(kind)
+	end)
+	local grid = U.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 200), LayoutOrder = 4, ZIndex = 22 }, pane)
+	U.new("UIGridLayout", { CellSize = UDim2.new(1 / 3, -6, 0, 94), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }, grid)
+	for i, e in listOf(kind) do
+		local t = powTile(grid, kind, e, i, function()
+			sound("click")
+			showPower(kind, e.id)
+		end)
+		t.ZIndex = 22
+	end
+	U.text(pane, kind == "skill" and ("Equipe até " .. Data.SKILL_SLOTS .. " habilidades: o herói usa sozinho quando a recarga termina.") or "O mascote dá um bônus e ataca junto com o herói.", 12, { Size = UDim2.new(1, 0, 0, 32), TextWrapped = true, TextColor3 = U.MUTED, LayoutOrder = 5, ZIndex = 22 })
+	U.text(pane, "Ganhe Gemas vencendo Chefes (+" .. Data.GEMS_BOSS .. ") e batendo seu recorde de fase (+" .. Data.GEMS_RECORD .. ").", 12, { Size = UDim2.new(1, 0, 0, 32), TextWrapped = true, TextColor3 = U.MUTED, LayoutOrder = 6, ZIndex = 22 })
+end
+
 renderPane = function()
 	if not V then
 		return
@@ -487,6 +697,14 @@ renderPane = function()
 	elseif tab == "train" then
 		for _, t in V.train do
 			key ..= t.lvl .. (V.gold >= t.cost and "y" or "n")
+		end
+	elseif tab == "powers" then
+		key ..= powKind .. V.gems
+		for _, e in V.skills do
+			key ..= e.lvl .. ":" .. e.copies .. ":" .. e.eq .. ","
+		end
+		for _, e in V.pets do
+			key ..= e.lvl .. ":" .. e.copies .. ":" .. e.eq .. ","
 		end
 	elseif tab == "chest" then
 		key ..= V.chest.lvl .. ":" .. V.chest.upEnd .. ":" .. tostring(V.gold >= V.chest.cost) .. ":" .. (V.chest.upEnd > 0 and math.ceil(V.chest.upEnd - V.now) or 0)
@@ -506,6 +724,8 @@ renderPane = function()
 		heroPane()
 	elseif tab == "train" then
 		trainPane()
+	elseif tab == "powers" then
+		powersPane()
 	elseif tab == "chest" then
 		chestPane()
 	else
@@ -532,7 +752,56 @@ autoBtn = U.button(gui, "Auto: não", "gray", function()
 end, { Position = UDim2.new(0, 124, 1, -52), Size = UDim2.fromOffset(110, 34), ZIndex = 20, TextSize = 14 })
 local bossBtn = U.button(gui, "⚔ Desafiar o Chefe", "red", function()
 	act("challenge")
-end, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, -SIDE_W / 2, 1, -12), Size = UDim2.fromOffset(200, 40), ZIndex = 20, Visible = false })
+end, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, -SIDE_W / 2, 0, 100), Size = UDim2.fromOffset(200, 40), ZIndex = 20, Visible = false })
+-- barra de habilidades: recarga de cada uma (o herói usa sozinho)
+local skillBar = U.new("Frame", { BackgroundTransparency = 1, Position = UDim2.new(0, 244, 1, -58), Size = UDim2.fromOffset(160, 48), ZIndex = 20 }, gui)
+U.list(skillBar, 6, true)
+local skillBtns: { any } = {}
+local skillKey = ""
+local function renderSkillBar()
+	local key = table.concat(V.skillEq, ",")
+	if key ~= skillKey then
+		skillKey = key
+		for _, c in skillBar:GetChildren() do
+			if c:IsA("GuiObject") then
+				c:Destroy()
+			end
+		end
+		skillBtns = {}
+		for s = 1, Data.SKILL_SLOTS do
+			local id = V.skillEq[s]
+			local b = U.new("TextButton", { Name = "Skill" .. s, Text = id and "" or "+", Font = U.FONT, TextSize = 20, TextColor3 = U.MUTED, BackgroundColor3 = U.INK, BackgroundTransparency = id and 0 or 0.5, Size = UDim2.fromOffset(46, 46), LayoutOrder = s, ZIndex = 21, ClipsDescendants = true }, skillBar)
+			U.corner(b, 10)
+			local st = U.stroke(b, U.INK, 3)
+			local cover, cdL = nil, nil
+			if id then
+				U.sprite(b, "skill_" .. id, nil, { Size = UDim2.fromScale(1, 1), ZIndex = 22 })
+				cover = U.new("Frame", { BackgroundColor3 = Color3.fromRGB(10, 6, 16), BackgroundTransparency = 0.3, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, 0), ZIndex = 23 }, b)
+				cdL = U.text(b, "", 15, { Size = UDim2.fromScale(1, 1), ZIndex = 24 })
+			end
+			b.Activated:Connect(function()
+				sound("click")
+				if id then
+					showPower("skill", id)
+				else
+					tab, powKind, paneKey = "powers", "skill", ""
+					renderPane()
+				end
+			end)
+			skillBtns[s] = { cover = cover, label = cdL, stroke = st }
+		end
+	end
+	for i, c in V.skillCd do
+		local sb = skillBtns[i]
+		if sb and sb.cover then
+			sb.cover.Size = UDim2.fromScale(1, math.clamp(c.left / c.max, 0, 1))
+			sb.label.Text = c.left > 0.5 and tostring(math.ceil(c.left)) or ""
+			if sb.stroke then
+				sb.stroke.Color = c.left <= 0.5 and U.GOLD or U.INK
+			end
+		end
+	end
+end
 local gear = U.button(gui, "⚙️", "gray", function()
 	openModal("Opções", 380, 170, function(body)
 		local b: TextButton
@@ -556,6 +825,8 @@ onView = function()
 	end
 	goldL.Text = U.fmt(V.gold)
 	seedL.Text = U.fmt(V.seeds)
+	gemL.Text = U.fmt(V.gems)
+	renderSkillBar()
 	chestCount.Text = "🌰 " .. U.fmt(V.seeds)
 	pwL.Text = "⚡ " .. U.fmt(V.power)
 	lvlL.Text = tostring(V.lvl)
@@ -642,7 +913,7 @@ local function fit()
 	local vp = cam and cam.ViewportSize or Vector2.new(800, 400)
 	SIDE_W = math.clamp(math.floor(vp.X * 0.36), 240, 330)
 	side.Size = UDim2.new(0, SIDE_W, 1, -62)
-	bossBtn.Position = UDim2.new(0.5, -SIDE_W / 2, 1, -12)
+	bossBtn.Position = UDim2.new(0.5, -SIDE_W / 2, 0, 100)
 end
 fit()
 if workspace.CurrentCamera then

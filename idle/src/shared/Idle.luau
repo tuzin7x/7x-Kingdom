@@ -34,7 +34,8 @@ end
 -- ---------- estado ----------
 function G.newState(name: string, seed: number?)
 	local s = {
-		v = 1, name = name, lvl = 1, xp = 0, gold = 0, seeds = 10, gems = 0,
+		v = 1, name = name, lvl = 1, xp = 0, gold = 0, seeds = 10, gems = Data.START_GEMS,
+		skills = { owned = {}, eq = {}, cd = {} } :: any, pets = { owned = {}, eq = nil :: string? } :: any, casts = {}, castN = 0, lastSummon = nil :: any,
 		stage = 1, best = 0, wave = 1, blocked = false, class = nil :: string?,
 		eq = {} :: { [string]: any }, pending = nil :: any,
 		chest = { lvl = 1, upEnd = nil :: number? },
@@ -46,6 +47,20 @@ function G.newState(name: string, seed: number?)
 	}
 	G.startStage(s)
 	return s
+end
+
+-- saves de antes das Habilidades e Mascotes ganham os campos novos
+function G.ensure(s)
+	s.skills = s.skills or { owned = {}, eq = {}, cd = {} }
+	s.skills.owned = s.skills.owned or {}
+	s.skills.eq = s.skills.eq or {}
+	s.skills.cd = s.skills.cd or {}
+	s.pets = s.pets or { owned = {} }
+	s.pets.owned = s.pets.owned or {}
+	s.casts = s.casts or {}
+	s.castN = s.castN or 0
+	s.gems = s.gems or 0
+	s.train = s.train or { atk = 0, hp = 0, def = 0 }
 end
 
 -- ---------- atributos ----------
@@ -74,6 +89,13 @@ function G.stats(s)
 	for _, t in Data.TRAIN do
 		st[t.id] *= (1 + t.pct) ^ (tr[t.id] or 0)
 	end
+	local pet = G.pet(s)
+	if pet then
+		local m = 1 + Data.PET_LVL * (pet.lvl - 1)
+		st.atk *= 1 + (pet.def.bonus.atkPct or 0) * m
+		st.hp *= 1 + (pet.def.bonus.hpPct or 0) * m
+		st.def *= 1 + (pet.def.bonus.defPct or 0) * m
+	end
 	local c = s.class and Data.CLASS_BY_ID[s.class]
 	if c then
 		local b = c.bonus
@@ -88,8 +110,42 @@ function G.stats(s)
 	st.block = math.min(st.block, 0.5)
 	return st
 end
-function G.heroDps(st): number
-	return st.atk * Data.HERO.aspd * (1 + st.aspd) * (1 + st.crit * st.critDmg)
+function G.heroDps(st, haste: number?): number
+	return st.atk * Data.HERO.aspd * (1 + st.aspd + (haste or 0)) * (1 + st.crit * st.critDmg)
+end
+-- mascote equipado: { def, lvl } ou nil
+function G.pet(s)
+	local id = s.pets and s.pets.eq
+	local o = id and s.pets.owned[id]
+	if not o then
+		return nil
+	end
+	return { def = Data.PET_BY_ID[id], lvl = o.lvl }
+end
+function G.petDps(s, st): number
+	local p = G.pet(s)
+	if not p then
+		return 0
+	end
+	return p.def.dps * (1 + Data.PET_LVL * (p.lvl - 1)) * st.atk
+end
+function G.skillMult(lvl: number): number
+	return 1 + Data.SKILL_LVL * (lvl - 1)
+end
+-- dano médio por segundo das habilidades de dano equipadas (para Poder e ganhos offline)
+function G.skillDps(s, st): number
+	local total = 0
+	for _, id in s.skills and s.skills.eq or {} do
+		local sk = Data.SKILL_BY_ID[id]
+		local o = s.skills.owned[id]
+		if sk and o and sk.kind == "dmg" then
+			total += sk.value * G.skillMult(o.lvl) * st.atk / sk.cd
+		end
+	end
+	return total
+end
+function G.totalDps(s, st): number
+	return G.heroDps(st) + G.petDps(s, st) + G.skillDps(s, st)
 end
 function G.enemyDps(st, stage: number, boss: boolean): number
 	local a = Data.enemyAtk(stage) * (boss and Data.BOSS_ATK or 1)
@@ -97,7 +153,7 @@ function G.enemyDps(st, stage: number, boss: boolean): number
 end
 function G.power(s): number
 	local st = G.stats(s)
-	return math.floor(G.heroDps(st) * 4 + st.hp * 0.4 + st.def * 3 + 0.5)
+	return math.floor(G.totalDps(s, st) * 4 + st.hp * 0.4 + st.def * 3 + 0.5)
 end
 
 -- ---------- batalha ----------
@@ -137,6 +193,7 @@ local function kill(s)
 	if boss or s.wave >= Data.WAVES then
 		if s.stage > s.best then
 			s.best = s.stage
+			s.gems += boss and Data.GEMS_BOSS or Data.GEMS_RECORD
 			if boss then
 				s.stats.bosses += 1
 				emit(s, "Chefe derrotado: " .. G.region(s.stage).boss .. "!", "good")
@@ -169,9 +226,40 @@ local function step(s, st, h: number)
 		return
 	end
 	local boss = G.isBoss(s.stage)
-	local dps = G.heroDps(st)
+	f.clock = (f.clock or 0) + h
+	-- habilidades: cada uma dispara quando a recarga acaba
+	local cds = s.skills.cd
+	for i, id in s.skills.eq do
+		local sk = Data.SKILL_BY_ID[id]
+		local o = s.skills.owned[id]
+		if sk and o then
+			cds[i] = (cds[i] or sk.cd * 0.5) - h
+			if cds[i] <= 0 then
+				cds[i] = sk.cd
+				local m = G.skillMult(o.lvl)
+				if sk.kind == "dmg" then
+					f.hp -= sk.value * m * st.atk
+				elseif sk.kind == "heal" then
+					f.heroHp = math.min(st.hp, f.heroHp + sk.value * m * st.hp)
+				elseif sk.kind == "haste" then
+					f.haste, f.hasteEnd = sk.value * m, f.clock + sk.dur
+				elseif sk.kind == "shield" then
+					f.shieldEnd = f.clock + sk.dur * (1 + 0.05 * (o.lvl - 1))
+				end
+				s.castN += 1
+				table.insert(s.casts, { id = id, n = s.castN, v = sk.kind == "dmg" and sk.value * m * st.atk or 0 })
+				while #s.casts > 6 do
+					table.remove(s.casts, 1)
+				end
+			end
+		end
+	end
+	local haste = (f.hasteEnd or 0) > f.clock and (f.haste or 0) or 0
+	local shielded = (f.shieldEnd or 0) > f.clock
+	local dps = G.heroDps(st, haste) + G.petDps(s, st)
 	f.hp -= dps * h
-	f.heroHp = math.min(st.hp, f.heroHp - G.enemyDps(st, s.stage, boss) * h + dps * st.steal * h)
+	local taken = shielded and 0 or G.enemyDps(st, s.stage, boss) * h
+	f.heroHp = math.min(st.hp, f.heroHp - taken + dps * st.steal * h)
 	if boss then
 		f.t += h
 	end
@@ -184,6 +272,7 @@ end
 
 -- ---------- relógio ----------
 function G.tick(s)
+	G.ensure(s)
 	local t = G.now()
 	local dt = math.clamp(t - (s.lastTick or t), 0, G.MAX_DT)
 	s.lastTick = t
@@ -208,7 +297,7 @@ function G.offlineCalc(s, secs: number)
 	if G.isBoss(stage) and stage > 1 then
 		stage -= 1 -- o Chefe não é enfrentado longe da tela: a fase de antes rende
 	end
-	local tpk = Data.enemyHp(stage) / math.max(0.01, G.heroDps(st)) + Data.WALK
+	local tpk = Data.enemyHp(stage) / math.max(0.01, G.totalDps(s, st)) + Data.WALK
 	local kills = math.floor(away / tpk * Data.OFFLINE_RATE)
 	return { secs = away, kills = kills, gold = math.floor(kills * Data.killGold(stage)), xp = math.floor(kills * Data.killXp(stage)), seeds = math.floor(kills * Data.KILL_SEEDS) }
 end
@@ -360,6 +449,122 @@ A.train = function(s, a)
 	s.train[t.id] = lvl + 1
 	return nil
 end
+-- ---------- Habilidades e Mascotes ----------
+local function rollSummon(s): number
+	local x = rnd(s) * 100
+	local acc = 0
+	for r, p in Data.SUMMON_ODDS do
+		acc += p
+		if x < acc then
+			return r
+		end
+	end
+	return 1
+end
+local function listFor(kind: string)
+	return kind == "skill" and Data.SKILLS or Data.PETS
+end
+A.summon = function(s, a)
+	G.ensure(s)
+	local kind = a.kind
+	if kind ~= "skill" and kind ~= "pet" then
+		return "Inválido"
+	end
+	local n = a.n == 10 and 10 or 1
+	local cost = Data.SUMMON_COST[kind] * n
+	if s.gems < cost then
+		return "Gemas insuficientes"
+	end
+	s.gems -= cost
+	local box = kind == "skill" and s.skills or s.pets
+	local got = {}
+	for _ = 1, n do
+		local r = rollSummon(s)
+		local pool = {}
+		for _, x in listFor(kind) do
+			if x.r == r then
+				table.insert(pool, x)
+			end
+		end
+		local def = pool[math.floor(rnd(s) * #pool) + 1] or listFor(kind)[1]
+		local o = box.owned[def.id]
+		local new = o == nil
+		if new then
+			box.owned[def.id] = { lvl = 1, copies = 0 }
+		else
+			o.copies += 1
+		end
+		table.insert(got, { id = def.id, new = new })
+	end
+	s.lastSummon = { kind = kind, got = got }
+	-- primeira habilidade / mascote: já equipa
+	if kind == "skill" and #s.skills.eq == 0 then
+		table.insert(s.skills.eq, got[1].id)
+	elseif kind == "pet" and not s.pets.eq then
+		s.pets.eq = got[1].id
+	end
+	return nil
+end
+A.equipSkill = function(s, a)
+	G.ensure(s)
+	local id, slot = a.id, a.slot
+	if type(id) ~= "string" or not s.skills.owned[id] then
+		return "Você não tem essa habilidade"
+	end
+	if type(slot) ~= "number" or slot ~= math.floor(slot) or slot < 1 or slot > Data.SKILL_SLOTS then
+		return "Inválido"
+	end
+	local eq = s.skills.eq
+	slot = math.min(slot, #eq + 1)
+	local cur = table.find(eq, id)
+	if cur then
+		eq[cur], eq[slot] = eq[slot], eq[cur]
+	else
+		eq[slot] = id
+	end
+	s.skills.cd = {}
+	return nil
+end
+A.unequipSkill = function(s, a)
+	G.ensure(s)
+	local i = type(a.id) == "string" and table.find(s.skills.eq, a.id)
+	if not i then
+		return "Essa habilidade não está equipada"
+	end
+	table.remove(s.skills.eq, i)
+	s.skills.cd = {}
+	return nil
+end
+A.equipPet = function(s, a)
+	G.ensure(s)
+	if type(a.id) ~= "string" or not s.pets.owned[a.id] then
+		return "Você não tem esse mascote"
+	end
+	s.pets.eq = a.id
+	return nil
+end
+local function levelUp(box, id: any): string?
+	local o = type(id) == "string" and box.owned[id]
+	if not o then
+		return "Inválido"
+	end
+	local need = Data.copiesFor(o.lvl)
+	if o.copies < need then
+		return "Cópias insuficientes"
+	end
+	o.copies -= need
+	o.lvl += 1
+	return nil
+end
+A.upSkill = function(s, a)
+	G.ensure(s)
+	return levelUp(s.skills, a.id)
+end
+A.upPet = function(s, a)
+	G.ensure(s)
+	return levelUp(s.pets, a.id)
+end
+
 A.challenge = function(s, _a)
 	if not s.blocked then
 		return "Você já está avançando"
@@ -385,7 +590,30 @@ end
 function G.view(s)
 	local D = Data
 	local NOW = G.now()
+	G.ensure(s)
 	local st = G.stats(s)
+	local function entries(defs, box, eqOf)
+		local out = {}
+		for _, d in defs do
+			local o = box.owned[d.id]
+			table.insert(out, {
+				id = d.id, name = d.name, r = d.r, text = d.text, kind = d.kind or "", cd = d.cd or 0, dps = d.dps or 0,
+				owned = o ~= nil, lvl = o and o.lvl or 0, copies = o and o.copies or 0, need = o and D.copiesFor(o.lvl) or 1, eq = eqOf(d.id),
+			})
+		end
+		return out
+	end
+	local skills = entries(D.SKILLS, s.skills, function(id)
+		return table.find(s.skills.eq, id) or 0
+	end)
+	local pets = entries(D.PETS, s.pets, function(id)
+		return s.pets.eq == id and 1 or 0
+	end)
+	local skillCd = {}
+	for i, id in s.skills.eq do
+		local sk = D.SKILL_BY_ID[id]
+		table.insert(skillCd, { id = id, left = math.max(0, s.skills.cd[i] or (sk and sk.cd * 0.5) or 0), max = sk and sk.cd or 1 })
+	end
 	local boss = G.isBoss(s.stage)
 	local reg = G.region(s.stage)
 	local ri = math.floor((s.stage - 1) / D.BOSS_EVERY) % #D.REGIONS + 1
@@ -419,10 +647,15 @@ function G.view(s)
 			cost = D.chestUpCost(s.chest.lvl), time = D.chestUpTime(s.chest.lvl),
 		},
 		kills = s.stats.kills, bosses = s.stats.bosses, opened = s.stats.opened,
+		skills = skills, skillEq = s.skills.eq, skillCd = skillCd, pets = pets, petEq = s.pets.eq or "",
+		summonOdds = D.SUMMON_ODDS, summonCost = D.SUMMON_COST, lastSummon = s.lastSummon, casts = s.casts,
+		haste = (s.fight.hasteEnd or 0) > (s.fight.clock or 0), shield = (s.fight.shieldEnd or 0) > (s.fight.clock or 0),
+		petDps = G.petDps(s, st), skillDps = G.skillDps(s, st),
 		offline = s.offline, ev = s.ev, now = NOW,
 		classLvl = D.CLASS_LVL,
 	}
 	s.ev = {}
+	s.lastSummon = nil
 	return v
 end
 
