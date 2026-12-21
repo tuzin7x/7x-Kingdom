@@ -30,7 +30,7 @@ for _, s in D.SLOTS do
 end
 -- valor base do atributo principal (peça Comum de nível 1)
 D.MAIN_BASE = { atk = 4, hp = 30, def = 2 }
-D.ILVL_GROWTH = 0.12 -- +12% por nível da peça
+D.ILVL_GROWTH = 1.06 -- cada nível da peça multiplica o atributo principal por 1,06
 
 -- atributos extras (frações: 0.02 = 2%)
 D.SUBS = {
@@ -96,19 +96,19 @@ D.BOSS_TIME = 30
 D.BOSS_HP, D.BOSS_ATK = 10, 2.5
 D.WALK = 0.5 -- segundos andando até o próximo monstro
 function D.enemyHp(stage: number): number
-	return 40 * 1.13 ^ (stage - 1)
+	return 40 * 1.16 ^ (stage - 1)
 end
 function D.enemyAtk(stage: number): number
-	return 5 * 1.11 ^ (stage - 1)
+	return 5 * 1.14 ^ (stage - 1)
 end
 -- prêmios por monstro derrotado (o Chefe vale 10)
 function D.killGold(stage: number): number
-	return 5 * 1.1 ^ (stage - 1)
+	return 5 * 1.14 ^ (stage - 1)
 end
 function D.killXp(stage: number): number
 	return 4 * 1.09 ^ (stage - 1)
 end
-D.KILL_SEEDS = 0.4
+D.KILL_SEEDS = 0.25
 
 -- regiões (10 fases cada): nome, monstros e Chefe
 D.REGIONS = {
@@ -120,5 +120,21 @@ D.REGIONS = {
 }
 
 D.OFFLINE_MAX = 8 * 3600 -- ganhos offline: até 8 h
+D.OFFLINE_RATE = 0.6 -- longe da tela o herói rende 60% do normal
+
+-- Treino: gasta Ouro para fortalecer o herói. Cada nível multiplica o atributo por (1 + pct).
+D.TRAIN = {
+	{ id = "atk", name = "Ataque", icon = "⚔️", pct = 0.04, base = 40 },
+	{ id = "hp", name = "Vida", icon = "❤️", pct = 0.04, base = 40 },
+	{ id = "def", name = "Defesa", icon = "🛡️", pct = 0.04, base = 60 },
+}
+D.TRAIN_BY_ID = {} :: { [string]: any }
+for _, t in D.TRAIN do
+	D.TRAIN_BY_ID[t.id] = t
+end
+D.TRAIN_GROWTH = 1.18
+function D.trainCost(t, lvl: number): number
+	return math.floor(t.base * D.TRAIN_GROWTH ^ lvl)
+end
 
 return D

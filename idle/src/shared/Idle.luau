@@ -41,7 +41,7 @@ function G.newState(name: string, seed: number?)
 		fight = {} :: any, seedFrac = 0, seq = 1,
 		seed = math.clamp(math.floor(tonumber(seed) or 12345), 1, 2147483646),
 		stats = { kills = 0, opened = 0, bosses = 0 },
-		offline = nil :: any, ev = {},
+		offline = nil :: any, ev = {}, train = { atk = 0, hp = 0, def = 0 },
 		lastTick = G.now(), lastSeen = G.now(),
 	}
 	G.startStage(s)
@@ -69,6 +69,10 @@ function G.stats(s)
 		for _, sb in it.subs do
 			st[sb.k] += sb.v
 		end
+	end
+	local tr = s.train or {}
+	for _, t in Data.TRAIN do
+		st[t.id] *= (1 + t.pct) ^ (tr[t.id] or 0)
 	end
 	local c = s.class and Data.CLASS_BY_ID[s.class]
 	if c then
@@ -205,7 +209,7 @@ function G.offlineCalc(s, secs: number)
 		stage -= 1 -- o Chefe não é enfrentado longe da tela: a fase de antes rende
 	end
 	local tpk = Data.enemyHp(stage) / math.max(0.01, G.heroDps(st)) + Data.WALK
-	local kills = math.floor(away / tpk)
+	local kills = math.floor(away / tpk * Data.OFFLINE_RATE)
 	return { secs = away, kills = kills, gold = math.floor(kills * Data.killGold(stage)), xp = math.floor(kills * Data.killXp(stage)), seeds = math.floor(kills * Data.KILL_SEEDS) }
 end
 -- chamado quando o jogador entra: guarda o que ele ganhou enquanto esteve fora (para coletar)
@@ -244,7 +248,7 @@ function G.makeItem(s, slotId: string, r: number, ilvl: number)
 	local k = slot.main
 	local item = {
 		id = s.seq, slot = slotId, r = r, ilvl = ilvl,
-		main = { k = k, v = round(Data.MAIN_BASE[k] * (1 + Data.ILVL_GROWTH * (ilvl - 1)) * rar.mult) },
+		main = { k = k, v = round(Data.MAIN_BASE[k] * Data.ILVL_GROWTH ^ (ilvl - 1) * rar.mult) },
 		subs = {} :: { any },
 	}
 	s.seq += 1
@@ -339,6 +343,21 @@ A.class = function(s, a)
 	end
 	s.class = a.id
 	emit(s, "Agora você é " .. Data.CLASS_BY_ID[a.id].name .. "!", "good")
+	return nil
+end
+A.train = function(s, a)
+	local t = type(a.id) == "string" and Data.TRAIN_BY_ID[a.id]
+	if not t then
+		return "Inválido"
+	end
+	s.train = s.train or { atk = 0, hp = 0, def = 0 }
+	local lvl = s.train[t.id] or 0
+	local cost = Data.trainCost(t, lvl)
+	if s.gold < cost then
+		return "Ouro insuficiente"
+	end
+	s.gold -= cost
+	s.train[t.id] = lvl + 1
 	return nil
 end
 A.challenge = function(s, _a)

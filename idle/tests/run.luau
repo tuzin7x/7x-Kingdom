@@ -120,6 +120,20 @@ ok(G.act(s6, "claimOffline") ~= nil, "não coleta duas vezes")
 G.tick(s6)
 ok(true, "tick depois de muito tempo fora não trava")
 
+-- Treino: gasta Ouro e fortalece o atributo
+local s7 = G.newState("Treino", 9)
+ok(G.act(s7, "train", { id = "atk" }) == "Ouro insuficiente", "treino sem Ouro: recusado")
+s7.gold = 1000
+local a0 = G.stats(s7).atk
+local c0 = D.trainCost(D.TRAIN_BY_ID.atk, 0)
+ok(G.act(s7, "train", { id = "atk" }) == nil and s7.train.atk == 1 and s7.gold == 1000 - c0, "treina Ataque")
+ok(math.abs(G.stats(s7).atk - a0 * (1 + D.TRAIN_BY_ID.atk.pct)) < 1e-6, "Ataque sobe pela porcentagem do treino")
+ok(D.trainCost(D.TRAIN_BY_ID.atk, 1) > c0, "treino seguinte custa mais")
+ok(G.act(s7, "train", { id = "luck" }) == "Inválido", "treino inválido recusado")
+local old = G.newState("Antigo", 4)
+old.train = nil
+ok(G.stats(old).atk > 0 and G.act(old, "train", { id = "hp" }) ~= nil, "save antigo sem treino funciona")
+
 -- ação desconhecida
 ok(G.act(s6, "hack", {}) == "Ação desconhecida", "ação desconhecida recusada")
 
