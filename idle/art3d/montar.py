@@ -139,6 +139,22 @@ def brilho(im, cor=(255, 220, 120)):
     return big
 
 
+def tapa_buracos(im):
+    """Tapa buracos pretos que o render às vezes deixa no chão (cor média do chão em volta)."""
+    a = np.asarray(im).copy()
+    m = (a[..., :3].max(-1) < 30) & (a[..., 3] > 200)
+    if not m.any():
+        return im
+    ys, xs = np.nonzero(m)
+    y0, y1, x0, x1 = max(0, ys.min() - 6), ys.max() + 7, max(0, xs.min() - 6), xs.max() + 7
+    caixa = a[y0:y1, x0:x1]
+    em_volta = caixa[~m[y0:y1, x0:x1] & (caixa[..., 3] > 200)]
+    cor = np.median(em_volta[:, :3], 0).astype(np.uint8) if len(em_volta) else np.array([90, 140, 60], np.uint8)
+    escuro = (cor.astype(int) * 0.82).astype(np.uint8)
+    a[m, :3] = escuro
+    return Image.fromarray(a, 'RGBA')
+
+
 def salva(im, out, nome, cores=None):
     p = os.path.join(out, nome + '.png')
     if cores:
@@ -200,7 +216,7 @@ def main(out):
             salva(cabe(apara(abre(f[:-4], R3D)), 128), out, f[:-4])
             n += 1
         elif f.startswith('bg_'):
-            im = abre(f[:-4], R3D)
+            im = tapa_buracos(abre(f[:-4], R3D))
             im = im.resize((im.width * 2 // 3, im.height * 2 // 3), Image.LANCZOS)
             salva(im, out, f[:-4], cores=255)
             n += 1

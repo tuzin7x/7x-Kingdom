@@ -164,7 +164,7 @@ def near(r, R):
         y = rnd.choice((-3.6, -6.0, -9.0, -14.0))
 
         def cratera(X, y=y):
-            o = cilindro('cr', (X, y, 0.05), 1.3, 0.12, mat('fundo', '#8a6a48', 0.95), lados=14, raio2=1.0)
+            o = cilindro('cr', (X, y, 0.05), 1.3, 0.12, m_c2, lados=14, raio2=1.0)
             cilindro('cb', (X, y, 0.12), 1.5, 0.25, m_c2, lados=14, raio2=1.1)
             return o
         rep(cratera, x)
