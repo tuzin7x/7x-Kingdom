@@ -542,7 +542,7 @@ function powersPane(p) {
   p.appendChild(el('div', 'note', kind === 'skill'
     ? 'Equipe até ' + ST.skillSlots + ' habilidades: o herói usa sozinho quando a recarga termina. Cópias repetidas sobem o nível.'
     : 'O mascote dá um bônus e ataca junto com o herói. Cópias repetidas sobem o nível.'));
-  p.appendChild(el('div', 'note', 'Ganhe Gemas ao vencer Chefes (+50) e ao bater seu recorde de fase (+2).'));
+  p.appendChild(el('div', 'note', 'Ganhe Gemas vencendo Chefes (+' + ST.gemsBoss + '), batendo seu recorde de fase (+' + ST.gemsRecord + ') e no Cofre de Cristal (aba Jornada).'));
 }
 function summon(kind, n) {
   const err = act('summon', { kind, n });
