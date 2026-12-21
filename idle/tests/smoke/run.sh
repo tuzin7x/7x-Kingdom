@@ -1,6 +1,6 @@
 #!/bin/bash
-# Teste de fumaça do Hamster Herói: servidor + cliente num Roblox falso. Precisa de python3 e luau no PATH.
-set -e
+# Teste de fumaça do 7x Kingdom: Linha de Frente: servidor + cliente num Roblox falso. Precisa de python3 e luau no PATH.
+set -eo pipefail
 cd "$(dirname "$0")"
 OUT=$(mktemp -d)
 python3 bundle.py "$OUT/smoke.luau"

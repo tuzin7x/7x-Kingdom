@@ -86,8 +86,8 @@ U.new("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(190, 52, 40), Col
 local winT = U.text(ribbon, "", 17, { Size = UDim2.new(1, -40, 1, 0), Position = UDim2.fromOffset(10, 0), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = U.GOLD, ZIndex = 22 })
 local winX = U.new("TextButton", { Name = "WinClose", Text = "✖", Font = U.FONT, TextSize = 18, BackgroundTransparency = 1, TextColor3 = U.PAPER, Size = UDim2.fromOffset(32, 32), Position = UDim2.new(1, -34, 0, 0), ZIndex = 23 }, ribbon)
 local pane = U.new("ScrollingFrame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 40), Size = UDim2.new(1, -16, 1, -46), ZIndex = 21, ScrollBarThickness = 4, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new() }, side)
-local TABS = { { "hero", "Comandante" }, { "train", "Treino" }, { "powers", "Convocar" }, { "chest", "Caixa" }, { "info", "Operações" } }
-local TAB_TITLE = { hero = "Comandante e Arsenal", train = "Treino das tropas", powers = "Convocação", chest = "Caixa de Suprimentos", info = "Operações" }
+local TABS = { { "hero", "Comandante" }, { "train", "Treino" }, { "powers", "Convocar" }, { "chest", "Caixa" }, { "info", "Operações" }, { "missions", "Missões" } }
+local TAB_TITLE = { hero = "Comandante e Arsenal", train = "Treino das tropas", powers = "Convocação", chest = "Caixa de Suprimentos", info = "Operações", missions = "Missões e conquistas" }
 local tab, paneKey = "hero", ""
 local tabBtns: { [string]: TextButton } = {}
 local tabDots: { [string]: Frame } = {}
@@ -104,9 +104,9 @@ winX.Activated:Connect(function()
 end)
 
 -- menu de ícones (canto de baixo, à direita)
-local dock = U.new("Frame", { Name = "Dock", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -8, 1, -6), Size = UDim2.fromOffset(5 * 64, 76), ZIndex = 20 }, gui)
+local dock = U.new("Frame", { Name = "Dock", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -8, 1, -6), Size = UDim2.fromOffset(6 * 64, 76), ZIndex = 20 }, gui)
 U.list(dock, 4, true)
-local DOCK_ART = { hero = "dock_hero", train = "dock_train", powers = "dock_powers", chest = "dock_chest", info = "dock_info" }
+local DOCK_ART = { hero = "dock_hero", train = "dock_train", powers = "dock_powers", chest = "dock_chest", info = "dock_info", missions = "dock_missions" }
 for i, t in TABS do
 	local b = U.new("TextButton", { Name = "Dock_" .. t[1], Text = t[2], Font = U.FONT, TextSize = 11, TextYAlignment = Enum.TextYAlignment.Bottom, TextColor3 = U.PAPER, TextStrokeTransparency = 0.3, BackgroundTransparency = 1, Size = UDim2.fromOffset(60, 76), LayoutOrder = i, ZIndex = 21, AutoButtonColor = false }, dock)
 	U.sprite(b, DOCK_ART[t[1]], nil, { Size = UDim2.fromOffset(56, 56), Position = UDim2.fromOffset(2, 2), ZIndex = 21 })
@@ -687,6 +687,78 @@ local function infoPane()
 	U.text(pane, "Fechou o jogo? Suas tropas continuam lutando por até 8 horas.", 12, { Size = UDim2.new(1, 0, 0, 32), TextWrapped = true, TextColor3 = U.MUTED, LayoutOrder = 40, ZIndex = 22 })
 end
 
+-- ---------- Missões diárias e conquistas (prêmios em Diamantes, conferidos no servidor) ----------
+local msKind = "daily"
+local function gemTag(parent: Instance, n: number, pos: UDim2)
+	local f = U.new("Frame", { BackgroundTransparency = 1, Position = pos, Size = UDim2.fromOffset(50, 20), ZIndex = 23 }, parent)
+	U.sprite(f, "icon_gem", nil, { Size = UDim2.fromOffset(18, 18), Position = UDim2.fromOffset(0, 1), ZIndex = 24 })
+	U.text(f, "+" .. n, 12, { Size = UDim2.new(1, -20, 1, 0), Position = UDim2.fromOffset(20, 0), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(154, 208, 255), ZIndex = 24 })
+end
+local function progRow(order: number, title: string, sub: string, frac: number, gems: number?, ready: boolean, done: boolean, onClaim: () -> ())
+	local f = U.new("Frame", { BackgroundColor3 = U.INK, BackgroundTransparency = done and 0.6 or 0.3, Size = UDim2.new(1, 0, 0, 52), LayoutOrder = order, ZIndex = 22 }, pane)
+	U.corner(f, 10)
+	U.text(f, title, 13, { Position = UDim2.fromOffset(8, 4), Size = UDim2.new(1, -150, 0, 16), TextXAlignment = Enum.TextXAlignment.Left, TextScaled = true, ZIndex = 23 })
+	U.text(f, sub, 11, { Position = UDim2.fromOffset(8, 22), Size = UDim2.new(1, -150, 0, 12), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = U.MUTED, ZIndex = 23 })
+	local bg = U.new("Frame", { BackgroundColor3 = Color3.fromRGB(10, 16, 24), Position = UDim2.fromOffset(8, 38), Size = UDim2.new(1, -150, 0, 7), ZIndex = 23 }, f)
+	U.corner(bg, 4)
+	local fill = U.new("Frame", { BackgroundColor3 = U.GOOD, Size = UDim2.fromScale(math.clamp(frac, 0, 1), 1), ZIndex = 24 }, bg)
+	U.corner(fill, 4)
+	if gems then
+		gemTag(f, gems, UDim2.new(1, -136, 0.5, -10))
+	end
+	U.button(f, done and "✔" or "Coletar", ready and "green" or "gray", function()
+		if ready then
+			onClaim()
+		end
+	end, { Position = UDim2.new(1, -82, 0.5, -15), Size = UDim2.fromOffset(76, 30), TextSize = 13, ZIndex = 23 })
+end
+local function missionsPane()
+	U.list(pane, 5)
+	local M = V.missions
+	local seg = U.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 30), LayoutOrder = 1, ZIndex = 22 }, pane)
+	U.list(seg, 4, true)
+	for i, k in { { "daily", "Diárias" }, { "ach", "Conquistas" } } do
+		local b = U.new("TextButton", { Text = k[2], Font = U.FONT, TextSize = 14, Size = UDim2.new(0.5, -2, 1, 0), BackgroundColor3 = msKind == k[1] and Color3.fromRGB(200, 140, 50) or U.INK, TextColor3 = msKind == k[1] and U.PAPER or U.MUTED, LayoutOrder = i, ZIndex = 23 }, seg)
+		U.corner(b, 8)
+		b.Activated:Connect(function()
+			sound("click")
+			msKind = k[1]
+			paneKey = ""
+			renderPane()
+		end)
+	end
+	local function claim(name: string, args: any?)
+		if not act(name, args) then
+			sound("coin")
+			Battle.sparkle()
+		end
+	end
+	if msKind == "daily" then
+		local done = 0
+		for _, m in M.daily do
+			if m.got then
+				done += 1
+			end
+		end
+		progRow(2, "Todas as missões: " .. done .. "/" .. #M.daily, "renovam em " .. U.timeTxt(M.reset), done / #M.daily, M.bonus, M.bonusReady, M.bonusGot, function()
+			claim("claimDailyBonus")
+		end)
+		for i, m in M.daily do
+			progRow(2 + i, m.name, U.fmt(m.prog) .. "/" .. U.fmt(m.goal), m.prog / m.goal, m.gems, m.prog >= m.goal and not m.got, m.got, function()
+				claim("claimDaily", { id = m.id })
+			end)
+		end
+	else
+		for i, c in M.ach do
+			local stars = string.rep("★", c.tier) .. string.rep("☆", c.tiers - c.tier)
+			progRow(2 + i, c.name .. " " .. U.fmt(c.goal) .. " " .. stars, c.done and "Completa!" or (U.fmt(c.prog) .. "/" .. U.fmt(c.goal)), c.prog / c.goal, (not c.done) and c.gems or nil, not c.done and c.prog >= c.goal, c.done, function()
+				claim("claimAch", { id = c.id })
+			end)
+		end
+	end
+	U.text(pane, "Diamantes servem para convocar Comandantes, Ordens e Veículos.", 12, { Size = UDim2.new(1, 0, 0, 30), TextWrapped = true, TextColor3 = U.MUTED, LayoutOrder = 40, ZIndex = 22 })
+end
+
 -- ---------- Convocação: comandantes, ordens e veículos (com Diamantes) ----------
 local powKind = "cmdr"
 local KIND_NAME = { cmdr = { "Comandante", "Comandantes" }, skill = { "Ordem", "Ordens" }, pet = { "Veículo", "Veículos" } }
@@ -986,6 +1058,15 @@ renderPane = function()
 		for _, e in V.cmdrs do
 			key ..= e.lvl .. ":" .. e.copies .. ":" .. e.eq .. ","
 		end
+	elseif tab == "missions" then
+		local M = V.missions
+		key ..= msKind .. tostring(M.bonusGot) .. math.floor(M.reset / 60)
+		for _, m in M.daily do
+			key ..= m.prog .. tostring(m.got) .. ","
+		end
+		for _, c in M.ach do
+			key ..= c.tier .. ":" .. c.prog .. ","
+		end
 	elseif tab == "chest" then
 		key ..= V.chest.lvl .. ":" .. V.chest.upEnd .. ":" .. tostring(V.gold >= V.chest.cost) .. ":" .. (V.chest.upEnd > 0 and math.ceil(V.chest.upEnd - V.now) or 0)
 	else
@@ -1010,6 +1091,8 @@ renderPane = function()
 		powersPane()
 	elseif tab == "chest" then
 		chestPane()
+	elseif tab == "missions" then
+		missionsPane()
 	else
 		infoPane()
 	end
@@ -1125,6 +1208,7 @@ onView = function()
 	end
 	tabDots.powers.Visible = upgradable
 	tabDots.hero.Visible = V.pending ~= nil
+	tabDots.missions.Visible = V.missions.ready
 	renderSkillBar()
 	chestCount.Text = "📦 " .. U.fmt(V.seeds)
 	pwL.Text = "⚡ " .. U.fmt(V.power)

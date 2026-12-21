@@ -222,7 +222,7 @@ function openChest() {
 
 // ---------- painel lateral
 let tab = '', paneKey = '';
-const TAB_NAME = { hero: 'Comandante', train: 'Treino', powers: 'Convocação', chest: 'Caixa de Suprimentos', info: 'Operações' };
+const TAB_NAME = { hero: 'Comandante', train: 'Treino', powers: 'Convocação', chest: 'Caixa de Suprimentos', info: 'Operações', missions: 'Missões e conquistas' };
 function openTab(t) {
   tab = t;
   document.querySelectorAll('#dock button').forEach((x) => x.classList.toggle('on', x.dataset.t === t));
@@ -242,6 +242,7 @@ function renderPane() {
   if (tab === 'train') key += JSON.stringify(V.train) + ':' + V.train.map((x) => V.gold >= x.cost).join();
   if (tab === 'info') key += V.best + ':' + V.kills + ':' + V.opened + JSON.stringify(V.dungeons);
   if (tab === 'powers') key += powKind + V.gems + JSON.stringify(V.skills) + JSON.stringify(V.pets) + JSON.stringify(V.cmdrs);
+  if (tab === 'missions') key += msKind + JSON.stringify(V.missions.daily) + JSON.stringify(V.missions.ach) + V.missions.bonusGot + Math.floor(V.missions.reset / 60);
   if (key === paneKey) return;
   paneKey = key;
   const p = $('pane');
@@ -250,6 +251,7 @@ function renderPane() {
   else if (tab === 'chest') chestPane(p);
   else if (tab === 'train') trainPane(p);
   else if (tab === 'powers') powersPane(p);
+  else if (tab === 'missions') missionsPane(p);
   else infoPane(p);
 }
 
@@ -511,6 +513,64 @@ function infoPane(p) {
     p.appendChild(el('div', 'cls', (open ? '✅ ' : '🔒 ') + r.name + (open ? ' — Chefe: ' + r.boss : '')));
   });
   p.appendChild(el('div', 'note', 'Fechou o jogo? Suas tropas continuam lutando por até 8 horas.'));
+}
+
+// ---------- Missões diárias e conquistas (prêmios em Diamantes, conferidos no servidor)
+let msKind = 'daily';
+function gemTag(n) { const d = el('div', 'gem'); d.appendChild(img('icon_gem')); d.appendChild(el('span', 'ol', '+' + n)); return d; }
+function missionsPane(p) {
+  const M = V.missions;
+  const seg = el('div', 'seg');
+  for (const [k, n] of [['daily', 'Diárias'], ['ach', 'Conquistas']]) {
+    const b = el('button', msKind === k ? 'on' : '', n);
+    b.onclick = () => { SFX.click(); msKind = k; paneKey = ''; renderPane(); };
+    seg.appendChild(b);
+  }
+  p.appendChild(seg);
+  const claim = (name, args) => { if (!act(name, args)) { SFX.coin(); fx.sparkle = Math.max(fx.sparkle, 0.5); } };
+  if (msKind === 'daily') {
+    const done = M.daily.filter((m) => m.got).length;
+    const top = el('div', 'msb');
+    const tx = el('div', 'ol', 'Todas as missões: ' + done + '/' + M.daily.length);
+    tx.appendChild(el('small', '', ' · renovam em ' + timeTxt(M.reset)));
+    top.appendChild(tx);
+    top.appendChild(gemTag(M.bonus));
+    const bb = el('button', 'btn' + (M.bonusReady ? ' green' : ''), M.bonusGot ? 'Coletado' : 'Coletar');
+    if (!M.bonusReady) bb.disabled = true;
+    bb.onclick = () => claim('claimDailyBonus');
+    top.appendChild(bb);
+    p.appendChild(top);
+    for (const m of M.daily) {
+      const r = el('div', 'tr ms' + (m.got ? ' got' : ''));
+      const tx2 = el('div', 'tx', m.name);
+      tx2.appendChild(el('small', '', fmt(m.prog) + '/' + fmt(m.goal)));
+      const b = el('div', 'bar'); const i = el('i'); i.style.width = Math.min(100, (m.prog / m.goal) * 100) + '%'; b.appendChild(i); tx2.appendChild(b);
+      r.appendChild(tx2);
+      r.appendChild(gemTag(m.gems));
+      const ready = m.prog >= m.goal && !m.got;
+      const btn = el('button', 'btn' + (ready ? ' green' : ''), m.got ? '✔' : 'Coletar');
+      if (!ready) btn.disabled = true;
+      btn.onclick = () => claim('claimDaily', { id: m.id });
+      r.appendChild(btn);
+      p.appendChild(r);
+    }
+  } else {
+    for (const c of M.ach) {
+      const r = el('div', 'tr ms' + (c.done ? ' got' : ''));
+      const tx2 = el('div', 'tx', c.name + ' ' + fmt(c.goal) + ' ' + '★'.repeat(c.tier) + '☆'.repeat(c.tiers - c.tier));
+      tx2.appendChild(el('small', '', c.done ? 'Completa!' : fmt(c.prog) + '/' + fmt(c.goal)));
+      const b = el('div', 'bar'); const i = el('i'); i.style.width = Math.min(100, (c.prog / c.goal) * 100) + '%'; b.appendChild(i); tx2.appendChild(b);
+      r.appendChild(tx2);
+      if (!c.done) r.appendChild(gemTag(c.gems));
+      const ready = !c.done && c.prog >= c.goal;
+      const btn = el('button', 'btn' + (ready ? ' green' : ''), c.done ? '✔' : 'Coletar');
+      if (!ready) btn.disabled = true;
+      btn.onclick = () => claim('claimAch', { id: c.id });
+      r.appendChild(btn);
+      p.appendChild(r);
+    }
+  }
+  p.appendChild(el('div', 'note', 'Diamantes servem para convocar Comandantes, Ordens e Veículos.'));
 }
 
 // ---------- Convocação: comandantes, Ordens e veículos (com Diamantes)
@@ -832,6 +892,7 @@ function onView() {
   renderSkillBar();
   const keys = V.dungeons.some((d) => d.open && d.keys > 0);
   document.querySelector('#dock [data-t=info]').classList.toggle('dot', keys);
+  document.querySelector('#dock [data-t=missions]').classList.toggle('dot', V.missions.ready);
   document.querySelector('#dock [data-t=powers]').classList.toggle('dot', V.needStarter || [...V.cmdrs, ...V.skills, ...V.pets].some((e) => e.owned && e.copies >= e.need));
   $('pw').textContent = fmt(V.power);
   $('lvl').textContent = V.lvl;

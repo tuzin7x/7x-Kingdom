@@ -309,6 +309,67 @@ do
 	ok(#G.view(c).cmdrs == #D.COMMANDERS, "lista de comandantes na tela")
 end
 
+-- missões diárias e conquistas
+do
+	local m = G.newState("Missões", 7)
+	G.ensure(m)
+	local mv = G.view(m).missions
+	ok(#mv.daily == #D.DAILY and #mv.ach == #D.ACHIEVEMENTS, "missões e conquistas na tela")
+	ok(mv.daily[1].prog == 0 and not mv.ready, "conta nova começa sem missão pronta")
+	ok(G.act(m, "claimDaily", { id = "kills" }) ~= nil, "não coleta missão incompleta")
+	ok(G.act(m, "claimDaily", { id = "xyz" }) == "Inválido", "missão inválida recusada")
+	m.stats.kills += 250
+	mv = G.view(m).missions
+	ok(mv.daily[1].prog == 200 and mv.ready, "progresso da missão limitado à meta e aviso de pronta")
+	local g0 = m.gems
+	ok(G.act(m, "claimDaily", { id = "kills" }) == nil and m.gems == g0 + D.DAILY[1].gems, "coleta missão completa")
+	ok(G.act(m, "claimDaily", { id = "kills" }) ~= nil, "não coleta a mesma missão duas vezes")
+	ok(G.act(m, "claimDailyBonus", {}) ~= nil, "bônus do dia pede todas as missões")
+	-- treino e convocação contam
+	m.gold = 1e12
+	for _ = 1, 10 do
+		G.act(m, "train", { id = "atk" })
+	end
+	G.act(m, "starter", { id = "pershing" })
+	G.act(m, "summon", { kind = "skill" })
+	m.stats.opened += 15
+	m.stats.bosses += 1
+	m.stats.dungeons += 2
+	for _, d in D.DAILY do
+		if d.id ~= "kills" then
+			ok(G.act(m, "claimDaily", { id = d.id }) == nil, "coleta missão " .. d.id)
+		end
+	end
+	g0 = m.gems
+	ok(G.act(m, "claimDailyBonus", {}) == nil and m.gems == g0 + D.DAILY_BONUS, "bônus de todas as missões")
+	ok(G.act(m, "claimDailyBonus", {}) ~= nil, "bônus só uma vez por dia")
+	-- vira o dia: tudo recomeça e o que foi feito antes não conta
+	adv(86400)
+	mv = G.view(m).missions
+	ok(mv.daily[1].prog == 0 and not mv.daily[1].got and not mv.bonusGot, "missões renovam no dia seguinte")
+	ok(G.act(m, "claimDaily", { id = "kills" }) ~= nil, "contagem de ontem não vale hoje")
+	-- conquistas: por degraus, cada um uma vez
+	m.best = 35
+	g0 = m.gems
+	ok(G.act(m, "claimAch", { id = "stage" }) == nil and m.gems == g0 + D.ACHIEVEMENTS[1].gems[1], "conquista fase 10")
+	ok(G.act(m, "claimAch", { id = "stage" }) == nil, "conquista fase 30")
+	ok(G.act(m, "claimAch", { id = "stage" }) ~= nil, "fase 60 ainda não")
+	ok(G.view(m).missions.ach[1].tier == 2, "degrau da conquista salvo")
+	m.best = 1e6
+	for _ = 1, 10 do
+		G.act(m, "claimAch", { id = "stage" })
+	end
+	local a1 = G.view(m).missions.ach[1]
+	ok(a1.done and a1.tier == #D.ACHIEVEMENTS[1].goals, "conquista completa até o fim")
+	ok(G.act(m, "claimAch", { id = "stage" }) == "Conquista já completa", "não passa do último degrau")
+	ok(G.act(m, "claimAch", { id = "cmdrs" }) ~= nil, "conquista de coleção pede comandantes")
+	-- save antigo sem os campos novos
+	local old = G.newState("Velho", 3)
+	old.stats = { kills = 10, opened = 2, bosses = 0 }
+	old.daily, old.ach = nil, nil
+	ok(G.view(old).missions ~= nil and old.stats.trains == 0, "save antigo ganha missões")
+end
+
 -- ação desconhecida
 ok(G.act(s6, "hack", {}) == "Ação desconhecida", "ação desconhecida recusada")
 

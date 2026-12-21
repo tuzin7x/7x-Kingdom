@@ -41,7 +41,7 @@ function G.newState(name: string, seed: number?)
 		chest = { lvl = 1, upEnd = nil :: number? },
 		fight = {} :: any, seedFrac = 0, seq = 1,
 		seed = math.clamp(math.floor(tonumber(seed) or 12345), 1, 2147483646),
-		stats = { kills = 0, opened = 0, bosses = 0 },
+		stats = { kills = 0, opened = 0, bosses = 0, trains = 0, summons = 0, dungeons = 0 },
 		offline = nil :: any, ev = {}, train = { atk = 0, hp = 0, def = 0 },
 		lastTick = G.now(), lastSeen = G.now(),
 	}
@@ -63,6 +63,11 @@ function G.ensure(s)
 	s.train = s.train or { atk = 0, hp = 0, def = 0 }
 	s.cmdrs = s.cmdrs or { owned = {} }
 	s.cmdrs.owned = s.cmdrs.owned or {}
+	s.stats.trains = s.stats.trains or 0
+	s.stats.summons = s.stats.summons or 0
+	s.stats.dungeons = s.stats.dungeons or 0
+	s.daily = s.daily or { day = -1, base = {}, got = {}, bonus = false }
+	s.ach = s.ach or {}
 	s.dungeons = s.dungeons or {}
 	for _, d in Data.DUNGEONS do
 		s.dungeons[d.id] = s.dungeons[d.id] or { best = 0, used = 0, day = 0 }
@@ -489,6 +494,7 @@ A.train = function(s, a)
 	end
 	s.gold -= cost
 	s.train[t.id] = lvl + 1
+	s.stats.trains = (s.stats.trains or 0) + 1
 	return nil
 end
 -- ---------- Habilidades e Mascotes ----------
@@ -546,6 +552,7 @@ A.summon = function(s, a)
 		table.insert(got, { id = def.id, new = new })
 	end
 	s.lastSummon = { kind = kind, got = got }
+	s.stats.summons = (s.stats.summons or 0) + 1
 	-- primeira habilidade / mascote: já equipa
 	if kind == "skill" and #s.skills.eq == 0 then
 		table.insert(s.skills.eq, got[1].id)
@@ -719,6 +726,7 @@ A.dungeon = function(s, a)
 		useKey(s, d.id)
 		box.best = L
 		res.reward = giveDungeon(s, d.id, L)
+		s.stats.dungeons += 1
 	end
 	s.lastDungeon = res
 	return nil
@@ -734,9 +742,139 @@ A.sweep = function(s, a)
 		return "Vença o nível 1 primeiro"
 	end
 	useKey(s, d.id)
+	s.stats.dungeons += 1
 	s.lastDungeon = { id = d.id, lvl = box.best, win = true, sweep = true, reward = giveDungeon(s, d.id, box.best) }
 	return nil
 end
+-- ---------- Missões diárias e conquistas ----------
+-- vira o dia: a contagem de cada missão recomeça do valor atual do contador
+local function dailyRoll(s)
+	G.ensure(s)
+	local dd = s.daily
+	if dd.day ~= today() then
+		dd.day, dd.got, dd.bonus = today(), {}, false
+		dd.base = {}
+		for _, m in Data.DAILY do
+			dd.base[m.stat] = s.stats[m.stat] or 0
+		end
+	end
+	return dd
+end
+local function dailyProg(s, m): number
+	local dd = s.daily
+	return math.clamp((s.stats[m.stat] or 0) - (dd.base[m.stat] or 0), 0, m.goal)
+end
+local function achValue(s, stat: string): number
+	if stat == "best" then
+		return s.best
+	elseif stat == "lvl" then
+		return s.lvl
+	elseif stat == "cmdrs" then
+		local n = 0
+		for _ in s.cmdrs.owned do
+			n += 1
+		end
+		return n
+	end
+	return s.stats[stat] or 0
+end
+A.claimDaily = function(s, a)
+	local dd = dailyRoll(s)
+	local m = nil
+	for _, x in Data.DAILY do
+		if x.id == a.id then
+			m = x
+		end
+	end
+	if not m then
+		return "Inválido"
+	end
+	if dd.got[m.id] then
+		return "Já coletado hoje"
+	end
+	if dailyProg(s, m) < m.goal then
+		return "Missão ainda não completa"
+	end
+	dd.got[m.id] = true
+	s.gems += m.gems
+	emit(s, "+" .. m.gems .. " Diamantes", "good")
+	return nil
+end
+A.claimDailyBonus = function(s, _a)
+	local dd = dailyRoll(s)
+	if dd.bonus then
+		return "Já coletado hoje"
+	end
+	for _, m in Data.DAILY do
+		if not dd.got[m.id] then
+			return "Complete e colete todas as missões do dia"
+		end
+	end
+	dd.bonus = true
+	s.gems += Data.DAILY_BONUS
+	emit(s, "Missões do dia completas! +" .. Data.DAILY_BONUS .. " Diamantes", "good")
+	return nil
+end
+A.claimAch = function(s, a)
+	G.ensure(s)
+	local c = nil
+	for _, x in Data.ACHIEVEMENTS do
+		if x.id == a.id then
+			c = x
+		end
+	end
+	if not c then
+		return "Inválido"
+	end
+	local tier = (s.ach[c.id] or 0) + 1
+	local goal = c.goals[tier]
+	if not goal then
+		return "Conquista já completa"
+	end
+	if achValue(s, c.stat) < goal then
+		return "Conquista ainda não alcançada"
+	end
+	s.ach[c.id] = tier
+	s.gems += c.gems[tier]
+	emit(s, "Conquista: " .. c.name .. " " .. goal .. "! +" .. c.gems[tier] .. " Diamantes", "good")
+	return nil
+end
+function G.missionsView(s)
+	local dd = dailyRoll(s)
+	local daily, ready, all = {}, false, true
+	for _, m in Data.DAILY do
+		local p = dailyProg(s, m)
+		local got = dd.got[m.id] == true
+		table.insert(daily, { id = m.id, name = m.name, prog = p, goal = m.goal, gems = m.gems, got = got })
+		if p >= m.goal and not got then
+			ready = true
+		end
+		if not got then
+			all = false
+		end
+	end
+	local ach = {}
+	for _, c in Data.ACHIEVEMENTS do
+		local done = s.ach[c.id] or 0
+		local goal = c.goals[done + 1]
+		local val = achValue(s, c.stat)
+		table.insert(ach, {
+			id = c.id, name = c.name, tier = done, tiers = #c.goals, prog = math.min(val, goal or val),
+			goal = goal or c.goals[#c.goals], gems = goal and c.gems[done + 1] or 0, done = goal == nil,
+		})
+		if goal and val >= goal then
+			ready = true
+		end
+	end
+	if all and not dd.bonus then
+		ready = true
+	end
+	return {
+		daily = daily, ach = ach, bonus = Data.DAILY_BONUS, bonusReady = all and not dd.bonus, bonusGot = dd.bonus,
+		ready = ready, reset = (today() + 1) * 86400 - G.now(),
+	}
+end
+
 A.challenge = function(s, _a)
 	if not s.blocked then
 		return "Você já está avançando"
@@ -846,7 +984,7 @@ function G.view(s)
 		cmdrs = cmdrs, cmdrEq = s.cmdrs.eq or "", cmdrOdds = D.CMDR_ODDS, cmdrBonus = G.cmdrBonus(s),
 		starters = D.STARTERS, needStarter = next(s.cmdrs.owned) == nil,
 		offline = s.offline, ev = s.ev, now = NOW,
-		classLvl = D.CLASS_LVL,
+		classLvl = D.CLASS_LVL, missions = G.missionsView(s),
 	}
 	s.ev = {}
 	s.lastSummon = nil

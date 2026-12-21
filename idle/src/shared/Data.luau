@@ -252,4 +252,25 @@ function D.copiesFor(n: number): number
 	return n
 end
 
+-- ---------- Missões diárias (renovam à meia-noite UTC) e conquistas ----------
+-- stat: contador de s.stats que a missão acompanha (a contagem do dia parte do valor da virada)
+D.DAILY = {
+	{ id = "kills", name = "Derrote 200 rivais", stat = "kills", goal = 200, gems = 15 },
+	{ id = "open", name = "Abra 15 Caixas de Suprimentos", stat = "opened", goal = 15, gems = 15 },
+	{ id = "train", name = "Treine suas tropas 10 vezes", stat = "trains", goal = 10, gems = 10 },
+	{ id = "summon", name = "Faça 1 convocação", stat = "summons", goal = 1, gems = 10 },
+	{ id = "dungeon", name = "Vença 2 Operações especiais", stat = "dungeons", goal = 2, gems = 15 },
+	{ id = "boss", name = "Derrote 1 Chefe", stat = "bosses", goal = 1, gems = 15 },
+}
+D.DAILY_BONUS = 50 -- Diamantes extras ao completar todas
+-- stat "best", "lvl" e "cmdrs" vêm do estado; os outros de s.stats
+D.ACHIEVEMENTS = {
+	{ id = "stage", name = "Chegue à fase", stat = "best", goals = { 10, 30, 60, 100, 200, 400 }, gems = { 20, 40, 60, 90, 140, 200 } },
+	{ id = "kills", name = "Derrote rivais", stat = "kills", goals = { 500, 3000, 15000, 60000, 250000 }, gems = { 20, 40, 70, 110, 160 } },
+	{ id = "opened", name = "Abra Caixas", stat = "opened", goals = { 50, 300, 1500, 6000 }, gems = { 20, 40, 80, 140 } },
+	{ id = "bosses", name = "Derrote Chefes", stat = "bosses", goals = { 3, 10, 30, 80 }, gems = { 20, 40, 80, 140 } },
+	{ id = "lvl", name = "Nível das tropas", stat = "lvl", goals = { 10, 25, 50, 80, 120 }, gems = { 20, 40, 70, 110, 160 } },
+	{ id = "cmdrs", name = "Comandantes na coleção", stat = "cmdrs", goals = { 3, 8, 15, 22, 30 }, gems = { 30, 50, 80, 120, 200 } },
+}
+
 return D

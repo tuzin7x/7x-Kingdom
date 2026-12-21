@@ -91,8 +91,8 @@ for i = 1, 6 do
 	frames(2)
 end
 -- todas as abas
-local TABN = { Treino = true, Convocar = true, Caixa = true, ["Operações"] = true, Comandante = true }
-for _, name in { "Treino", "Convocar", "Caixa", "Operações", "Comandante" } do
+local TABN = { Treino = true, Convocar = true, Caixa = true, ["Operações"] = true, Comandante = true, ["Missões"] = true }
+for _, name in { "Treino", "Convocar", "Caixa", "Operações", "Missões", "Comandante" } do
 	for _, b in buttons() do
 		if string.find(textOf(b), "^" .. name) then
 			press(b)
@@ -210,6 +210,37 @@ pressText("^OK$")
 do
 	local _, dv = actFn.OnServerInvoke(lp, "nada")
 	print("masmorras:", dv.dungeons[1].best, dv.dungeons[1].keys, dv.dungeons[2].best, dv.dungeons[2].keys)
+end
+-- missões e conquistas: coleta o que estiver pronto nas duas listas
+pressText("^Missões$")
+frames(2)
+local gemsBefore = (function()
+	local _, q = actFn.OnServerInvoke(lp, "nada")
+	return q.gems
+end)()
+for _, seg in { "^Diárias$", "^Conquistas$" } do
+	pressText(seg)
+	frames(1)
+	for _, b in buttons() do
+		if textOf(b) == "Coletar" then
+			press(b)
+			frames(1)
+		end
+	end
+end
+do
+	local _, q = actFn.OnServerInvoke(lp, "nada")
+	local claimed = 0
+	for _, m in q.missions.daily do
+		claimed += m.got and 1 or 0
+	end
+	for _, c in q.missions.ach do
+		claimed += c.tier
+	end
+	print("missões: diamantes", gemsBefore, "->", q.gems, "coletadas", claimed)
+	if claimed < 1 then
+		report("nenhuma missão ou conquista foi coletada")
+	end
 end
 -- desafiar chefe e opções
 for _, b in buttons() do

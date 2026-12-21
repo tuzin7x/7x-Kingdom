@@ -123,6 +123,12 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; background: 
 .got .pt { animation: pop .3s backwards; }
 .got .pt .new { position: absolute; left: 0; right: 0; bottom: 8px; font-size: 10px; color: #ffe08a; text-align: center; }
 .tr.dg { padding: 4px 6px; }
+.tr.ms .tx .bar { height: 8px; margin: 3px 0 0; }
+.tr.ms .btn { min-width: 76px; font-size: 12px; min-height: 30px; }
+.tr.ms.got { opacity: .55; }
+.gem { display: flex; align-items: center; gap: 2px; font-size: 12px; color: #9ad0ff; min-width: 44px; }
+.gem img { width: 18px; height: 18px; }
+.msb { display: flex; align-items: center; gap: 8px; justify-content: space-between; background: linear-gradient(90deg, rgba(160,40,30,.55), rgba(0,0,0,.3)); border: 1px solid #ffd36a; border-radius: 10px; padding: 6px 8px; margin-bottom: 6px; font-size: 13px; }
 .tr.dg > img { width: 54px; height: 54px; object-fit: contain; }
 .tr .dgb { display: flex; flex-direction: column; gap: 3px; }
 .tr .dgb .btn { min-width: 80px; font-size: 12px; min-height: 30px; }
@@ -198,6 +204,7 @@ table.odds td.l { text-align: left; font-size: 11px; color: #c8d8e8; font-weight
   <button data-t="powers"><img src="art/dock_powers.png" alt=""><span class="ol">Convocar</span></button>
   <button data-t="chest"><img src="art/dock_chest.png" alt=""><span class="ol">Caixa</span></button>
   <button data-t="info"><img src="art/dock_info.png" alt=""><span class="ol">Operações</span></button>
+  <button data-t="missions"><img src="art/dock_missions.png" alt=""><span class="ol">Missões</span></button>
 </div>
 <button id="chestBtn" class="ol"><img id="chestI" alt="Caixa de Suprimentos"><span class="c"><img id="seedI2" alt=""> <span id="seeds2">0</span></span></button>
 <button id="autoBtn" class="btn gray">Auto: não</button>
