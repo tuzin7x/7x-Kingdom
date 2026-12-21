@@ -1,5 +1,5 @@
-# Monta a versão web do Hamster Herói: a lógica Luau real (Data + Idle) + a ponte (host.luau),
-# o Luau em WebAssembly (reaproveitado de roblox/web) e a arte em pixel art gerada por idle/art/build.py.
+# Monta a versão web do 7x Kingdom: Linha de Frente: a lógica Luau real (Data + Idle) + a ponte (host.luau),
+# o Luau em WebAssembly (reaproveitado de roblox/web) e a arte 3D montada por idle/art3d/montar.py.
 # Uso: python3 idle/web/build.py pasta_saida
 import os, sys, shutil, subprocess, json
 
@@ -31,7 +31,9 @@ for f in ('index.html', 'game.js'):
     shutil.copy(os.path.join(here, f), os.path.join(out, f))
 
 art = os.path.join(out, 'art')
-subprocess.run([sys.executable, os.path.join(root, 'art', 'build.py'), art], check=True)
+if os.path.isdir(art):
+    shutil.rmtree(art)
+subprocess.run([sys.executable, os.path.join(root, 'art3d', 'montar.py'), art], check=True)
 names = sorted(n[:-4] for n in os.listdir(art) if n.endswith('.png'))
 open(os.path.join(out, 'art.json'), 'w').write(json.dumps(names))
 print('ok', len(bundle), 'bytes de Luau,', len(names), 'artes')

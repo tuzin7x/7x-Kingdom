@@ -1,7 +1,7 @@
--- Hamster Herói — dados do jogo (valores fáceis de ajustar). Nada aqui roda lógica.
+-- 7x Kingdom: Linha de Frente — dados do jogo (valores fáceis de ajustar). Nada aqui roda lógica.
 local D = {}
 
-D.NAME = "Hamster Herói"
+D.NAME = "7x Kingdom: Linha de Frente"
 
 -- raridades: mult = força do atributo principal; subs = quantos atributos extras a peça traz
 D.RARITY = {
@@ -15,14 +15,14 @@ D.RARITY = {
 
 -- espaços de equipamento e o atributo principal de cada um
 D.SLOTS = {
-	{ id = "weapon", name = "Arma", icon = "🗡️", main = "atk" },
-	{ id = "helm", name = "Elmo", icon = "⛑️", main = "hp" },
-	{ id = "armor", name = "Armadura", icon = "🛡️", main = "hp" },
-	{ id = "gloves", name = "Luvas", icon = "🧤", main = "atk" },
-	{ id = "boots", name = "Botas", icon = "👢", main = "def" },
-	{ id = "neck", name = "Colar", icon = "📿", main = "atk" },
-	{ id = "ring", name = "Anel", icon = "💍", main = "atk" },
-	{ id = "belt", name = "Cinto", icon = "🎗️", main = "def" },
+	{ id = "weapon", name = "Fuzil", icon = "🔫", main = "atk" },
+	{ id = "helm", name = "Capacete", icon = "🪖", main = "hp" },
+	{ id = "armor", name = "Farda", icon = "🧥", main = "hp" },
+	{ id = "gloves", name = "Binóculo", icon = "🔭", main = "atk" },
+	{ id = "boots", name = "Coturno", icon = "🥾", main = "def" },
+	{ id = "neck", name = "Medalha", icon = "🎖️", main = "atk" },
+	{ id = "ring", name = "Bússola", icon = "🧭", main = "atk" },
+	{ id = "belt", name = "Relógio", icon = "⏱️", main = "def" },
 }
 D.SLOT_BY_ID = {} :: { [string]: any }
 for _, s in D.SLOTS do
@@ -80,9 +80,9 @@ end
 -- classes (no nível 10)
 D.CLASS_LVL = 10
 D.CLASSES = {
-	{ id = "warrior", name = "Guerreiro", icon = "⚔️", bonus = { hpPct = 0.2, defPct = 0.1 }, text = "+20% de vida e +10% de defesa" },
-	{ id = "archer", name = "Arqueiro", icon = "🏹", bonus = { aspd = 0.15, crit = 0.05 }, text = "+15% de velocidade de ataque e +5% de crítico" },
-	{ id = "mage", name = "Mago", icon = "🔮", bonus = { atkPct = 0.2 }, text = "+20% de ataque" },
+	{ id = "warrior", name = "Infantaria", icon = "🪖", bonus = { hpPct = 0.2, defPct = 0.1 }, text = "+20% de vida e +10% de defesa" },
+	{ id = "archer", name = "Artilharia", icon = "💥", bonus = { aspd = 0.15, crit = 0.05 }, text = "+15% de velocidade de ataque e +5% de crítico" },
+	{ id = "mage", name = "Blindados", icon = "🛡️", bonus = { atkPct = 0.2 }, text = "+20% de ataque" },
 }
 D.CLASS_BY_ID = {} :: { [string]: any }
 for _, c in D.CLASSES do
@@ -112,11 +112,11 @@ D.KILL_SEEDS = 0.25
 
 -- regiões (10 fases cada): nome, monstros e Chefe
 D.REGIONS = {
-	{ name = "Campo de Girassóis", mobs = { "Besouro Teimoso", "Lagarta Gulosa", "Sapo Bravo" }, boss = "Corvo Ladrão" },
-	{ name = "Floresta Sussurrante", mobs = { "Esquilo Bandido", "Aranha Tecelã", "Coruja Sonâmbula" }, boss = "Texugo Ancião" },
-	{ name = "Pântano Borbulhante", mobs = { "Rã Venenosa", "Libélula Faísca", "Caracol Blindado" }, boss = "Jacaré Barão" },
-	{ name = "Caverna de Cristal", mobs = { "Morcego Eco", "Toupeira Mineira", "Golem de Pedrinha" }, boss = "Rainha das Toupeiras" },
-	{ name = "Vulcão Fumegante", mobs = { "Salamandra Brasa", "Besouro de Lava", "Fênix Filhote" }, boss = "Dragão de Cinzas" },
+	{ name = "Vale das Trincheiras", mobs = { "Fuzileiro Rival", "Canhão Rival", "Tanque Leve Rival" }, boss = "Tanque Losango" },
+	{ name = "Floresta Nevada", mobs = { "Patrulha de Inverno", "Canhão de Campanha", "Tanque Leve Rival" }, boss = "Lança-Foguetes" },
+	{ name = "Deserto de Areia", mobs = { "Batedor do Deserto", "Canhão de Campanha", "Tanque Médio Rival" }, boss = "Tanque de Batalha" },
+	{ name = "Cidade em Ruínas", mobs = { "Guarda de Elite", "Lança-Foguetes Leve", "Tanque Médio Rival" }, boss = "Trem Blindado" },
+	{ name = "Fortaleza de Aço", mobs = { "Guarda de Elite", "Lança-Foguetes Pesado", "Tanque Pesado Rival" }, boss = "Fortaleza Rival" },
 }
 
 D.OFFLINE_MAX = 8 * 3600 -- ganhos offline: até 8 h
@@ -148,9 +148,9 @@ D.GEMS_RECORD = 5 -- cada fase nova alcançada
 -- Masmorras diárias: chaves grátis por dia; vencer sobe o nível, varrer repete o melhor nível já vencido.
 -- Nível L equivale à fase 5·L (Chefe mais forte). A luta inteira é calculada no servidor.
 D.DUNGEONS = {
-	{ id = "gold", name = "Mina de Ouro", mob = "mob_3_4", keys = 2, unlock = 5, text = "Muito Ouro" },
-	{ id = "seed", name = "Toca das Sementes", mob = "mob_1_4", keys = 2, unlock = 5, text = "Sementes para o Baú" },
-	{ id = "gem", name = "Cofre de Cristal", mob = "mob_4_4", keys = 1, unlock = 15, text = "Gemas para invocar" },
+	{ id = "gold", name = "Comboio do Tesouro", mob = "boss_convoy", keys = 2, unlock = 5, text = "Muito Ouro" },
+	{ id = "seed", name = "Depósito de Suprimentos", mob = "boss_militia", keys = 2, unlock = 5, text = "Requisições para a Caixa" },
+	{ id = "gem", name = "Cofre de Diamantes", mob = "boss_bunker", keys = 1, unlock = 15, text = "Diamantes para convocar" },
 }
 D.DUNGEON_TIME = 30
 D.DUNGEON_HP = 1.2
@@ -167,25 +167,71 @@ function D.dungeonReward(id: string, L: number): { gold: number, seeds: number, 
 	return { gold = 0, seeds = 0, gems = 40 + 10 * L }
 end
 
+-- ---------- Comandantes (fotos do 7x Kingdom): o ativo lidera a batalha; cada um da coleção soma bônus ----------
+-- r: raridade (2 Incomum .. 5 Lendário). Apresentados de forma neutra: nome, época e especialidade.
+D.COMMANDERS = {
+	{ id = "pershing", name = "John J. Pershing", r = 2, era = "Primeira Guerra", spec = "Infantaria" },
+	{ id = "haig", name = "Douglas Haig", r = 2, era = "Primeira Guerra", spec = "Artilharia" },
+	{ id = "montgomery", name = "Bernard Montgomery", r = 2, era = "Segunda Guerra", spec = "Infantaria" },
+	{ id = "konev", name = "Ivan Konev", r = 2, era = "Segunda Guerra", spec = "Blindados" },
+	{ id = "joffre", name = "Joseph Joffre", r = 2, era = "Primeira Guerra", spec = "Infantaria" },
+	{ id = "brusilov", name = "Aleksei Brusilov", r = 2, era = "Primeira Guerra", spec = "Artilharia" },
+	{ id = "bradley", name = "Omar Bradley", r = 2, era = "Segunda Guerra", spec = "Blindados" },
+	{ id = "mascarenhas", name = "Mascarenhas de Moraes", r = 3, era = "Segunda Guerra", spec = "Infantaria" },
+	{ id = "patton", name = "George S. Patton", r = 3, era = "Segunda Guerra", spec = "Blindados" },
+	{ id = "degaulle", name = "Charles de Gaulle", r = 3, era = "Segunda Guerra", spec = "Todas as tropas" },
+	{ id = "foch", name = "Ferdinand Foch", r = 3, era = "Primeira Guerra", spec = "Todas as tropas" },
+	{ id = "rokossovsky", name = "Konstantin Rokossovsky", r = 3, era = "Segunda Guerra", spec = "Blindados" },
+	{ id = "slim", name = "William Slim", r = 3, era = "Segunda Guerra", spec = "Infantaria" },
+	{ id = "zhukov", name = "Georgy Zhukov", r = 4, era = "Segunda Guerra", spec = "Todas as tropas" },
+	{ id = "eisenhower", name = "Dwight D. Eisenhower", r = 4, era = "Segunda Guerra", spec = "Todas as tropas" },
+	{ id = "roosevelt", name = "Franklin D. Roosevelt", r = 4, era = "Segunda Guerra", spec = "Logística" },
+	{ id = "ataturk", name = "Mustafa Kemal Atatürk", r = 4, era = "Primeira Guerra", spec = "Infantaria" },
+	{ id = "macarthur", name = "Douglas MacArthur", r = 4, era = "Guerra Fria", spec = "Artilharia" },
+	{ id = "giap", name = "Võ Nguyên Giáp", r = 4, era = "Guerra Fria", spec = "Artilharia" },
+	{ id = "ridgway", name = "Matthew Ridgway", r = 4, era = "Guerra Fria", spec = "Infantaria" },
+	{ id = "marshall", name = "George C. Marshall", r = 4, era = "Segunda Guerra", spec = "Logística" },
+	{ id = "stalin", name = "Joseph Stalin", r = 5, era = "Segunda Guerra", spec = "Infantaria" },
+	{ id = "churchill", name = "Winston Churchill", r = 5, era = "Segunda Guerra", spec = "Todas as tropas" },
+	{ id = "kennedy", name = "John F. Kennedy", r = 5, era = "Guerra Fria", spec = "Artilharia" },
+	{ id = "khrushchev", name = "Nikita Khrushchev", r = 5, era = "Guerra Fria", spec = "Blindados" },
+	{ id = "lawrence", name = "T. E. Lawrence", r = 5, era = "Primeira Guerra", spec = "Todas as tropas" },
+	{ id = "chuikov", name = "Vasily Chuikov", r = 5, era = "Segunda Guerra", spec = "Infantaria" },
+	{ id = "nimitz", name = "Chester W. Nimitz", r = 5, era = "Segunda Guerra", spec = "Artilharia" },
+	{ id = "leclerc", name = "Philippe Leclerc", r = 5, era = "Segunda Guerra", spec = "Blindados" },
+	{ id = "mannerheim", name = "Carl Gustaf Mannerheim", r = 5, era = "Segunda Guerra", spec = "Todas as tropas" },
+}
+D.CMDR_BY_ID = {} :: { [string]: any }
+for _, c in D.COMMANDERS do
+	D.CMDR_BY_ID[c.id] = c
+end
+D.STARTERS = { "pershing", "haig", "bradley" } -- um destes de graça no começo
+D.CMDR_ODDS = { 0, 62, 28, 8.5, 1.5, 0 } -- chances (%) por raridade na Convocação (mostradas na tela)
+D.CMDR_BONUS = { 0, 0.06, 0.1, 0.16, 0.25, 0.35 } -- +ataque e +vida do comandante ativo, por raridade
+D.CMDR_LVL = 0.1 -- cada nível soma 10% ao bônus do comandante
+D.CMDR_COLLECTION = 0.01 -- +1% de ataque por comandante na coleção
+D.CMDR_SPEC_MATCH = 1.5 -- especialidade igual à sua tropa: bônus x1,5
+D.CMDR_SPEC_ANY = 1.25 -- "Todas as tropas" / "Logística": bônus x1,25
+
 D.SKILLS = {
-	{ id = "spin", r = 1, name = "Golpe Giratório", kind = "dmg", value = 3, cd = 8, text = "Causa 300% do ataque" },
-	{ id = "acorn", r = 2, name = "Bolota Explosiva", kind = "dmg", value = 5, cd = 12, text = "Causa 500% do ataque" },
-	{ id = "heal", r = 3, name = "Cura de Semente", kind = "heal", value = 0.3, cd = 15, text = "Recupera 30% da vida" },
-	{ id = "fury", r = 4, name = "Fúria Peluda", kind = "haste", value = 0.5, dur = 5, cd = 18, text = "+50% de vel. de ataque por 5 s" },
-	{ id = "shell", r = 5, name = "Escudo de Casca", kind = "shield", value = 1, dur = 4, cd = 20, text = "Nenhum dano por 4 s" },
-	{ id = "stars", r = 6, name = "Chuva de Estrelas", kind = "dmg", value = 15, cd = 20, text = "Causa 1500% do ataque" },
+	{ id = "spin", r = 1, name = "Rajada", kind = "dmg", value = 3, cd = 8, text = "Causa 300% do ataque" },
+	{ id = "acorn", r = 2, name = "Granada", kind = "dmg", value = 5, cd = 12, text = "Causa 500% do ataque" },
+	{ id = "heal", r = 3, name = "Kit Médico", kind = "heal", value = 0.3, cd = 15, text = "Recupera 30% da vida" },
+	{ id = "fury", r = 4, name = "Avançar!", kind = "haste", value = 0.5, dur = 5, cd = 18, text = "+50% de vel. de ataque por 5 s" },
+	{ id = "shell", r = 5, name = "Trincheira", kind = "shield", value = 1, dur = 4, cd = 20, text = "Nenhum dano por 4 s" },
+	{ id = "stars", r = 6, name = "Apoio Aéreo", kind = "dmg", value = 15, cd = 20, text = "Causa 1500% do ataque" },
 }
 D.SKILL_SLOTS = 3
 D.SKILL_LVL = 0.1
 
 -- ---------- Mascotes (1 equipado): bônus fixo e ataque próprio (% do ataque do herói por segundo) ----------
 D.PETS = {
-	{ id = "ladybug", r = 1, name = "Joaninha", bonus = { atkPct = 0.05 }, dps = 0.1, text = "+5% de ataque" },
-	{ id = "bee", r = 2, name = "Abelhinha", bonus = { hpPct = 0.05 }, dps = 0.15, text = "+5% de vida" },
-	{ id = "hedgehog", r = 3, name = "Ouriço", bonus = { defPct = 0.08 }, dps = 0.2, text = "+8% de defesa" },
-	{ id = "bunny", r = 4, name = "Coelho", bonus = { atkPct = 0.08 }, dps = 0.3, text = "+8% de ataque" },
-	{ id = "fox", r = 5, name = "Raposinha", bonus = { atkPct = 0.12, hpPct = 0.12 }, dps = 0.45, text = "+12% de ataque e de vida" },
-	{ id = "dragon", r = 6, name = "Dragãozinho", bonus = { atkPct = 0.2 }, dps = 0.7, text = "+20% de ataque" },
+	{ id = "ladybug", r = 1, name = "Jipe de Comando", bonus = { atkPct = 0.05 }, dps = 0.1, text = "+5% de ataque" },
+	{ id = "bee", r = 2, name = "Tanque Losango", bonus = { hpPct = 0.05 }, dps = 0.15, text = "+5% de vida" },
+	{ id = "hedgehog", r = 3, name = "Tanque Médio", bonus = { defPct = 0.08 }, dps = 0.2, text = "+8% de defesa" },
+	{ id = "bunny", r = 4, name = "Tanque de Batalha", bonus = { atkPct = 0.08 }, dps = 0.3, text = "+8% de ataque" },
+	{ id = "fox", r = 5, name = "Tanque Médio Dourado", bonus = { atkPct = 0.12, hpPct = 0.12 }, dps = 0.45, text = "+12% de ataque e de vida" },
+	{ id = "dragon", r = 6, name = "Tanque de Batalha Dourado", bonus = { atkPct = 0.2 }, dps = 0.7, text = "+20% de ataque" },
 }
 D.PET_LVL = 0.08
 
@@ -200,7 +246,7 @@ end
 
 -- Invocação: chances (%) de cada raridade. Sempre mostradas na tela.
 D.SUMMON_ODDS = { 60, 25, 10, 4, 0.9, 0.1 }
-D.SUMMON_COST = { skill = 50, pet = 80 } -- Gemas por invocação
+D.SUMMON_COST = { skill = 50, pet = 80, cmdr = 120 } -- Gemas por invocação
 -- cópias para subir do nível n para n+1
 function D.copiesFor(n: number): number
 	return n

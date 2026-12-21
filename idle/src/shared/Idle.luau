@@ -1,4 +1,4 @@
--- Hamster Herói — lógica do jogo (Luau puro). Roda no servidor; o cliente só mostra o estado.
+-- 7x Kingdom: Linha de Frente — lógica do jogo (Luau puro). Roda no servidor; o cliente só mostra o estado.
 -- Batalha automática por fases, Baú de equipamentos com chances à mostra, nível, classe e ganhos offline.
 -- A batalha usa valores esperados (sem sorte por golpe): o mesmo estado sempre dá o mesmo resultado.
 local Data = if script then require(script.Parent.Data) else require("./Data")
@@ -61,6 +61,8 @@ function G.ensure(s)
 	s.castN = s.castN or 0
 	s.gems = s.gems or 0
 	s.train = s.train or { atk = 0, hp = 0, def = 0 }
+	s.cmdrs = s.cmdrs or { owned = {} }
+	s.cmdrs.owned = s.cmdrs.owned or {}
 	s.dungeons = s.dungeons or {}
 	for _, d in Data.DUNGEONS do
 		s.dungeons[d.id] = s.dungeons[d.id] or { best = 0, used = 0, day = 0 }
@@ -74,6 +76,33 @@ end
 function G.region(stage: number)
 	local i = math.floor((stage - 1) / Data.BOSS_EVERY) % #Data.REGIONS + 1
 	return Data.REGIONS[i]
+end
+-- bônus do comandante ativo (raridade, nível e especialidade) + bônus de coleção
+function G.cmdrBonus(s)
+	local box = s.cmdrs
+	local out = { atk = 0, hp = 0, coll = 0, spec = 1 }
+	if not box then
+		return out
+	end
+	local n = 0
+	for _ in box.owned do
+		n += 1
+	end
+	out.coll = Data.CMDR_COLLECTION * n
+	local def = box.eq and Data.CMDR_BY_ID[box.eq]
+	local o = box.eq and box.owned[box.eq]
+	if def and o then
+		local cl = s.class and Data.CLASS_BY_ID[s.class]
+		local m = 1
+		if cl and cl.name == def.spec then
+			m = Data.CMDR_SPEC_MATCH
+		elseif def.spec == "Todas as tropas" or def.spec == "Logística" then
+			m = Data.CMDR_SPEC_ANY
+		end
+		local b = Data.CMDR_BONUS[def.r] * (1 + Data.CMDR_LVL * (o.lvl - 1)) * m
+		out.atk, out.hp, out.spec = b, b, m
+	end
+	return out
 end
 function G.stats(s)
 	local L = s.lvl
@@ -100,6 +129,9 @@ function G.stats(s)
 		st.hp *= 1 + (pet.def.bonus.hpPct or 0) * m
 		st.def *= 1 + (pet.def.bonus.defPct or 0) * m
 	end
+	local cb = G.cmdrBonus(s)
+	st.atk *= (1 + cb.atk) * (1 + cb.coll)
+	st.hp *= 1 + cb.hp
 	local c = s.class and Data.CLASS_BY_ID[s.class]
 	if c then
 		local b = c.bonus
@@ -176,7 +208,7 @@ local function addXp(s, xp: number)
 		s.lvl += 1
 		emit(s, "Nível " .. s.lvl .. "!", "good")
 		if s.lvl == Data.CLASS_LVL then
-			emit(s, "Escolha a classe do seu herói!", "good")
+			emit(s, "Escolha a especialidade do seu comandante!", "good")
 		end
 	end
 end
@@ -216,7 +248,7 @@ local function kill(s)
 end
 local function lose(s)
 	local boss = G.isBoss(s.stage)
-	emit(s, boss and "O Chefe venceu. Fique mais forte e desafie de novo!" or "Seu herói caiu. Voltando a treinar na fase anterior.", "bad")
+	emit(s, boss and "O Chefe venceu. Fique mais forte e desafie de novo!" or "Seu comandante recuou. Voltando para a fase anterior.", "bad")
 	if s.stage > 1 then
 		s.stage -= 1
 	end
@@ -290,7 +322,7 @@ function G.tick(s)
 	if s.chest.upEnd and t >= s.chest.upEnd then
 		s.chest.lvl += 1
 		s.chest.upEnd = nil
-		emit(s, "Baú subiu para o nível " .. s.chest.lvl .. "!", "good")
+		emit(s, "Caixa de Suprimentos subiu para o nível " .. s.chest.lvl .. "!", "good")
 	end
 	local st = G.stats(s)
 	local n = math.floor(dt / G.STEP + 0.5)
@@ -385,7 +417,7 @@ A.open = function(s, _a)
 		return "Equipe ou venda a peça anterior primeiro"
 	end
 	if s.seeds < 1 then
-		return "Sementes insuficientes"
+		return "Requisições insuficientes"
 	end
 	s.seeds -= 1
 	local slot = Data.SLOTS[math.floor(rnd(s) * #Data.SLOTS) + 1]
@@ -417,10 +449,10 @@ A.sell = function(s, _a)
 end
 A.chestUp = function(s, _a)
 	if s.chest.upEnd then
-		return "O Baú já está sendo melhorado"
+		return "A Caixa já está sendo melhorada"
 	end
 	if s.chest.lvl >= #Data.CHEST then
-		return "O Baú já está no nível máximo"
+		return "A Caixa já está no nível máximo"
 	end
 	local cost = Data.chestUpCost(s.chest.lvl)
 	if s.gold < cost then
@@ -460,10 +492,10 @@ A.train = function(s, a)
 	return nil
 end
 -- ---------- Habilidades e Mascotes ----------
-local function rollSummon(s): number
+local function rollSummon(s, odds): number
 	local x = rnd(s) * 100
 	local acc = 0
-	for r, p in Data.SUMMON_ODDS do
+	for r, p in odds do
 		acc += p
 		if x < acc then
 			return r
@@ -471,25 +503,32 @@ local function rollSummon(s): number
 	end
 	return 1
 end
-local function listFor(kind: string)
+local function listFor(kind: string): { any }
+	if kind == "cmdr" then
+		return Data.COMMANDERS
+	end
 	return kind == "skill" and Data.SKILLS or Data.PETS
 end
 A.summon = function(s, a)
 	G.ensure(s)
 	local kind = a.kind
-	if kind ~= "skill" and kind ~= "pet" then
+	if kind ~= "skill" and kind ~= "pet" and kind ~= "cmdr" then
 		return "Inválido"
+	end
+	if kind == "cmdr" and next(s.cmdrs.owned) == nil then
+		return "Escolha seu primeiro comandante"
 	end
 	local n = a.n == 10 and 10 or 1
 	local cost = Data.SUMMON_COST[kind] * n
 	if s.gems < cost then
-		return "Gemas insuficientes"
+		return "Diamantes insuficientes"
 	end
 	s.gems -= cost
-	local box = kind == "skill" and s.skills or s.pets
+	local box = (kind == "skill" and s.skills) or (kind == "cmdr" and s.cmdrs) or s.pets
+	local odds = kind == "cmdr" and Data.CMDR_ODDS or Data.SUMMON_ODDS
 	local got = {}
 	for _ = 1, n do
-		local r = rollSummon(s)
+		local r = rollSummon(s, odds)
 		local pool = {}
 		for _, x in listFor(kind) do
 			if x.r == r then
@@ -519,7 +558,7 @@ A.equipSkill = function(s, a)
 	G.ensure(s)
 	local id, slot = a.id, a.slot
 	if type(id) ~= "string" or not s.skills.owned[id] then
-		return "Você não tem essa habilidade"
+		return "Você não tem essa Ordem"
 	end
 	if type(slot) ~= "number" or slot ~= math.floor(slot) or slot < 1 or slot > Data.SKILL_SLOTS then
 		return "Inválido"
@@ -539,7 +578,7 @@ A.unequipSkill = function(s, a)
 	G.ensure(s)
 	local i = type(a.id) == "string" and table.find(s.skills.eq, a.id)
 	if not i then
-		return "Essa habilidade não está equipada"
+		return "Essa Ordem não está equipada"
 	end
 	table.remove(s.skills.eq, i)
 	s.skills.cd = {}
@@ -548,7 +587,7 @@ end
 A.equipPet = function(s, a)
 	G.ensure(s)
 	if type(a.id) ~= "string" or not s.pets.owned[a.id] then
-		return "Você não tem esse mascote"
+		return "Você não tem esse veículo"
 	end
 	s.pets.eq = a.id
 	return nil
@@ -573,6 +612,31 @@ end
 A.upPet = function(s, a)
 	G.ensure(s)
 	return levelUp(s.pets, a.id)
+end
+-- ---------- Comandantes ----------
+A.starter = function(s, a)
+	G.ensure(s)
+	if next(s.cmdrs.owned) ~= nil then
+		return "Você já tem um comandante"
+	end
+	if type(a.id) ~= "string" or not table.find(Data.STARTERS, a.id) then
+		return "Inválido"
+	end
+	s.cmdrs.owned[a.id] = { lvl = 1, copies = 0 }
+	s.cmdrs.eq = a.id
+	return nil
+end
+A.equipCmdr = function(s, a)
+	G.ensure(s)
+	if type(a.id) ~= "string" or not s.cmdrs.owned[a.id] then
+		return "Você não tem esse comandante"
+	end
+	s.cmdrs.eq = a.id
+	return nil
+end
+A.upCmdr = function(s, a)
+	G.ensure(s)
+	return levelUp(s.cmdrs, a.id)
 end
 
 -- ---------- Masmorras ----------
@@ -717,6 +781,16 @@ function G.view(s)
 	local pets = entries(D.PETS, s.pets, function(id)
 		return s.pets.eq == id and 1 or 0
 	end)
+	local cmdrs = {}
+	for _, d in D.COMMANDERS do
+		local o = s.cmdrs.owned[d.id]
+		table.insert(cmdrs, {
+			id = d.id, name = d.name, r = d.r, era = d.era, spec = d.spec,
+			owned = o ~= nil, lvl = o and o.lvl or 0, copies = o and o.copies or 0, need = o and D.copiesFor(o.lvl) or 1,
+			eq = s.cmdrs.eq == d.id and 1 or 0,
+			bonus = D.CMDR_BONUS[d.r] * (1 + D.CMDR_LVL * ((o and o.lvl or 1) - 1)),
+		})
+	end
 	local skillCd = {}
 	for i, id in s.skills.eq do
 		local sk = D.SKILL_BY_ID[id]
@@ -769,6 +843,8 @@ function G.view(s)
 		haste = (s.fight.hasteEnd or 0) > (s.fight.clock or 0), shield = (s.fight.shieldEnd or 0) > (s.fight.clock or 0),
 		petDps = G.petDps(s, st), skillDps = G.skillDps(s, st),
 		dungeons = dungeons, lastDungeon = s.lastDungeon,
+		cmdrs = cmdrs, cmdrEq = s.cmdrs.eq or "", cmdrOdds = D.CMDR_ODDS, cmdrBonus = G.cmdrBonus(s),
+		starters = D.STARTERS, needStarter = next(s.cmdrs.owned) == nil,
 		offline = s.offline, ev = s.ev, now = NOW,
 		classLvl = D.CLASS_LVL,
 	}

@@ -167,7 +167,7 @@ end
 
 -- dados fixos (raridades, espaços, classes, regiões) para a interface
 function static(_arg: string): string
-	return enc({ rarity = D.RARITY, slots = D.SLOTS, classes = D.CLASSES, regions = D.REGIONS, statName = D.STAT_NAME, subs = D.SUBS, offlineMax = D.OFFLINE_MAX, skillLvl = D.SKILL_LVL, petLvl = D.PET_LVL, skillSlots = D.SKILL_SLOTS, gemsBoss = D.GEMS_BOSS, gemsRecord = D.GEMS_RECORD })
+	return enc({ rarity = D.RARITY, slots = D.SLOTS, classes = D.CLASSES, regions = D.REGIONS, statName = D.STAT_NAME, subs = D.SUBS, offlineMax = D.OFFLINE_MAX, skillLvl = D.SKILL_LVL, petLvl = D.PET_LVL, skillSlots = D.SKILL_SLOTS, gemsBoss = D.GEMS_BOSS, gemsRecord = D.GEMS_RECORD, cmdrLvl = D.CMDR_LVL, cmdrColl = D.CMDR_COLLECTION, specMatch = D.CMDR_SPEC_MATCH, specAny = D.CMDR_SPEC_ANY })
 end
 
 -- arg: {now, save?}  — começa um jogo novo ou carrega o salvo e calcula os ganhos offline
@@ -186,7 +186,7 @@ function start(arg: string): string
 		S.ev = {}
 		G.login(S)
 	else
-		S = G.newState("Herói", math.floor(NOW * 1000) % 2147483646 + 1)
+		S = G.newState("Comandante", math.floor(NOW * 1000) % 2147483646 + 1)
 	end
 	return enc(view())
 end

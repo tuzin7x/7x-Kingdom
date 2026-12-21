@@ -1,4 +1,4 @@
--- Testes da lógica do Hamster Herói (rodam fora do Roblox):  luau idle/tests/run.luau
+-- Testes da lógica de 7x Kingdom: Linha de Frente (rodam fora do Roblox):  luau idle/tests/run.luau
 local G = require("../src/shared/Idle")
 local D = G.Data
 
@@ -61,7 +61,7 @@ local g0 = s.gold
 local sv = G.sellValue(s.pending)
 ok(G.act(s, "sell") == nil and s.gold == g0 + sv and s.pending == nil, "vende por Ouro")
 s.seeds = 0
-ok(G.act(s, "open") == "Sementes insuficientes", "sem Sementes, não abre")
+ok(G.act(s, "open") == "Requisições insuficientes", "sem Sementes, não abre")
 
 -- raridades sorteadas seguem as chances (nível 1: ~80% Comum)
 local s2 = G.newState("Sorte", 7)
@@ -155,7 +155,7 @@ ok(s8.gems == D.START_GEMS, "começa com Gemas")
 ok(G.act(s8, "summon", { kind = "x" }) == "Inválido", "invocação inválida recusada")
 ok(G.act(s8, "summon", { kind = "skill" }) == nil and s8.gems == D.START_GEMS - D.SUMMON_COST.skill, "invoca uma habilidade")
 ok(#s8.skills.eq == 1 and s8.skills.owned[s8.skills.eq[1]] ~= nil, "primeira habilidade já vem equipada")
-ok(G.act(s8, "summon", { kind = "pet", n = 10 }) == "Gemas insuficientes", "10 mascotes sem Gemas: recusado")
+ok(G.act(s8, "summon", { kind = "pet", n = 10 }) == "Diamantes insuficientes", "10 mascotes sem Gemas: recusado")
 s8.gems = 100000
 ok(G.act(s8, "summon", { kind = "pet", n = 10 }) == nil and s8.pets.eq ~= nil and #s8.lastSummon.got == 10, "invoca 10 mascotes")
 local copies = 0
@@ -265,10 +265,49 @@ ok(G.dungeonKeys(weak, "seed") == 2, "chaves renovam no dia seguinte")
 local fresh = G.newState("Varrer", 43)
 fresh.best = 12
 ok(G.act(fresh, "sweep", { id = "gold" }) ~= nil, "varrer exige vencer o nível 1")
-ok(G.act(fresh, "dungeon", { id = "gem" }) ~= nil, "Cofre de Cristal libera na fase 15")
+ok(G.act(fresh, "dungeon", { id = "gem" }) ~= nil, "Cofre de Diamantes libera na fase 15")
 -- a mesma luta dá o mesmo resultado (servidor decide)
 local d1, d2 = G.dungeonFight(dg, 3), G.dungeonFight(dg, 3)
 ok(d1.win == d2.win and d1.t == d2.t, "luta da masmorra é determinística")
+
+-- comandantes: escolha grátis, convocação com chances, bônus no poder
+do
+	local sum = 0
+	for _, p in D.CMDR_ODDS do
+		sum += p
+	end
+	ok(math.abs(sum - 100) < 1e-6, "chances da Convocação somam 100%")
+	local c = G.newState("Cmdr", 77)
+	c.gems = 10000
+	ok(G.view(c).needStarter, "conta nova precisa escolher comandante")
+	ok(G.act(c, "summon", { kind = "cmdr" }) ~= nil, "convocar exige o primeiro comandante")
+	ok(G.act(c, "starter", { id = "zhukov" }) == "Inválido", "inicial só entre os gratuitos")
+	local p0 = G.stats(c).atk
+	ok(G.act(c, "starter", { id = "pershing" }) == nil and c.cmdrs.eq == "pershing", "escolhe comandante inicial")
+	ok(G.stats(c).atk > p0, "comandante aumenta o ataque")
+	ok(G.act(c, "starter", { id = "haig" }) ~= nil, "só um comandante grátis")
+	local g0 = c.gems
+	ok(G.act(c, "summon", { kind = "cmdr", n = 10 }) == nil and c.gems == g0 - D.SUMMON_COST.cmdr * 10, "convoca 10 comandantes")
+	local got = G.view(c).lastSummon
+	ok(got and got.kind == "cmdr" and #got.got == 10, "resultado da convocação")
+	local okR = true
+	for _, x in got.got do
+		local r = D.CMDR_BY_ID[x.id].r
+		if D.CMDR_ODDS[r] <= 0 then
+			okR = false
+		end
+	end
+	ok(okR, "só sai raridade com chance maior que zero")
+	ok(G.act(c, "equipCmdr", { id = "nimitz_x" }) ~= nil, "não equipa comandante que não tem")
+	ok(G.act(c, "upCmdr", { id = "pershing" }) ~= nil or c.cmdrs.owned.pershing.lvl == 2, "subir nível pede cópias")
+	c.cmdrs.owned.pershing.copies = 99
+	ok(G.act(c, "upCmdr", { id = "pershing" }) == nil and c.cmdrs.owned.pershing.lvl >= 2, "sobe nível com cópias")
+	-- especialidade igual à tropa dá mais bônus
+	c.class = "warrior"
+	G.act(c, "equipCmdr", { id = "pershing" })
+	ok(G.cmdrBonus(c).spec == D.CMDR_SPEC_MATCH, "Infantaria com comandante de Infantaria: bônus maior")
+	ok(#G.view(c).cmdrs == #D.COMMANDERS, "lista de comandantes na tela")
+end
 
 -- ação desconhecida
 ok(G.act(s6, "hack", {}) == "Ação desconhecida", "ação desconhecida recusada")
