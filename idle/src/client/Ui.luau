@@ -1,18 +1,18 @@
--- Peças da interface: criar objetos, desenhos do atlas em pixel art, botões e textos.
+-- Peças da interface: criar objetos, desenhos do atlas (arte 3D do 7x Kingdom), botões e textos.
 local Atlas = require(script.Parent.Atlas)
 local Assets = require(script.Parent.Assets)
 
 local U = {}
 
-U.INK = Color3.fromRGB(28, 20, 38)
-U.PANEL = Color3.fromRGB(42, 34, 56)
-U.PANEL2 = Color3.fromRGB(58, 46, 76)
-U.PAPER = Color3.fromRGB(255, 246, 228)
-U.MUTED = Color3.fromRGB(200, 188, 216)
-U.GOLD = Color3.fromRGB(240, 191, 58)
+U.INK = Color3.fromRGB(26, 18, 10)
+U.PANEL = Color3.fromRGB(29, 53, 80)
+U.PANEL2 = Color3.fromRGB(40, 72, 102)
+U.PAPER = Color3.fromRGB(255, 244, 220)
+U.MUTED = Color3.fromRGB(168, 196, 220)
+U.GOLD = Color3.fromRGB(255, 211, 106)
 U.GOOD = Color3.fromRGB(106, 208, 74)
 U.BAD = Color3.fromRGB(255, 90, 90)
-U.FONT = Enum.Font.FredokaOne
+U.FONT = Enum.Font.GothamBold
 
 function U.new(class: string, props: { [string]: any }?, parent: Instance?): any
 	local o: any = Instance.new(class)
@@ -54,7 +54,16 @@ local function hasSheet(sheet: string): boolean
 	return type(id) == "string" and id ~= "rbxassetid://0" and id ~= ""
 end
 U.hasArt = function(): boolean
-	return hasSheet("S")
+	return hasSheet("S1")
+end
+-- tamanho do desenho cabendo em maxW x maxH (sem distorcer)
+function U.fitSize(name: string, maxW: number, maxH: number): Vector2
+	local a = (Atlas :: any)[name]
+	if not a then
+		return Vector2.new(maxW, maxH)
+	end
+	local k = math.min(maxW / a[4], maxH / a[5])
+	return Vector2.new(a[4] * k, a[5] * k)
 end
 
 -- desenho do atlas; escala em pixels de tela por pixel da arte
@@ -77,12 +86,12 @@ function U.setSprite(img: ImageLabel, name: string, scale: number?)
 		-- sem a folha enviada: um bloco colorido no lugar do desenho
 		img.Image = ""
 		img.BackgroundTransparency = 0.35
-		img.BackgroundColor3 = string.find(name, "^mob") and Color3.fromRGB(120, 90, 160) or Color3.fromRGB(230, 154, 82)
+		img.BackgroundColor3 = string.find(name, "^mob") and Color3.fromRGB(170, 60, 60) or Color3.fromRGB(110, 130, 80)
 	end
 end
 
 function U.sprite(parent: Instance, name: string, scale: number?, props: { [string]: any }?): ImageLabel
-	local img = U.new("ImageLabel", { BackgroundTransparency = 1, ResampleMode = Enum.ResamplerMode.Pixelated, BorderSizePixel = 0 }, parent)
+	local img = U.new("ImageLabel", { BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit, BorderSizePixel = 0 }, parent)
 	U.setSprite(img, name, scale)
 	if props then
 		for k, v in props do

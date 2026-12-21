@@ -1,33 +1,37 @@
-# Hamster Herói (nome provisório) — documento do jogo
+# 7x Kingdom: Linha de Frente — documento do jogo
 
-RPG idle para Roblox, pensado para celular deitado. Usa as mecânicas do gênero (batalha automática,
-equipamento aleatório, ganhos offline), com personagens, nomes e arte próprios.
+RPG idle para Roblox, pensado para celular deitado, no universo do 7x Kingdom: os mesmos comandantes
+(líderes da Primeira Guerra, da Segunda Guerra e da Guerra Fria, apresentados de forma neutra), tropas,
+tanques e arte 3D. Usa as mecânicas do gênero (batalha automática, equipamento aleatório, ganhos offline).
 
 ## Ciclo principal (core loop)
-1. O herói (um hamster cavaleiro) luta sozinho contra ondas de monstros, fase após fase.
-2. Cada monstro derrotado dá **Ouro**, **XP** e **Sementes**.
-3. Com Sementes você abre o **Baú**, que solta uma peça de equipamento aleatória. As chances de cada
-   raridade aparecem sempre na tela.
+1. Você escolhe o primeiro comandante (grátis). Ele lidera suas tropas, que lutam sozinhas contra ondas de
+   tropas rivais, fase após fase.
+2. Cada rival derrotado dá **Ouro**, **XP** e **Requisições**.
+3. Com Requisições você abre a **Caixa de Suprimentos**, que solta uma peça de arsenal aleatória. As chances
+   de cada raridade aparecem sempre na tela.
 4. A peça nova aparece ao lado da equipada, para comparar. Equipe se for melhor; senão, venda por Ouro.
-5. Mais forte, o herói passa de fase. A cada 10 fases há um **Chefe** com tempo limite.
-6. Fechou o jogo? O herói continua lutando. Ao voltar, você recebe os **ganhos offline** (até 8 h).
+5. Mais fortes, as tropas passam de fase. A cada 10 fases há um **Chefe** com tempo limite.
+6. Fechou o jogo? As tropas continuam lutando. Ao voltar, você recebe os **ganhos offline** (até 8 h).
 
 ## Sistemas
-- **Equipamento:** 8 espaços (arma, elmo, armadura, luvas, botas, colar, anel, cinto) e 6 raridades
-  (Comum, Incomum, Raro, Épico, Lendário, Mítico). Cada peça tem um atributo principal e de 0 a 4
-  atributos extras: crítico, dano crítico, velocidade de ataque, roubo de vida, esquiva e bloqueio.
-- **Nível do Baú:** com Ouro e tempo, o Baú sobe de nível e melhora as chances de raridade.
-- **Classes:** no nível 10 o hamster escolhe Guerreiro, Arqueiro ou Mago, cada uma com um bônus e uma
-  habilidade própria. Mais adiante vêm as promoções.
-- **Habilidades e Mascotes** (próximas etapas): invocação com as chances à mostra, para equipar em espaços.
-- **Masmorras diárias** (próximas etapas): Ouro, Sementes e pedras de melhoria.
-- **Social** (próximas etapas): arena assíncrona e guilda.
+- **Arsenal:** 8 peças e 6 raridades (Comum, Incomum, Raro, Épico, Lendário, Mítico). Cada peça tem um
+  atributo principal e de 0 a 4 extras: crítico, dano crítico, velocidade de ataque, roubo de vida,
+  esquiva e bloqueio.
+- **Nível da Caixa:** com Ouro e tempo, a Caixa sobe de nível e melhora as chances de raridade.
+- **Especialidade da tropa:** no nível 10, Infantaria, Artilharia ou Blindados, cada uma com um bônus.
+- **Comandantes:** 30, de Incomum a Lendário. O que lidera dá bônus de ataque e vida, maior se a
+  especialidade dele for a da sua tropa. Cada comandante da coleção soma ataque. Cópias sobem o nível.
+- **Convocação** com Diamantes (×1 ou ×10, chances à mostra): Comandantes, Ordens e Veículos.
+- **Ordens:** até 3 equipadas, usadas sozinhas quando a recarga termina (dano, cura, pressa, escudo).
+- **Veículos:** dão bônus e atiram junto com as tropas.
+- **Operações especiais diárias:** Ouro, Requisições e Diamantes; perder não gasta a ordem do dia.
 
 ## Monetização (Robux)
-Passe de batalha, VIP com ganhos offline maiores, pacotes de Sementes e de pedras, e Baú automático.
+Passe de batalha, VIP com ganhos offline maiores, pacotes de Requisições e Diamantes, e Caixa automática.
 Todo prêmio aleatório mostra as chances. Os preços aparecem como "N Robux".
 
 ## Regras técnicas
 - Toda a lógica fica em `src/shared/` (Luau puro) e roda no servidor; o cliente só mostra.
-- Batalha, drops, Baú e ganhos offline são calculados no servidor.
-- Testes: `luau idle/tests/run.luau`.
+- Batalha, drops, Caixa, convocação e ganhos offline são calculados no servidor.
+- Testes: `bash idle/tools/verify.sh`.

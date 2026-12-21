@@ -27,7 +27,7 @@ ok, e = pcall(loaders["Client/Main"])
 if not ok then
 	report("Cliente: " .. tostring(e))
 end
-local gui = lp:WaitForChild("PlayerGui"):WaitForChild("HamsterHeroi")
+local gui = lp:WaitForChild("PlayerGui"):WaitForChild("LinhaDeFrente")
 
 local function frames(n: number, dt: number?)
 	for _ = 1, n do
@@ -58,6 +58,22 @@ end
 
 frames(40)
 print("1ª fase ok; botões:", #buttons())
+-- a escolha do primeiro comandante aparece sozinha
+do
+	local picked = false
+	for _, b in buttons() do
+		if textOf(b) == "Escolher" then
+			press(b)
+			picked = true
+			break
+		end
+	end
+	frames(2)
+	local _, sv0 = actFn.OnServerInvoke(lp, "nada")
+	if not picked or not sv0 or sv0.cmdrEq == "" then
+		report("não deu para escolher o primeiro comandante")
+	end
+end
 -- abre o Baú algumas vezes, equipa e vende
 for i = 1, 6 do
 	for _, b in buttons() do
@@ -75,7 +91,8 @@ for i = 1, 6 do
 	frames(2)
 end
 -- todas as abas
-for _, name in { "Treino", "Poderes", "Baú", "Jornada", "Herói" } do
+local TABN = { Treino = true, Convocar = true, Caixa = true, ["Operações"] = true, Comandante = true }
+for _, name in { "Treino", "Convocar", "Caixa", "Operações", "Comandante" } do
 	for _, b in buttons() do
 		if string.find(textOf(b), "^" .. name) then
 			press(b)
@@ -85,7 +102,8 @@ for _, name in { "Treino", "Poderes", "Baú", "Jornada", "Herói" } do
 	-- aperta tudo que aparecer na aba
 	for _, b in buttons() do
 		local t = textOf(b)
-		if t ~= "Treino" and t ~= "Poderes" and t ~= "Baú" and not string.find(t, "^Jornada") and t ~= "Herói" then
+		-- (sem convocar aqui: os Diamantes iniciais ficam para o teste de baixo)
+		if not TABN[t] and not string.find(t, "^Convocar ×") and not string.find(t, "^De novo") then
 			press(b)
 			frames(1)
 		end
@@ -108,10 +126,10 @@ local function pressText(pat: string): boolean
 	end
 	return false
 end
-pressText("^Poderes$")
-for _, seg in { "^Mascotes$", "^Habilidades$" } do
+pressText("^Convocar$")
+for _, seg in { "^Veículos$", "^Ordens$" } do
 	pressText(seg)
-	if not pressText("^Invocar ×1") and seg == "^Mascotes$" then
+	if not pressText("^Convocar ×1") and seg == "^Veículos$" then
 		report("botão de invocar não apareceu")
 	end
 	pressText("^OK$")
@@ -157,8 +175,25 @@ for _, b in buttons() do
 	end
 end
 frames(200)
--- Masmorras (liberam na fase 5): luta, assiste um pouco, pula, varre
-pressText("^Jornada")
+-- convoca um comandante com os Diamantes ganhos e põe para liderar
+pressText("^Convocar$")
+pressText("^Comandantes$")
+if not pressText("^Convocar ×1") then
+	report("botão de convocar comandante não apareceu")
+end
+pressText("^OK$")
+do
+	local _, cv = actFn.OnServerInvoke(lp, "nada")
+	local n = 0
+	for _, c in cv.cmdrs do
+		if c.owned then
+			n += 1
+		end
+	end
+	print("comandantes:", n, "diamantes:", cv.gems)
+end
+-- Operações especiais (liberam na fase 5): luta, assiste um pouco, pula, varre
+pressText("^Operações")
 frames(2)
 if not pressText("Lutar") then
 	report("masmorra não apareceu depois da fase 5")

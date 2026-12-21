@@ -1,7 +1,7 @@
 #!/bin/bash
 # Confere tudo antes de um commit: testes da lógica, smoke (servidor + cliente), build do Rojo e tipos.
 # Precisa de luau, rojo e luau-lsp no PATH; DEFS aponta para o globalTypes.d.luau do Roblox.
-set -e
+set -eo pipefail
 cd "$(dirname "$0")/.."
 luau tests/run.luau | tail -1
 bash tests/smoke/run.sh | tail -1
