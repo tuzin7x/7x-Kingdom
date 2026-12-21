@@ -2,6 +2,15 @@
 
 RPG idle para Roblox, com uma versão web para testar no celular. Veja `docs/GDD.md`.
 
+## Sistemas
+- **Batalha automática** por fases (5 ondas + Chefe a cada 10 fases, 5 regiões) e ganhos offline por até 8 h.
+- **Baú** com 6 raridades (chances sempre à mostra), 8 espaços de equipamento e melhoria do Baú com tempo.
+- **Treino** de Ataque, Vida e Defesa com Ouro; **classe** (Guerreiro, Arqueiro, Mago) no nível 10.
+- **Poderes**: invocação com Gemas (×1 ou ×10, chances à mostra) de 6 Habilidades e 6 Mascotes; cópias sobem o nível.
+  Até 3 habilidades equipadas disparam sozinhas (dano, cura, pressa, escudo); o mascote dá bônus e ataca junto.
+- **Masmorras diárias** (aba Jornada): Mina de Ouro, Toca das Sementes e Cofre de Cristal. Chaves grátis por dia,
+  perder não gasta chave, Varrer repete o melhor nível. A luta inteira é calculada no servidor.
+
 ## Pastas
 - `src/shared/` — lógica do jogo em Luau puro (`Data`, `Idle`). Roda no servidor do Roblox e na versão web.
 - `src/server/` — servidor: salva no DataStore, roda a batalha 4×/s e recebe as ações do cliente.
