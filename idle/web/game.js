@@ -10,7 +10,7 @@ async function startLuau() {
   const M = await LuauModule({ print: (t) => console.log(t), printErr: (t) => console.warn(t) });
   const cstr = (x) => { const n = M.lengthBytesUTF8(x) + 1; const p = M._malloc(n); M.stringToUTF8(x, p, n); return p; };
   const names = {};
-  const src = await (await fetch('./jogo.luau')).text();
+  const src = await (await fetch('./jogo.txt')).text();
   const p = cstr(src);
   const r = M.UTF8ToString(M._lw_init(p));
   M._free(p);

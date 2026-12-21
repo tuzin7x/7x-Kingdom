@@ -22,7 +22,7 @@ bundle = '\n'.join([
     'G = (function()\n' + idle + '\nend)()',
     open(os.path.join(here, 'host.luau')).read(),
 ])
-open(os.path.join(out, 'jogo.luau'), 'w').write(bundle)
+open(os.path.join(out, 'jogo.txt'), 'w').write(bundle)
 
 wasm = os.path.join(root, '..', 'roblox', 'web')
 for f in ('luau.js', 'luau.wasm'):
