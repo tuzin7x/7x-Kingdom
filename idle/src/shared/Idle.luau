@@ -381,6 +381,51 @@ A.claimOffline = function(s, _a)
 	return nil
 end
 
+-- o que o cliente precisa para desenhar a tela (o servidor manda isto; nada aqui muda o jogo, só limpa os avisos)
+function G.view(s)
+	local D = Data
+	local NOW = G.now()
+	local st = G.stats(s)
+	local boss = G.isBoss(s.stage)
+	local reg = G.region(s.stage)
+	local ri = math.floor((s.stage - 1) / D.BOSS_EVERY) % #D.REGIONS + 1
+	local mob = boss and 4 or ((s.stage + s.wave) % 3) + 1
+	local cycle = math.floor((s.stage - 1) / (D.BOSS_EVERY * #D.REGIONS)) + 1
+	local ROMAN = { "", " II", " III", " IV", " V", " VI", " VII", " VIII", " IX", " X" }
+	local train = {}
+	local tr = s.train or {}
+	for _, t in D.TRAIN do
+		local l = tr[t.id] or 0
+		table.insert(train, { id = t.id, name = t.name, icon = t.icon, pct = t.pct, lvl = l, cost = D.trainCost(t, l), mult = (1 + t.pct) ^ l })
+	end
+	local v = {
+		name = s.name, lvl = s.lvl, xp = s.xp, xpNeed = D.xpNeed(s.lvl),
+		gold = math.floor(s.gold), seeds = s.seeds, gems = s.gems,
+		stage = s.stage, best = s.best, wave = s.wave, waves = D.WAVES, blocked = s.blocked,
+		class = s.class or "", power = G.power(s), boss = boss,
+		region = ri, regionName = reg.name .. (ROMAN[cycle] or (" " .. cycle)), mob = mob, train = train,
+		mobName = boss and reg.boss or reg.mobs[mob],
+		zone = string.format("%d-%d", math.floor((s.stage - 1) / D.BOSS_EVERY) + 1, (s.stage - 1) % D.BOSS_EVERY + 1),
+		fight = {
+			hp = math.max(0, s.fight.hp), max = s.fight.max, heroHp = math.max(0, s.fight.heroHp), heroMax = st.hp,
+			walk = s.fight.walk, t = s.fight.t or 0, bossTime = D.BOSS_TIME,
+		},
+		heroDps = G.heroDps(st), enemyDps = G.enemyDps(st, s.stage, boss), aspd = D.HERO.aspd * (1 + st.aspd),
+		st = st, eq = s.eq, pending = s.pending, compare = G.compare(s),
+		pendingSell = s.pending and G.sellValue(s.pending) or 0,
+		chest = {
+			lvl = s.chest.lvl, upEnd = s.chest.upEnd or 0, max = #D.CHEST,
+			odds = G.chestOdds(s.chest.lvl), next = G.chestOdds(s.chest.lvl + 1),
+			cost = D.chestUpCost(s.chest.lvl), time = D.chestUpTime(s.chest.lvl),
+		},
+		kills = s.stats.kills, bosses = s.stats.bosses, opened = s.stats.opened,
+		offline = s.offline, ev = s.ev, now = NOW,
+		classLvl = D.CLASS_LVL,
+	}
+	s.ev = {}
+	return v
+end
+
 function G.act(s, name: string, args: any): string?
 	local f = type(name) == "string" and A[name]
 	if not f then

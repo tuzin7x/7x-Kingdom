@@ -1,0 +1,149 @@
+
+-- Teste de fumaça: roda o servidor e o cliente juntos num Roblox falso, avança o relógio,
+-- abre todas as abas e janelas e aperta todos os botões. Qualquer erro aparece no fim.
+local RunService = game:GetService("RunService")
+local T = 1700000000
+-- o limite de ações do servidor usa os.clock: no teste ele anda junto com o relógio falso
+OS_FAKE.clock = function()
+	return T
+end
+-- servidor
+local ok, e = pcall(loaders["Server/Main"])
+if not ok then
+	report("Servidor: " .. tostring(e))
+end
+local G = require(scripts["Shared/Idle"])
+G.now = function()
+	return T
+end
+-- o cliente chama o servidor direto (o RemoteFunction falso)
+local remotes = RS:WaitForChild("Remotes")
+local actFn = remotes:WaitForChild("Act")
+rawset(actFn, "_invoke", function(...)
+	return actFn.OnServerInvoke(lp, ...)
+end)
+-- cliente
+ok, e = pcall(loaders["Client/Main"])
+if not ok then
+	report("Cliente: " .. tostring(e))
+end
+local gui = lp:WaitForChild("PlayerGui"):WaitForChild("HamsterHeroi")
+
+local function frames(n: number, dt: number?)
+	for _ = 1, n do
+		T += dt or 0.25
+		RunService.Heartbeat:Fire(0.26)
+		RunService.RenderStepped:Fire(1 / 30)
+		stepSleeping()
+	end
+end
+local function buttons()
+	local out = {}
+	for _, d in gui:GetDescendants() do
+		if (d.ClassName == "TextButton" or d.ClassName == "ImageButton") and d.Visible ~= false then
+			table.insert(out, d)
+		end
+	end
+	return out
+end
+local function press(b)
+	b.Activated:Fire()
+	b.MouseButton1Down:Fire()
+	b.MouseButton1Up:Fire()
+	stepSleeping()
+end
+local function textOf(b)
+	return tostring(b.Text or "")
+end
+
+frames(40)
+print("1ª fase ok; botões:", #buttons())
+-- abre o Baú algumas vezes, equipa e vende
+for i = 1, 6 do
+	for _, b in buttons() do
+		if b.ClassName == "ImageButton" then
+			press(b)
+		end
+	end
+	frames(2)
+	for _, b in buttons() do
+		local t = textOf(b)
+		if (i % 2 == 0 and t == "Equipar") or (i % 2 == 1 and string.find(t, "^Vender")) then
+			press(b)
+		end
+	end
+	frames(2)
+end
+-- todas as abas
+for _, name in { "Treino", "Baú", "Jornada", "Herói" } do
+	for _, b in buttons() do
+		if textOf(b) == name then
+			press(b)
+		end
+	end
+	frames(2)
+	-- aperta tudo que aparecer na aba
+	for _, b in buttons() do
+		local t = textOf(b)
+		if t ~= "Treino" and t ~= "Baú" and t ~= "Jornada" and t ~= "Herói" then
+			press(b)
+			frames(1)
+		end
+	end
+	-- fecha janelas abertas
+	for _, b in buttons() do
+		if textOf(b) == "✕" then
+			press(b)
+		end
+	end
+end
+-- muito tempo jogando: sobe de nível, aparece a escolha de classe
+frames(3000, 0.5)
+for _, b in buttons() do
+	if textOf(b) == "Escolher" then
+		press(b)
+		break
+	end
+end
+frames(20)
+-- liga o Auto e deixa rodar
+for _, b in buttons() do
+	if string.find(textOf(b), "^Auto") then
+		press(b)
+	end
+end
+frames(200)
+-- desafiar chefe e opções
+for _, b in buttons() do
+	local t = textOf(b)
+	if string.find(t, "Chefe") or t == "⚙️" then
+		press(b)
+		frames(2)
+	end
+end
+-- confere o estado pelo servidor
+frames(8)
+local _, v = actFn.OnServerInvoke(lp, "nada")
+assert(v, "o servidor não respondeu")
+print(string.format("fase %d, nível %d, classe %s, baús %d, poder %d", v.stage, v.lvl, v.class, v.opened, v.power))
+if v.stage < 10 or v.lvl < 10 or v.class == "" or v.opened < 3 then
+	report("progresso abaixo do esperado no smoke")
+end
+-- jogador sai e o servidor fecha
+Players.PlayerRemoving:Fire(lp)
+if BIND_CLOSE then
+	BIND_CLOSE()
+end
+local s = 0
+for _ in gui:GetDescendants() do
+	s += 1
+end
+print("objetos na tela:", s)
+if #errors > 0 then
+	for i = 1, math.min(15, #errors) do
+		print("ERRO: " .. errors[i])
+	end
+	print(#errors .. " erros (idle smoke)")
+	error("smoke falhou")
+end
+print("0 erros (idle smoke) — SMOKE OK")

@@ -1,0 +1,650 @@
+-- Hamster Herói — cliente. Monta a tela, mostra o estado que o servidor manda e pede ações.
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local SoundService = game:GetService("SoundService")
+local UIS = game:GetService("UserInputService")
+
+local U = require(script.Parent.Ui)
+local Battle = require(script.Parent.Battle)
+local Data = require(RS:WaitForChild("Shared"):WaitForChild("Data"))
+local Remotes = RS:WaitForChild("Remotes")
+local StateEv = Remotes:WaitForChild("State") :: RemoteEvent
+local ActFn = Remotes:WaitForChild("Act") :: RemoteFunction
+
+local player = Players.LocalPlayer
+local gui = U.new("ScreenGui", { Name = "HamsterHeroi", ResetOnSpawn = false, IgnoreGuiInset = true, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, player:WaitForChild("PlayerGui"))
+
+local V: any = nil
+local prev: any = nil
+
+-- ---------- sons (do próprio Roblox, sem upload) ----------
+local SOUNDS = { hit = "rbxasset://sounds/swordslash.wav", coin = "rbxasset://sounds/electronicpingshort.wav", click = "rbxasset://sounds/button.wav" }
+local muted = false
+local function sound(name: string)
+	if muted or not SOUNDS[name] then
+		return
+	end
+	local s = U.new("Sound", { SoundId = SOUNDS[name], Volume = name == "hit" and 0.25 or 0.4 }, SoundService)
+	s.Ended:Once(function()
+		s:Destroy()
+	end)
+	s:Play()
+end
+
+-- ---------- barra de cima ----------
+local top = U.new("Frame", { Name = "Top", BackgroundTransparency = 1, Size = UDim2.new(1, -16, 0, 46), Position = UDim2.fromOffset(8, 4), ZIndex = 20 }, gui)
+U.list(top, 8, true)
+local function pill(w: number): Frame
+	local p = U.new("Frame", { BackgroundColor3 = U.INK, BackgroundTransparency = 0.25, Size = UDim2.fromOffset(w, 34), ZIndex = 20 }, top)
+	U.corner(p, 17)
+	U.stroke(p)
+	return p
+end
+local mePill = pill(170)
+local face = U.sprite(mePill, "hero_novice_idle0", nil, { Size = UDim2.fromOffset(52, 52), Position = UDim2.fromOffset(-8, -12), ZIndex = 21 })
+local lvlL = U.text(mePill, "1", 13, { Size = UDim2.fromOffset(26, 16), Position = UDim2.fromOffset(18, 20), TextColor3 = U.GOLD, ZIndex = 22 })
+local pwL = U.text(mePill, "⚡ 0", 15, { Size = UDim2.new(1, -48, 0, 18), Position = UDim2.fromOffset(44, 1), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 21 })
+local xpBg = U.new("Frame", { BackgroundColor3 = Color3.fromRGB(20, 15, 28), Size = UDim2.new(1, -56, 0, 7), Position = UDim2.fromOffset(46, 22), ZIndex = 21 }, mePill)
+U.corner(xpBg, 4)
+local xpFill = U.new("Frame", { BackgroundColor3 = Color3.fromRGB(90, 170, 240), Size = UDim2.fromScale(0, 1), ZIndex = 22 }, xpBg)
+U.corner(xpFill, 4)
+local goldPill = pill(110)
+local goldIcon = U.sprite(goldPill, "icon_gold", nil, { Size = UDim2.fromOffset(24, 24), Position = UDim2.fromOffset(5, 5), ZIndex = 21 })
+local goldL = U.text(goldPill, "0", 15, { Size = UDim2.new(1, -34, 1, 0), Position = UDim2.fromOffset(32, 0), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 21 })
+local seedPill = pill(90)
+U.sprite(seedPill, "icon_seed", nil, { Size = UDim2.fromOffset(24, 24), Position = UDim2.fromOffset(5, 5), ZIndex = 21 })
+local seedL = U.text(seedPill, "0", 15, { Size = UDim2.new(1, -34, 1, 0), Position = UDim2.fromOffset(32, 0), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 21 })
+local zonePill = pill(230)
+local zoneL = U.text(zonePill, "…", 14, { Size = UDim2.new(1, 0, 0, 18), Position = UDim2.fromOffset(0, 1), ZIndex = 21 })
+local pips = U.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 8), Position = UDim2.fromOffset(0, 21), ZIndex = 21 }, zonePill)
+local pipLayout = U.list(pips, 4, true)
+pipLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+local pipList: { Frame } = {}
+for i = 1, Data.WAVES do
+	local p = U.new("Frame", { BackgroundColor3 = Color3.fromRGB(20, 15, 28), Size = UDim2.fromOffset(16, 6), ZIndex = 22, LayoutOrder = i }, pips)
+	U.corner(p, 3)
+	pipList[i] = p
+end
+local bossBar = U.new("Frame", { BackgroundColor3 = Color3.fromRGB(20, 15, 28), Size = UDim2.new(1, -30, 0, 7), Position = UDim2.fromOffset(15, 22), ZIndex = 21, Visible = false }, zonePill)
+U.corner(bossBar, 4)
+local bossFill = U.new("Frame", { BackgroundColor3 = U.BAD, Size = UDim2.fromScale(1, 1), ZIndex = 22 }, bossBar)
+U.corner(bossFill, 4)
+
+-- ---------- painel lateral ----------
+local SIDE_W = 330
+local side = U.new("Frame", { Name = "Side", BackgroundColor3 = U.PANEL, BackgroundTransparency = 0.05, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 54), Size = UDim2.new(0, SIDE_W, 1, -62), ZIndex = 20, ClipsDescendants = true }, gui)
+U.corner(side, 14)
+U.stroke(side, U.INK, 3)
+local tabsF = U.new("Frame", { BackgroundColor3 = U.INK, Size = UDim2.new(1, 0, 0, 32), ZIndex = 21 }, side)
+U.list(tabsF, 0, true)
+local pane = U.new("ScrollingFrame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 40), Size = UDim2.new(1, -16, 1, -46), ZIndex = 21, ScrollBarThickness = 4, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new() }, side)
+local TABS = { { "hero", "Herói" }, { "train", "Treino" }, { "chest", "Baú" }, { "info", "Jornada" } }
+local tab, paneKey = "hero", ""
+local tabBtns: { [string]: TextButton } = {}
+local renderPane: () -> ()
+
+for i, t in TABS do
+	local b = U.new("TextButton", { Text = t[2], Font = U.FONT, TextSize = 14, Size = UDim2.new(0.25, 0, 1, 0), BackgroundColor3 = U.PANEL2, TextColor3 = U.MUTED, LayoutOrder = i, ZIndex = 22, AutoButtonColor = false }, tabsF)
+	tabBtns[t[1]] = b
+	b.Activated:Connect(function()
+		sound("click")
+		tab = t[1]
+		paneKey = ""
+		renderPane()
+	end)
+end
+
+-- ---------- avisos, faixa e janela ----------
+local toasts = U.new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 56), Size = UDim2.fromOffset(340, 160), ZIndex = 25 }, gui)
+U.list(toasts, 4)
+local function toast(text: string, kind: string?)
+	local f = U.new("TextLabel", {
+		Text = "  " .. text .. "  ", Font = U.FONT, TextSize = 14, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 26),
+		BackgroundColor3 = U.INK, BackgroundTransparency = 0.15, ZIndex = 25,
+		TextColor3 = kind == "good" and Color3.fromRGB(184, 240, 138) or kind == "bad" and Color3.fromRGB(255, 154, 138) or U.PAPER,
+	}, toasts)
+	U.corner(f, 8)
+	local kids = toasts:GetChildren()
+	local labels = {}
+	for _, k in kids do
+		if k:IsA("TextLabel") then
+			table.insert(labels, k)
+		end
+	end
+	if #labels > 4 then
+		labels[1]:Destroy()
+	end
+	task.delay(3.2, function()
+		f:Destroy()
+	end)
+end
+local bannerL = U.text(gui, "", 32, { Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromScale(0, 0.28), TextColor3 = Color3.fromRGB(255, 224, 138), ZIndex = 30, TextTransparency = 1, TextStrokeTransparency = 1 })
+local bannerSub = U.text(gui, "", 17, { Size = UDim2.new(1, 0, 0, 22), Position = UDim2.new(0, 0, 0.28, 42), ZIndex = 30, TextTransparency = 1, TextStrokeTransparency = 1 })
+local bannerN = 0
+local function banner(t: string, sub: string?, color: Color3?)
+	bannerN += 1
+	local n = bannerN
+	bannerL.Text, bannerSub.Text = t, sub or ""
+	bannerL.TextColor3 = color or Color3.fromRGB(255, 224, 138)
+	for _, l in { bannerL, bannerSub } do
+		l.TextTransparency, l.TextStrokeTransparency = 0, 0.2
+	end
+	task.delay(1.6, function()
+		if n ~= bannerN then
+			return
+		end
+		for _, l in { bannerL, bannerSub } do
+			TweenService:Create(l, TweenInfo.new(0.3), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+		end
+	end)
+end
+
+local shade = U.new("TextButton", { Text = "", AutoButtonColor = false, BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.45, Size = UDim2.fromScale(1, 1), ZIndex = 40, Visible = false }, gui)
+local card = U.new("Frame", { BackgroundColor3 = U.PANEL, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(560, 300), ZIndex = 41 }, shade)
+U.corner(card, 16)
+U.stroke(card, U.INK, 3)
+local modalOpen = false
+local function closeModal()
+	shade.Visible = false
+	modalOpen = false
+end
+shade.Activated:Connect(closeModal)
+local function openModal(title: string, w: number, h: number, build: (Frame) -> ())
+	for _, c in card:GetChildren() do
+		if not c:IsA("UICorner") and not c:IsA("UIStroke") then
+			c:Destroy()
+		end
+	end
+	card.Size = UDim2.fromOffset(w, h)
+	U.text(card, title, 20, { Position = UDim2.fromOffset(0, 10), TextColor3 = U.GOLD, ZIndex = 42 })
+	local x = U.new("TextButton", { Text = "✕", Font = U.FONT, TextSize = 20, BackgroundTransparency = 1, TextColor3 = U.MUTED, Size = UDim2.fromOffset(32, 32), Position = UDim2.new(1, -38, 0, 6), ZIndex = 43 }, card)
+	x.Activated:Connect(closeModal)
+	local body = U.new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 40), Size = UDim2.new(1, -24, 1, -48), ZIndex = 42 }, card)
+	build(body)
+	shade.Visible = true
+	modalOpen = true
+end
+
+-- ---------- ações ----------
+local function apply(v: any)
+	prev, V = V, v
+	for _, e in v.ev or {} do
+		toast(e.text, e.kind)
+		if string.match(e.text, "^Nível %d+!$") then
+			banner(e.text, "Seu herói ficou mais forte")
+			Battle.sparkle()
+		end
+	end
+end
+local onView: () -> ()
+local function act(name: string, args: any?): string?
+	local ok, err, v = pcall(function()
+		return ActFn:InvokeServer(name, args or {})
+	end)
+	if not ok then
+		toast("Sem conexão com o servidor", "bad")
+		return "erro"
+	end
+	if v then
+		apply(v)
+		onView()
+	end
+	if err then
+		toast(err, "bad")
+	end
+	return err
+end
+
+-- ---------- cartão de peça ----------
+local function itemCard(parent: Instance, it: any?, label: string, pos: UDim2, size: UDim2)
+	local c = U.new("Frame", { BackgroundColor3 = U.INK, Position = pos, Size = size, ZIndex = 43 }, parent)
+	U.corner(c, 12)
+	local rar = it and Data.RARITY[it.r]
+	U.stroke(c, rar and U.hex(rar.color) or Color3.fromRGB(94, 94, 112), 3)
+	U.text(c, label, 12, { Position = UDim2.fromOffset(64, 6), Size = UDim2.new(1, -70, 0, 14), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = U.MUTED, ZIndex = 44 })
+	if not it then
+		U.text(c, "Espaço vazio", 15, { Position = UDim2.fromOffset(10, 24), Size = UDim2.new(1, -20, 0, 18), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 44 })
+		return
+	end
+	local ic = U.sprite(c, "icon_" .. it.slot .. "_" .. it.r, nil, { Size = UDim2.fromOffset(48, 48), Position = UDim2.fromOffset(8, 8), ZIndex = 44 })
+	U.corner(ic, 8)
+	U.text(c, U.itemName(it), 16, { Position = UDim2.fromOffset(64, 20), Size = UDim2.new(1, -70, 0, 18), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = U.hex(rar.color), ZIndex = 44 })
+	U.text(c, "Nível " .. it.ilvl .. " · " .. rar.name, 12, { Position = UDim2.fromOffset(64, 40), Size = UDim2.new(1, -70, 0, 14), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = U.MUTED, ZIndex = 44 })
+	local y = 64
+	U.text(c, U.statVal(it.main.k, it.main.v) .. " " .. Data.STAT_NAME[it.main.k], 15, { Position = UDim2.fromOffset(10, y), Size = UDim2.new(1, -20, 0, 18), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 44 })
+	for _, sb in it.subs or {} do
+		y += 18
+		U.text(c, "• " .. U.statVal(sb.k, sb.v) .. " " .. Data.STAT_NAME[sb.k], 13, { Position = UDim2.fromOffset(14, y), Size = UDim2.new(1, -24, 0, 16), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = U.MUTED, ZIndex = 44 })
+	end
+end
+
+local function showPending()
+	local it = V and V.pending
+	if not it then
+		return
+	end
+	openModal("Nova peça!", 560, 300, function(body)
+		itemCard(body, V.eq[it.slot], "Equipado", UDim2.fromOffset(0, 0), UDim2.new(0.5, -6, 0, 170))
+		itemCard(body, it, "Nova", UDim2.new(0.5, 6, 0, 0), UDim2.new(0.5, -6, 0, 170))
+		local d = V.compare
+		local t = d == 0 and "Poder: sem mudança" or ("Poder " .. (d > 0 and "▲ +" or "▼ −") .. U.fmt(math.abs(d)))
+		U.text(body, t, 17, { Position = UDim2.fromOffset(0, 176), TextColor3 = d > 0 and U.GOOD or d < 0 and U.BAD or U.PAPER, ZIndex = 43 })
+		local row = U.new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 204), Size = UDim2.new(1, 0, 0, 40), ZIndex = 43 }, body)
+		local l = U.list(row, 12, true)
+		l.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		U.button(row, "Equipar", d >= 0 and "green" or "gray", function()
+			sound("click")
+			act("equip")
+			closeModal()
+			Battle.sparkle()
+		end, { ZIndex = 44, Size = UDim2.fromOffset(150, 38) })
+		U.button(row, "Vender (+" .. U.fmt(V.pendingSell) .. " Ouro)", d < 0 and "green" or "gray", function()
+			sound("coin")
+			act("sell")
+			closeModal()
+		end, { ZIndex = 44, Size = UDim2.fromOffset(210, 38) })
+	end)
+end
+
+local chestOpenT = 0
+local function openChest()
+	if not V then
+		return
+	end
+	if V.pending then
+		showPending()
+		return
+	end
+	if V.seeds < 1 then
+		toast("Sem Sementes: derrote monstros para ganhar mais", "bad")
+		return
+	end
+	if not act("open") then
+		chestOpenT = 0.5
+		showPending()
+	end
+end
+
+local function showClasses()
+	openModal("Escolha a classe do seu herói", 600, 300, function(body)
+		local row = U.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 230), ZIndex = 43 }, body)
+		U.list(row, 8, true)
+		for i, c in Data.CLASSES do
+			local f = U.new("Frame", { BackgroundColor3 = U.INK, Size = UDim2.new(1 / 3, -6, 1, 0), LayoutOrder = i, ZIndex = 43 }, row)
+			U.corner(f, 12)
+			U.sprite(f, "hero_" .. c.id .. "_idle0", 2, { Position = UDim2.new(0.5, -48, 0, 4), ZIndex = 44 })
+			U.text(f, c.icon .. " " .. c.name, 16, { Position = UDim2.fromOffset(0, 100), ZIndex = 44 })
+			U.text(f, c.text, 12, { Position = UDim2.fromOffset(6, 122), Size = UDim2.new(1, -12, 0, 32), TextWrapped = true, TextColor3 = U.MUTED, ZIndex = 44 })
+			U.button(f, "Escolher", "gold", function()
+				if not act("class", { id = c.id }) then
+					closeModal()
+					banner("Agora você é " .. c.name .. "!")
+					Battle.sparkle()
+				end
+			end, { Position = UDim2.new(0.5, -60, 1, -46), Size = UDim2.fromOffset(120, 36), ZIndex = 44 })
+		end
+		U.text(body, "A escolha é definitiva.", 12, { Position = UDim2.fromOffset(0, 236), TextColor3 = U.MUTED, ZIndex = 43 })
+	end)
+end
+
+local function showOffline()
+	local o = V and V.offline
+	if not o then
+		return
+	end
+	openModal("Bem-vindo de volta!", 460, 210, function(body)
+		U.text(body, "Enquanto você esteve fora (" .. U.timeTxt(o.secs) .. "), seu herói derrotou " .. U.fmt(o.kills) .. " monstros.", 13, { Size = UDim2.new(1, 0, 0, 36), TextWrapped = true, TextColor3 = U.MUTED, ZIndex = 43 })
+		local row = U.new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 46), Size = UDim2.new(1, 0, 0, 34), ZIndex = 43 }, body)
+		local l = U.list(row, 10, true)
+		l.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		for _, r in { { "gold", o.gold }, { "xp", o.xp }, { "seed", o.seeds } } do
+			local p = U.new("Frame", { BackgroundColor3 = U.INK, Size = UDim2.fromOffset(110, 34), ZIndex = 43 }, row)
+			U.corner(p, 17)
+			U.sprite(p, "icon_" .. r[1], nil, { Size = UDim2.fromOffset(24, 24), Position = UDim2.fromOffset(6, 5), ZIndex = 44 })
+			U.text(p, "+" .. U.fmt(r[2]), 15, { Size = UDim2.new(1, -36, 1, 0), Position = UDim2.fromOffset(34, 0), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 44 })
+		end
+		U.button(body, "Coletar", "green", function()
+			act("claimOffline")
+			sound("coin")
+			closeModal()
+		end, { Position = UDim2.new(0.5, -70, 0, 100), ZIndex = 44 })
+	end)
+end
+
+-- ---------- abas do painel ----------
+local function clearPane()
+	for _, c in pane:GetChildren() do
+		c:Destroy()
+	end
+end
+local function statRows(parent: Instance, rows: { { string } }, order: number)
+	for i, r in rows do
+		local f = U.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 18), LayoutOrder = order + i, ZIndex = 22 }, parent)
+		U.text(f, r[1], 13, { Size = UDim2.fromScale(0.6, 1), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = U.MUTED, ZIndex = 22 })
+		U.text(f, r[2], 13, { Size = UDim2.fromScale(0.4, 1), Position = UDim2.fromScale(0.6, 0), TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 22 })
+	end
+end
+
+local function heroPane()
+	U.list(pane, 4)
+	local grid = U.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 150), LayoutOrder = 1, ZIndex = 22 }, pane)
+	U.new("UIGridLayout", { CellSize = UDim2.new(0.25, -6, 0, 70), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }, grid)
+	for i, s in Data.SLOTS do
+		local it = V.eq[s.id]
+		local b = U.new("TextButton", { Text = "", BackgroundColor3 = U.INK, LayoutOrder = i, ZIndex = 22, AutoButtonColor = true }, grid)
+		U.corner(b, 10)
+		U.stroke(b, it and U.hex(Data.RARITY[it.r].color) or Color3.fromRGB(94, 94, 112), 3)
+		local ic = U.sprite(b, "icon_" .. s.id .. "_" .. (it and it.r or 1), nil, { Size = UDim2.fromOffset(48, 48), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 23 })
+		if it then
+			U.text(b, "Nv" .. it.ilvl, 11, { Size = UDim2.new(1, -4, 0, 12), Position = UDim2.new(0, 0, 1, -14), TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 24 })
+			b.Activated:Connect(function()
+				openModal(s.name, 300, 240, function(body)
+					itemCard(body, it, "Equipado", UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0, 170))
+				end)
+			end)
+		else
+			ic.ImageTransparency = 0.75
+			b.Activated:Connect(function()
+				toast(s.name .. ": abra o Baú para conseguir uma peça")
+			end)
+		end
+	end
+	local st = V.st
+	statRows(pane, {
+		{ "Poder", U.fmt(V.power) }, { "Ataque", U.fmt(st.atk) }, { "Vida", U.fmt(st.hp) }, { "Defesa", U.fmt(st.def) },
+		{ "Crítico", U.pct(st.crit) }, { "Dano crítico", "+" .. U.pct(st.critDmg) }, { "Vel. de ataque", "+" .. U.pct(st.aspd) },
+		{ "Roubo de vida", U.pct(st.steal) }, { "Esquiva", U.pct(st.dodge) }, { "Bloqueio", U.pct(st.block) },
+	}, 10)
+	local c = V.class ~= "" and Data.CLASS_BY_ID[V.class]
+	if c then
+		U.text(pane, "Classe: " .. c.icon .. " " .. c.name .. " (" .. c.text .. ")", 12, { Size = UDim2.new(1, 0, 0, 32), TextWrapped = true, TextColor3 = U.MUTED, LayoutOrder = 30, ZIndex = 22 })
+	elseif V.lvl >= Data.CLASS_LVL then
+		U.button(pane, "Escolher classe", "gold", showClasses, { LayoutOrder = 30, ZIndex = 22 })
+	else
+		U.text(pane, "Classe: libera no nível " .. Data.CLASS_LVL, 12, { TextColor3 = U.MUTED, LayoutOrder = 30, ZIndex = 22 })
+	end
+end
+
+local holding: string? = nil
+-- o painel é redesenhado a cada compra: soltar o dedo em qualquer lugar encerra a compra contínua
+UIS.InputEnded:Connect(function(i)
+	if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+		holding = nil
+	end
+end)
+local function trainPane()
+	U.list(pane, 6)
+	for i, t in V.train do
+		local f = U.new("Frame", { BackgroundColor3 = U.INK, Size = UDim2.new(1, 0, 0, 54), LayoutOrder = i, ZIndex = 22 }, pane)
+		U.corner(f, 10)
+		U.text(f, t.icon, 22, { Size = UDim2.fromOffset(36, 54), ZIndex = 23 })
+		U.text(f, t.name .. " · Nv " .. t.lvl, 14, { Position = UDim2.fromOffset(40, 8), Size = UDim2.new(1, -150, 0, 18), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 23 })
+		U.text(f, "+" .. U.pct(t.pct) .. " por nível · total ×" .. (string.gsub(string.format("%.2f", t.mult), "%.", ",")), 11, { Position = UDim2.fromOffset(40, 28), Size = UDim2.new(1, -150, 0, 14), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = U.MUTED, ZIndex = 23 })
+		local can = V.gold >= t.cost
+		local b = U.button(f, "🪙 " .. U.fmt(t.cost), can and "green" or "gray", function() end, { Position = UDim2.new(1, -104, 0.5, -17), Size = UDim2.fromOffset(96, 34), ZIndex = 23 })
+		-- segurar compra vários níveis
+		b.MouseButton1Down:Connect(function()
+			holding = t.id
+			act("train", { id = t.id })
+			task.spawn(function()
+				task.wait(0.35)
+				while holding == t.id do
+					local cur = nil
+					for _, x in V.train do
+						if x.id == t.id then
+							cur = x
+						end
+					end
+					if not cur or V.gold < cur.cost or act("train", { id = t.id }) then
+						break
+					end
+					task.wait(0.12)
+				end
+			end)
+		end)
+		b.MouseButton1Up:Connect(function()
+			holding = nil
+		end)
+		b.MouseLeave:Connect(function()
+			holding = nil
+		end)
+	end
+	U.text(pane, "Segure o botão para treinar vários níveis. O Treino vale para sempre.", 12, { Size = UDim2.new(1, 0, 0, 32), TextWrapped = true, TextColor3 = U.MUTED, LayoutOrder = 10, ZIndex = 22 })
+end
+
+local function oddsRows(order: number)
+	local c = V.chest
+	local nextOk = c.lvl < c.max
+	local function row(i: number, a: string, b: string, d: string, color: Color3?, dColor: Color3?)
+		local f = U.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 18), LayoutOrder = order + i, ZIndex = 22 }, pane)
+		U.text(f, a, 13, { Size = UDim2.fromScale(0.42, 1), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = color or U.MUTED, ZIndex = 22 })
+		U.text(f, b, 13, { Size = UDim2.fromScale(0.25, 1), Position = UDim2.fromScale(0.42, 0), TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 22 })
+		U.text(f, d, 13, { Size = UDim2.fromScale(0.33, 1), Position = UDim2.fromScale(0.67, 0), TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = dColor or U.PAPER, ZIndex = 22 })
+	end
+	local fmtP = function(x: number): string
+		return (string.gsub(tostring(x), "%.", ",")) .. "%"
+	end
+	row(0, "Raridade", "Agora", nextOk and "Próximo" or "")
+	for i, r in Data.RARITY do
+		local up = nextOk and c.next[i] > c.odds[i]
+		row(i, r.name, fmtP(c.odds[i]), nextOk and fmtP(c.next[i]) or "", U.hex(r.color), up and U.GOOD or nil)
+	end
+end
+
+local function chestPane()
+	U.list(pane, 4)
+	local c = V.chest
+	U.text(pane, "Baú nível " .. c.lvl .. (c.lvl >= c.max and " (máximo)" or ""), 17, { LayoutOrder = 1, ZIndex = 22, TextColor3 = U.GOLD })
+	U.text(pane, "Chances de cada raridade ao abrir o Baú:", 12, { LayoutOrder = 2, ZIndex = 22, TextColor3 = U.MUTED })
+	oddsRows(3)
+	if c.lvl >= c.max then
+		return
+	end
+	if c.upEnd > 0 then
+		local left = c.upEnd - V.now
+		U.text(pane, "Melhorando… falta " .. U.timeTxt(left), 13, { LayoutOrder = 20, ZIndex = 22 })
+		local bg = U.new("Frame", { BackgroundColor3 = Color3.fromRGB(20, 15, 28), Size = UDim2.new(1, 0, 0, 12), LayoutOrder = 21, ZIndex = 22 }, pane)
+		U.corner(bg, 6)
+		local fill = U.new("Frame", { BackgroundColor3 = U.GOOD, Size = UDim2.fromScale(math.clamp(1 - left / c.time, 0, 1), 1), ZIndex = 23 }, bg)
+		U.corner(fill, 6)
+	else
+		U.button(pane, "Melhorar: " .. U.fmt(c.cost) .. " Ouro · " .. U.timeTxt(c.time), V.gold >= c.cost and "gold" or "gray", function()
+			if not act("chestUp") then
+				sound("coin")
+				toast("Baú melhorando!", "good")
+			end
+		end, { LayoutOrder = 20, Size = UDim2.new(1, 0, 0, 38), ZIndex = 22 })
+	end
+end
+
+local function infoPane()
+	U.list(pane, 4)
+	statRows(pane, {
+		{ "Região", V.regionName }, { "Fase atual", V.zone }, { "Melhor fase", tostring(V.best) }, { "Monstros derrotados", U.fmt(V.kills) },
+		{ "Chefes derrotados", U.fmt(V.bosses) }, { "Baús abertos", U.fmt(V.opened) }, { "Dano por segundo", U.fmt(V.heroDps) }, { "Dano recebido/s", U.fmt(V.enemyDps) },
+	}, 0)
+	for i, r in Data.REGIONS do
+		local open = V.best >= (i - 1) * 10
+		U.text(pane, (open and "✅ " or "🔒 ") .. r.name .. (open and (" — Chefe: " .. r.boss) or ""), 12, { Size = UDim2.new(1, 0, 0, 16), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = U.MUTED, LayoutOrder = 20 + i, ZIndex = 22 })
+	end
+	U.text(pane, "Fechou o jogo? Seu herói continua lutando por até 8 horas.", 12, { Size = UDim2.new(1, 0, 0, 32), TextWrapped = true, TextColor3 = U.MUTED, LayoutOrder = 40, ZIndex = 22 })
+end
+
+renderPane = function()
+	if not V then
+		return
+	end
+	local key = tab
+	if tab == "hero" then
+		local parts = {}
+		for _, s in Data.SLOTS do
+			local it = V.eq[s.id]
+			table.insert(parts, it and (it.id .. ":") or "-")
+		end
+		key ..= table.concat(parts) .. V.lvl .. V.class .. V.power
+	elseif tab == "train" then
+		for _, t in V.train do
+			key ..= t.lvl .. (V.gold >= t.cost and "y" or "n")
+		end
+	elseif tab == "chest" then
+		key ..= V.chest.lvl .. ":" .. V.chest.upEnd .. ":" .. tostring(V.gold >= V.chest.cost) .. ":" .. (V.chest.upEnd > 0 and math.ceil(V.chest.upEnd - V.now) or 0)
+	else
+		key ..= V.best .. ":" .. V.kills .. ":" .. V.opened
+	end
+	if key == paneKey then
+		return
+	end
+	paneKey = key
+	for id, b in tabBtns do
+		b.BackgroundColor3 = id == tab and U.PANEL or U.PANEL2
+		b.TextColor3 = id == tab and U.GOLD or U.MUTED
+	end
+	clearPane()
+	if tab == "hero" then
+		heroPane()
+	elseif tab == "train" then
+		trainPane()
+	elseif tab == "chest" then
+		chestPane()
+	else
+		infoPane()
+	end
+end
+
+-- ---------- botões da batalha ----------
+local chestBtn = U.new("ImageButton", { BackgroundTransparency = 1, Size = UDim2.fromOffset(96, 80), Position = UDim2.new(0, 14, 1, -110), ZIndex = 20, ResampleMode = Enum.ResamplerMode.Pixelated }, gui)
+U.setSprite(chestBtn :: any, "chest_1")
+chestBtn.Size = UDim2.fromOffset(96, 80)
+local chestCount = U.text(chestBtn, "🌰 0", 16, { Position = UDim2.new(0, 0, 1, -2), ZIndex = 21 })
+chestBtn.Activated:Connect(function()
+	sound("click")
+	openChest()
+end)
+local auto = false
+local autoBtn: TextButton
+autoBtn = U.button(gui, "Auto: não", "gray", function()
+	auto = not auto
+	autoBtn.Text = auto and "Auto: sim" or "Auto: não"
+	U.recolor(autoBtn, auto and "green" or "gray")
+	toast(auto and "Auto: abre o Baú, equipa o que for melhor e vende o resto" or "Auto desligado")
+end, { Position = UDim2.new(0, 124, 1, -52), Size = UDim2.fromOffset(110, 34), ZIndex = 20, TextSize = 14 })
+local bossBtn = U.button(gui, "⚔ Desafiar o Chefe", "red", function()
+	act("challenge")
+end, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, -SIDE_W / 2, 1, -12), Size = UDim2.fromOffset(200, 40), ZIndex = 20, Visible = false })
+local gear = U.button(gui, "⚙️", "gray", function()
+	openModal("Opções", 380, 170, function(body)
+		local b: TextButton
+		b = U.button(body, muted and "🔇 Som desligado" or "🔊 Som ligado", "blue", function()
+			muted = not muted
+			b.Text = muted and "🔇 Som desligado" or "🔊 Som ligado"
+		end, { Position = UDim2.new(0.5, -90, 0, 10), Size = UDim2.fromOffset(180, 38), ZIndex = 44 })
+		U.text(body, "Hamster Herói — seu progresso é salvo na sua conta do Roblox.", 12, { Position = UDim2.fromOffset(0, 64), Size = UDim2.new(1, 0, 0, 32), TextWrapped = true, TextColor3 = U.MUTED, ZIndex = 43 })
+	end)
+end, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.fromOffset(38, 34), ZIndex = 21 })
+local _ = gear
+
+local function chestArt(l: number): string
+	return "chest_" .. (l >= 8 and 8 or l >= 4 and 4 or 1)
+end
+
+local classAsked, offShown = false, false
+onView = function()
+	if not V then
+		return
+	end
+	goldL.Text = U.fmt(V.gold)
+	seedL.Text = U.fmt(V.seeds)
+	chestCount.Text = "🌰 " .. U.fmt(V.seeds)
+	pwL.Text = "⚡ " .. U.fmt(V.power)
+	lvlL.Text = tostring(V.lvl)
+	xpFill.Size = UDim2.fromScale(math.clamp(V.xp / V.xpNeed, 0, 1), 1)
+	U.setSprite(face, "hero_" .. (V.class ~= "" and V.class or "novice") .. "_idle0")
+	zoneL.Text = V.regionName .. " · " .. V.zone
+	pips.Visible = not V.boss
+	bossBar.Visible = V.boss
+	if V.boss then
+		bossFill.Size = UDim2.fromScale(math.clamp(1 - V.fight.t / V.fight.bossTime, 0, 1), 1)
+	end
+	for i, p in pipList do
+		p.BackgroundColor3 = i <= V.wave and U.GOLD or Color3.fromRGB(20, 15, 28)
+	end
+	U.setSprite(chestBtn :: any, chestArt(V.chest.lvl) .. (chestOpenT > 0 and "_open" or ""))
+	bossBtn.Visible = V.blocked
+	renderPane()
+	if not offShown and V.offline then
+		offShown = true
+		showOffline()
+	end
+	if prev and V.stage ~= prev.stage then
+		if V.boss then
+			banner("CHEFE: " .. V.mobName, "Derrote antes do tempo acabar!", Color3.fromRGB(255, 138, 122))
+		elseif V.stage > prev.stage then
+			banner("Fase " .. V.zone, V.regionName)
+		end
+	end
+	if V.lvl >= Data.CLASS_LVL and V.class == "" and not classAsked and not modalOpen then
+		classAsked = true
+		showClasses()
+	end
+end
+
+local autoT = 0
+local function autoStep()
+	if not auto or modalOpen or not V then
+		return
+	end
+	if V.pending then
+		local it, d = V.pending, V.compare
+		if d > 0 then
+			if not act("equip") then
+				toast("Equipou " .. U.itemName(it) .. " (+" .. U.fmt(d) .. " Poder)", "good")
+				Battle.sparkle()
+			end
+		else
+			act("sell")
+		end
+	elseif V.seeds > 0 then
+		if not act("open") then
+			chestOpenT = 0.4
+		end
+	end
+end
+
+Battle.init(gui, {
+	goldIcon = goldIcon,
+	sideWidth = function(): number
+		return side.AbsoluteSize.X + 16
+	end,
+	sound = sound,
+})
+
+StateEv.OnClientEvent:Connect(function(v)
+	apply(v)
+	Battle.diff(prev, V)
+	onView()
+end)
+
+RunService.RenderStepped:Connect(function(dt)
+	chestOpenT = math.max(0, chestOpenT - dt)
+	Battle.update(dt, V)
+	autoT += dt
+	if autoT >= 1 then
+		autoT = 0
+		task.spawn(autoStep)
+	end
+end)
+
+-- celular pequeno: painel um pouco mais estreito
+local function fit()
+	local cam = workspace.CurrentCamera
+	local vp = cam and cam.ViewportSize or Vector2.new(800, 400)
+	SIDE_W = math.clamp(math.floor(vp.X * 0.36), 240, 330)
+	side.Size = UDim2.new(0, SIDE_W, 1, -62)
+	bossBtn.Position = UDim2.new(0.5, -SIDE_W / 2, 1, -12)
+end
+fit()
+if workspace.CurrentCamera then
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
+end
