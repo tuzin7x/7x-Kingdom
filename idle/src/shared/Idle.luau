@@ -1,0 +1,373 @@
+-- Hamster Herói — lógica do jogo (Luau puro). Roda no servidor; o cliente só mostra o estado.
+-- Batalha automática por fases, Baú de equipamentos com chances à mostra, nível, classe e ganhos offline.
+-- A batalha usa valores esperados (sem sorte por golpe): o mesmo estado sempre dá o mesmo resultado.
+local Data = if script then require(script.Parent.Data) else require("./Data")
+
+local G = {}
+G.Data = Data
+G.now = function(): number
+	return os.time()
+end
+G.STEP = 0.25 -- passo da simulação da batalha (s)
+G.MAX_DT = 5 -- um tick nunca simula mais que isto (o resto vira ganho offline)
+
+-- ---------- utilidades ----------
+-- sorteio próprio guardado no estado (Park-Miller): o servidor e os testes reproduzem o mesmo resultado
+local function rnd(s): number
+	s.seed = (s.seed * 16807) % 2147483647
+	return s.seed / 2147483647
+end
+G.rnd = rnd
+local function emit(s, text: string, kind: string?)
+	s.ev = s.ev or {}
+	table.insert(s.ev, { text = text, kind = kind or "info" })
+	while #s.ev > 20 do
+		table.remove(s.ev, 1)
+	end
+end
+G.emit = emit
+local function round(x: number, p: number?): number
+	local m = 10 ^ (p or 0)
+	return math.floor(x * m + 0.5) / m
+end
+
+-- ---------- estado ----------
+function G.newState(name: string, seed: number?)
+	local s = {
+		v = 1, name = name, lvl = 1, xp = 0, gold = 0, seeds = 10, gems = 0,
+		stage = 1, best = 0, wave = 1, blocked = false, class = nil :: string?,
+		eq = {} :: { [string]: any }, pending = nil :: any,
+		chest = { lvl = 1, upEnd = nil :: number? },
+		fight = {} :: any, seedFrac = 0, seq = 1,
+		seed = math.clamp(math.floor(tonumber(seed) or 12345), 1, 2147483646),
+		stats = { kills = 0, opened = 0, bosses = 0 },
+		offline = nil :: any, ev = {},
+		lastTick = G.now(), lastSeen = G.now(),
+	}
+	G.startStage(s)
+	return s
+end
+
+-- ---------- atributos ----------
+function G.isBoss(stage: number): boolean
+	return stage % Data.BOSS_EVERY == 0
+end
+function G.region(stage: number)
+	local i = math.floor((stage - 1) / Data.BOSS_EVERY) % #Data.REGIONS + 1
+	return Data.REGIONS[i]
+end
+function G.stats(s)
+	local L = s.lvl
+	local st = {
+		atk = Data.HERO.atk + Data.HERO_GROWTH.atk * (L - 1),
+		hp = Data.HERO.hp + Data.HERO_GROWTH.hp * (L - 1),
+		def = Data.HERO.def + Data.HERO_GROWTH.def * (L - 1),
+		crit = 0.05, critDmg = Data.HERO.critMul - 1, aspd = 0, steal = 0, dodge = 0, block = 0,
+	}
+	for _, it in s.eq do
+		st[it.main.k] += it.main.v
+		for _, sb in it.subs do
+			st[sb.k] += sb.v
+		end
+	end
+	local c = s.class and Data.CLASS_BY_ID[s.class]
+	if c then
+		local b = c.bonus
+		st.hp *= 1 + (b.hpPct or 0)
+		st.def *= 1 + (b.defPct or 0)
+		st.atk *= 1 + (b.atkPct or 0)
+		st.aspd += b.aspd or 0
+		st.crit += b.crit or 0
+	end
+	st.crit = math.min(st.crit, 1)
+	st.dodge = math.min(st.dodge, 0.5)
+	st.block = math.min(st.block, 0.5)
+	return st
+end
+function G.heroDps(st): number
+	return st.atk * Data.HERO.aspd * (1 + st.aspd) * (1 + st.crit * st.critDmg)
+end
+function G.enemyDps(st, stage: number, boss: boolean): number
+	local a = Data.enemyAtk(stage) * (boss and Data.BOSS_ATK or 1)
+	return a * 100 / (100 + st.def) * (1 - st.dodge) * (1 - st.block * 0.5)
+end
+function G.power(s): number
+	local st = G.stats(s)
+	return math.floor(G.heroDps(st) * 4 + st.hp * 0.4 + st.def * 3 + 0.5)
+end
+
+-- ---------- batalha ----------
+local function enemyMax(stage: number): number
+	return Data.enemyHp(stage) * (G.isBoss(stage) and Data.BOSS_HP or 1)
+end
+function G.startStage(s)
+	local st = G.stats(s)
+	s.wave = 1
+	s.fight = { hp = enemyMax(s.stage), max = enemyMax(s.stage), heroHp = st.hp, t = 0, walk = Data.WALK }
+end
+local function addXp(s, xp: number)
+	s.xp += xp
+	while s.xp >= Data.xpNeed(s.lvl) do
+		s.xp -= Data.xpNeed(s.lvl)
+		s.lvl += 1
+		emit(s, "Nível " .. s.lvl .. "!", "good")
+		if s.lvl == Data.CLASS_LVL then
+			emit(s, "Escolha a classe do seu herói!", "good")
+		end
+	end
+end
+local function reward(s, stage: number, mult: number)
+	s.gold += Data.killGold(stage) * mult
+	addXp(s, Data.killXp(stage) * mult)
+	s.seedFrac += Data.KILL_SEEDS * mult
+	local whole = math.floor(s.seedFrac)
+	if whole > 0 then
+		s.seeds += whole
+		s.seedFrac -= whole
+	end
+end
+local function kill(s)
+	local boss = G.isBoss(s.stage)
+	s.stats.kills += 1
+	reward(s, s.stage, boss and 10 or 1)
+	if boss or s.wave >= Data.WAVES then
+		if s.stage > s.best then
+			s.best = s.stage
+			if boss then
+				s.stats.bosses += 1
+				emit(s, "Chefe derrotado: " .. G.region(s.stage).boss .. "!", "good")
+			end
+		end
+		if not s.blocked then
+			s.stage += 1
+		end
+		G.startStage(s)
+		return
+	end
+	s.wave += 1
+	s.fight.hp = enemyMax(s.stage)
+	s.fight.max = s.fight.hp
+	s.fight.walk = Data.WALK
+end
+local function lose(s)
+	local boss = G.isBoss(s.stage)
+	emit(s, boss and "O Chefe venceu. Fique mais forte e desafie de novo!" or "Seu herói caiu. Voltando a treinar na fase anterior.", "bad")
+	if s.stage > 1 then
+		s.stage -= 1
+	end
+	s.blocked = true
+	G.startStage(s)
+end
+local function step(s, st, h: number)
+	local f = s.fight
+	if f.walk > 0 then
+		f.walk -= h
+		return
+	end
+	local boss = G.isBoss(s.stage)
+	local dps = G.heroDps(st)
+	f.hp -= dps * h
+	f.heroHp = math.min(st.hp, f.heroHp - G.enemyDps(st, s.stage, boss) * h + dps * st.steal * h)
+	if boss then
+		f.t += h
+	end
+	if f.hp <= 0 then
+		kill(s)
+	elseif f.heroHp <= 0 or (boss and f.t > Data.BOSS_TIME) then
+		lose(s)
+	end
+end
+
+-- ---------- relógio ----------
+function G.tick(s)
+	local t = G.now()
+	local dt = math.clamp(t - (s.lastTick or t), 0, G.MAX_DT)
+	s.lastTick = t
+	s.lastSeen = t
+	if s.chest.upEnd and t >= s.chest.upEnd then
+		s.chest.lvl += 1
+		s.chest.upEnd = nil
+		emit(s, "Baú subiu para o nível " .. s.chest.lvl .. "!", "good")
+	end
+	local st = G.stats(s)
+	local n = math.floor(dt / G.STEP + 0.5)
+	for _ = 1, n do
+		step(s, st, G.STEP)
+	end
+end
+
+-- ganhos offline: o herói segue derrotando monstros na fase em que estava (até 8 h)
+function G.offlineCalc(s, secs: number)
+	local away = math.clamp(secs, 0, Data.OFFLINE_MAX)
+	local st = G.stats(s)
+	local stage = s.stage
+	if G.isBoss(stage) and stage > 1 then
+		stage -= 1 -- o Chefe não é enfrentado longe da tela: a fase de antes rende
+	end
+	local tpk = Data.enemyHp(stage) / math.max(0.01, G.heroDps(st)) + Data.WALK
+	local kills = math.floor(away / tpk)
+	return { secs = away, kills = kills, gold = math.floor(kills * Data.killGold(stage)), xp = math.floor(kills * Data.killXp(stage)), seeds = math.floor(kills * Data.KILL_SEEDS) }
+end
+-- chamado quando o jogador entra: guarda o que ele ganhou enquanto esteve fora (para coletar)
+function G.login(s)
+	local t = G.now()
+	local away = t - (s.lastSeen or t)
+	s.lastTick, s.lastSeen = t, t
+	if away >= 60 then
+		local o = G.offlineCalc(s, away)
+		if o.kills > 0 then
+			s.offline = o
+		end
+	end
+	return s.offline
+end
+
+-- ---------- Baú e equipamento ----------
+function G.chestOdds(lvl: number): { number }
+	return Data.CHEST[math.clamp(lvl, 1, #Data.CHEST)]
+end
+local function rollRarity(s): number
+	local odds = G.chestOdds(s.chest.lvl)
+	local x = rnd(s) * 100
+	local acc = 0
+	for r, p in odds do
+		acc += p
+		if x < acc then
+			return r
+		end
+	end
+	return 1
+end
+function G.makeItem(s, slotId: string, r: number, ilvl: number)
+	local slot = Data.SLOT_BY_ID[slotId]
+	local rar = Data.RARITY[r]
+	local k = slot.main
+	local item = {
+		id = s.seq, slot = slotId, r = r, ilvl = ilvl,
+		main = { k = k, v = round(Data.MAIN_BASE[k] * (1 + Data.ILVL_GROWTH * (ilvl - 1)) * rar.mult) },
+		subs = {} :: { any },
+	}
+	s.seq += 1
+	local pool = table.clone(Data.SUBS)
+	for _ = 1, rar.subs do
+		local i = math.floor(rnd(s) * #pool) + 1
+		local sb = table.remove(pool, i)
+		local v = (sb.min + (sb.max - sb.min) * rnd(s)) * (1 + 0.15 * (r - 1))
+		table.insert(item.subs, { k = sb.id, v = round(v, 3) })
+	end
+	return item
+end
+function G.sellValue(it): number
+	return math.floor(10 * Data.RARITY[it.r].sell * (1 + 0.1 * (it.ilvl - 1)))
+end
+-- quanto o Poder muda se a peça pendente for equipada (positivo = melhor)
+function G.compare(s): number
+	local it = s.pending
+	if not it then
+		return 0
+	end
+	local before = G.power(s)
+	local old = s.eq[it.slot]
+	s.eq[it.slot] = it
+	local after = G.power(s)
+	s.eq[it.slot] = old
+	return after - before
+end
+
+-- ---------- ações (tudo validado aqui) ----------
+local A = {}
+G.actions = A
+A.open = function(s, _a)
+	if s.pending then
+		return "Equipe ou venda a peça anterior primeiro"
+	end
+	if s.seeds < 1 then
+		return "Sementes insuficientes"
+	end
+	s.seeds -= 1
+	local slot = Data.SLOTS[math.floor(rnd(s) * #Data.SLOTS) + 1]
+	s.pending = G.makeItem(s, slot.id, rollRarity(s), math.max(1, s.best))
+	s.stats.opened += 1
+	return nil
+end
+A.equip = function(s, _a)
+	local it = s.pending
+	if not it then
+		return "Nenhuma peça para equipar"
+	end
+	local old = s.eq[it.slot]
+	s.eq[it.slot] = it
+	s.pending = nil
+	if old then
+		s.gold += G.sellValue(old)
+	end
+	return nil
+end
+A.sell = function(s, _a)
+	local it = s.pending
+	if not it then
+		return "Nenhuma peça para vender"
+	end
+	s.gold += G.sellValue(it)
+	s.pending = nil
+	return nil
+end
+A.chestUp = function(s, _a)
+	if s.chest.upEnd then
+		return "O Baú já está sendo melhorado"
+	end
+	if s.chest.lvl >= #Data.CHEST then
+		return "O Baú já está no nível máximo"
+	end
+	local cost = Data.chestUpCost(s.chest.lvl)
+	if s.gold < cost then
+		return "Ouro insuficiente"
+	end
+	s.gold -= cost
+	s.chest.upEnd = G.now() + Data.chestUpTime(s.chest.lvl)
+	return nil
+end
+A.class = function(s, a)
+	if s.lvl < Data.CLASS_LVL then
+		return "Classes liberam no nível " .. Data.CLASS_LVL
+	end
+	if s.class then
+		return "Você já escolheu uma classe"
+	end
+	if type(a.id) ~= "string" or not Data.CLASS_BY_ID[a.id] then
+		return "Inválido"
+	end
+	s.class = a.id
+	emit(s, "Agora você é " .. Data.CLASS_BY_ID[a.id].name .. "!", "good")
+	return nil
+end
+A.challenge = function(s, _a)
+	if not s.blocked then
+		return "Você já está avançando"
+	end
+	s.blocked = false
+	s.stage = s.best + 1
+	G.startStage(s)
+	return nil
+end
+A.claimOffline = function(s, _a)
+	local o = s.offline
+	if not o then
+		return "Nada para coletar"
+	end
+	s.gold += o.gold
+	s.seeds += o.seeds
+	addXp(s, o.xp)
+	s.offline = nil
+	return nil
+end
+
+function G.act(s, name: string, args: any): string?
+	local f = type(name) == "string" and A[name]
+	if not f then
+		return "Ação desconhecida"
+	end
+	return f(s, type(args) == "table" and args or {})
+end
+
+return G
