@@ -462,8 +462,165 @@ local function chestPane()
 	end
 end
 
+-- ---------- Masmorras diárias ----------
+local function rewardPills(parent: Instance, r: any, y: number)
+	local row = U.new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, 34), ZIndex = 43 }, parent)
+	local l = U.list(row, 10, true)
+	l.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	for _, x in { { "icon_gold", r.gold }, { "icon_seed", r.seeds }, { "icon_gem", r.gems } } do
+		if x[2] and x[2] > 0 then
+			local p = U.new("Frame", { BackgroundColor3 = U.INK, Size = UDim2.fromOffset(110, 34), ZIndex = 43 }, row)
+			U.corner(p, 17)
+			U.sprite(p, x[1], nil, { Size = UDim2.fromOffset(24, 24), Position = UDim2.fromOffset(6, 5), ZIndex = 44 })
+			U.text(p, "+" .. U.fmt(x[2]), 15, { Size = UDim2.new(1, -36, 1, 0), Position = UDim2.fromOffset(34, 0), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 44 })
+		end
+	end
+end
+local dungeonRun = 0
+local function runDungeon(id: string, sweep: boolean)
+	if act(sweep and "sweep" or "dungeon", { id = id }) then
+		return
+	end
+	local res = V.lastDungeon
+	if not res then
+		return
+	end
+	local d = nil
+	for _, x in V.dungeons do
+		if x.id == id then
+			d = x
+		end
+	end
+	if not d then
+		return
+	end
+	sound("click")
+	if res.sweep then
+		sound("coin")
+		openModal(d.name .. " · Nv " .. res.lvl, 420, 170, function(body)
+			U.text(body, "Varredura feita: prêmio garantido do seu melhor nível.", 13, { TextColor3 = U.MUTED, ZIndex = 43 })
+			rewardPills(body, res.reward, 26)
+			U.button(body, "OK", "green", closeModal, { Position = UDim2.new(0.5, -60, 0, 72), Size = UDim2.fromOffset(120, 36), ZIndex = 44 })
+		end)
+		return
+	end
+	dungeonRun += 1
+	local run = dungeonRun
+	openModal(d.name .. " · Nível " .. res.lvl, 470, 300, function(body)
+		local arena = U.new("Frame", { BackgroundColor3 = Color3.fromRGB(90, 154, 208), Size = UDim2.new(1, 0, 0, 140), ZIndex = 43 }, body)
+		U.corner(arena, 12)
+		U.stroke(arena)
+		U.new("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(126, 200, 240), Color3.fromRGB(58, 106, 74)), Rotation = 90 }, arena)
+		local heroI = U.sprite(arena, "hero_" .. (V.class ~= "" and V.class or "novice") .. "_idle0", 2, { Position = UDim2.fromOffset(20, 8), ZIndex = 44 })
+		if V.petEq ~= "" then
+			U.sprite(arena, "pet_" .. V.petEq, nil, { Size = UDim2.fromOffset(48, 48), Position = UDim2.fromOffset(4, 58), ZIndex = 45 })
+		end
+		local mobI = U.sprite(arena, d.mob, 2, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -20, 0, -10), ZIndex = 44 })
+		local function hpBar(x: UDim, color: Color3): Frame
+			local bg = U.new("Frame", { BackgroundColor3 = Color3.fromRGB(20, 15, 28), Position = UDim2.new(x.Scale, x.Offset, 1, -20), Size = UDim2.new(0.4, 0, 0, 10), ZIndex = 44 }, arena)
+			U.corner(bg, 5)
+			local fill = U.new("Frame", { BackgroundColor3 = color, Size = UDim2.fromScale(1, 1), ZIndex = 45 }, bg)
+			U.corner(fill, 5)
+			return fill
+		end
+		local hf = hpBar(UDim.new(0, 10), U.GOOD)
+		local mf = hpBar(UDim.new(0.6, -10), U.BAD)
+		local clock = U.text(arena, "30s", 22, { Position = UDim2.new(0, 0, 0.5, -14), ZIndex = 45 })
+		local castL = U.text(body, " ", 15, { Position = UDim2.fromOffset(0, 146), TextColor3 = Color3.fromRGB(154, 208, 255), ZIndex = 43 })
+		local endF = U.new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 168), Size = UDim2.new(1, 0, 0, 90), ZIndex = 43 }, body)
+		local done = false
+		local skip: TextButton
+		local function finish()
+			if done then
+				return
+			end
+			done = true
+			hf.Size = UDim2.fromScale(res.hero[#res.hero], 1)
+			mf.Size = UDim2.fromScale(res.mob[#res.mob], 1)
+			skip.Visible = false
+			if res.win then
+				U.text(endF, "Vitória em " .. math.ceil(res.t) .. "s!", 17, { TextColor3 = U.GOOD, ZIndex = 44 })
+				rewardPills(endF, res.reward, 22)
+				mobI.ImageTransparency = 0.7
+				Battle.sparkle()
+				sound("coin")
+			else
+				U.text(endF, res.hero[#res.hero] <= 0 and "Seu herói caiu." or "O tempo acabou.", 17, { TextColor3 = U.BAD, ZIndex = 44 })
+				U.text(endF, "Nenhuma chave foi gasta. Fique mais forte e tente de novo.", 12, { Position = UDim2.fromOffset(0, 22), Size = UDim2.new(1, 0, 0, 30), TextWrapped = true, TextColor3 = U.MUTED, ZIndex = 44 })
+			end
+			U.button(endF, "OK", "green", closeModal, { Position = UDim2.new(0.5, -60, 0, 58), Size = UDim2.fromOffset(120, 32), ZIndex = 44 })
+		end
+		skip = U.button(body, "Pular", "gray", finish, { Position = UDim2.new(0.5, -60, 0, 200), Size = UDim2.fromOffset(120, 34), ZIndex = 44 })
+		-- a luta já foi decidida pelo servidor; aqui ela é mostrada acelerada (no máximo ~5 s)
+		task.spawn(function()
+			local speed = math.max(1, res.t / 5)
+			local t, ci = 0, 1
+			while not done and run == dungeonRun and modalOpen do
+				local dt = math.min(0.1, RunService.RenderStepped:Wait())
+				t += dt * speed
+				local k = math.min(#res.mob - 1, t / 0.5)
+				local i0 = math.floor(k)
+				local fr = k - i0
+				local function lerp(arr: { number }): number
+					local a = arr[i0 + 1] or arr[#arr]
+					local b = arr[i0 + 2] or a
+					return a + (b - a) * fr
+				end
+				hf.Size = UDim2.fromScale(math.clamp(lerp(res.hero), 0, 1), 1)
+				mf.Size = UDim2.fromScale(math.clamp(lerp(res.mob), 0, 1), 1)
+				clock.Text = math.max(0, math.ceil(30 - t)) .. "s"
+				local ph = math.floor(t * 3) % 2
+				heroI.Position = UDim2.fromOffset(20 + ph * 6, 8)
+				while ci <= #res.casts and res.casts[ci].t <= t do
+					local c = res.casts[ci]
+					ci += 1
+					local nm = ""
+					for _, x in V.skills do
+						if x.id == c.id then
+							nm = x.name
+						end
+					end
+					castL.Text = nm .. (c.v > 0 and (" · " .. U.fmt(c.v)) or "")
+					sound("hit")
+				end
+				if t >= res.t then
+					finish()
+				end
+			end
+		end)
+	end)
+end
+local function dungeonCards(order: number)
+	U.text(pane, "Masmorras (chaves renovam todo dia):", 13, { TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = U.MUTED, LayoutOrder = order, ZIndex = 22 })
+	for i, d in V.dungeons do
+		local f = U.new("Frame", { BackgroundColor3 = U.INK, Size = UDim2.new(1, 0, 0, 74), LayoutOrder = order + i, ZIndex = 22 }, pane)
+		U.corner(f, 10)
+		local ic = U.sprite(f, d.mob, nil, { Size = UDim2.fromOffset(44, 44), Position = UDim2.fromOffset(4, 15), ZIndex = 23 })
+		if not d.open then
+			ic.ImageColor3 = Color3.fromRGB(80, 80, 90)
+		end
+		U.text(f, d.name .. (d.open and (" · Nv " .. (d.best + 1)) or ""), 14, { Position = UDim2.fromOffset(52, 10), Size = UDim2.new(1, -150, 0, 18), TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true, ZIndex = 23 })
+		U.text(f, d.open and (d.text .. " · 🔑 " .. d.keys .. "/" .. d.maxKeys) or ("🔒 Libera na fase " .. d.unlock), 11, { Position = UDim2.fromOffset(52, 40), Size = UDim2.new(1, -150, 0, 26), TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = U.MUTED, ZIndex = 23 })
+		if d.open then
+			U.button(f, "⚔ Lutar", d.keys > 0 and "red" or "gray", function()
+				if d.keys > 0 then
+					runDungeon(d.id, false)
+				end
+			end, { Position = UDim2.new(1, -92, 0, 4), Size = UDim2.fromOffset(86, 30), ZIndex = 23, TextSize = 13 })
+			if d.best > 0 then
+				U.button(f, "⚡ Varrer", d.keys > 0 and "blue" or "gray", function()
+					if d.keys > 0 then
+						runDungeon(d.id, true)
+					end
+				end, { Position = UDim2.new(1, -92, 0, 40), Size = UDim2.fromOffset(86, 30), ZIndex = 23, TextSize = 13 })
+			end
+		end
+	end
+end
+
 local function infoPane()
 	U.list(pane, 4)
+	dungeonCards(-20)
 	statRows(pane, {
 		{ "Região", V.regionName }, { "Fase atual", V.zone }, { "Melhor fase", tostring(V.best) }, { "Monstros derrotados", U.fmt(V.kills) },
 		{ "Chefes derrotados", U.fmt(V.bosses) }, { "Baús abertos", U.fmt(V.opened) }, { "Dano por segundo", U.fmt(V.heroDps) }, { "Dano recebido/s", U.fmt(V.enemyDps) },
@@ -710,6 +867,9 @@ renderPane = function()
 		key ..= V.chest.lvl .. ":" .. V.chest.upEnd .. ":" .. tostring(V.gold >= V.chest.cost) .. ":" .. (V.chest.upEnd > 0 and math.ceil(V.chest.upEnd - V.now) or 0)
 	else
 		key ..= V.best .. ":" .. V.kills .. ":" .. V.opened
+		for _, d in V.dungeons do
+			key ..= d.id .. d.best .. ":" .. d.keys
+		end
 	end
 	if key == paneKey then
 		return
@@ -826,6 +986,13 @@ onView = function()
 	goldL.Text = U.fmt(V.gold)
 	seedL.Text = U.fmt(V.seeds)
 	gemL.Text = U.fmt(V.gems)
+	local keysLeft = false
+	for _, d in V.dungeons do
+		if d.open and d.keys > 0 then
+			keysLeft = true
+		end
+	end
+	tabBtns.info.Text = keysLeft and "Jornada •" or "Jornada"
 	renderSkillBar()
 	chestCount.Text = "🌰 " .. U.fmt(V.seeds)
 	pwL.Text = "⚡ " .. U.fmt(V.power)

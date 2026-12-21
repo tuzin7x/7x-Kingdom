@@ -61,6 +61,10 @@ function G.ensure(s)
 	s.castN = s.castN or 0
 	s.gems = s.gems or 0
 	s.train = s.train or { atk = 0, hp = 0, def = 0 }
+	s.dungeons = s.dungeons or {}
+	for _, d in Data.DUNGEONS do
+		s.dungeons[d.id] = s.dungeons[d.id] or { best = 0, used = 0, day = 0 }
+	end
 end
 
 -- ---------- atributos ----------
@@ -219,16 +223,11 @@ local function lose(s)
 	s.blocked = true
 	G.startStage(s)
 end
-local function step(s, st, h: number)
-	local f = s.fight
-	if f.walk > 0 then
-		f.walk -= h
-		return
-	end
-	local boss = G.isBoss(s.stage)
+-- um passo de luta (fase normal ou masmorra): habilidades, mascote, golpes, dano recebido e roubo de vida.
+-- f: { hp, heroHp, clock, haste, hasteEnd, shieldEnd }; cds: recarga de cada espaço de habilidade.
+local function fightStep(s, st, f, cds, h: number, enemyDps: number, onCast: (string, number) -> ())
 	f.clock = (f.clock or 0) + h
 	-- habilidades: cada uma dispara quando a recarga acaba
-	local cds = s.skills.cd
 	for i, id in s.skills.eq do
 		local sk = Data.SKILL_BY_ID[id]
 		local o = s.skills.owned[id]
@@ -246,11 +245,7 @@ local function step(s, st, h: number)
 				elseif sk.kind == "shield" then
 					f.shieldEnd = f.clock + sk.dur * (1 + 0.05 * (o.lvl - 1))
 				end
-				s.castN += 1
-				table.insert(s.casts, { id = id, n = s.castN, v = sk.kind == "dmg" and sk.value * m * st.atk or 0 })
-				while #s.casts > 6 do
-					table.remove(s.casts, 1)
-				end
+				onCast(id, sk.kind == "dmg" and sk.value * m * st.atk or 0)
 			end
 		end
 	end
@@ -258,8 +253,23 @@ local function step(s, st, h: number)
 	local shielded = (f.shieldEnd or 0) > f.clock
 	local dps = G.heroDps(st, haste) + G.petDps(s, st)
 	f.hp -= dps * h
-	local taken = shielded and 0 or G.enemyDps(st, s.stage, boss) * h
+	local taken = shielded and 0 or enemyDps * h
 	f.heroHp = math.min(st.hp, f.heroHp - taken + dps * st.steal * h)
+end
+local function step(s, st, h: number)
+	local f = s.fight
+	if f.walk > 0 then
+		f.walk -= h
+		return
+	end
+	local boss = G.isBoss(s.stage)
+	fightStep(s, st, f, s.skills.cd, h, G.enemyDps(st, s.stage, boss), function(id, v)
+		s.castN += 1
+		table.insert(s.casts, { id = id, n = s.castN, v = v })
+		while #s.casts > 6 do
+			table.remove(s.casts, 1)
+		end
+	end)
 	if boss then
 		f.t += h
 	end
@@ -565,6 +575,104 @@ A.upPet = function(s, a)
 	return levelUp(s.pets, a.id)
 end
 
+-- ---------- Masmorras ----------
+local function today(): number
+	return math.floor(G.now() / 86400)
+end
+-- chaves que sobram hoje (renovam à meia-noite UTC)
+function G.dungeonKeys(s, id: string): number
+	local d = Data.DUNGEON_BY_ID[id]
+	local box = s.dungeons[id]
+	if not d or not box then
+		return 0
+	end
+	if box.day ~= today() then
+		return d.keys
+	end
+	return math.max(0, d.keys - box.used)
+end
+-- luta completa contra o Chefe da masmorra de nível L, passo a passo (mesmas regras da batalha normal)
+function G.dungeonFight(s, L: number)
+	local st = G.stats(s)
+	local stage = 5 * L
+	local max = Data.enemyHp(stage) * Data.BOSS_HP * Data.DUNGEON_HP
+	local f = { hp = max, heroHp = st.hp, clock = 0 }
+	local edps = G.enemyDps(st, stage, true)
+	local cds = {}
+	local mob, hero, casts = { 1 }, { 1 }, {}
+	local n = 0
+	while f.clock < Data.DUNGEON_TIME - 1e-6 and f.hp > 0 and f.heroHp > 0 do
+		fightStep(s, st, f, cds, G.STEP, edps, function(id, v)
+			table.insert(casts, { t = f.clock, id = id, v = math.floor(v) })
+		end)
+		n += 1
+		if n % 2 == 0 or f.hp <= 0 or f.heroHp <= 0 then
+			table.insert(mob, math.max(0, f.hp / max))
+			table.insert(hero, math.max(0, f.heroHp / st.hp))
+		end
+	end
+	return { win = f.hp <= 0 and f.heroHp > 0, t = f.clock, mob = mob, hero = hero, casts = casts, max = math.floor(max) }
+end
+local function useKey(s, id: string)
+	local box = s.dungeons[id]
+	if box.day ~= today() then
+		box.day, box.used = today(), 0
+	end
+	box.used += 1
+end
+local function giveDungeon(s, id: string, L: number)
+	local r = Data.dungeonReward(id, L)
+	s.gold += r.gold
+	s.seeds += r.seeds
+	s.gems += r.gems
+	return r
+end
+local function dungeonCheck(s, a): (any, string?)
+	G.ensure(s)
+	local d = type(a.id) == "string" and Data.DUNGEON_BY_ID[a.id]
+	if not d then
+		return nil, "Inválido"
+	end
+	if s.best < d.unlock then
+		return nil, "Libera ao chegar na fase " .. d.unlock
+	end
+	if G.dungeonKeys(s, d.id) < 1 then
+		return nil, "Sem chaves hoje: volte amanhã"
+	end
+	return d, nil
+end
+-- desafia o próximo nível: vencer gasta 1 chave, dá o prêmio e sobe o nível; perder não gasta chave
+A.dungeon = function(s, a)
+	local d, err = dungeonCheck(s, a)
+	if not d then
+		return err
+	end
+	local box = s.dungeons[d.id]
+	local L = box.best + 1
+	local res = G.dungeonFight(s, L)
+	res.id, res.lvl, res.sweep = d.id, L, false
+	if res.win then
+		useKey(s, d.id)
+		box.best = L
+		res.reward = giveDungeon(s, d.id, L)
+	end
+	s.lastDungeon = res
+	return nil
+end
+-- varrer: repete na hora o melhor nível já vencido (gasta 1 chave, prêmio garantido)
+A.sweep = function(s, a)
+	local d, err = dungeonCheck(s, a)
+	if not d then
+		return err
+	end
+	local box = s.dungeons[d.id]
+	if box.best < 1 then
+		return "Vença o nível 1 primeiro"
+	end
+	useKey(s, d.id)
+	s.lastDungeon = { id = d.id, lvl = box.best, win = true, sweep = true, reward = giveDungeon(s, d.id, box.best) }
+	return nil
+end
 A.challenge = function(s, _a)
 	if not s.blocked then
 		return "Você já está avançando"
@@ -614,6 +722,15 @@ function G.view(s)
 		local sk = D.SKILL_BY_ID[id]
 		table.insert(skillCd, { id = id, left = math.max(0, s.skills.cd[i] or (sk and sk.cd * 0.5) or 0), max = sk and sk.cd or 1 })
 	end
+	local dungeons = {}
+	for _, d in D.DUNGEONS do
+		local box = s.dungeons[d.id]
+		table.insert(dungeons, {
+			id = d.id, name = d.name, text = d.text, mob = d.mob, unlock = d.unlock, open = s.best >= d.unlock,
+			best = box.best, keys = G.dungeonKeys(s, d.id), maxKeys = d.keys,
+			reward = D.dungeonReward(d.id, box.best + 1), sweepReward = D.dungeonReward(d.id, math.max(1, box.best)),
+		})
+	end
 	local boss = G.isBoss(s.stage)
 	local reg = G.region(s.stage)
 	local ri = math.floor((s.stage - 1) / D.BOSS_EVERY) % #D.REGIONS + 1
@@ -651,11 +768,13 @@ function G.view(s)
 		summonOdds = D.SUMMON_ODDS, summonCost = D.SUMMON_COST, lastSummon = s.lastSummon, casts = s.casts,
 		haste = (s.fight.hasteEnd or 0) > (s.fight.clock or 0), shield = (s.fight.shieldEnd or 0) > (s.fight.clock or 0),
 		petDps = G.petDps(s, st), skillDps = G.skillDps(s, st),
+		dungeons = dungeons, lastDungeon = s.lastDungeon,
 		offline = s.offline, ev = s.ev, now = NOW,
 		classLvl = D.CLASS_LVL,
 	}
 	s.ev = {}
 	s.lastSummon = nil
+	s.lastDungeon = nil
 	return v
 end
 

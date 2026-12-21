@@ -230,6 +230,46 @@ adv(1)
 G.tick(legacy)
 ok(legacy.skills ~= nil and G.view(legacy).skills ~= nil, "save antigo ganha Habilidades e Mascotes")
 
+-- Masmorras
+local dg = G.newState("Masmorra", 41)
+ok(G.act(dg, "dungeon", { id = "gold" }) ~= nil, "masmorra trancada antes da fase 5")
+dg.best = 25
+ok(G.act(dg, "dungeon", { id = "nada" }) == "Inválido", "masmorra inválida recusada")
+ok(G.dungeonKeys(dg, "gold") == 2 and G.dungeonKeys(dg, "gem") == 1, "chaves do dia")
+local gold0 = dg.gold
+ok(G.act(dg, "dungeon", { id = "gold" }) == nil, "desafia a Mina de Ouro")
+local r1 = G.view(dg).lastDungeon
+ok(r1 and r1.lvl == 1 and #r1.mob >= 2 and #r1.mob == #r1.hero, "resultado da masmorra com linha do tempo")
+if r1.win then
+	ok(dg.gold > gold0 and dg.dungeons.gold.best == 1 and G.dungeonKeys(dg, "gold") == 1, "vitória dá Ouro, sobe nível e gasta chave")
+else
+	ok(G.dungeonKeys(dg, "gold") == 2, "derrota não gasta chave")
+end
+ok(G.view(dg).lastDungeon == nil, "resultado aparece uma vez só")
+-- herói fraco perde e não gasta chave
+local weak = G.newState("Fraco", 42)
+weak.best = 40
+weak.dungeons = nil
+G.ensure(weak)
+weak.dungeons.seed.best = 30
+ok(G.act(weak, "dungeon", { id = "seed" }) == nil, "desafio de masmorra difícil")
+local rw = G.view(weak).lastDungeon
+ok(rw and not rw.win and G.dungeonKeys(weak, "seed") == 2 and weak.dungeons.seed.best == 30, "derrota não gasta chave nem sobe nível")
+-- varrer: prêmio garantido do melhor nível
+local seeds0 = weak.seeds
+ok(G.act(weak, "sweep", { id = "seed" }) == nil and weak.seeds == seeds0 + D.dungeonReward("seed", 30).seeds, "varrer dá o prêmio do melhor nível")
+G.act(weak, "sweep", { id = "seed" })
+ok(G.act(weak, "sweep", { id = "seed" }) ~= nil and G.dungeonKeys(weak, "seed") == 0, "sem chaves depois de usar as do dia")
+adv(86400)
+ok(G.dungeonKeys(weak, "seed") == 2, "chaves renovam no dia seguinte")
+local fresh = G.newState("Varrer", 43)
+fresh.best = 12
+ok(G.act(fresh, "sweep", { id = "gold" }) ~= nil, "varrer exige vencer o nível 1")
+ok(G.act(fresh, "dungeon", { id = "gem" }) ~= nil, "Cofre de Cristal libera na fase 15")
+-- a mesma luta dá o mesmo resultado (servidor decide)
+local d1, d2 = G.dungeonFight(dg, 3), G.dungeonFight(dg, 3)
+ok(d1.win == d2.win and d1.t == d2.t, "luta da masmorra é determinística")
+
 -- ação desconhecida
 ok(G.act(s6, "hack", {}) == "Ação desconhecida", "ação desconhecida recusada")
 

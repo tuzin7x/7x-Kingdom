@@ -28,8 +28,22 @@ for h = 1, 48 do
 				G.act(s, "train", { id = best.id })
 			end
 			-- gemas: invoca, equipa as melhores habilidades e o melhor mascote, sobe nível
-			while s.gems >= D.SUMMON_COST.skill do
-				G.act(s, "summon", { kind = (s.stats.kills % 2 == 0) and "skill" or "pet", n = 1 })
+			while s.gems >= D.SUMMON_COST.pet do
+				G.act(s, "summon", { kind = (s.castN % 2 == 0) and "skill" or "pet", n = 1 })
+				s.castN += 1
+			end
+			-- masmorras: luta o próximo nível; se perder, varre o melhor
+			for _, d in D.DUNGEONS do
+				if s.best >= d.unlock then
+					while G.dungeonKeys(s, d.id) > 0 do
+						G.act(s, "dungeon", { id = d.id })
+						local r = s.lastDungeon
+						s.lastDungeon = nil
+						if not (r and r.win) then
+							if s.dungeons[d.id].best < 1 or G.act(s, "sweep", { id = d.id }) then break end
+						end
+					end
+				end
 			end
 			for _, kind in { "skill", "pet" } do
 				local defs = kind == "skill" and D.SKILLS or D.PETS
@@ -56,6 +70,6 @@ for h = 1, 48 do
 		end
 	end
 	if h <= 6 or h % 6 == 0 then
-		print(string.format("h%d tr %d/%d/%d stage %d best %d lvl %d chest %d power %d gold %.0f opened %d gems %d skills %s pet %s", h, s.train.atk, s.train.hp, s.train.def, s.stage, s.best, s.lvl, s.chest.lvl, G.power(s), s.gold, s.stats.opened, s.gems, table.concat(s.skills.eq, "+"), tostring(s.pets.eq)))
+		print(string.format("h%d tr %d/%d/%d stage %d best %d lvl %d chest %d power %d gold %.0f opened %d gems %d skills %s pet %s dg %d/%d/%d", h, s.train.atk, s.train.hp, s.train.def, s.stage, s.best, s.lvl, s.chest.lvl, G.power(s), s.gold, s.stats.opened, s.gems, table.concat(s.skills.eq, "+"), tostring(s.pets.eq), s.dungeons.gold.best, s.dungeons.seed.best, s.dungeons.gem.best))
 	end
 end

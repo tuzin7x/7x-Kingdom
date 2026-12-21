@@ -97,7 +97,16 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; }
 .got { display: grid; grid-template-columns: repeat(5, 72px); gap: 6px; justify-content: center; }
 .got .pt { animation: pop .3s backwards; }
 .got .pt .new { position: absolute; left: 0; right: 0; bottom: -2px; font-size: 10px; color: #ffe08a; text-align: center; }
-#tabs button { font-size: 12px; }
+#tabs button { font-size: 12px; position: relative; }
+#tabs button.dot::after { content: ''; position: absolute; right: 4px; top: 4px; width: 8px; height: 8px; border-radius: 50%; background: #ff5a5a; border: 1px solid var(--ink); }
+.tr.dg { padding: 4px 6px; }
+.tr .dgb { display: flex; flex-direction: column; gap: 4px; }
+.tr .dgb .btn { min-width: 76px; padding: 4px 6px; font-size: 12px; }
+.arena { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; min-width: 360px; padding: 6px 10px; background: linear-gradient(#5a9ad0, #3a6a4a); border: 2px solid var(--ink); border-radius: 12px; }
+.fighter { width: 120px; text-align: center; position: relative; }
+.fighter img { width: 96px; height: 96px; image-rendering: pixelated; transition: transform .08s; }
+.fighter img.pet { position: absolute; width: 48px; height: 48px; left: -18px; bottom: 26px; }
+.arena .clock { font-size: 22px; align-self: center; }
 #toasts { position: absolute; left: 12px; top: 54px; display: flex; flex-direction: column; gap: 4px; pointer-events: none; }
 #toasts div { background: rgba(28,20,38,.85); border: 2px solid var(--ink); border-radius: 8px; padding: 4px 10px; font-size: 13px; animation: tin .25s; }
 #toasts div.good { color: #b8f08a; } #toasts div.bad { color: #ff9a8a; }

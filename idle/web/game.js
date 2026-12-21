@@ -235,7 +235,7 @@ function renderPane() {
   if (tab === 'hero') key += JSON.stringify(V.eq) + V.lvl + V.class + V.power;
   if (tab === 'chest') key += V.chest.lvl + ':' + V.chest.upEnd + ':' + (V.gold >= V.chest.cost) + ':' + (V.chest.upEnd ? Math.ceil(V.chest.upEnd - V.now) : 0);
   if (tab === 'train') key += JSON.stringify(V.train) + ':' + V.train.map((x) => V.gold >= x.cost).join();
-  if (tab === 'info') key += V.best + ':' + V.kills + ':' + V.opened;
+  if (tab === 'info') key += V.best + ':' + V.kills + ':' + V.opened + JSON.stringify(V.dungeons);
   if (tab === 'powers') key += powKind + V.gems + JSON.stringify(V.skills) + JSON.stringify(V.pets);
   if (key === paneKey) return;
   paneKey = key;
@@ -351,7 +351,129 @@ function chestPane(p) {
   }
 }
 
+// ---------- Masmorras diárias
+function rewardTxt(r) {
+  const out = [];
+  if (r.gold) out.push(['icon_gold', fmt(r.gold)]);
+  if (r.seeds) out.push(['icon_seed', fmt(r.seeds)]);
+  if (r.gems) out.push(['icon_gem', fmt(r.gems)]);
+  return out;
+}
+function rewardRow(r, cls = 'acts') {
+  const row = el('div', cls);
+  for (const [ic, n] of rewardTxt(r)) { const d = el('div', 'pill ol'); d.appendChild(img(ic)); d.appendChild(el('span', '', '+' + n)); row.appendChild(d); }
+  return row;
+}
+function dungeonCards(p) {
+  p.appendChild(el('div', 'cls', 'Masmorras (chaves renovam todo dia):'));
+  for (const d of V.dungeons) {
+    const r = el('div', 'tr dg');
+    const ic = img(d.mob); ic.style.width = '40px'; ic.style.height = '40px'; if (!d.open) ic.style.filter = 'grayscale(1) brightness(.5)';
+    r.appendChild(ic);
+    const tx = el('div', 'tx', d.name + (d.open ? ' · Nv ' + (d.best + 1) : ''));
+    tx.appendChild(el('small', '', d.open ? d.text + ' · 🔑 ' + d.keys + '/' + d.maxKeys : '🔒 Libera na fase ' + d.unlock));
+    r.appendChild(tx);
+    if (d.open) {
+      const col = el('div', 'dgb');
+      const b = el('button', 'btn' + (d.keys > 0 ? ' red' : ''), '⚔ Lutar');
+      if (d.keys < 1) b.disabled = true;
+      b.onclick = () => runDungeon(d.id, false);
+      col.appendChild(b);
+      if (d.best > 0) {
+        const sw = el('button', 'btn' + (d.keys > 0 ? ' blue' : ''), '⚡ Varrer');
+        if (d.keys < 1) sw.disabled = true;
+        sw.onclick = () => runDungeon(d.id, true);
+        col.appendChild(sw);
+      }
+      r.appendChild(col);
+    }
+    p.appendChild(r);
+  }
+}
+let dgAnim = 0;
+function runDungeon(id, sweep) {
+  const err = act(sweep ? 'sweep' : 'dungeon', { id });
+  if (err) return;
+  const res = V.lastDungeon;
+  if (!res) return;
+  const d = V.dungeons.find((x) => x.id === id);
+  SFX.click();
+  if (res.sweep) {
+    SFX.coin();
+    openModal((card) => {
+      card.appendChild(el('h2', 'ol', d.name + ' · Nv ' + res.lvl));
+      card.appendChild(el('div', 'note', 'Varredura feita: prêmio garantido do seu melhor nível.'));
+      card.appendChild(rewardRow(res.reward));
+      const a = el('div', 'acts'); const ok = el('button', 'btn green', 'OK'); ok.onclick = closeModal; a.appendChild(ok); card.appendChild(a);
+    });
+    return;
+  }
+  modalKind = 'dungeon';
+  openModal((card) => {
+    card.appendChild(el('h2', 'ol', d.name + ' · Nível ' + res.lvl));
+    const arena = el('div', 'arena');
+    const h = el('div', 'fighter'); const hi = img('hero_' + (V.class || 'novice') + '_idle0'); h.appendChild(hi);
+    const hb = el('div', 'bar'); const hf = el('i'); hb.appendChild(hf); h.appendChild(hb);
+    if (V.petEq) { const pi = img('pet_' + V.petEq, 'px pet'); h.appendChild(pi); }
+    const m = el('div', 'fighter'); const mi = img(d.mob); m.appendChild(mi);
+    const mb = el('div', 'bar'); const mf = el('i'); mf.style.background = 'linear-gradient(#ff8a7a, #c0303a)'; mb.appendChild(mf); m.appendChild(mb);
+    const clock = el('div', 'clock ol', '30s');
+    arena.appendChild(h); arena.appendChild(clock); arena.appendChild(m);
+    card.appendChild(arena);
+    const cast = el('div', 'cmp ol', ' ');
+    card.appendChild(cast);
+    const end = el('div');
+    card.appendChild(end);
+    const skip = el('button', 'btn gray', 'Pular');
+    const a = el('div', 'acts'); a.appendChild(skip); card.appendChild(a);
+    // a luta já foi decidida pelo jogo; aqui ela é mostrada acelerada (no máximo ~5 s)
+    const total = res.t, speed = Math.max(1, total / 5);
+    let t = 0, ci = 0, last = performance.now(), done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      cancelAnimationFrame(dgAnim);
+      hf.style.width = res.hero[res.hero.length - 1] * 100 + '%';
+      mf.style.width = res.mob[res.mob.length - 1] * 100 + '%';
+      end.innerHTML = '';
+      const msg = el('div', 'cmp ol ' + (res.win ? 'up' : 'down'), res.win ? 'Vitória em ' + Math.ceil(res.t) + 's!' : (res.hero[res.hero.length - 1] <= 0 ? 'Seu herói caiu.' : 'O tempo acabou.'));
+      end.appendChild(msg);
+      if (res.win) { end.appendChild(rewardRow(res.reward)); SFX.up(); fx.sparkle = 0.8; mi.style.opacity = 0.25; }
+      else { end.appendChild(el('div', 'note', 'Nenhuma chave foi gasta. Fique mais forte (Treino, Baú, Poderes) e tente de novo.')); SFX.hurt(); }
+      a.innerHTML = '';
+      const ok = el('button', 'btn green', 'OK'); ok.onclick = closeModal; a.appendChild(ok);
+    };
+    skip.onclick = finish;
+    const tickA = (now2) => {
+      if (done || !$('modal').classList.contains('on')) return;
+      const dt = Math.min(0.1, (now2 - last) / 1000); last = now2;
+      t += dt * speed;
+      const k = Math.min(res.mob.length - 1, t / 0.5);
+      const i0 = Math.floor(k), fr = k - i0;
+      const lerp = (arr) => arr[i0] + ((arr[Math.min(arr.length - 1, i0 + 1)] ?? arr[i0]) - arr[i0]) * fr;
+      hf.style.width = lerp(res.hero) * 100 + '%';
+      mf.style.width = lerp(res.mob) * 100 + '%';
+      clock.textContent = Math.max(0, Math.ceil(30 - t)) + 's';
+      const ph = Math.floor(t * 3) % 2;
+      hi.style.transform = ph ? 'translateX(6px)' : '';
+      mi.style.transform = ph ? '' : 'translateX(-6px)';
+      while (ci < res.casts.length && res.casts[ci].t <= t) {
+        const c = res.casts[ci++];
+        const sk = V.skills.find((x) => x.id === c.id);
+        cast.textContent = (sk ? sk.name : '') + (c.v ? ' · ' + fmt(c.v) : '');
+        cast.style.color = '#9ad0ff';
+        tone(659, 0.06, 'triangle', 0.04);
+      }
+      if (Math.random() < dt * 4 * speed / 4) SFX.hit();
+      if (t >= total) return finish();
+      dgAnim = requestAnimationFrame(tickA);
+    };
+    dgAnim = requestAnimationFrame(tickA);
+  });
+}
+
 function infoPane(p) {
+  dungeonCards(p);
   const rows = [
     ['Região', V.regionName], ['Fase atual', V.zone], ['Melhor fase', String(V.best)], ['Monstros derrotados', fmt(V.kills)],
     ['Chefes derrotados', fmt(V.bosses)], ['Baús abertos', fmt(V.opened)],
@@ -639,6 +761,9 @@ function onView() {
   $('seeds2').textContent = fmt(V.seeds);
   $('gems').textContent = fmt(V.gems);
   renderSkillBar();
+  const keys = V.dungeons.some((d) => d.open && d.keys > 0);
+  const jt = document.querySelector('#tabs [data-t=info]');
+  jt.classList.toggle('dot', keys);
   $('pw').textContent = fmt(V.power);
   $('lvl').textContent = V.lvl;
   $('xp').style.width = Math.min(100, (V.xp / V.xpNeed) * 100) + '%';

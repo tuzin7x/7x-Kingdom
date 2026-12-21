@@ -140,11 +140,33 @@ end
 -- ---------- Gemas: chefes e recordes de fase ----------
 D.START_GEMS = 150
 D.GEMS_BOSS = 50 -- primeira vitória contra cada Chefe
-D.GEMS_RECORD = 2 -- cada fase nova alcançada
+D.GEMS_RECORD = 5 -- cada fase nova alcançada
 
 -- ---------- Habilidades (até 3 equipadas; disparam sozinhas quando a recarga acaba) ----------
 -- kind: dmg = dano de uma vez (× ataque); heal = cura (% da vida); haste = + vel. de ataque por um tempo;
 -- shield = não recebe dano por um tempo. Cada nível a mais: +10% no efeito.
+-- Masmorras diárias: chaves grátis por dia; vencer sobe o nível, varrer repete o melhor nível já vencido.
+-- Nível L equivale à fase 5·L (Chefe mais forte). A luta inteira é calculada no servidor.
+D.DUNGEONS = {
+	{ id = "gold", name = "Mina de Ouro", mob = "mob_3_4", keys = 2, unlock = 5, text = "Muito Ouro" },
+	{ id = "seed", name = "Toca das Sementes", mob = "mob_1_4", keys = 2, unlock = 5, text = "Sementes para o Baú" },
+	{ id = "gem", name = "Cofre de Cristal", mob = "mob_4_4", keys = 1, unlock = 15, text = "Gemas para invocar" },
+}
+D.DUNGEON_TIME = 30
+D.DUNGEON_HP = 1.2
+D.DUNGEON_BY_ID = {}
+for _, d in D.DUNGEONS do
+	D.DUNGEON_BY_ID[d.id] = d
+end
+function D.dungeonReward(id: string, L: number): { gold: number, seeds: number, gems: number }
+	if id == "gold" then
+		return { gold = math.floor(D.killGold(5 * L) * 80), seeds = 0, gems = 0 }
+	elseif id == "seed" then
+		return { gold = 0, seeds = 12 + 3 * L, gems = 0 }
+	end
+	return { gold = 0, seeds = 0, gems = 40 + 10 * L }
+end
+
 D.SKILLS = {
 	{ id = "spin", r = 1, name = "Golpe Giratório", kind = "dmg", value = 3, cd = 8, text = "Causa 300% do ataque" },
 	{ id = "acorn", r = 2, name = "Bolota Explosiva", kind = "dmg", value = 5, cd = 12, text = "Causa 500% do ataque" },

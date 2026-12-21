@@ -77,7 +77,7 @@ end
 -- todas as abas
 for _, name in { "Treino", "Poderes", "Baú", "Jornada", "Herói" } do
 	for _, b in buttons() do
-		if textOf(b) == name then
+		if string.find(textOf(b), "^" .. name) then
 			press(b)
 		end
 	end
@@ -85,7 +85,7 @@ for _, name in { "Treino", "Poderes", "Baú", "Jornada", "Herói" } do
 	-- aperta tudo que aparecer na aba
 	for _, b in buttons() do
 		local t = textOf(b)
-		if t ~= "Treino" and t ~= "Poderes" and t ~= "Baú" and t ~= "Jornada" and t ~= "Herói" then
+		if t ~= "Treino" and t ~= "Poderes" and t ~= "Baú" and not string.find(t, "^Jornada") and t ~= "Herói" then
 			press(b)
 			frames(1)
 		end
@@ -157,6 +157,25 @@ for _, b in buttons() do
 	end
 end
 frames(200)
+-- Masmorras (liberam na fase 5): luta, assiste um pouco, pula, varre
+pressText("^Jornada")
+frames(2)
+if not pressText("Lutar") then
+	report("masmorra não apareceu depois da fase 5")
+end
+frames(30, 0.05)
+pressText("^Pular$")
+pressText("^OK$")
+frames(2)
+pressText("Lutar")
+frames(200, 0.05)
+pressText("^OK$")
+pressText("Varrer")
+pressText("^OK$")
+do
+	local _, dv = actFn.OnServerInvoke(lp, "nada")
+	print("masmorras:", dv.dungeons[1].best, dv.dungeons[1].keys, dv.dungeons[2].best, dv.dungeons[2].keys)
+end
 -- desafiar chefe e opções
 for _, b in buttons() do
 	local t = textOf(b)
